@@ -38,9 +38,7 @@ jobs:
         script: |
           cd /home/ubuntu/frontend/
           git pull origin master
-          npm install
-          npm run build
-          pm2 restart frontend
+          sudo systemctl restart apache2
 
     - name: Remove Github Actions IP
       if: always()
