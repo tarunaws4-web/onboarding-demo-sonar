@@ -1,0 +1,4351 @@
+// Flow
+
+
+window.addEventListener("load", function () {
+
+    setTimeout(function () {
+
+        document.getElementById("splashScreen").style.opacity = "0"
+
+        setTimeout(() => {
+            document.getElementById("splashScreen").style.display = "none"
+        }, 400)
+
+    }, 2000)
+
+    gsap.from(".step-container", {
+        opacity: 0,
+        y: 40,
+        duration: 0.8
+    });
+
+})
+
+
+
+/* ================================
+ENTITY BASED FLOW MAP
+================================ */
+
+// let currentStep = 1;   // global step tracker
+
+document.addEventListener("DOMContentLoaded", function () {
+
+
+
+    setTimeout(() => {
+
+        let name = document.getElementById("applicantname")?.value
+        let stepInput = document.getElementById("saved_step")
+
+        if (name) {
+            updateApplicantName(name)
+        }
+
+        if (!stepInput) return
+
+        let step = parseInt(stepInput.value)
+
+        if (!step) return
+
+        console.log("Resume step:", step)
+
+        updateSidebar(step)
+        nextStepUI(step)
+
+    }, 500)
+
+    let savedEntity = document.getElementById("entity")?.value
+
+    if (!savedEntity) return
+
+    document.querySelectorAll(".biz-card").forEach(btn => {
+
+        if (btn.dataset.value === savedEntity) {
+
+            btn.classList.add("active")
+
+        }
+
+    })
+
+})
+
+window.addEventListener("DOMContentLoaded", function () {
+    loadEntityDocuments();
+});
+
+
+const flowMap = {
+
+
+    /* =========================================================
+    PROPRIETORSHIP
+    ========================================================= */
+
+    "Proprietorship": [
+
+        /* BUSINESS */
+
+        8, // Business Entity
+
+        13, // Business Category
+
+        // 5, // Website / App
+
+        24, // Registered Address & // Operating Address
+
+
+        /* SIGNATORY 1 */
+        1, // Email
+        2, // Email OTP
+
+        3, // Phone
+        4, // Phone OTP
+
+        9, // Personal PAN
+        10, // PAN Verify
+        15, // PAN Upload
+
+        6, // Name
+
+        11, // Aadhaar
+        12, // Aadhaar OTP
+        14, // Aadhaar Upload
+
+        // 16, // Address Proof
+        17, // Photograph
+        // 18, // Signature
+
+
+        /* PREVIEW */
+
+        7, // Review
+
+        /* BANK */
+
+        19, // Bank Details
+        20, // Cancelled Cheque
+
+        /* DOCUMENTS */
+
+        29, // all documents
+
+        // 33, // Udyam Certificate
+        // 35, // Rent Agreement
+
+
+
+
+        /* DECLARATION */
+
+        36, 37, 38, 39,
+
+
+        /* FINAL */
+
+        55, 56
+
+    ],
+
+
+
+
+    /* =========================================================
+    PARTNERSHIP
+    ========================================================= */
+
+    "Partnership": [
+
+        /* BUSINESS */
+
+        8,
+
+        27, 57, 28,
+
+        21, 22, 26,
+        // 23, // doi
+
+        13,
+
+        // 5, 
+
+        24,
+
+
+        /* SIGNATORY 1 */
+
+        1, 2,
+        3, 4,
+        9, 10, 15,
+
+        6,
+
+        11, 12, 14,
+
+        // 16, 
+        17,
+        // 18,
+
+
+        7,
+
+
+        /* SIGNATORY 2 */
+
+        41, // Phone
+        43, // Email
+
+        45, // PAN
+        46, // PAN Verify
+        49, // PAN Upload
+
+        40, // Name
+
+        47, // Aadhaar
+        48, // Aadhaar OTP
+        50, // Aadhaar Upload
+
+        52, // Photo & signature
+        // 53, // Signature
+
+        /* BANK */
+
+        19, 20,
+
+        /* DOCUMENTS */
+
+        29, // all documents
+
+        // 32, // Board Resolution
+        // 34, // BO List
+        // 35, // Rent Agreement
+
+
+
+        /* DECLARATION */
+
+        36, 37, 38, 39,
+
+
+        /* FINAL */
+
+        55, 56
+
+    ],
+
+
+
+
+    /* =========================================================
+    LLP
+    ========================================================= */
+
+    "LLP": [
+
+        /* BUSINESS */
+
+        8,
+
+        27, 57, 28,
+
+        21, 22, 26,
+        // 23, // doi
+
+        13,
+
+        // 5,
+
+        24,
+
+
+        /* SIGNATORY 1 */
+        1, 2,
+        3, 4,
+
+        9, 10, 15,
+
+        6,
+
+        11, 12, 14,
+
+        // 16, 
+        17,
+        // 18,
+
+
+        7,
+
+
+        /* SIGNATORY 2 */
+
+        41,
+        43,
+
+        45, 46, 49,
+
+        40,
+
+        47, 48, 50,
+
+        52,
+        // 53,
+        /* BANK */
+
+        19, 20,
+
+        /* DOCUMENTS */
+
+        29, // all documents
+
+        // 29, // COI
+        // 30, // MOA
+        // 31, // AOA
+        // 34, // BO
+        // 35, // Rent
+
+
+
+        /* DECLARATION */
+
+        36, 37, 38, 39,
+
+
+        /* FINAL */
+
+        55, 56
+
+    ],
+
+
+
+
+    /* =========================================================
+    PRIVATE LIMITED
+    ========================================================= */
+
+    "Pvt. Ltd.": [
+
+        /* BUSINESS */
+
+        8,
+
+        27, 57, 28,
+
+        21, 22, 26,
+        // 23, // doi
+
+        13,
+
+        // 5,
+
+        24,
+
+
+        /* SIGNATORY 1 */
+        1, 2,
+        3, 4,
+
+        9, 10, 15,
+
+        6,
+
+        11, 12, 14,
+
+        // 16, 
+        17,
+        // 18,
+
+
+        7,
+
+
+        /* SIGNATORY 2 */
+
+        41,
+        43,
+
+        45, 46, 49,
+
+        40,
+
+        47, 48, 50,
+
+        52,
+        // 53,
+
+        /* BANK */
+
+        19, 20,
+
+        /* DOCUMENTS */
+
+        29, // all documents
+
+        // 29, // COI
+        // 30, // MOA
+        // 31, // AOA
+        // 32, // Board Resolution
+        // 34, // BO
+        // 35, // Rent
+
+
+
+
+
+        /* DECLARATION */
+
+        36, 37, 38, 39,
+
+
+        /* FINAL */
+
+        55, 56
+
+    ],
+
+
+
+
+    /* =========================================================
+    PUBLIC LIMITED
+    ========================================================= */
+
+    "Public Ltd.": [
+
+        /* BUSINESS */
+
+        8,
+
+        27, 57, 28,
+
+        21, 22, 26,
+        // 23, // doi
+
+        13,
+
+        // 5,
+
+        24,
+
+
+        /* SIGNATORY 1 */
+        1, 2,
+        3, 4,
+
+        9, 10, 15,
+
+        6,
+
+        11, 12, 14,
+
+        // 16, 
+        17,
+        // 18,
+
+
+        7,
+
+
+        /* SIGNATORY 2 */
+
+        41,
+        43,
+
+        45, 46, 49,
+
+        40,
+
+        47, 48, 50,
+
+        52,
+        // 53,
+
+        /* DOCUMENTS */
+
+        29, // all documents
+
+        // 29,
+        // 30,
+        // 31,
+        // 32,
+        // 34,
+        // 35,
+
+        /* BANK */
+
+        19, 20,
+
+
+
+
+
+        /* DECLARATION */
+
+        36, 37, 38, 39,
+
+
+        /* FINAL */
+
+        55, 56
+
+    ]
+
+}
+
+// Flow step JS ///
+
+function goNext(currentStep) {
+
+    /* always go to step 8 from step 7 */
+
+    // if (currentStep === 7) {
+    //     nextStepUI(8)
+    //     return
+    // }
+
+    /* steps before entity selection */
+    // if (currentStep < 4) {
+    //     nextStepUI(currentStep + 1)
+    //     return
+    // }
+
+
+
+    let entity = document.getElementById("entity").value
+    console.log("entity :" + entity);
+
+    //  if (!validateStep(currentStep) && currentStep != 8) {
+    //     return
+    // }
+    // console.log(entity);
+    /* agar entity select nahi hai to step 8 par bhejo */
+
+    if (!entity && currentStep != 8) {
+
+        nextStepUI(8)
+        updateSidebar(8)
+
+        return false
+    }
+
+
+    let flow = flowMap[entity]
+    let index = flow.indexOf(currentStep)
+
+    if (index === -1) {
+        console.warn("Step not in flow:", currentStep)
+        return
+    }
+
+    let nextStep = flow[index + 1]
+    //     console.log("Current:", currentStep)
+    // console.log("Flow:", flow)
+    // console.log("Index:", index)
+    // console.log("Next:", nextStep)
+
+    if (nextStep) {
+        nextStepUI(nextStep);
+        updateSidebar(nextStep);
+        loadKycPreview();
+        saveFlowStep(nextStep);
+    }
+
+    /* PREVIEW LOAD ONLY ON STEP 55 */
+
+    /* ONLY STEP 55 */
+    if (nextStep == 55) {
+        setTimeout(() => {
+            loadKycPreview()
+        }, 300)
+    }
+
+
+}
+
+// 
+
+
+
+// Flow for previous steps ////
+function goPrev(currentStep) {
+
+    if (currentStep <= 4) {
+        nextStepUI(currentStep - 1)
+        return
+    }
+    let entity = document.getElementById("entity").value
+    let flow = flowMap[entity]
+    let index = flow.indexOf(currentStep)
+    let prevStep = flow[index - 1]
+    if (prevStep) {
+        nextStepUI(prevStep)
+        updateSidebar(prevStep)
+    }
+}
+
+
+// Essentials Function need to run onload/////
+document.addEventListener("DOMContentLoaded", function () {
+
+    toggleSignatoryStep();
+
+});
+
+// ////
+
+
+async function saveAndNext(currentStep, nextStep) {
+
+    let stepDiv = document.getElementById("step" + currentStep);
+    let input = stepDiv.querySelector("input, select, textarea");
+
+    if (!input) return;
+
+    let field = input.id;
+    let value = input.value;
+    let application_id = document.getElementById("application_id").value;
+
+    // 🔥 STEP BASED OTP CONTROL
+    if (currentStep == 1) {
+
+        let otpSent = await sendEmailOtp(value)
+
+        if (!otpSent) return  // ❌ STOP HERE
+
+    }
+    else if (currentStep == 3) {
+
+        let otpSent = await sendPhoneOtp(value)
+
+        if (!otpSent) return  // ❌ STOP HERE
+
+    }
+
+    else if (currentStep == 11) {
+
+        let otpSent = await sendAadhaarOtp(value)
+
+        if (!otpSent) return  // ❌ STOP HERE
+
+    }
+
+    // 🔥 ONLY IF OTP SUCCESS → SAVE FIELD
+    fetch("ajax/update_field.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "application_id=" + application_id +
+            "&field=" + field +
+            "&value=" + encodeURIComponent(value)
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status === "success") {
+
+                if (field === "applicantname") {
+                    updateApplicantName(value)
+                }
+
+                goNext(currentStep)   // ✅ NOW SAFE
+
+            } else {
+                alert(data.message)
+            }
+
+        })
+
+    updatePreview(field, value)
+}
+
+
+
+// send email otp
+// -------------
+
+function sendEmailOtp(email) {
+    console.log("hhhhhhkjkk");
+
+    let errorDiv = document.getElementById("email-otp-error")
+
+    errorDiv.classList.remove("d-none")
+
+    return fetch("ajax/send_email_otp.php", {
+        method: "POST",
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: "email=" + encodeURIComponent(email)
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status === "success") {
+                return true   // ✅ success
+            } else {
+                errorDiv.innerText = data.message || "OTP failed"
+                errorDiv.classList.remove("d-none")
+                return false  // ❌ fail
+            }
+
+        })
+        .catch(() => {
+            errorDiv.innerText = "Server error"
+            errorDiv.classList.remove("d-none")
+            return false
+        })
+
+}
+// update appplicant name
+
+function updateApplicantName(name) {
+
+    let el = document.getElementById("sidebarApplicantName")
+
+    if (!name || name.trim() == "") {
+        el.innerText = "Onboarding"
+    } else {
+        el.innerText = name
+    }
+
+}
+
+
+// send aadhaar otp
+
+async function sendAadhaarOtp(aadhaar) {
+
+    let errorDiv = document.getElementById("aadhaarnumber-error")
+
+    errorDiv.classList.add("d-none")
+
+    // ❌ validation
+    if (!aadhaar || aadhaar.length !== 12) {
+        errorDiv.innerText = "Enter valid Aadhaar number"
+        errorDiv.classList.remove("d-none")
+        return false
+    }
+
+    try {
+
+        let res = await fetch("ajax/send_aadhaar_otp.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "aadhaar=" + encodeURIComponent(aadhaar)
+        })
+
+        let data = await res.json()
+
+        if (data.status === "success") {
+
+            return true   // ✅ allow next step
+
+        } else {
+
+            errorDiv.innerText = data.message || "Failed to send OTP"
+            errorDiv.classList.remove("d-none")
+
+            return false
+        }
+
+    } catch (err) {
+
+        console.error(err)
+
+        errorDiv.innerText = "Server error"
+        errorDiv.classList.remove("d-none")
+
+        return false
+    }
+}
+
+function nextStepUI(step, updateProg = true) {
+    const nxttab = document.getElementById("step" + step)
+
+    if (step == 10) {
+        fetchPanName();
+    }
+
+    if (step == 22) {
+        fetchGSTInfo();
+    }
+
+    if (step == 42) {
+        sendAuth2Otp();
+    }
+
+    if (step == 44) {
+        sendAuth2EmailOtp();
+    }
+
+    if (step == 46) { // pan fetch auth2
+        savePanAdnAndNext();
+    }
+    if (step == 48) {
+        sendAadhaarAdnOtp();
+    }
+
+    currentStep = step;   // ⭐ ye line important hai
+
+    document.querySelectorAll(".step-section")
+        .forEach(el => el.classList.remove("active"))
+
+    document.getElementById("step" + step)
+        .classList.add("active")
+
+    updateProgress(step)
+    /* update progress only when needed */
+
+
+    /* scroll container top */
+    let scrollBox = document.getElementById("scrollBox");
+
+    if (scrollBox) {
+        scrollBox.scrollTop = 0
+    } else {
+        window.scrollTo(0, 0)
+    }
+    if (step == 22) {
+
+        if (!document.getElementById("doi")._flatpickr) {
+
+            flatpickr("#doi", {
+                dateFormat: "Y-m-d",
+                maxDate: "today",
+                allowInput: true,
+                onChange: function (selectedDates, dateStr) {
+
+                    let d = new Date(dateStr)
+
+                    let formatted = d.toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric"
+                    })
+
+                    document.getElementById("doiPreview").innerText = formatted
+                }
+            })
+
+        }
+
+    }
+
+}
+
+function goBack(step) {
+    nextStepUI(step)
+}
+
+function skipSection() {
+
+    let entity = document.getElementById("entity").value
+    let flow = flowMap[entity]
+
+    let active = document.querySelector(".step-section.active")
+
+    if (!active) return
+
+    let current = parseInt(active.id.replace("step", ""))
+
+    let index = flow.indexOf(current)
+
+    let next = null
+
+    for (let i = index + 1; i < flow.length; i++) {
+
+        let s = flow[i]
+
+        /* skip signatory2 */
+
+        if ([40, 41, 43, 45, 46, 47, 48, 49, 50, 52].includes(s)) {
+            continue
+        }
+
+        next = s
+        break
+
+    }
+
+    if (next) {
+
+        nextStepUI(next)
+        updateSidebar(next)
+
+    }
+
+}
+
+// auto move otp JS
+
+const otpInputs = document.querySelectorAll(".otp-input");
+
+otpInputs.forEach((input, index) => {
+
+    // 🔤 INPUT (single typing)
+    input.addEventListener("input", function () {
+
+        this.value = this.value.replace(/[^0-9]/g, '');
+
+        if (this.value.length === 1 && otpInputs[index + 1]) {
+            otpInputs[index + 1].focus();
+        }
+
+    });
+
+    // ⌫ BACKSPACE
+    input.addEventListener("keydown", function (e) {
+
+        if (e.key === "Backspace" && this.value === "" && otpInputs[index - 1]) {
+            otpInputs[index - 1].focus();
+        }
+
+    });
+
+    // 📋 PASTE SUPPORT (MAIN MAGIC 🔥)
+    input.addEventListener("paste", function (e) {
+
+        e.preventDefault();
+
+        let pasteData = (e.clipboardData || window.clipboardData).getData("text");
+        pasteData = pasteData.replace(/[^0-9]/g, '');
+
+        if (!pasteData) return;
+
+        // fill all inputs
+        otpInputs.forEach((input, i) => {
+            input.value = pasteData[i] || "";
+        });
+
+        // focus last filled input
+        let lastIndex = pasteData.length - 1;
+        if (otpInputs[lastIndex]) {
+            otpInputs[lastIndex].focus();
+        }
+
+        // 🔥 OPTIONAL: auto verify
+        if (pasteData.length === 6) {
+            verifyOTP()
+        }
+    });
+
+});
+
+// collect otp value
+function getOTP() {
+    let otp = "";
+    document.querySelectorAll(".otp-input").forEach(input => {
+        otp += input.value
+    })
+    return otp
+}
+
+
+// resend otp
+let otpTimerphone = null
+
+function startPhoneTimer() {
+
+    let btn = document.querySelector(".otp-phoneresend")
+    let time = 60
+
+    btn.innerText = "Resend in " + time + "s"
+    btn.classList.add("disabled")
+
+    otpTimerphone = setInterval(() => {
+
+        time--
+        btn.innerText = "Resend in " + time + "s"
+
+        if (time <= 0) {
+            clearInterval(otpTimerphone)
+            btn.innerText = "Resend OTP"
+            btn.classList.remove("disabled")
+        }
+
+    }, 1000)
+}
+
+// verify otp
+function verifyOTP() {
+
+    let otp = getOTP()
+    let application_id = document.getElementById("application_id").value
+
+    let errorDiv = document.getElementById("otp-error")
+
+    // reset
+    errorDiv.classList.add("d-none")
+
+    // ❌ EMPTY CHECK
+    if (otp.length !== 6) {
+        errorDiv.innerText = "Please enter valid 6 digit OTP"
+        errorDiv.classList.remove("d-none")
+        return
+    }
+
+    fetch("ajax/verify_otp.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "application_id=" + application_id +
+            "&otp=" + encodeURIComponent(otp)
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status === "success") {
+
+                errorDiv.classList.add("d-none")
+                goNext(2)
+
+            } else {
+
+                errorDiv.innerText = data.message || "Invalid OTP"
+                errorDiv.classList.remove("d-none")
+
+            }
+
+        })
+        .catch(err => {
+
+            console.error(err)
+
+            errorDiv.innerText = "Server error. Please try again."
+            errorDiv.classList.remove("d-none")
+
+        })
+
+}
+
+// update review field
+
+function updatePreview(field, value) {
+    let el = document.getElementById("preview_" + field)
+    if (el) {
+        el.innerText = value
+    }
+}
+
+
+// business type
+function selectEntity(btn, value, step) {
+
+    document.querySelectorAll(".biz-card").forEach(el => {
+        el.classList.remove("active")
+    })
+
+    btn.classList.add("active")
+
+    document.getElementById("entity").value = value
+    loadEntityDocuments()
+
+
+
+    let oldEntity = localStorage.getItem("entity")
+
+    /* entity changed */
+    if (oldEntity && oldEntity !== value) {
+
+        localStorage.removeItem("currentStep")
+
+    }
+
+    localStorage.setItem("entity", value)
+
+    /* button active */
+    document.querySelectorAll(".biz-btn")
+        .forEach(el => el.classList.remove("active"))
+
+    btn.classList.add("active")
+
+    let application_id = document.getElementById("application_id").value
+
+    fetch("ajax/update_field.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body:
+            "application_id=" + application_id +
+            "&field=entity" +
+            "&value=" + encodeURIComponent(value)
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status === "success") {
+
+                toggleSignatoryStep()
+
+                goNext(step)
+
+            } else {
+                alert(data.message)
+            }
+
+        })
+
+}
+
+// reload entity on window load
+document.addEventListener("DOMContentLoaded", function () {
+    let savedEntity = localStorage.getItem("entity")
+    if (savedEntity) {
+        let entityInput = document.getElementById("entity")
+        if (entityInput) {
+            entityInput.value = savedEntity
+        }
+    }
+})
+
+document.addEventListener("DOMContentLoaded", function () {
+    let saved = document.getElementById("entity")?.value;
+    if (!saved) return;
+    document.querySelectorAll(".biz-btn").forEach(btn => {
+        if (btn.dataset.value === saved) {
+            btn.classList.add("active");
+        }
+    });
+});
+
+
+// personal pan
+function savePanAndNext() {
+
+    let pan = document.getElementById("pannumber");
+    let field = pan.id;
+    let value = pan.value;
+    let application_id = document.getElementById("application_id").value;
+
+    fetch("ajax/update_field.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "application_id=" + application_id +
+            "&field=" + field +
+            "&value=" + encodeURIComponent(value)
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                updatePreview(field, value);
+                openNextStepFromEntity();
+            } else {
+                alert(data.message)
+            }
+        });
+}
+
+function openNextStepFromEntity() {
+    let entity = document.getElementById("entity").value;
+    if (entity === "Proprietorship") {
+        goNext(9);
+        loadPanPreview();   // ← yaha call
+        window.scrollTo(0, 0);
+    }
+    else if (entity === "Partnership" || entity === "LLP") {
+        goNext(9);
+        window.scrollTo(0, 0);
+    }
+    else {
+        goNext(9);
+        window.scrollTo(0, 0);
+    }
+
+}
+function loadPanPreview() {
+
+    let pan = document.getElementById("pannumber").value;
+    document.getElementById("preview_pan_number").innerText = pan;
+
+}
+
+function fetchPanName() {
+    let pan = document.getElementById("pannumber").value;
+    fetch("ajax/fetch_pan.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "pan=" + pan
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                document.getElementById("preview_pan_name").innerText = data.name;
+            }
+        });
+}
+
+function confirmPANName() {
+    let name = document.getElementById("preview_pan_name").innerText;
+    let application_id =
+        document.getElementById("application_id").value;
+    fetch("ajax/update_field.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "application_id=" + application_id +
+            "&field=businessname" +
+            "&value=" + encodeURIComponent(name)
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                goNext(10);
+            }
+        });
+}
+
+// verify aadhaar
+async function verifyAadhaarOTP() {
+
+    let otp = "";
+    document.querySelectorAll(".otp-inputaadhaar").forEach(i => {
+        otp += i.value.trim();
+    });
+
+    let errorDiv = document.getElementById("aadhaar-otp-error")
+
+    // reset
+    errorDiv.classList.add("d-none")
+
+    // ❌ validation
+    if (otp.length !== 6) {
+        errorDiv.innerText = "Please enter valid 6 digit OTP"
+        errorDiv.classList.remove("d-none")
+        return
+    }
+
+    try {
+
+        let res = await fetch("ajax/verify_aadhaar_otp.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "otp=" + encodeURIComponent(otp)
+        })
+
+        let data = await res.json()
+
+        if (data.status === "success") {
+
+            errorDiv.classList.add("d-none")
+
+            clearOTP(".otp-inputaadhaar")
+
+            goNext(12)
+
+        } else {
+
+            errorDiv.innerText = data.message || "Invalid OTP"
+            errorDiv.classList.remove("d-none")
+
+        }
+
+    } catch (err) {
+
+        console.error(err)
+
+        errorDiv.innerText = "Server error. Please try again."
+        errorDiv.classList.remove("d-none")
+
+    }
+}
+
+// aut move aadhaar otp
+
+const aadhaarOtpInputs = document.querySelectorAll(".otp-inputaadhaar");
+
+aadhaarOtpInputs.forEach((input, index) => {
+
+    // 🔤 INPUT (only number + auto move)
+    input.addEventListener("input", function () {
+
+        this.value = this.value.replace(/[^0-9]/g, '');
+
+        if (this.value.length === 1 && aadhaarOtpInputs[index + 1]) {
+            aadhaarOtpInputs[index + 1].focus();
+        }
+
+    });
+
+    // ⌫ BACKSPACE MOVE
+    input.addEventListener("keydown", function (e) {
+
+        if (e.key === "Backspace" && this.value === "" && aadhaarOtpInputs[index - 1]) {
+            aadhaarOtpInputs[index - 1].focus();
+        }
+
+    });
+
+    // 📋 PASTE SUPPORT (🔥 important)
+    input.addEventListener("paste", function (e) {
+
+        e.preventDefault();
+
+        let pasteData = (e.clipboardData || window.clipboardData).getData("text");
+
+        // only numbers
+        pasteData = pasteData.replace(/[^0-9]/g, '');
+
+        if (!pasteData) return;
+
+        // fill all boxes
+        aadhaarOtpInputs.forEach((box, i) => {
+            box.value = pasteData[i] || "";
+        });
+
+        // focus last filled input
+        let lastIndex = pasteData.length - 1;
+        if (aadhaarOtpInputs[lastIndex]) {
+            aadhaarOtpInputs[lastIndex].focus();
+        }
+
+        // 🔥 OPTIONAL: auto verify
+        if (pasteData.length === 6) {
+            verifyAadhaarOTP()
+        }
+
+    });
+
+});
+
+// sub-category
+const subCategoryMap = {
+
+    ecommerce: [
+        "Online Retail",
+        "Dropshipping",
+        "D2C Brand",
+        "Digital Products",
+        "Subscription Commerce"
+    ],
+
+    education: [
+        "Online Courses",
+        "Coaching Classes",
+        "EdTech Platform",
+        "Skill Training",
+        "School Fees"
+    ],
+
+    financial: [
+        "Insurance Services",
+        "Loan Services",
+        "Investment Advisory",
+        "Tax Consultancy"
+    ],
+
+    gaming: [
+        "Online Gaming",
+        "Fantasy Sports",
+        "E-sports",
+        "In-game Purchases"
+    ],
+
+    healthcare: [
+        "Clinics",
+        "Pharmacy",
+        "Diagnostics",
+        "Telemedicine"
+    ],
+
+    hospitality: [
+        "Hotel Booking",
+        "Restaurants",
+        "Food Delivery",
+        "Cloud Kitchen"
+    ],
+
+    it_services: [
+        "Web Development",
+        "Mobile App Development",
+        "IT Consulting",
+        "Software Development"
+    ],
+
+    logistics: [
+        "Courier Services",
+        "Freight Services",
+        "Supply Chain"
+    ],
+
+    marketplace: [
+        "Multi Vendor Marketplace",
+        "B2B Marketplace",
+        "C2C Marketplace"
+    ],
+
+    media: [
+        "Digital Media",
+        "Streaming",
+        "Advertising"
+    ],
+
+    professional: [
+        "Legal Services",
+        "Consulting",
+        "Accounting"
+    ],
+
+    retail: [
+        "Offline Retail",
+        "Omnichannel Retail"
+    ],
+
+    saas: [
+        "SaaS Subscription",
+        "Cloud Software",
+        "Productivity Tools"
+    ],
+
+    travel: [
+        "Travel Booking",
+        "Tour Operators",
+        "Ticket Booking"
+    ]
+
+};
+
+// function loadSubCategories() {
+//     let category = document.getElementById("businesscategory").value;
+//     let subSelect = document.getElementById("businesssubcategory");
+//     subSelect.innerHTML = '<option value="">Select Sub-Category</option>';
+//     if (!subCategoryMap[category]) return;
+//     subCategoryMap[category].forEach(sub => {
+//         let opt = document.createElement("option");
+//         opt.value = sub;
+//         opt.textContent = sub;
+//         subSelect.appendChild(opt);
+//     });
+// }
+
+document.addEventListener("DOMContentLoaded", function () {
+    let cat = document.getElementById("businesscategory").value;
+    if (cat) loadSubCategories();
+});
+
+// function loadSubCategories() {
+//     let cat = document.getElementById("businesscategory").value;
+//     if (!cat) return;
+//     fetch("ajax/get_subcategories.php", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "category=" + cat })
+//         .then(res => res.text())
+//         .then(data => {
+//             let sub = document.getElementById("businesssubcategory");
+//             sub.innerHTML = '<option value="">Select Sub Category</option>' + data;
+//             document.getElementById("subcategory-wrapper").style.display = "block";
+//             let saved = "<?= $appData['businesssubcategory']?>";
+//             if (saved) sub.value = saved;
+//         });
+// }
+
+function loadSubCategories() {
+
+    let category = document.getElementById("businesscategory").value
+    let sub = document.getElementById("businesssubcategory")
+
+    sub.innerHTML = '<option value="">Select Sub Category</option>'
+
+    if (!businessMap[category]) return
+
+    businessMap[category].forEach(item => {
+
+        let opt = document.createElement("option")
+
+        opt.value = item
+        opt.textContent = item
+
+        sub.appendChild(opt)
+
+    })
+
+    document.getElementById("subcategory-wrapper").style.display = "block"
+
+}
+
+// resend otp
+
+
+
+function resendEmailOtp() {
+
+    let btn = document.querySelector(".otp-resend")
+
+    // prevent spam click
+    if (btn.classList.contains("disabled")) return
+
+    let email = document.getElementById("personalemail").value
+
+    fetch("ajax/send_email_otp.php", {
+        method: "POST",
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: "email=" + encodeURIComponent(email)
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status === "success") {
+
+                startTimer()   // 🔥 IMPORTANT
+
+            } else {
+                alert(data.message || "Failed to resend OTP")
+            }
+
+        })
+        .catch((err) => {
+            console.error("ERROR:", err)
+
+            alert("Server error: " + err)
+        })
+}
+
+
+// start timer for resend email otp
+let otpTimer = null
+
+function startTimer() {
+
+    let btn = document.querySelector(".otp-resend")
+    let time = 60
+
+    if (otpTimer) clearInterval(otpTimer)
+
+    btn.classList.add("disabled")
+
+    otpTimer = setInterval(() => {
+
+        btn.innerText = "Resend in " + time + "s"
+        time--
+
+        if (time < 0) {
+
+            clearInterval(otpTimer)
+
+            btn.innerText = "Resend OTP"
+            btn.classList.remove("disabled")
+
+        }
+
+    }, 1000)
+}
+
+// phone otp verify
+async function verifyphoneOTP() {
+
+    let otp = "";
+    document.querySelectorAll(".otp-phoneinput").forEach(i => {
+        otp += i.value.trim();
+    });
+
+    let errorDiv = document.getElementById("phone-verify-error")
+    let btn = document.querySelector(".verify-phone-btn")
+
+    errorDiv.classList.add("d-none")
+
+    if (otp.length !== 6) {
+        errorDiv.innerText = "Please enter valid 6 digit OTP"
+        errorDiv.classList.remove("d-none")
+        return
+    }
+
+    try {
+
+        let res = await fetch("ajax/verify_phone_otp.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "otp=" + encodeURIComponent(otp)
+        })
+
+        let data = await res.json()
+
+        if (data.status === "success") {
+
+            clearOTP(".otp-phoneinput")
+            goNext(4)
+
+        } else {
+
+            errorDiv.innerText = data.message || "Invalid OTP"
+            errorDiv.classList.remove("d-none")
+
+        }
+
+    } catch (err) {
+
+        errorDiv.innerText = "Server error"
+        errorDiv.classList.remove("d-none")
+
+    }
+}
+
+// 
+
+
+// auto move
+const phoneOtpInputs = document.querySelectorAll(".otp-phoneinput");
+
+phoneOtpInputs.forEach((input, index) => {
+
+    // 🔤 INPUT (only numbers + auto move)
+    input.addEventListener("input", function () {
+
+        this.value = this.value.replace(/[^0-9]/g, '');
+
+        if (this.value.length === 1 && phoneOtpInputs[index + 1]) {
+            phoneOtpInputs[index + 1].focus();
+        }
+
+    });
+
+    // ⌫ BACKSPACE MOVE
+    input.addEventListener("keydown", function (e) {
+
+        if (e.key === "Backspace" && this.value === "" && phoneOtpInputs[index - 1]) {
+            phoneOtpInputs[index - 1].focus();
+        }
+
+    });
+
+    // 📋 PASTE SUPPORT (🔥 main feature)
+    input.addEventListener("paste", function (e) {
+
+        e.preventDefault();
+
+        let pasteData = (e.clipboardData || window.clipboardData).getData("text");
+
+        // only numbers
+        pasteData = pasteData.replace(/[^0-9]/g, '');
+
+        if (!pasteData) return;
+
+        // fill all boxes
+        phoneOtpInputs.forEach((box, i) => {
+            box.value = pasteData[i] || "";
+        });
+
+        // focus last filled
+        let lastIndex = pasteData.length - 1;
+        if (phoneOtpInputs[lastIndex]) {
+            phoneOtpInputs[lastIndex].focus();
+        }
+        // OPTIONAL: auto verify
+        if (pasteData.length === 6) {
+            verifyphoneOTP()
+        }
+
+    });
+
+});
+
+// resend phone otp
+
+async function resendPhoneOtp() {
+
+    let btn = document.querySelector(".otp-phoneresend")
+    let errorDiv = document.getElementById("phone-otp-error")
+    let phone = document.getElementById("number").value.trim()
+
+    // reset error
+    errorDiv.classList.add("d-none")
+
+    // prevent spam click
+    if (btn.classList.contains("disabled")) return
+
+    // validation
+    const phoneRegex = /^[6-9]\d{9}$/
+
+    if (!phoneRegex.test(phone)) {
+        errorDiv.innerText = "Enter valid mobile number"
+        errorDiv.classList.remove("d-none")
+        return
+    }
+
+    try {
+
+        let res = await fetch("ajax/send_phone_otp.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "phone=" + encodeURIComponent(phone)
+        })
+
+        let data = await res.json()
+
+        if (data.status === "success") {
+
+            startPhoneTimer()   // 🔥 timer start
+
+        } else {
+
+            errorDiv.innerText = data.message || "Failed to resend OTP"
+            errorDiv.classList.remove("d-none")
+
+        }
+
+    } catch (err) {
+
+        console.error(err)
+
+        errorDiv.innerText = "Server error. Please try again."
+        errorDiv.classList.remove("d-none")
+
+    }
+
+}
+
+// phone otp time
+let phoneTimerInterval = null
+
+function startPhoneTimer() {
+
+    let btn = document.querySelector(".otp-phoneresend")
+    let timer = document.getElementById("phoneOtpTimer")
+
+    let time = 60
+
+    // clear old timer
+    if (phoneTimerInterval) clearInterval(phoneTimerInterval)
+
+    btn.classList.add("disabled")
+    btn.style.pointerEvents = "none"
+
+    timer.innerText = "Resend in " + time + "s"
+
+    phoneTimerInterval = setInterval(() => {
+
+        time--
+
+        timer.innerText = "Resend in " + time + "s"
+
+        if (time <= 0) {
+
+            clearInterval(phoneTimerInterval)
+
+            timer.innerText = ""
+
+            btn.classList.remove("disabled")
+            btn.style.pointerEvents = "auto"
+
+        }
+
+    }, 1000)
+
+}
+
+// send phone otp -
+async function sendPhoneOtp(phone) {
+
+    let errorDiv = document.getElementById("number-error")
+
+    errorDiv.classList.add("d-none")
+
+    const phoneRegex = /^[6-9]\d{9}$/
+
+    if (phone === "") {
+        errorDiv.innerText = "Please enter mobile number"
+        errorDiv.classList.remove("d-none")
+        return false
+    }
+
+    if (!phoneRegex.test(phone)) {
+        errorDiv.innerText = "Invalid mobile number"
+        errorDiv.classList.remove("d-none")
+        return false
+    }
+
+    try {
+
+        let res = await fetch("ajax/send_phone_otp.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "phone=" + encodeURIComponent(phone)
+        })
+
+        let text = await res.text()
+        console.log("PHONE RAW:", text)
+
+        let data = JSON.parse(text)
+
+        if (data.status === "success") {
+
+            startPhoneTimer()
+
+            return true   // ✅ IMPORTANT
+
+        } else {
+
+            errorDiv.innerText = data.message || "Failed to send OTP"
+            errorDiv.classList.remove("d-none")
+
+            return false
+        }
+
+    } catch (err) {
+
+        console.error(err)
+
+        errorDiv.innerText = "Server error"
+        errorDiv.classList.remove("d-none")
+
+        return false
+    }
+}
+
+// save website links
+function savePlatformLinks() {
+    let application_id = document.getElementById("application_id").value;
+    let website = document.getElementById("url").value;
+    let android = document.getElementById("appurl1").value;
+    let ios = document.getElementById("appurl2").value;
+    let other = document.getElementById("otherurl").value;
+    fetch("ajax/update_platform_links.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "application_id=" + application_id +
+            "&url=" + encodeURIComponent(website) +
+            "&appurl1=" + encodeURIComponent(android) +
+            "&appurl2=" + encodeURIComponent(ios) +
+            "&otherurl=" + encodeURIComponent(other)
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                updatePreview("url", website);
+                updatePreview("appurl1", android);
+                updatePreview("appurl2", ios);
+                updatePreview("otherurl", other);
+                goNext(5);
+            } else {
+                alert(data.message);
+            }
+        });
+}
+
+
+const businessMap = {
+    "Automotive": [
+        "Auto Repair Shops", "Auto Paint Shops", "Auto Parts", "Car Dealerships", "Car Washes", "Cycle Stores", "Electric Vehicle Charging", "Fuel Stations", "Motorcycle Shops", "Tire Stores"
+    ],
+    "Bill Payments": [
+        "Cable, Satellite Bill Payments", "Internet Services", "Phone Bills", "Wallet Loading - B2B Bill payment"
+    ],
+    "Digital Goods": [
+        "Software Applications", "Gaming Applications", "Subscription Entertainment"
+    ],
+    "Ecommerce/Retail": [
+        "Clothing Stores", "Furniture Stores", "Jewelry Stores", "Bookstores", "Electronics Stores", "Toy Stores", "Stationery Stores", "Gift Shops"
+    ],
+    "Education": [
+        "Affiliated Schools", "Colleges & Universities"
+    ],
+    "Financial Services": [
+        "Banks/NBFC", "Insurance Services", "Forex", "P2P Lending", "Stock broking/Mutual Funds"
+    ],
+    "Gaming": [
+        "Real Money Gaming- Skill-based Gaming"
+    ],
+    "Healthcare & Medical": [
+        "Hospitals", "Pharmacies", "Medical Labs", "Dental Services", "Eye Care"
+    ],
+    "Restaurants & Dining": [
+        "Bars & Pubs", "Casual Dining", "Catering", "Fast Food"
+    ],
+    "Travel": [
+        "Airlines", "Car Rentals", "Travel Agencies", "Cruises"
+    ]
+};
+
+function renderCategories() {
+    let box = document.getElementById("category-list");
+    box.innerHTML = "";
+    Object.keys(businessMap).forEach(cat => {
+        let el = document.createElement("div");
+        el.className = "chip";
+        el.innerText = cat;
+        el.onclick = () => selectCategory(el, cat);
+        box.appendChild(el);
+    });
+}
+
+function selectCategory(el, cat) {
+    document.querySelectorAll("#category-list .chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    document.getElementById("businesscategory").value = cat;
+    let subBox = document.getElementById("subcategory-box");
+    let list = document.getElementById("subcategory-list");
+    list.innerHTML = "";
+    businessMap[cat].forEach(sub => {
+        let chip = document.createElement("div");
+        chip.className = "chip";
+        chip.innerText = sub;
+        chip.onclick = () => selectSubCategory(chip, sub);
+        list.appendChild(chip);
+    });
+    subBox.style.display = "block";
+}
+
+function selectSubCategory(el, sub) {
+    document.querySelectorAll("#subcategory-list .chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    document.getElementById("businesssubcategory").value = sub;
+}
+
+function saveBusinessCategory() {
+    let cat = document.getElementById("businesscategory").value;
+    let sub = document.getElementById("businesssubcategory").value;
+    let id = document.getElementById("application_id").value;
+
+    fetch("ajax/update_field.php", {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "application_id=" + id + "&field=businesscategory&value=" + encodeURIComponent(cat)
+    })
+        .then(() => fetch("ajax/update_field.php", {
+            method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "application_id=" + id + "&field=businesssubcategory&value=" + encodeURIComponent(sub)
+        }))
+        .then(() => goNext(13));
+}
+
+
+// docs uploada
+
+function uploadDoc(input, field) {
+    let file = input.files[0];
+    if (!file) return;
+    let id = document.getElementById("application_id").value;
+    let fd = new FormData();
+    fd.append("application_id", id);
+    fd.append(field, file);
+    fetch("ajax/upload_document.php", {
+        method: "POST",
+        body: fd
+    })
+        .then(r => r.json())
+        .then(res => {
+            if (res.status === "success") {
+                document.getElementById(field + "_msg").innerHTML =
+                    '<span class="text-success">Uploaded</span>';
+            }
+            else {
+                alert(res.message);
+            }
+
+        });
+}
+
+function previewAndUpload(input, previewId, field) {
+    let file = input.files[0];
+    if (!file) return;
+    let preview = document.getElementById(previewId);
+    let ext = file.name.split('.').pop().toLowerCase();
+    /* preview */
+    if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+        let url = URL.createObjectURL(file);
+        preview.innerHTML =
+            '<img src="' + url + '">' +
+            '<div>' + file.name + '</div>';
+    } else {
+        preview.innerHTML =
+            '<div>📄 ' + file.name + '</div>';
+    }
+    /* upload */
+    let id = document.getElementById("application_id").value;
+    let fd = new FormData();
+    fd.append("application_id", id);
+    fd.append(field, file);
+    fetch("ajax/upload_document.php", {
+        method: "POST",
+        body: fd
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                let fileUrl = data.files[field]
+                if (fileUrl) {
+                    updatePreviewFile(previewId, fileUrl)                // upload preview
+                    updatePreviewFile(previewId + "_file", fileUrl)
+                    // 🔥 ONLY HERE
+                    setTimeout(() => {
+                        loadKycPreview()
+                    }, 300)
+                    // pdf preview
+                }
+                document.getElementById("AadhaarMsg").innerHTML =
+                    '<span class="text-success">Document uploaded successfully</span>';
+                if (data.files.personalpanfile)
+                    updatePreviewFile("preview_panfile", data.files.personalpanfile)
+
+                if (data.files.aadhaarfile)
+                    updatePreviewFile("preview_aadhaarfile", data.files.aadhaarfile)
+
+                if (data.files.addressfile)
+                    updatePreviewFile("preview_addressfile", data.files.addressfile)
+
+                if (data.files.photograph)
+                    updatePreviewFile("preview_photo", data.files.photograph)
+
+                if (data.files.signatorysignfile)
+                    updatePreviewFile("preview_signature", data.files.signatorysignfile)
+
+
+            } else {
+                document.getElementById("AadhaarMsg").innerText = data.message;
+            }
+
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById("AadhaarMsg").innerText = "Upload failed";
+        });
+}
+
+// update preview file
+function updatePreviewFile(id, url) {
+
+    let el = document.getElementById(id)
+
+    if (!el) {
+        console.error("Element not found:", id)
+        return
+    }
+
+    let ext = url.split('.').pop().toLowerCase()
+
+    // 🔥 cache break (important)
+    let noCacheUrl = url + "?t=" + new Date().getTime()
+
+    if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+
+        el.innerHTML = `
+            <img src="${noCacheUrl}" 
+                 style="height:60px;border-radius:6px;object-fit:cover">
+            <div style="font-size:11px;margin-top:4px;">
+                ${url.split('/').pop()}
+            </div>
+        `
+
+
+    } else if (ext === "pdf") {
+
+        el.innerHTML = `
+            <div>📄</div>
+            <a href="${noCacheUrl}" target="_blank">View Document</a>
+
+        `
+    } else {
+
+        el.innerHTML = `
+            <div>Uploaded</div>
+        `
+        loadKycPreview();
+    }
+}
+
+// fetch IFSC Code
+function fetchIFSC(input) {
+    let ifsc = input.value.trim().toUpperCase();
+    document.getElementById("ifsccode").value = ifsc;
+    if (ifsc.length !== 11) {
+        document.getElementById("ifscerror").innerText = "Invalid IFSC format";
+        return;
+    }
+    fetch("https://ifsc.razorpay.com/" + ifsc)
+        .then(res => {
+            if (!res.ok) {
+                throw new Error("Invalid IFSC");
+            }
+            return res.json();
+        })
+        .then(data => {
+            let bank = document.getElementById("bankname");
+            let branch = document.getElementById("branchname");
+            bank.value = data.BANK;
+            branch.value = data.BRANCH;
+            /* clear error */
+            document.getElementById("ifscerror").innerText = "";
+            document.getElementById("ifscsuccess").innerText = "Bank detected";
+            /* auto save */
+            saveField(document.getElementById("ifsccode"));
+            saveField(bank);
+            saveField(branch);
+        })
+        .catch(err => {
+            // console.log(err);
+            // document.getElementById("ifscerror").innerText = "Invalid IFSC Code";
+            document.getElementById("ifscsuccess").innerText = "";
+        });
+}
+
+// save data in DB for bank account
+
+function saveField(input) {
+
+    let field = input.id;
+    let value = input.value;
+    let application_id = document.getElementById("application_id").value;
+
+    fetch("ajax/update_field.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body:
+            "application_id=" + application_id +
+            "&field=" + field +
+            "&value=" + encodeURIComponent(value)
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status !== "success") {
+                console.error(data.message);
+            }
+        });
+    updatePreview(field, value);
+}
+
+// gst details
+function saveGSTIN() {
+
+    let gst = document.getElementById("gstin").value.trim();
+    if (gst.length !== 15) {
+        document.getElementById("gstin-error").classList.remove("d-none");
+        return;
+    }
+    document.getElementById("gstin-error").classList.add("d-none");
+    /* save using existing system */
+    let application_id = document.getElementById("application_id").value;
+    fetch("ajax/update_field.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body:
+            "application_id=" + application_id +
+            "&field=gstin" +
+            "&value=" + encodeURIComponent(gst)
+    });
+
+}
+
+// fetch company name by gstin number
+
+function fetchGSTInfo() {
+
+    let gst = document.getElementById("gstin").value;
+    fetch("ajax/fetch_gstin.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "gstin=" + gst
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                document.getElementById("businessname").value = data.name;
+                document.getElementById("gststatus").value = data.status;
+            }
+        });
+}
+
+// date DOI
+
+function formatDOI() {
+
+    let date = document.getElementById("doi").value;
+    if (!date) return;
+    let d = new Date(date);
+    let options = { day: '2-digit', month: 'short', year: 'numeric' };
+    let formatted = d.toLocaleDateString('en-GB', options);
+    document.getElementById("doiPreview").innerText = formatted;
+}
+
+// save annexure
+function saveAnnexure(step, nextStep) {
+
+    let application_id = document.getElementById("application_id").value;
+
+    let stepDiv = document.getElementById("step" + step);
+
+    if (!stepDiv) {
+        console.log("Step not found:", step);
+        return;
+    }
+
+    let inputs = stepDiv.querySelectorAll("input[name],select[name]");
+
+    let body = "application_id=" + encodeURIComponent(application_id);
+
+    inputs.forEach(el => {
+        body += "&" + el.name + "=" + encodeURIComponent(el.value);
+    });
+
+    fetch("ajax/save_annexure.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: body
+    })
+        .then(res => res.text())
+        .then(data => {
+
+            console.log("SERVER RESPONSE:", data);
+
+            let json;
+
+            try {
+                json = JSON.parse(data);
+            } catch (e) {
+                alert("PHP error – check console");
+                return;
+            }
+
+            if (json.status === "success") {
+                goNext(step);
+            } else {
+                alert(json.message);
+            }
+
+        })
+        .catch(err => console.log(err));
+
+}
+
+// otp for authorized
+function sendAuth2Otp() {
+    let mobile = document.getElementById("numberadn").value;
+    if (mobile.length !== 10) {
+        alert("Enter valid mobile number");
+        return;
+    }
+    fetch("ajax/send_auth2_otp.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "mobile=" + mobile
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                // saveAndNext(41, 42);
+            }
+        });
+}
+
+// otp auto move
+
+document.addEventListener("DOMContentLoaded", function () {
+    let otpInputs = document.querySelectorAll(".otp-auth2");
+    otpInputs.forEach((input, index) => {
+        input.addEventListener("input", function () {
+            if (this.value.length === 1 && otpInputs[index + 1]) {
+                otpInputs[index + 1].focus();
+            }
+        });
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "Backspace" && this.value === "" && otpInputs[index - 1]) {
+                otpInputs[index - 1].focus();
+            }
+        });
+    });
+});
+
+// verify otp 
+
+function verifyAuth2Otp() {
+    let otp = "";
+    document.querySelectorAll(".otp-auth2").forEach(i => {
+        otp += i.value;
+    });
+    let mobile = document.getElementById("numberadn").value;
+    let application_id = document.getElementById("application_id").value;
+    fetch("ajax/verify_auth2_otp.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "otp=" + otp +
+            "&mobile=" + mobile +
+            "&application_id=" + application_id
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                goNext(42);
+                clearOTP(".otp-auth2")
+            } else {
+                alert(data.message);
+            }
+        });
+}
+
+// send email otp
+
+function sendAuth2EmailOtp() {
+    let email = document.getElementById("personalemailadn").value;
+    fetch("ajax/send_auth2_email_otp.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "email=" + email
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+            }
+        });
+}
+
+// verify email otp
+function sendAuth2EmailOtp() {
+    let email = document.getElementById("personalemailadn").value;
+    fetch("ajax/send_auth2_email_otp.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "email=" + email
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                saveAndNext(43, 44);
+            }
+        });
+}
+
+// verify otp
+
+function verifyAuth2EmailOtp() {
+
+    let otp = "";
+    document.querySelectorAll(".otp-emailadn").forEach(i => {
+        otp += i.value;
+    });
+    let email = document.getElementById("personalemailadn").value;
+    let application_id = document.getElementById("application_id").value;
+    fetch("ajax/verify_auth2_email_otp.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "otp=" + otp +
+            "&email=" + email +
+            "&application_id=" + application_id
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                goNext(44);
+                clearOTP(".otp-emailadn")
+            } else {
+                alert("Invalid OTP");
+            }
+        });
+}
+
+// auto move
+
+document.addEventListener("DOMContentLoaded", function () {
+    let inputs = document.querySelectorAll(".otp-emailadn");
+    inputs.forEach((input, index) => {
+        input.addEventListener("input", function () {
+            this.value = this.value.replace(/[^0-9]/g, '');
+            if (this.value.length === 1 && inputs[index + 1]) {
+                inputs[index + 1].focus();
+            }
+        });
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "Backspace" && this.value === "" && inputs[index - 1]) {
+                inputs[index - 1].focus();
+            }
+        });
+    });
+});
+
+// if user paste 11111 at once
+document.querySelector(".otp-emailadn")?.addEventListener("paste", function (e) {
+    let paste = e.clipboardData.getData("text").trim();
+    if (paste.length === 6) {
+        let inputs = document.querySelectorAll(".otp-emailadn");
+        inputs.forEach((box, i) => {
+            box.value = paste[i] || "";
+        });
+    }
+});
+
+// save pan & fetch
+function savePanAdnAndNext() {
+    let pan = document.getElementById("pannumberadn").value;
+    let application_id = document.getElementById("application_id").value;
+    fetch("ajax/fetch_pan_adn.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "pan=" + pan +
+            "&application_id=" + application_id
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                document.getElementById("preview_pan_adn_name").innerText = data.name;
+                document.getElementById("preview_pan_adn_number").innerText = pan;
+                // nextStepUI(46);
+            } else {
+                alert(data.message);
+            }
+        });
+
+}
+
+// confirm PAN auth 2
+function confirmPanAdnName() {
+    let pan = document.getElementById("pannumberadn").value;
+    let application_id = document.getElementById("application_id").value;
+    fetch("ajax/save_pan_adn.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "pan=" + pan +
+            "&application_id=" + application_id
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                goNext(46);
+            } else {
+                alert("Error saving PAN");
+            }
+        });
+}
+
+function sendAadhaarAdnOtp() {
+    let aadhaar = document.getElementById("aadhaarnumberadn").value;
+    if (aadhaar.length !== 12) {
+        alert("Enter valid Aadhaar");
+        return;
+    }
+    // nextStepUI(48);
+}
+
+// verify adhaar otp
+function verifyAadhaarAdnOtp() {
+    let otp = "";
+    document.querySelectorAll(".otp-aadhaaradn").forEach(i => {
+        otp += i.value;
+    });
+    let aadhaar = document.getElementById("aadhaarnumberadn").value;
+    let application_id = document.getElementById("application_id").value;
+    fetch("ajax/verify_aadhaar_adn_otp.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "otp=" + otp +
+            "&aadhaar=" + aadhaar +
+            "&application_id=" + application_id
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                goNext(48)
+                clearOTP(".otp-emailadn")
+            } else {
+                alert("Invalid OTP");
+            }
+        });
+}
+
+// auto move aadhaar 2
+document.addEventListener("DOMContentLoaded", function () {
+
+    const inputs = document.querySelectorAll(".otp-aadhaaradn");
+
+    inputs.forEach((input, index) => {
+
+        // 🔤 INPUT (only number + auto move)
+        input.addEventListener("input", function () {
+
+            this.value = this.value.replace(/[^0-9]/g, '');
+
+            if (this.value.length === 1 && inputs[index + 1]) {
+                inputs[index + 1].focus();
+            }
+
+        });
+
+        // ⌫ BACKSPACE MOVE
+        input.addEventListener("keydown", function (e) {
+
+            if (e.key === "Backspace" && this.value === "" && inputs[index - 1]) {
+                inputs[index - 1].focus();
+            }
+
+        });
+
+        // 📋 PASTE SUPPORT (🔥 main fix)
+        input.addEventListener("paste", function (e) {
+
+            e.preventDefault();
+
+            let pasteData = (e.clipboardData || window.clipboardData).getData("text");
+
+            // only numbers
+            pasteData = pasteData.replace(/[^0-9]/g, '');
+
+            if (!pasteData) return;
+
+            // fill all boxes
+            inputs.forEach((box, i) => {
+                box.value = pasteData[i] || "";
+            });
+
+            // focus last filled
+            let lastIndex = pasteData.length - 1;
+            if (inputs[lastIndex]) {
+                inputs[lastIndex].focus();
+            }
+
+            // 🔥 OPTIONAL: auto verify
+            if (pasteData.length === 6) {
+                verifyAadhaarAdnOtp()
+            }
+
+        });
+
+    });
+
+});
+
+// save business contact info
+function saveBusinessContact() {
+    let application_id = document.getElementById("application_id").value;
+    let businessnumber = document.getElementById("businessnumber").value;
+    let alternnumber = document.getElementById("alternnumber").value;
+    let supportemail = document.getElementById("supportemail").value;
+    fetch("ajax/save_business_contacts.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "application_id=" + application_id +
+            "&businessnumber=" + encodeURIComponent(businessnumber) +
+            "&alternnumber=" + encodeURIComponent(alternnumber) +
+            "&supportemail=" + encodeURIComponent(supportemail)
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                goNext(54);
+            } else {
+                alert(data.message);
+            }
+        });
+}
+
+// date ui
+flatpickr("#doi", {
+    dateFormat: "Y-m-d",
+    maxDate: "today",
+    allowInput: true,
+
+    appendTo: document.body,   // ⭐ IMPORTANT FIX
+
+    onChange: function (selectedDates, dateStr) {
+
+        let d = new Date(dateStr)
+
+        let formatted = d.toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        })
+
+        document.getElementById("doiPreview").innerText = formatted
+    }
+});
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    flatpickr("#doi", {
+        dateFormat: "Y-m-d",
+        maxDate: "today",
+        allowInput: true,
+
+        onChange: function (selectedDates, dateStr) {
+
+            let d = new Date(dateStr)
+
+            let formatted = d.toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            })
+
+            document.getElementById("doiPreview").innerText = formatted
+
+        }
+
+    })
+
+});
+
+// progress bar js
+
+function updateSidebar(step) {
+
+    step = parseInt(step)
+
+    if ([40, 41, 43, 45, 46, 47, 48, 49, 50, 52].includes(step)) {
+        stepper3.to(2)
+    }
+
+    else if ([19, 20].includes(step)) {
+        stepper3.to(3)
+    }
+
+    else if ([29, 30, 31, 32, 33, 34, 35].includes(step)) {
+        stepper3.to(4)
+    }
+
+    else if ([36, 37, 38, 39].includes(step)) {
+        stepper3.to(5)
+    }
+
+    else if ([55, 56].includes(step)) {
+        stepper3.to(6)
+        loadKycPreview();
+    }
+
+    else {
+        stepper3.to(1)
+    }
+
+}
+
+// show authorized panel ..
+
+function toggleSignatoryStep() {
+
+    let value = document.getElementById("entity").value;
+
+    let step = document.getElementById("signatoryStepauth");
+
+    let skipBtn = document.querySelector(".skipBtn");
+    let addBtn = document.querySelector(".addSignatoryBtn");
+    let ctnbtn = document.querySelector(".ctnbtn");
+
+
+    if (!step) return;
+
+    if (value === "Proprietorship" || value === "Individual") {
+
+        step.classList.remove("step-visible");
+        step.classList.add("step-hidden");
+
+        setTimeout(() => {
+            step.style.display = "none";
+        }, 300);
+
+        if (skipBtn) {
+            skipBtn.style.display = "none";
+        }
+        if (addBtn) {
+            addBtn.style.display = "none";
+        }
+        if (ctnbtn) {
+            ctnbtn.style.display = "none";
+        }
+        if (ctnbtn) {
+            ctnbtn.style.display = "inline-block";
+        }
+
+    }
+    else {
+
+        step.style.display = "flex";
+
+        setTimeout(() => {
+            step.classList.remove("step-hidden");
+            step.classList.add("step-visible");
+        }, 50);
+
+        if (skipBtn) skipBtn.style.display = "inline-block";
+        if (addBtn) addBtn.style.display = "inline-block";
+        if (ctnbtn) {
+            ctnbtn.style.display = "none";
+        }
+    }
+
+}
+
+
+
+// tab panel open
+function openSection(section) {
+
+    let entity = document.getElementById("entity").value
+
+    /* ENTITY CHECK */
+
+    if (!entity) {
+
+        alert("Please select business type first")
+
+        // goNext(7)
+        nextStepUI(8)
+        updateSidebar(8)
+
+        return false
+    }
+
+    let flow = flowMap[entity]
+    let targetStep = null
+
+    /* BUSINESS */
+    if (section === "business") {
+        targetStep = flow.find(step =>
+            step == 1 ||
+            step == 2 ||
+            step == 3 ||
+            step == 4 ||
+            step == 8 ||
+            step == 27 ||
+            step == 57 ||
+            step == 28 ||
+            step == 21 ||
+            step == 22 ||
+            step == 26 ||
+            step == 13 ||
+            // step == 5 ||
+            step == 24 ||
+            step == 9 ||
+            step == 10 ||
+            step == 15 ||
+            step == 6 ||
+            step == 11 ||
+            step == 12 ||
+            step == 14 ||
+            // step == 16 ||
+            step == 17 ||
+            // step == 18 ||
+            step == 7
+            // step == 23
+        )
+    }
+
+    /* SIGNATORY 2 */
+    else if (section === "signatory") {
+        targetStep = flow.find(step => step >= 40 && step <= 52)
+    }
+
+    /* BANK */
+    else if (section === "bank") {
+        targetStep = flow.find(step => step === 19 || step === 20)
+    }
+
+    /* DOCUMENTS */
+    else if (section === "documents") {
+        targetStep = flow.find(step => step >= 29 && step <= 35)
+    }
+
+    /* DECLARATION */
+    else if (section === "declaration") {
+        targetStep = flow.find(step => step >= 36 && step <= 39)
+    }
+
+    /* FINAL */
+    else if (section === "finalsubmission") {
+        targetStep = flow.find(step => step >= 55 && step <= 56)
+        loadKycPreview();
+    }
+
+
+
+    if (targetStep) {
+        nextStepUI(targetStep, false)
+        updateSidebar(targetStep)
+    }
+}
+
+
+
+// progressbar
+function updateProgress(step) {
+
+    let entity = document.getElementById("entity").value
+
+    if (!entity) return
+
+    let flow = flowMap[entity]
+
+    let totalSteps = flow.length
+
+    let index = flow.indexOf(step)
+
+    if (index === -1) return
+
+    let percent = ((index + 1) / totalSteps) * 100
+
+    let bar = document.getElementById("stepProgressBar")
+
+    if (bar) {
+        bar.style.width = percent + "%"
+    }
+
+    /* optional color change */
+
+    if (percent < 30) {
+        bar.style.background = "#1098e1"
+    }
+    else if (percent < 60) {
+        bar.style.background = "#f6c23e"
+    }
+    else if (percent < 90) {
+        bar.style.background = "#36b9cc"
+    }
+    else {
+        bar.style.background = "#1cc88a"
+    }
+
+}
+
+// cleAr OTP 
+function clearOTP(selector) {
+
+    let inputs = document.querySelectorAll(selector)
+
+    inputs.forEach(input => {
+        input.value = ""
+    })
+
+    if (inputs[0]) {
+        inputs[0].focus()
+    }
+
+}
+
+function updatePlace(el) {
+
+    document.getElementById("placevalue").innerText = el.value;
+
+}
+
+
+// validate all steps
+function validateAllSteps() {
+    // stes name
+    const stepNames = {
+
+        /* ================= BUSINESS ================= */
+
+        1: "Email",
+        2: "Email OTP Verification",
+
+        3: "Mobile Number",
+        4: "Mobile OTP Verification",
+
+        5: "Website / App URL",
+
+        6: "Applicant Name",
+
+        7: "Review Details",
+
+        8: "Business Entity Type",
+
+        9: "Personal PAN Number",
+        10: "PAN Verification",
+
+        11: "Aadhaar Number",
+        12: "Aadhaar OTP Verification",
+
+        13: "Business Category & Subcategory",
+
+        14: "Aadhaar Document",
+        15: "PAN Document",
+        16: "Address Proof",
+        17: "Photograph & Signature",
+        18: "Signature (Optional)",
+
+        19: "Bank Account Details",
+        20: "Cancelled Cheque",
+
+        21: "GSTIN",
+        22: "Date of Incorporation",
+        23: "Business Details",
+
+        24: "Business Address",
+
+        25: "Additional Business Info",
+        26: "GST Certificate",
+        27: "Business PAN Number",
+        28: "Business PAN Document",
+
+        29: "Business Documents Upload",
+        30: "MOA Document",
+        31: "AOA Document",
+        32: "Board Resolution",
+        33: "Udyam Certificate",
+        34: "Beneficial Owner List",
+        35: "Rent Agreement",
+
+        /* ================= DECLARATION ================= */
+
+        36: "Declaration Acceptance",
+        37: "Terms Acceptance",
+        38: "Privacy Acceptance",
+        39: "Annexure B Document",
+
+        /* ================= SIGNATORY 2 ================= */
+
+        40: "Director / Partner Name",
+        41: "Director Mobile Number",
+        42: "Director Mobile OTP",
+
+        43: "Director Email",
+        44: "Director Email OTP",
+
+        45: "Director PAN",
+        46: "Director PAN Verification",
+
+        47: "Director Aadhaar",
+        48: "Director Aadhaar OTP",
+
+        49: "Director PAN Document",
+        50: "Director Aadhaar Document",
+
+        51: "Director Address Proof",
+        52: "Director Photo & Signature",
+        53: "Director Signature",
+
+        /* ================= FINAL ================= */
+
+        54: "Business Contact Details",
+        55: "Final Submission",
+        56: "Success Page"
+    };
+
+    let entity = document.getElementById("entity").value
+
+    if (!entity || !flowMap[entity]) {
+        return ["Please select Business Type"]
+    }
+
+    let flow = flowMap[entity]
+
+    let errors = []
+
+    flow.forEach(step => {
+
+        let valid = validateStep(step)
+
+        if (!valid) {
+            let name = stepNames[step] || ("Step " + step)
+            errors.push(name)
+        }
+
+    })
+
+    return [...new Set(errors)]
+}
+
+
+// Final Submission
+function submitFinal() {
+
+    console.log("🔥 Submit clicked");
+
+    let errorBox = document.getElementById("submitErrorBox")
+    console.log("errorBox:", errorBox)
+
+    if (!errorBox) {
+        console.error("❌ submitErrorBox not found")
+        return
+    }
+
+    errorBox.classList.add("d-none")
+    errorBox.innerHTML = ""
+
+    /* STEP VALIDATION */
+
+    console.log("👉 validating steps...")
+
+    let stepErrors = validateAllSteps()
+
+    console.log("stepErrors:", stepErrors)
+
+    if (stepErrors.length > 0) {
+
+        console.log("❌ validation failed")
+
+        errorBox.innerHTML =
+            "⚠️ Please complete required fields:<br><br>" +
+            stepErrors.map(e => "• " + e).join("<br>")
+
+        errorBox.classList.remove("d-none")
+
+        return
+    }
+
+    console.log("✅ step validation passed")
+
+    /* DECLARATION */
+
+    let terms = document.getElementById("termsCheckbox")
+    let privacy = document.getElementById("privacyCheckbox")
+    let marketing = document.getElementById("marketingCheckbox")
+    let placeInput = document.querySelector('[name="placevalue"]')
+
+    console.log("terms:", terms, "privacy:", privacy, "marketing:", marketing, "place:", placeInput)
+
+    if (!terms || !privacy || !marketing || !placeInput) {
+        console.error("❌ some fields not found")
+        return
+    }
+
+    let place = placeInput.value.trim()
+
+    if (!terms.checked || !privacy.checked || !marketing.checked) {
+        console.log("❌ declaration missing")
+
+        errorBox.innerHTML = "⚠️ Please accept all declarations"
+        errorBox.classList.remove("d-none")
+        return
+    }
+
+    if (place == "") {
+        console.log("❌ place empty")
+
+        errorBox.innerHTML = "⚠️ Please enter Place"
+        errorBox.classList.remove("d-none")
+        return
+    }
+
+    console.log("✅ declaration passed")
+
+    /* SUBMIT */
+
+    let appId = document.getElementById("application_id")
+
+    if (!appId) {
+        console.error("❌ application_id not found")
+        return
+    }
+
+    console.log("🚀 submitting with appId:", appId.value)
+
+    fetch("ajax/final_submit.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "application_id=" + appId.value + "&place=" + encodeURIComponent(place)
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            console.log("✅ server response:", data)
+            if (data.status == "success") {
+                goNext(55)
+                setTimeout(() => {
+                    celebrateSuccess()
+                }, 300)
+
+            }
+
+        })
+        .catch(err => {
+            console.error("❌ fetch error:", err)
+        })
+
+}
+
+
+function loadSuccess(appId) {
+
+    fetch("ajax/get_application_status.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "application_id=" + appId
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            document.getElementById("success_app_id").innerText = data.application_id
+            document.getElementById("success_status").innerText = data.status
+
+        })
+
+}
+// business pan verify
+
+function verifyBusinessPAN() {
+
+    let pan = document.getElementById("pan").value.trim()
+
+    if (pan.length != 10) {
+        alert("Enter valid PAN")
+        return
+    }
+
+    fetch("ajax/fetch_business_pan.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "pan=" + pan
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status == "success") {
+
+                document.getElementById("preview_business_pan_name").innerText = data.name
+                document.getElementById("preview_business_pan_number").innerText = pan
+
+                nextStepUI(57)   // ⭐ step57 open
+
+            } else {
+
+                alert("PAN verification failed")
+
+            }
+
+        })
+
+}
+// confirm save business pan
+
+function confirmBusinessPAN() {
+
+    let application_id = document.getElementById("application_id").value
+    let pan = document.getElementById("pan").value
+
+    fetch("ajax/save_business_pan.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "application_id=" + application_id + "&pan=" + pan
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status == "success") {
+
+                goNext(57)
+
+            }
+
+        })
+
+}
+
+// copy register address
+function copyRegisteredAddress(el) {
+
+    let reg = document.getElementById("registeredbsuiness").value
+    let op = document.getElementById("operatingaddress")
+
+    if (el.checked) {
+
+        op.value = reg
+        op.readOnly = true
+
+    } else {
+
+        op.readOnly = false
+
+    }
+
+}
+
+// save registered address and business address
+
+function saveBusinessAddress() {
+
+    let reg = document.getElementById("registeredbsuiness").value
+    let op = document.getElementById("operatingaddress").value
+    let appId = document.getElementById("application_id").value
+
+    fetch("ajax/save_business_address.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "application_id=" + appId +
+            "&registeredbsuiness=" + encodeURIComponent(reg) +
+            "&operatingaddress=" + encodeURIComponent(op)
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status == "success") {
+
+                goNext(24)
+
+            }
+
+        })
+
+}
+
+// update preview in review confirm me
+
+// function updatePreviewFile(id, url) {
+
+//     let el = document.getElementById(id)
+
+//     if (!el) return
+
+//     let ext = url.split('.').pop().toLowerCase()
+
+//     if (ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp") {
+
+//         el.innerHTML = `<img src="${url}" style="height:60px;border-radius:6px">`
+
+//     }
+
+//     else if (ext == "pdf") {
+
+//         el.innerHTML = `<a href="${url}" target="_blank">View Document</a>`
+
+//     }
+
+//     else {
+
+//         el.innerHTML = "Uploaded"
+
+//     }
+
+// }
+
+// resume onboarding
+function saveFlowStep(step) {
+
+    let application_id = document.getElementById("application_id").value
+
+    console.log("Saving Step:", step)
+    console.log("Application:", application_id)
+
+    fetch("ajax/save_flow_step.php", {
+
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+
+        body:
+            "application_id=" + application_id +
+            "&step=" + step
+
+    })
+        .then(res => res.json())
+        .then(data => {
+            console.log("Response:", data)
+        })
+
+}
+
+// ////////
+
+function saveBusinessDetails() {
+
+    let application_id = document.getElementById("application_id").value;
+
+    let businessname = document.getElementById("businessname").value;
+    let gststatus = document.getElementById("gststatus").value;
+    let doi = document.getElementById("doi").value;
+
+
+    fetch("ajax/save_business_details.php", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+
+        body:
+            "application_id=" + application_id +
+            "&businessname=" + encodeURIComponent(businessname) +
+            "&gststatus=" + encodeURIComponent(gststatus) +
+            "&doi=" + encodeURIComponent(doi)
+
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            // console.log("SERVER RESPONSE:", data);
+            if (data.status === "success") {
+
+                goNext(22)
+
+            }
+            else {
+
+                alert(data.message)
+
+            }
+
+        })
+
+}
+
+// save cat & sub-cat and platform links
+
+function saveCategoryAndPlatform() {
+
+    let application_id = document.getElementById("application_id").value
+
+    let businesscategory = document.getElementById("businesscategory").value
+    let businesssubcategory = document.getElementById("businesssubcategory").value
+
+    let url = document.getElementById("url").value
+    let appurl1 = document.getElementById("appurl1").value
+    let appurl2 = document.getElementById("appurl2").value
+    let otherurl = document.getElementById("otherurl").value
+
+
+    fetch("ajax/save_category_platform.php", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+
+        body:
+            "application_id=" + application_id +
+            "&businesscategory=" + encodeURIComponent(businesscategory) +
+            "&businesssubcategory=" + encodeURIComponent(businesssubcategory) +
+            "&url=" + encodeURIComponent(url) +
+            "&appurl1=" + encodeURIComponent(appurl1) +
+            "&appurl2=" + encodeURIComponent(appurl2) +
+            "&otherurl=" + encodeURIComponent(otherurl)
+
+    })
+
+        .then(res => res.json())
+
+        .then(data => {
+
+            if (data.status === "success") {
+                goNext(13)
+
+            } else {
+
+                alert(data.message)
+
+            }
+
+        })
+
+}
+
+document.getElementById("entity").addEventListener("change", loadEntityDocuments);
+
+// entity based document
+
+function loadEntityDocuments() {
+
+    let entityEl = document.getElementById("entity");
+    if (!entityEl) return;
+
+    let entity = entityEl.value.trim();
+
+    // agar entity select nahi hai to kuch hide mat karo
+    if (!entity) return;
+
+    let docs = {
+        coi: false,
+        moa: false,
+        aoa: false,
+        br: false,
+        udyam: false,
+        bo: false,
+        rent: false
+    };
+
+    if (entity === "Proprietorship") {
+
+        docs.udyam = true;
+        docs.rent = true;
+
+    }
+
+    else if (entity === "Partnership") {
+
+        docs.br = true;
+        docs.bo = true;
+        docs.rent = true;
+
+    }
+
+    else if (entity === "LLP" || entity === "Pvt. Ltd.") {
+
+        docs.coi = true;
+        docs.moa = true;
+        docs.aoa = true;
+        docs.bo = true;
+        docs.rent = true;
+
+    }
+
+    Object.keys(docs).forEach(function (d) {
+
+        let el = document.getElementById("doc_" + d);
+        if (!el) return;
+
+        el.style.display = docs[d] ? "block" : "none";
+
+    });
+
+}
+
+// required functions
+
+function nextFromStep29() {
+
+    if (!validateStep29Docs()) {
+        return
+    }
+
+    goNext(29)
+
+}
+
+// for documents required
+function validateStep29Docs() {
+
+    let entity = document.getElementById("entity").value
+    let valid = true
+
+    const fields = {
+        coifile: "CoiMsg",
+        moafile: "MoaMsg",
+        aoafile: "AoaMsg",
+        brfile: "BrMsg",
+        udyamfile: "UdyamMsg",
+        bofile: "BoMsg",
+        rentfile: "RentMsg"
+    }
+
+    /* clear old errors */
+
+    Object.values(fields).forEach(id => {
+        let el = document.getElementById(id)
+        if (el) el.innerText = ""
+    })
+
+    function check(field) {
+
+        let input = document.getElementById(field)
+        let db = document.getElementById("db_" + field)
+
+        let newFile = input && input.files.length > 0
+        let oldFile = db && db.value.trim() !== ""
+
+        if (!newFile && !oldFile) {
+
+            valid = false
+
+            let msg = document.getElementById(fields[field])
+            if (msg) {
+                msg.innerText = "Please upload this document"
+            }
+
+        }
+
+    }
+
+    /* entity based rules */
+
+    if (entity === "Proprietorship") {
+
+        check("udyamfile")
+        check("rentfile")
+
+    }
+
+    else if (entity === "Partnership") {
+
+        check("brfile")
+        check("bofile")
+        check("rentfile")
+
+    }
+
+    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Public Ltd.") {
+
+        check("coifile")
+        check("moafile")
+        check("aoafile")
+        check("bofile")
+        check("rentfile")
+
+    }
+
+    return valid
+
+}
+
+// for business entity
+function showError(id, msg) {
+
+    let el = document.getElementById(id)
+
+    if (!el) return
+
+    el.innerText = msg
+    el.classList.remove("d-none")
+
+}
+
+function hideError(id) {
+
+    let el = document.getElementById(id)
+
+    if (!el) return
+
+    el.classList.add("d-none")
+
+}
+
+
+// required validation check for business details , Bank Details , 
+
+function validateStep(step) {
+
+    /* STEP 1 EMAIL */
+
+    if (step == 1) {
+
+        let email = document.getElementById("personalemail").value.trim()
+
+        if (email == "") {
+
+            showError("personalemail-error", "Email is required")
+
+            return false
+        }
+
+        hideError("personalemail-error")
+
+    }
+
+
+    /* STEP 3 PHONE */
+
+    if (step == 3) {
+
+        let phone = document.getElementById("number").value.trim()
+
+        if (phone.length != 10) {
+
+            showError("number-error", "Enter valid 10 digit mobile")
+
+            return false
+        }
+
+        hideError("number-error")
+
+    }
+
+
+    /* STEP 6 NAME */
+
+    if (step == 6) {
+
+        let name = document.getElementById("applicantname").value.trim()
+
+        if (name == "") {
+
+            showError("applicantname-error", "Name is required")
+
+            return false
+        }
+
+        hideError("applicantname-error")
+
+    }
+
+
+    /* STEP 9 PERSONAL PAN */
+
+    if (step == 9) {
+
+        let pan = document.getElementById("pannumber").value.trim()
+
+        if (pan == "") {
+
+            showError("pannumber-error", "PAN number required")
+
+            return false
+        }
+
+        hideError("pannumber-error")
+
+    }
+
+
+    /* STEP 11 AADHAAR */
+
+    if (step == 11) {
+
+        let ad = document.getElementById("aadhaarnumber").value.trim()
+
+        if (ad.length != 12) {
+
+            showError("aadhaarnumber-error", "Enter valid Aadhaar number")
+
+            return false
+        }
+
+        hideError("aadhaarnumber-error")
+
+    }
+
+
+    /* STEP 13 BUSINESS CATEGORY */
+
+    if (step == 13) {
+
+        let cat = document.getElementById("businesscategory").value
+        let sub = document.getElementById("businesssubcategory").value
+
+        if (cat == "") {
+
+            showError("businesscategory-error", "Select business category")
+
+            return false
+        }
+
+        hideError("businesscategory-error")
+
+        if (sub == "") {
+
+            showError("businesssubcategory-error", "Select business sub category")
+
+            return false
+        }
+
+        hideError("businesssubcategory-error")
+
+    }
+
+
+    /* STEP 21 GST */
+
+    if (step == 21) {
+
+        let gst = document.getElementById("gstin").value.trim()
+
+        if (gst.length != 15) {
+
+            showError("gstin-error", "Enter valid GSTIN")
+
+            return false
+        }
+
+        hideError("gstin-error")
+
+    }
+
+
+    /* STEP 22 BUSINESS DETAILS */
+
+    if (step == 22) {
+
+        let doi = document.getElementById("doi").value.trim()
+
+        if (doi == "") {
+
+            showError("doi-error", "Date of incorporation required")
+
+            return false
+        }
+
+        hideError("doi-error")
+
+    }
+
+
+    /* STEP 24 BUSINESS ADDRESS */
+
+    if (step == 24) {
+
+        let op = document.getElementById("operatingaddress").value.trim()
+
+        if (op == "") {
+
+            showError("operatingaddress-error", "Operating address required")
+
+            return false
+        }
+
+        hideError("operatingaddress-error")
+
+    }
+
+
+    /* STEP 27 BUSINESS PAN */
+
+    if (step == 27) {
+
+        let pan = document.getElementById("pan").value.trim()
+
+        if (pan == "") {
+
+            showError("pan-error", "Business PAN required")
+
+            return false
+        }
+
+        hideError("pan-error")
+
+    }
+
+
+    /* STEP 28 BUSINESS PAN FILE */
+
+    if (step == 28) {
+
+        let file = document.querySelector("#businesspanfilepreview img")
+
+        if (!file) {
+
+            document.getElementById("BusinessPanMsg").innerText = "Upload business PAN document"
+
+            return false
+
+        } else {
+
+            document.getElementById("BusinessPanMsg").innerText = ""
+
+        }
+
+    }
+
+
+    /* STEP 26 GST FILE */
+
+    if (step == 26) {
+
+        let file = document.querySelector("#gstinfilepreview img")
+
+        if (!file) {
+
+            document.getElementById("GstinMsg").innerText = "Upload GST certificate"
+
+            return false
+
+        } else {
+
+            document.getElementById("GstinMsg").innerText = ""
+
+        }
+
+    }
+
+
+    /* STEP 15 PERSONAL PAN FILE */
+
+    if (step == 15) {
+
+        let file = document.querySelector("#panpreview img")
+
+        if (!file) {
+
+            document.getElementById("PanMsg").innerText = "Upload PAN card"
+
+            return false
+
+        } else {
+
+            document.getElementById("PanMsg").innerText = ""
+
+        }
+
+    }
+
+
+    /* STEP 14 AADHAAR FILE */
+
+    if (step == 14) {
+
+        let file = document.querySelector("#aadhaarpreview img")
+
+        if (!file) {
+
+            document.getElementById("AadhaarMsg").innerText = "Upload Aadhaar card"
+
+            return false
+
+        } else {
+
+            document.getElementById("AadhaarMsg").innerText = ""
+
+        }
+
+    }
+
+
+    /* STEP 16 ADDRESS FILE */
+
+    if (step == 16) {
+
+        let file = document.querySelector("#addressfilepreview img")
+
+        if (!file) {
+
+            document.getElementById("AddressMsg").innerText = "Upload address proof"
+
+            return false
+
+        } else {
+
+            document.getElementById("AddressMsg").innerText = ""
+
+        }
+
+    }
+
+    /* STEP 17 PHOTO + SIGN */
+
+    if (step == 17) {
+
+        let photo = document.querySelector("#photographpreview img")
+        let sign = document.querySelector("#signatorysignfilepreview img")
+
+        if (!photo) {
+
+            document.getElementById("PhotoMsg").innerText = "Upload photograph"
+
+            return false
+
+        } else {
+
+            document.getElementById("PhotoMsg").innerText = ""
+
+        }
+
+        if (!sign) {
+
+            document.getElementById("signatorysignMsg").innerText = "Upload signature"
+
+            return false
+
+        } else {
+
+            document.getElementById("signatorysignMsg").innerText = ""
+
+        }
+
+    }
+
+    /* STEP 19 BANK DETAILS */
+
+    if (step == 19) {
+
+        let name = document.getElementById("accountname").value.trim()
+        let acc = document.getElementById("accountnumber").value.trim()
+        let ifsc = document.getElementById("ifsccode").value.trim()
+        let bank = document.getElementById("bankname").value.trim()
+        let branch = document.getElementById("branchname").value.trim()
+        let type = document.getElementById("accounttype").value
+
+
+        if (name == "") {
+
+            showError("accountname-error", "Account holder name required")
+            return false
+        } else hideError("accountname-error")
+
+
+        if (acc == "") {
+
+            showError("accountnumber-error", "Account number required")
+            return false
+        } else hideError("accountnumber-error")
+
+
+        if (ifsc.length != 11) {
+
+            showError("ifsccode-error", "Enter valid IFSC code")
+            return false
+        } else hideError("ifsccode-error")
+
+
+        if (bank == "") {
+
+            showError("bankname-error", "Bank name required")
+            return false
+        } else hideError("bankname-error")
+
+
+        if (branch == "") {
+
+            showError("branchname-error", "Branch name required")
+            return false
+        } else hideError("branchname-error")
+
+
+        if (type == "" || type == "--Select--") {
+
+            showError("accounttype-error", "Select account type")
+            return false
+        } else hideError("accounttype-error")
+
+    }
+
+    /* STEP 20 CANCELLED CHEQUE */
+
+    if (step == 20) {
+
+        let cheque = document.querySelector("#cancelledchequepreview img")
+
+        if (!cheque) {
+
+            document.getElementById("ChequeMsg").innerText = "Upload cancelled cheque"
+
+            return false
+
+        } else {
+
+            document.getElementById("ChequeMsg").innerText = ""
+
+        }
+
+    }
+
+    /* SIGNATORY 2 VALIDATION */
+
+
+    /* STEP 40 NAME */
+
+    if (step == 40) {
+
+        let name = document.getElementById("fullnameadn").value.trim()
+
+        if (name == "") {
+
+            showError("fullnameadn-error", "Full name required")
+
+            return false
+
+        } else hideError("fullnameadn-error")
+
+    }
+
+
+    /* STEP 41 MOBILE */
+
+    if (step == 41) {
+
+        let phone = document.getElementById("numberadn").value.trim()
+
+        if (phone.length != 10) {
+
+            showError("numberadn-error", "Enter valid mobile number")
+
+            return false
+
+        } else hideError("numberadn-error")
+
+    }
+
+
+    /* STEP 43 EMAIL */
+
+    if (step == 43) {
+
+        let email = document.getElementById("personalemailadn").value.trim()
+
+        if (email == "") {
+
+            showError("personalemailadn-error", "Email required")
+
+            return false
+
+        } else hideError("personalemailadn-error")
+
+    }
+
+
+    /* STEP 45 PAN */
+
+    if (step == 45) {
+
+        let pan = document.getElementById("pannumberadn").value.trim()
+
+        if (pan == "") {
+
+            showError("pannumberadn-error", "PAN required")
+
+            return false
+
+        } else hideError("pannumberadn-error")
+
+    }
+
+
+    /* STEP 47 AADHAAR */
+
+    if (step == 47) {
+
+        let ad = document.getElementById("aadhaarnumberadn").value.trim()
+
+        if (ad.length != 12) {
+
+            showError("aadhaarnumberadn-error2", "Enter valid Aadhaar")
+
+            return false
+
+        } else hideError("aadhaarnumberadn-error2")
+
+    }
+
+
+    /* STEP 49 PAN FILE */
+
+    if (step == 49) {
+
+        let panfile = document.querySelector("#personalpanadnfilepreview img")
+
+        if (!panfile) {
+
+            document.getElementById("PanadnMsg").innerText = "Upload PAN card"
+
+            return false
+
+        } else {
+
+            document.getElementById("PanadnMsg").innerText = ""
+
+        }
+
+    }
+
+
+    /* STEP 50 AADHAAR FILE */
+
+    if (step == 50) {
+
+        let adfile = document.querySelector("#aadhaaradnfilepreview img")
+
+        if (!adfile) {
+
+            document.getElementById("AadhaaradnMsg").innerText = "Upload Aadhaar card"
+
+            return false
+
+        } else {
+
+            document.getElementById("AadhaaradnMsg").innerText = ""
+
+        }
+
+    }
+
+
+
+    /* STEP 52 PHOTO + SIGN */
+
+    if (step == 52) {
+
+        let photo = document.querySelector("#signatoryphotoadnfilepreview img")
+
+        let sign = document.querySelector("#signatorysignadnfilepreview img")
+
+        if (!photo) {
+
+            document.getElementById("signatoryphotoadnMsg").innerText = "Upload photo"
+
+            return false
+
+        } else {
+
+            document.getElementById("signatoryphotoadnMsg").innerText = ""
+
+        }
+
+        if (!sign) {
+
+            document.getElementById("signatorysignadnMsg").innerText = "Upload signature"
+
+            return false
+
+        } else {
+
+            document.getElementById("signatorysignadnMsg").innerText = ""
+
+        }
+
+    }
+
+    /* STEP 39 ANNEXURE B FILE */
+
+    if (step == 39) {
+
+        let annexure = document.querySelector("#annexurebfilepreview img")
+        let annexurepdf = document.querySelector("#annexurebfilepreview a")
+
+        if (!annexure && !annexurepdf) {
+
+            document.getElementById("UploadtMsg").innerText = "Please upload signed Annexure B"
+
+            return false
+
+        } else {
+
+            document.getElementById("UploadtMsg").innerText = ""
+
+        }
+
+    }
+
+    return true
+
+}
+
+// bank account
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    loadKycPreview();
+
+});
+
+function loadKycPreview() {
+
+    let appId = document.getElementById("application_id").value
+
+    // console.log("Application ID:", appId)
+
+    fetch("ajax/fetch_kyc_preview.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "id=" + appId
+    })
+        .then(res => res.json())
+        .then(res => {
+
+            // console.log("API Response:", res)
+
+            if (res.status !== "success") {
+                console.log("Error loading preview")
+                return
+            }
+
+            let data = res.data;
+            let doi = data.doi;
+            if (doi) {
+                let d = new Date(doi);
+
+                let formattedDate = d.toLocaleDateString('en-GB', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric'
+                })
+                document.getElementById("doivalue").innerText = formattedDate;
+
+            } else {
+                document.getElementById("doivalue").innerText = "-";
+            }
+
+
+
+
+
+            /* BUSINESS */
+
+            document.getElementById("businessnamevalue").innerText = data.businessname || "-"
+            document.getElementById("entityvalue").innerText = data.entity || "-"
+            document.getElementById("nobvalue").innerText = data.nob || "-"
+            document.getElementById("businesscategoryvalue").innerText = data.businesscategory || "-"
+            document.getElementById("businesssubcategoryvalue").innerText = data.businesssubcategory || "-"
+            document.getElementById("gstinvalue").innerText = data.gstin || "-"
+            document.getElementById("businesspanvalue").innerText = data.pan || "-"
+            document.getElementById("registeredbsuinessvalue").innerText = data.registeredbsuiness || "-"
+            document.getElementById("operatingaddressvalue").innerText = data.operatingaddress || "-"
+            document.getElementById("urlvalue").innerText = data.url || "-"
+            document.getElementById("applicantnamevalue").innerText = data.applicantname || "-"
+            document.getElementById("businessnumbervalue").innerText = data.businessnumber || "-"
+            document.getElementById("supportemailvalue").innerText = data.supportemail || "-"
+            document.getElementById("appurl1value").innerText = data.appurl1 || "-"
+            document.getElementById("appurl2value").innerText = data.appurl2 || "-"
+            document.getElementById("otherurlvalue").innerText = data.otherurl || "-"
+
+
+            /* SIGNATORY 1 */
+
+            document.getElementById("fullnamevalue").innerText = data.fullname || "-"
+            document.getElementById("designationvalue").innerText = data.designation || "-"
+            document.getElementById("numbervalue").innerText = data.number || "-"
+            document.getElementById("personalemailvalue").innerText = data.personalemail || "-"
+            document.getElementById("aadhaarnumbervalue").innerText = data.aadhaarnumber || "-"
+            document.getElementById("pannumbervalue").innerText = data.pannumber || "-"
+
+
+            /* SIGNATORY 2 */
+
+            document.getElementById("fullnameadnvalue").innerText = data.fullnameadn || "-"
+            document.getElementById("designationadnvalue").innerText = data.designationadn || "-"
+            document.getElementById("numberadnvalue").innerText = data.numberadn || "-"
+            document.getElementById("personalemailadnvalue").innerText = data.personalemailadn || "-"
+            document.getElementById("aadhaarnumberadnvalue").innerText = data.aadhaarnumberadn || "-"
+            document.getElementById("pannumberadnvalue").innerText = data.pannumberadn || "-"
+
+
+            /* BANK */
+
+            document.getElementById("accountnamevalue").innerText = data.accountname || "-"
+            document.getElementById("banknamevalue").innerText = data.bankname || "-"
+            document.getElementById("branchnamevalue").innerText = data.branchname || "-"
+            document.getElementById("accountnumbervalue").innerText = data.accountnumber || "-"
+            document.getElementById("ifsccodevalue").innerText = data.ifsccode || "-"
+            document.getElementById("accounttypevalue").innerText = data.accounttype || "-"
+
+
+            /* ANNEXURE */
+
+            document.getElementById("totalvolumevalue").innerText = data.totalvolume || "-"
+            document.getElementById("numberofusersvalue").innerText = data.numberofusers || "-"
+            document.getElementById("sixmonthprojectionamountvalue").innerText = data.sixmonthprojectionamount || "-"
+            document.getElementById("sixmonthprojectionuservalue").innerText = data.sixmonthprojectionuser || "-"
+            document.getElementById("numoftransactionsvalue").innerText = data.numoftransactions || "-"
+            document.getElementById("disbursedamountvalue").innerText = data.disbursedamount || "-"
+            document.getElementById("mintransactionvalue").innerText = data.mintransaction || "-"
+            document.getElementById("maxtransactionvalue").innerText = data.maxtransaction || "-"
+            document.getElementById("thresholdlimitvalue").innerText = data.thresholdlimit || "-"
+            document.getElementById("placevalue").innerText = data.place || "-"
+
+
+
+            /* DOCUMENT PREVIEW */
+
+            loadFilePreview("aadhaarpreview_file", data.aadhaarfile)
+            loadFilePreview("panpreview_file", data.personalpanfile)
+            loadFilePreview("photographpreview_file", data.photograph)
+            loadFilePreview("signatorysignfilepreview_file", data.signatorysignfile)
+            loadFilePreview("addressfilepreview_file", data.addressfile)
+            loadFilePreview("cancelledchequefile_file", data.cancelledchequefile)
+
+            loadFilePreview("aadhaaradnfilepreview_file", data.aadhaaradnfile)
+            loadFilePreview("personalpanadnfilepreview_file", data.personalpanadnfile)
+            loadFilePreview("signatoryphotoadnfilepreview_file", data.signatoryphotoadnfile)
+            loadFilePreview("signatorysignadnfilepreview_file", data.signatorysignadnfile)
+            loadFilePreview("addressadnfilepreview_file", data.addressadnfile)
+
+            loadFilePreview("coifilepreview_file", data.coifile)
+            loadFilePreview("moafilepreview_file", data.moafile)
+            loadFilePreview("aoafilepreview_file", data.aoafile)
+            loadFilePreview("brfilepreview_file", data.brfile)
+            loadFilePreview("udyamfilepreview_file", data.udyamfile)
+            loadFilePreview("gstinfilepreview_file", data.gstinfile)
+            loadFilePreview("businesspanfile_file", data.businesspanfile)
+            loadFilePreview("bofilepreview_file", data.bofile)
+            loadFilePreview("rentfilepreview_file", data.rentfile)
+            loadFilePreview("annexurebfilepreview_file", data.annexurebfile)
+
+            loadFilePreview("signphoto1_file", data.photograph)
+            loadFilePreview("sign1_file", data.signatorysignfile)
+            loadFilePreview("signphoto2_file", data.personalpanadnfile)
+            loadFilePreview("sign2_file", data.signatoryphotoadnfile)
+
+        })
+
+}
+
+
+/* FILE PREVIEW */
+
+function loadFilePreview(container, file) {
+
+    let el = document.getElementById(container)
+    // console.log(el)
+    // console.log(container)
+    // console.log(file)
+
+    if (!el) return
+
+    if (!file || file.trim() == "") {
+        el.innerHTML = "<span style='color:#888'>No file uploaded</span>"
+        return
+    }
+
+    let ext = file.split('.').pop().toLowerCase()
+
+    /* IMAGE */
+
+    if (ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp") {
+
+        el.innerHTML = `
+<img src="${file}"
+style="border:1px solid #ddd;border-radius:6px">
+`
+
+        // el.innerHTML = 'hellpow'
+
+    }
+
+    /* PDF */
+
+    else if (ext == "pdf") {
+
+        el.innerHTML = `
+<iframe src="${file}"
+width="280"
+height="220"
+style="border:1px solid #ddd;border-radius:6px">
+</iframe>
+<br>
+<a href="${file}" target="_blank">Open PDF</a>
+`
+
+    }
+
+    /* OTHER FILE */
+
+    else {
+
+        el.innerHTML = `
+<a href="${file}" target="_blank">
+View Document
+</a>
+`
+
+    }
+
+}
