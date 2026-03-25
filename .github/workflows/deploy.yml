@@ -27,7 +27,7 @@ jobs:
         AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
 
     - name: Wait for SG propagation
-      run: sleep 60
+      run: sleep 10
 
     - name: Deploy to EC2
       uses: appleboy/ssh-action@v1.0.3
