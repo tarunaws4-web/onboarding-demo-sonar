@@ -36,7 +36,7 @@ jobs:
         username: ${{ vars.SSH_USER }}
         key: ${{ secrets.SSH_KEY }}
         script: |
-          cd /home/ubuntu/frontend/
+          cd /home/ubuntu/
           git pull origin master
           sudo systemctl restart apache2
 
