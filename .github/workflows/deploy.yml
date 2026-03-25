@@ -36,11 +36,8 @@ jobs:
         username: ${{ vars.SSH_USER }}
         key: ${{ secrets.SSH_KEY }}
         script: |
-          cd /home/ubuntu/frontend/
+          cd /var/www/html/
           git pull origin master
-          npm install
-          npm run build
-          pm2 restart frontend
 
     - name: Remove Github Actions IP
       if: always()
