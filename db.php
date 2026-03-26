@@ -16,12 +16,12 @@ $user = $_ENV['DB_USER'] ?? '';
 $pass = $_ENV['DB_PASS'] ?? '';
 $db   = $_ENV['DB_BASE'] ?? '';
 
-echo "hello";
-echo $user;
-echo "<br>";
-echo $pass;
-echo "<br>";
-echo $db;
+// echo "hello";
+// echo $user;
+// echo "<br>";
+// echo $pass;
+// echo "<br>";
+// echo $db;
 
 // exit;
 
