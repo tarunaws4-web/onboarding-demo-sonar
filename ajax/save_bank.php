@@ -50,7 +50,7 @@ if (!empty($_FILES['cancelledchequefile']['name'])) {
 
         $result = $s3->putObject([
             'Bucket' => $bucket,
-            'Key' => "IT_STARPAY/" . $fileName,
+            'Key' => "imoneypg-uat/" . $fileName,
             'SourceFile' => $tmpPath,
             'ACL' => 'public-read',
             'ContentType' => mime_content_type($tmpPath),

@@ -28,8 +28,8 @@ $mail = new PHPMailer(true);
     $mail->Port       = 465;                                    //TCP port to connect to; use 587 if you have set `SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS`
 
     //Recipients
-    $mail->setFrom('brahman4028@gmail.com', 'Staar Payout Private Limited');
-    $mail->addAddress('surajp4028@gmail.com', 'Suraj Pandey');     //Add a recipient
+    $mail->setFrom('brahman4028@gmail.com', 'I Money Pay Private Limited');
+    $mail->addAddress('devfs@gmail.com', 'Dev FS');     //Add a recipient
     // $mail->addAddress('ellen@example.com');               //Name is optional
     // $mail->addReplyTo('info@example.com', 'Information');
     // $mail->addCC('cc@example.com');

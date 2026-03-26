@@ -11,27 +11,7 @@ echo $ds;
 use Aws\S3\S3Client;
 use Aws\Exception\AwsException;
 
-
-// AWS Config
-$bucket    = "imoneypg-onboarding-uat-static";   // only bucket name
-$region    = "ap-south-1";        // your bucket region
-$awsKey    = "AKIA5JQIL4OY4FKBOJW3";
-$awsSecret = "uDHB12twsHxkqo07XWw1oF2hvb9NaL2w770e05lg";
-
-
-// DB Connection (db.php must create $mysqli)
-include 'db.php';
-
-
-// Create S3 Client
-$s3 = new S3Client([
-    'version' => 'latest',
-    'region'  => $region,
-    'credentials' => [
-        'key'    => $awsKey,
-        'secret' => $awsSecret,
-    ],
-]);
+include 'auth/aws_config.php';
 
 
 // File upload handling
@@ -45,7 +25,7 @@ if (isset($_FILES['fileToUpload']) && $_FILES['fileToUpload']['error'] === UPLOA
 
 
     try {
-        // Upload file to S3 inside IT_STARPAY/uploads/
+        // Upload file to S3 inside imoney-pg/uploads/
         $result = $s3->putObject([
             'Bucket'     => $bucket,
             'Key'    => $folder . $fileName,

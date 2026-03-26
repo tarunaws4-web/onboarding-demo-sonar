@@ -1,8 +1,17 @@
 <?php
 
 require __DIR__ . '/../../vendor/autoload.php';
-
 use Aws\Kms\KmsClient;
+use Dotenv\Dotenv;
+
+$dotenv = Dotenv::createImmutable(__DIR__ . '/../../');
+$dotenv->load();
+
+
+$kmskey = $_ENV['AWS_KMS_KEY'];
+$kmssecret = $_ENV['AWS_KMS_SECRET'];
+
+
 
 $kmsClient = new KmsClient([
     'version' => 'latest',
@@ -13,4 +22,4 @@ $kmsClient = new KmsClient([
     ]
 ]);
 
-$KMS_KEY_ID = '91da34a2-973d-47c7-bc35-b56fc4dbee4b';
+$KMS_KEY_ID = $_ENV['AWS_KMS_KEY_ID'];;

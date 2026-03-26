@@ -169,12 +169,12 @@ $application_id = $merData['application_id'] ?? "";
    📄 APPLICATION DATA
 ========================= */
 if ($application_id != '') {
-   
+
 
     $appQuery = "SELECT * FROM business_applications WHERE id = '$application_id'";
 
     $appResult = mysqli_query($mysqli, $appQuery);
-  
+
 
     if (!$appResult || mysqli_num_rows($appResult) === 0) {
         die("No record found with ID: $application_id");
@@ -501,13 +501,31 @@ if ($application_id != '') {
             font-size: 14px;
             color: #374151;
         }
-        .profile-info{
+
+        .profile-info {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: -10px;
         }
 
+        .welcome-text {
+            font-size: 16px;
+            color: #bfbfbf;
+            letter-spacing: 0.5px;
+        }
+
+        .user-name {
+            display: block;
+            font-size: 25px !important;
+            font-weight: 600 !important;
+            color: #009dff;
+
+            /* soft premium glow */
+            text-shadow: 0 2px 12px rgba(255, 255, 255, 0.08) !important;
+
+            margin-top: 0px !important;
+        }
     </style>
 
 </head>
@@ -525,13 +543,16 @@ if ($application_id != '') {
                     <img src="../assets/images/imoneypaylogo.png" style="height:28px !important; margin-right:10px;">
                 </div>
                 <div>
-                    <div class="small-title">Welcome, <?php echo $username ?> </div>
+                    <div class="welcome-text">
+                        Welcome,
+                        <span class="user-name"><?php echo $username ?></span>
+                    </div>
 
                     <div class="main-title">Seamless Payments</div>
 
                     <p class="desc">
-                       Fast, secure transactions built for modern businesses.
-Accept payments effortlessly with complete reliability.
+                        Fast, secure transactions built for modern businesses.
+                        Accept payments effortlessly with complete reliability.
                     </p>
                 </div>
 
@@ -626,30 +647,32 @@ Accept payments effortlessly with complete reliability.
     </div>
 
     <!-- for footer -->
-   	
-  <footer class="border-top" style="background:#fafafc; padding:18px 10px; font-size:14px;">
 
-            <div class="container-fluid d-flex flex-column flex-md-row 
+    <footer class="border-top" style="background:#fafafc; padding:18px 10px; font-size:14px;">
+
+        <div class="container-fluid d-flex flex-column flex-md-row 
                 justify-content-between align-items-center">
 
-                <!-- Left -->
-                <div class="text-muted">
-                    © 2026 <span class="fw-semibold text-dark">iMoneyPG</span>.
-                    All rights reserved.
-                </div>
-
-                <!-- Right -->
-                <div class="mt-2 mt-md-0">
-                    <a href="https://www.imoneypay.in/privacy-policy" class="text-decoration-none text-muted me-3">Privacy Policy</a>
-                    <a href="https://www.imoneypay.in/terms-conditions" class="text-decoration-none text-muted me-3">Terms & Conditions</a>
-                    <a href="https://www.imoneypay.in/contact-us" class="text-decoration-none text-muted">Support</a>
-                </div>
-
+            <!-- Left -->
+            <div class="text-muted">
+                © 2026 <span class="fw-semibold text-dark">iMoneyPG</span>.
+                All rights reserved.
             </div>
 
-        </footer>
+            <!-- Right -->
+            <div class="mt-2 mt-md-0">
+                <a href="https://www.imoneypay.in/privacy-policy" class="text-decoration-none text-muted me-3">Privacy
+                    Policy</a>
+                <a href="https://www.imoneypay.in/terms-conditions" class="text-decoration-none text-muted me-3">Terms &
+                    Conditions</a>
+                <a href="https://www.imoneypay.in/contact-us" class="text-decoration-none text-muted">Support</a>
+            </div>
 
-     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        </div>
+
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 

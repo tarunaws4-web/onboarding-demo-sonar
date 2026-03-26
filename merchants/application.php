@@ -102,7 +102,7 @@
 
                                             <div class="text-center mb-4" style="margin-top:-75px">
                                                 <img src="../assets/images/imoneypaylogo.png" alt="Logo" style="max-height: 65px;">
-                                                <h4 class="text-medium">Staar Payout Private Limited</h4>
+                                                <h4 class="text-medium">I Money Pay Private Limited</h4>
                                                 <h5 class="mt-2 fw-bold " style="color:rgb(3, 106, 216);">MERCHANT ONBOARDING FORM</h5>
                                             </div>
 
@@ -1164,7 +1164,7 @@
     <!-- footer -->
 
     <footer class="bg- text-center text-muted py-2 border-top" style="background-color: white;">
-        © 2025 Staar Payout Private Limited. All rights reserved.
+        © 2025 I Money Pay Private Limited. All rights reserved.
     </footer>
 
     </div>

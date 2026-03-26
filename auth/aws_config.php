@@ -1,17 +1,29 @@
 <?php
 
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
+
 use Aws\S3\S3Client;
 use Aws\Exception\AwsException;
- 
+use Dotenv\Dotenv;
 
-// $dotenv = Dotenv::createImmutable(__DIR__);
-// $dotenv->load();
+// 🔥 correct path (IMPORTANT)
+require __DIR__ . '/../vendor/autoload.php';
+
+// 🔥 load .env from root
+$dotenv = Dotenv::createImmutable(__DIR__ . '/../');
+$dotenv->load();
+
+// ✅ test
+// echo $_ENV['AWS_ACCESS_KEY_ID'];
+// exit;
 
 // AWS Config
-$bucket    = "imoneypg-uat-static-onboarding";   // only bucket name
-$region    = "ap-south-1";        // your bucket region
-$awsKey    = "AKIAZ53HEFK26DNKIIEM";
-$awsSecret = "AR0Whr2VpzByvre6PtvPSuFAFxPFcsTuXT1N5s6f";
+$bucket    = $_ENV['AWS_BUCKET'];  // only bucket name
+$region    = $_ENV['AWS_REGION'];       // your bucket region
+$awsKey    = $_ENV['AWS_ACCESS_KEY_ID'];
+$awsSecret = $_ENV['AWS_SECRET_ACCESS_KEY'];
 
 // Create S3 Client
 $s3 = new S3Client([

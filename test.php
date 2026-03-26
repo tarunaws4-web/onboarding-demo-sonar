@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['fileToUpload'])) {
         // Upload to S3
         $result = $s3->putObject([
             'Bucket'      => $bucket,
-            'Key'         => "IT_STARPAY/" . $filename,
+            'Key'         => "imoneypg-uat/" . $filename,
             'SourceFile'  => $file,
             'ContentType' => $contentType,
         ]);
@@ -66,14 +66,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['fileToUpload'])) {
 
 
 <script>
-if (move_uploaded_file($_FILES[$field]['tmp_name'], $targetPath)) { try { // Upload to AWS S3 $s3Result = $s3->putObject([ 'Bucket' => $bucket, 'Key' => "IT_STARPAY/" . $fileName, 'SourceFile' => $targetPath, //'ACL' => 'public-read', ]); // Save S3 URL $safePath = $mysqli->real_escape_string($s3Result['ObjectURL']); $updateFileParts[] = "$field = '$safePath'"; $uploadedFiles[$field] = $s3Result['ObjectURL']; } catch (AwsException $e) { echo "<p style='color:red;'>❌ S3 upload failed for {$field}: " . $e->getMessage() . "</p>"; // Fallback: keep local path $safePath = $mysqli->real_escape_string($targetPath); $updateFileParts[] = "$field = '$safePath'"; $uploadedFiles[$field] = $targetPath; } }
+if (move_uploaded_file($_FILES[$field]['tmp_name'], $targetPath)) { try { // Upload to AWS S3 $s3Result = $s3->putObject([ 'Bucket' => $bucket, 'Key' => "imoneypg-uat/" . $fileName, 'SourceFile' => $targetPath, //'ACL' => 'public-read', ]); // Save S3 URL $safePath = $mysqli->real_escape_string($s3Result['ObjectURL']); $updateFileParts[] = "$field = '$safePath'"; $uploadedFiles[$field] = $s3Result['ObjectURL']; } catch (AwsException $e) { echo "<p style='color:red;'>❌ S3 upload failed for {$field}: " . $e->getMessage() . "</p>"; // Fallback: keep local path $safePath = $mysqli->real_escape_string($targetPath); $updateFileParts[] = "$field = '$safePath'"; $uploadedFiles[$field] = $targetPath; } }
 
 
 
 try {
                 $s3Result = $s3->putObject([
                     'Bucket'     => $bucket,
-                    'Key'        => "IT_STARPAY/" . $fileName,
+                    'Key'        => "imoneypg-uat/" . $fileName,
                     'SourceFile' => $_FILES[$field]['tmp_name'], // directly from temp
                     //'ACL'      => 'public-read',
                 ]);

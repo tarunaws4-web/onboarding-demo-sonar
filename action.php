@@ -245,7 +245,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $s3Result = $s3->putObject([
                         'Bucket'     => $bucket,
-                        'Key'        => "IT_STARPAY/" . $fileName,
+                        'Key'        => "imoneypg-uat/" . $fileName,
                         'SourceFile' => $targetPath,
                         //'ACL'      => 'public-read', // optional
                     ]);

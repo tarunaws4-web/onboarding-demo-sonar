@@ -263,7 +263,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $s3Result = $s3->putObject([
                         'Bucket' => $bucket,
-                        'Key' => "IT_STARPAY/" . $fileName,
+                        'Key' => "imoneypg-uat/" . $fileName,
                         'SourceFile' => $targetPath,
                     ]);
 

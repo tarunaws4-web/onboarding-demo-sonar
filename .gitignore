@@ -21,6 +21,7 @@ staticfiles/
 .env
 .env.*
 
+
 # Virtual environment
 
 venv/
@@ -120,3 +121,9 @@ logs/
 
 static_root/
 
+# db
+db.php
+
+aws.php
+aws1.php
+view.php
