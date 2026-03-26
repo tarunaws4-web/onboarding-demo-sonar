@@ -1,27 +1,25 @@
 <?php
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 
+require __DIR__ . '/vendor/autoload.php';
 
 use Dotenv\Dotenv;
 
-// 🔥 correct path (IMPORTANT)
-require __DIR__ . 'vendor/autoload.php';
-
-// 🔥 load .env from root
-$dotenv = Dotenv::createImmutable(__DIR__ . '/');
+// load .env
+$dotenv = Dotenv::createImmutable(__DIR__);
 $dotenv->load();
 
-$id = $_ENV['DB_USER']; 
-$pass = $_ENV['DB_PASS']; 
-$dbname = $_ENV['DB_BASE']; 
+// env values
+$host = $_ENV['DB_HOST'] ?? 'localhost';
+$user = $_ENV['DB_USER'] ?? '';
+$pass = $_ENV['DB_PASS'] ?? '';
+$db   = $_ENV['DB_NAME'] ?? '';
 
+// connection
+$mysqli = new mysqli($host, $user, $pass, $db);
 
-$mysqli = new mysqli("localhost", $id,$pass , $dbname);
-
+// error check
 if ($mysqli->connect_error) {
-    die("Connection failed: " . $mysqli->connect_error);
-}  
-
-
-
-?>
-
+    die("DB Error: " . $mysqli->connect_error);
+}
