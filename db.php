@@ -22,7 +22,7 @@
    DB CONNECT
 ========================= */
 
-$mysqli = new mysqli("localhost", "root", "", "onboarding");
+$mysqli = new mysqli("localhost", "root", "On@05}BoardIng#04", "onboarding");
 
 if ($mysqli->connect_error) {
     die("Connection failed: " . $mysqli->connect_error);
