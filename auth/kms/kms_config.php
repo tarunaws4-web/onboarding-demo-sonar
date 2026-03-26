@@ -17,8 +17,8 @@ $kmsClient = new KmsClient([
     'version' => 'latest',
     'region'  => 'ap-south-1',
     'credentials' => [
-        'key'    => 'AKIAZ53HEFK2T34KJGOD',
-        'secret' => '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',
+        'key'    => $kmskey,
+        'secret' => $kmssecret,
     ]
 ]);
 
