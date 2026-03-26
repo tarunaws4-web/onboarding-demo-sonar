@@ -4,7 +4,7 @@
 use Dotenv\Dotenv;
 
 // 🔥 correct path (IMPORTANT)
-// require __DIR__ . 'vendor/autoload.php';
+require __DIR__ . 'vendor/autoload.php';
 
 // 🔥 load .env from root
 $dotenv = Dotenv::createImmutable(__DIR__ . '/');
