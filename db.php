@@ -23,6 +23,8 @@ echo $pass;
 echo "<br>";
 echo $db;
 
+exit;
+
 // connection
 $mysqli = new mysqli($host, $user, $pass, $db);
 
