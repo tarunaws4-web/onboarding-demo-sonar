@@ -23,6 +23,76 @@ window.addEventListener("load", function () {
 })
 
 
+// status bar
+// let isInternetActive = true; // global state
+
+let lastStatus = null;
+let isInternetActive = navigator.onLine;
+
+function checkInternetStatus(showUI = false) {
+
+    const bar = document.getElementById("netStatusBar");
+    const text = document.getElementById("netText");
+
+    if (!bar || !text) return Promise.resolve(navigator.onLine);
+
+    // ❌ browser says offline
+    if (!navigator.onLine) {
+
+        if (lastStatus !== false && showUI) {
+            bar.className = "net-bar show offline";
+            text.innerText = "No Internet Connection";
+        }
+
+        lastStatus = false;
+        isInternetActive = false;
+
+        return Promise.resolve(false);
+    }
+
+    // 🔥 real check
+    return fetch("https://jsonplaceholder.typicode.com/posts/1", {
+        cache: "no-store"
+    })
+        .then(res => {
+
+            if (res.ok) {
+
+                if (lastStatus !== true && showUI) {
+                    bar.className = "net-bar show online";
+                    text.innerText = "Internet Connected";
+
+                    setTimeout(() => {
+                        bar.classList.remove("show");
+                    }, 1200);
+                }
+
+                lastStatus = true;
+                isInternetActive = true;
+
+                return true;
+
+            } else {
+                throw new Error();
+            }
+        })
+        .catch(() => {
+
+            if (lastStatus !== false && showUI) {
+                bar.className = "net-bar show offline";
+                text.innerText = "No Internet Connection";
+            }
+
+            lastStatus = false;
+            isInternetActive = false;
+
+            return false;
+        });
+}
+
+
+
+
 
 
 
@@ -73,11 +143,38 @@ document.addEventListener("DOMContentLoaded", function () {
     })
 
 })
+let netInterval = null;
 
 window.addEventListener("DOMContentLoaded", function () {
+
     loadEntityDocuments();
+
+    // 🔥 run once with UI
+    checkInternetStatus(true);
+
+    startInternetMonitor();
+
+    // ✅ only on real change
+    window.addEventListener("offline", () => {
+        checkInternetStatus(true);
+    });
+
+    window.addEventListener("online", () => {
+        checkInternetStatus(true);
+    });
+
 });
 
+function startInternetMonitor() {
+
+    // ❌ duplicate interval stop
+    if (netInterval) clearInterval(netInterval);
+
+    // 🔁 background check (NO UI)
+    netInterval = setInterval(() => {
+        checkInternetStatus(false); // ✅ silent check
+    }, 5000);
+}
 
 const flowMap = {
 
@@ -633,8 +730,14 @@ const fieldLabelMap = {
 
 // Flow step JS ///
 
-function goNext(currentStep) {
+async function goNext(currentStep) {
 
+    let isOnline = await checkInternetStatus(false); // silent check
+
+    if (!isOnline) {
+        await checkInternetStatus(true); // show UI only when offline
+        return false;
+    }
     /* always go to step 8 from step 7 */
 
     // if (currentStep === 7) {
@@ -658,6 +761,12 @@ function goNext(currentStep) {
     // }
     // console.log(entity);
     /* agar entity select nahi hai to step 8 par bhejo */
+    if (!entity || !flowMap[entity]) {
+        console.warn("❌ Invalid entity");
+        return false;
+    }
+
+
 
     if (!entity && currentStep != 8) {
 
@@ -677,14 +786,40 @@ function goNext(currentStep) {
     }
 
     let nextStep = flow[index + 1]
+     if (!nextStep) {
+        console.warn("❌ No next step");
+        return false;
+    }
+
+     let active = document.querySelector(".step-section.active");
+    let realCurrent = active ? parseInt(active.id.replace("step", "")) : null;
+
+    if (realCurrent !== currentStep) {
+        console.warn("🚫 Console manipulation detected");
+        return false;
+    }
+
+     /* =========================
+       🔥 STRICT FLOW VALIDATION
+    ========================= */
+
+    // allowed next only
+    let allowedNext = flow[flow.indexOf(realCurrent) + 1];
+
+    if (nextStep !== allowedNext) {
+        console.warn("🚫 Invalid step jump blocked:", nextStep);
+        return false;
+    }
+    
+
     //     console.log("Current:", currentStep)
     // console.log("Flow:", flow)
     // console.log("Index:", index)
     // console.log("Next:", nextStep)
     // 
 
-  
-    
+
+
     if (nextStep == 55) {
         setTimeout(() => {
             loadKycPreview()

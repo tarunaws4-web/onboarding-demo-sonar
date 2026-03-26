@@ -9,7 +9,7 @@
 
 // Redirect if user is not admin
 
-// Continue with registration logic below...
+// Continue with registration logic below....
 require_once '../db.php';
 ?>
 <?php include 'header.php'; ?>

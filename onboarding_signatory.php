@@ -178,7 +178,7 @@
         </div>
     </div>
     <div class="d-flex gap-3 mt-5">
-        <button class="btn btn-light border flex-fill" onclick="goPrev(45)">
+        <button class="btn btn-light border flex-fill" onclick="goPrev(46)">
             Edit PAN
         </button>
         <button class="btn btn-primary flex-fill" onclick="confirmPanAdnName()">

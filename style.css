@@ -4,6 +4,36 @@
      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
      color: #1d1d1f;
  }
+ /* status bar */
+ .net-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 7px;
+    text-align: center;
+    font-weight: 500;
+    color: #fff;
+    z-index: 9999;
+    transition: all 0.4s ease;
+    transform: translateY(-100%);
+}
+
+.net-bar.show {
+    transform: translateY(0);
+}
+
+.net-bar.checking {
+    background: #007bff;
+}
+
+.net-bar.online {
+    background: #28a745;
+}
+
+.net-bar.offline {
+    background: #dc3545;
+}
 
  /* ===== MAIN CARD ===== */
  .card {

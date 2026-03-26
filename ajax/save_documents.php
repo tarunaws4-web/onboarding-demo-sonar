@@ -39,7 +39,7 @@ foreach ($_FILES as $field => $file) {
 
             $result = $s3->putObject([
                 'Bucket' => $bucket,
-                'Key' => "IT_STARPAY/" . $fileName,
+                'Key' => "imoneypg-uat/" . $fileName,
                 'SourceFile' => $tmpPath,
                 'ACL' => 'public-read',
                 'ContentType' => mime_content_type($tmpPath),

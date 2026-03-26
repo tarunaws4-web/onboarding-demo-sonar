@@ -10,22 +10,7 @@ use Aws\Exception\AwsException;
 // $dotenv = Dotenv::createImmutable(__DIR__);
 // $dotenv->load();
 
-// AWS Config
-$bucket    = "onboarding-plus";   // only bucket name
-$region    = "ap-south-1";        // your bucket region
-$awsKey    = "AKIA5FTY6UPGU5LZHY5T";
-$awsSecret = "LwRHCaRKs9WjGR+nP7vnb75t87Y9zURKaZg2sQdP";
-
-// Create S3 Client
-$s3 = new S3Client([
-    'version' => 'latest',
-    'region'  => $region,
-    'credentials' => [
-        'key'    => $awsKey,
-        'secret' => $awsSecret,
-    ],
-]);
-
+include '../auth/aws_config.php';
 
 header('Content-Type: application/json');
 
@@ -92,7 +77,7 @@ foreach ($fileFields as $field) {
                 try {
                     $s3Result = $s3->putObject([
                         'Bucket'     => $bucket,
-                        'Key'        => "IT_STARPAY/" . $fileName,
+                        'Key'        => "imoneypg-uat/" . $fileName,
                         'SourceFile' => $targetPath,
                         //'ACL'      => 'public-read', // optional
                     ]);
