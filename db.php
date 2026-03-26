@@ -14,7 +14,7 @@ $dotenv->load();
 $host = $_ENV['DB_HOST'] ?? 'localhost';
 $user = $_ENV['DB_USER'] ?? '';
 $pass = $_ENV['DB_PASS'] ?? '';
-$db   = $_ENV['DB_NAME'] ?? '';
+$db   = $_ENV['DB_BASE'] ?? '';
 
 // connection
 $mysqli = new mysqli($host, $user, $pass, $db);
