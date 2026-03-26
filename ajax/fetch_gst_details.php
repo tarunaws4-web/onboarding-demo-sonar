@@ -1,0 +1,143 @@
+<?php
+
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
+include '../db.php';
+include '../auth/kms/kms_config.php';
+include '../auth/kms/kms_helper.php';
+
+header('Content-Type: application/json');
+
+$gstin = $_POST['gstin'] ?? '';
+$application_id = $_POST['application_id'] ?? '';
+
+if (empty($gstin)) {
+    echo json_encode(["status" => "error", "message" => "GSTIN required"]);
+    exit;
+}
+
+/* =========================
+   🔥 DIGIO API CALL
+========================= */
+
+$payload = json_encode([
+    "id_no" => $gstin,
+    "unique_request_id" => "gst-" . time(),
+    "is_advanced" => false
+]);
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://ext.digio.in:444/v3/client/kyc/fetch_id_data/GST',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'POST',
+    CURLOPT_POSTFIELDS => $payload,
+    CURLOPT_HTTPHEADER => [
+        'accept: application/json',
+        'content-type: application/json',
+        'Authorization: Basic ' . $_ENV['DIGIO_AUTH'] // 🔐 move this to env
+    ],
+]);
+
+$response = curl_exec($curl);
+
+if (curl_errno($curl)) {
+    echo json_encode(["status" => "error", "message" => curl_error($curl)]);
+    exit;
+}
+
+curl_close($curl);
+
+$result = json_decode($response, true);
+
+if (!isset($result['details'])) {
+    echo json_encode(["status" => "error", "message" => "Invalid GST response"]);
+    exit;
+}
+
+/* =========================
+   🔥 EXTRACT DATA
+========================= */
+
+$details = $result['details'];
+
+$businessname = $details['trade_nam'] ?? '';
+$gststatus = $details['sts'] ?? '';
+
+$addr = $details['pradr']['addr'] ?? [];
+
+$address = implode(', ', array_filter([
+    $addr['bno'] ?? '',
+    $addr['bnm'] ?? '',
+    $addr['st'] ?? '',
+    $addr['loc'] ?? '',
+    $addr['dst'] ?? '',
+    $addr['stcd'] ?? '',
+    $addr['pncd'] ?? ''
+]));
+
+/* =========================
+   🔥 DOI FORMAT
+========================= */
+
+$raw_doi = $details['rgdt'] ?? ''; // 21/11/2019
+
+$doi = '';
+
+if (!empty($raw_doi)) {
+    $dateObj = DateTime::createFromFormat('d/m/Y', $raw_doi);
+    if ($dateObj) {
+        $doi = $dateObj->format('Y-m-d'); // required for input type="date"
+    }
+}
+
+/* =========================
+   🔐 ENCRYPT (KMS)
+========================= */
+
+$enc_doi = encryptData($doi);
+
+$enc_businessname = encryptData($businessname);
+$enc_gststatus = encryptData($gststatus);
+$enc_address = encryptData($address);
+$enc_gstin = encryptData($gstin);
+
+/* =========================
+   💾 UPDATE DB
+========================= */
+
+$query = "UPDATE business_applications 
+SET gstin=?, businessname=?, gststatus=?, registeredbsuiness=?, doi=? 
+WHERE id=?";
+
+$stmt = $mysqli->prepare($query);
+
+$stmt->bind_param(
+    "ssssss",
+    $enc_gstin,
+    $enc_businessname,
+    $enc_gststatus,
+    $enc_address,
+    $enc_doi,
+    $application_id
+);
+
+if ($stmt->execute()) {
+
+   echo json_encode([
+    "status" => "success",
+    "businessname" => $businessname,
+    "gststatus" => $gststatus,
+    "address" => $address,
+    "doi" => $doi
+]);
+
+} else {
+
+    echo json_encode([
+        "status" => "error",
+        "message" => $stmt->error
+    ]);
+}

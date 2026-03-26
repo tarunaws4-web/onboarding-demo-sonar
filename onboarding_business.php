@@ -149,7 +149,7 @@
         value="<?= $appData['otherurl'] ?? '' ?>" oninput="validateLink(this,'otherurl_error')">
         <div class="text-danger small d-none" id="otherurl_error"></div> -->
 
-<!-- 
+    <!-- 
     <button type="button" class="btn btn-primary im-button mt-4" onclick="savePlatformLinks()">
         Continue
     </button> -->
@@ -700,25 +700,25 @@
     <label class="form-label">Website</label>
     <input type="text" class="form-control mb-3" id="url" placeholder="https://example.com"
         value="<?= $appData['url'] ?>" oninput="validateLink(this,'url_error')">
-        <div class="text-danger small " id="url_error"></div>
+    <div class="text-danger small " id="url_error"></div>
 
 
     <label class="form-label">Android App URL</label>
     <input type="text" class="form-control mb-3" id="appurl1" placeholder="https://play.google.com/store/apps/..."
         value="<?= $appData['appurl1'] ?? '' ?>" oninput="validateLink(this,'appurl1_error')">
-        <div class="text-danger small d-none" id="appurl1_error"></div> 
+    <div class="text-danger small d-none" id="appurl1_error"></div>
 
 
     <label class="form-label">iOS App URL</label>
     <input type="text" class="form-control mb-3" id="appurl2" placeholder="https://apps.apple.com/..."
         value="<?= $appData['appurl2'] ?? '' ?>" oninput="validateLink(this,'appurl2_error')">
-        <div class="text-danger small d-none" id="appurl2_error"></div>
+    <div class="text-danger small d-none" id="appurl2_error"></div>
 
 
     <label class="form-label">Other Link (Instagram / WhatsApp / etc)</label>
     <input type="text" class="form-control" id="otherurl" placeholder="https://..."
         value="<?= $appData['otherurl'] ?? '' ?>" oninput="validateLink(this,'otherurl_error')">
-    <div class="text-danger small d-none" id="otherurl_error" ></div> 
+    <div class="text-danger small d-none" id="otherurl_error"></div>
 
 
     <div id="businesscategory-error" class="text-danger small d-none"></div>
@@ -747,15 +747,26 @@
     <div id="gstin-error" class="text-danger mt-1 d-none">
         Enter a valid 15-character GSTIN
     </div>
+
+    <!-- Loader -->
+    <div id="gstLoader" class="mt-2 text-muted d-none">
+        Fetching GST details...
+    </div>
+
+    <!-- Error -->
+    <div id="gstErrorBox" class="text-danger mt-2 d-none"></div>
+
     <div id="gstin-error" class="text-danger small d-none"></div>
-    <button class="btn btn-primary im-button " onclick="goNext(21)">
-        Continue
-    </button>
+
+    
+    <button id="gstBtn" class="btn btn-primary im-button" onclick="saveGSTIN()">
+    Continue
+</button>
 </div>
 
 <!-- step22 Company/Business Name -->
 
-<div class="col-md-8 step-section " id="step22">
+<div class="col-md-8 step-section active" id="step22">
 
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(22)">← Back</span>
@@ -787,9 +798,8 @@
 
         <label class="form-label">GST Status</label>
 
-        <input type="text" 
-       class="form-control" id="gststatus" maxlength="20"
-       value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>">
+        <input type="text" class="form-control" id="gststatus" maxlength="20"
+            value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>">
 
     </div>
 
@@ -816,9 +826,20 @@
     </div>
 
 
-    <button class="btn btn-primary im-button" onclick="saveBusinessDetails()">
+
+    <div class="mt-2 text-muted small">
+    Once you continue, you won't be able to edit your GST number.
+</div>
+    <div class="d-flex gap-2">
+
+     <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
+            Not You?
+        </button>
+
+    <button class="btn btn-primary im-skip" style="background: #0163ad;" onclick="saveBusinessDetails()">
         Continue
     </button>
+    </div>
 
 </div>
 
