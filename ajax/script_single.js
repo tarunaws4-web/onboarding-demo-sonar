@@ -123,8 +123,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         console.log("Resume step:", step)
 
-        updateSidebar(step)
-        nextStepUI(step)
+        // updateSidebar(step)
+        // nextStepUI(step)
 
     }, 500)
 
@@ -732,66 +732,67 @@ const fieldLabelMap = {
 
 async function goNext(currentStep) {
 
-    let isOnline = await checkInternetStatus(false); // silent check
+    let isOnline = await checkInternetStatus(false);
 
     if (!isOnline) {
-        await checkInternetStatus(true); // show UI only when offline
+        await checkInternetStatus(true);
         return false;
     }
-    /* always go to step 8 from step 7 */
 
-    // if (currentStep === 7) {
-    //     nextStepUI(8)
-    //     return
-    // }
+    let entity = document.getElementById("entity").value;
 
-    /* steps before entity selection */
-    // if (currentStep < 4) {
-    //     nextStepUI(currentStep + 1)
-    //     return
-    // }
-
-
-
-    let entity = document.getElementById("entity").value
-    console.log("entity :" + entity);
-
-    //  if (!validateStep(currentStep) && currentStep != 8) {
-    //     return
-    // }
-    // console.log(entity);
-    /* agar entity select nahi hai to step 8 par bhejo */
     if (!entity || !flowMap[entity]) {
         console.warn("❌ Invalid entity");
         return false;
     }
 
-
-
-    if (!entity && currentStep != 8) {
-
-        nextStepUI(8)
-        updateSidebar(8)
-
-        return false
-    }
-
-
-    let flow = flowMap[entity]
-    let index = flow.indexOf(currentStep)
+    let flow = flowMap[entity];
+    let index = flow.indexOf(currentStep);
 
     if (index === -1) {
-        console.warn("Step not in flow:", currentStep)
-        return
+        console.warn("Step not in flow:", currentStep);
+        return false;
     }
 
-    let nextStep = flow[index + 1]
-     if (!nextStep) {
+    // 🔥 default next
+    let nextStep = flow[index + 1];
+
+    if (!nextStep) {
         console.warn("❌ No next step");
         return false;
     }
 
-     let active = document.querySelector(".step-section.active");
+    let application_id = document.getElementById("application_id").value;
+
+    let isVerified = false;
+
+    // 🔥 ONLY CHECK REQUIRED STEPS
+    // 🔥 expected next step
+let expectedStep = flow[index + 1];
+
+console.log(nextStep);
+
+// 🔥 check on expected step ALSO
+// 🔥 SIMPLE DIRECT LOGIC (ONLY THIS)
+if (currentStep == 21 || nextStep == 21) {
+
+    let application_id = document.getElementById("application_id").value;
+    let isVerified = await getGSTVerified(application_id);
+
+    if (isVerified) {
+
+        let forcedStep = flow[index + 4];
+
+        nextStepUI(forcedStep);
+        updateSidebar(forcedStep);
+        saveFlowStep(forcedStep);
+
+        return false; // 🔥 stop further execution
+    }
+}
+
+    // 🔒 REAL STEP CHECK
+    let active = document.querySelector(".step-section.active");
     let realCurrent = active ? parseInt(active.id.replace("step", "")) : null;
 
     if (realCurrent !== currentStep) {
@@ -799,49 +800,25 @@ async function goNext(currentStep) {
         return false;
     }
 
-     /* =========================
-       🔥 STRICT FLOW VALIDATION
-    ========================= */
+    // 🔥 STRICT VALIDATION (ALLOW SKIP IF VERIFIED)
+    let allowedNext = flow[index + 1];
 
-    // allowed next only
-    let allowedNext = flow[flow.indexOf(realCurrent) + 1];
-
-    if (nextStep !== allowedNext) {
+    if (!isVerified && nextStep !== allowedNext) {
         console.warn("🚫 Invalid step jump blocked:", nextStep);
         return false;
     }
-    
 
-    //     console.log("Current:", currentStep)
-    // console.log("Flow:", flow)
-    // console.log("Index:", index)
-    // console.log("Next:", nextStep)
-    // 
-
-
-
+    // 🔥 SPECIAL STEP
     if (nextStep == 55) {
         setTimeout(() => {
-            loadKycPreview()
-        }, 300)
+            loadKycPreview();
+        }, 300);
     }
 
-
-
-    if (nextStep) {
-
-        nextStepUI(nextStep);
-        updateSidebar(nextStep);
-        loadKycPreview();
-        saveFlowStep(nextStep);
-    }
-
-    /* PREVIEW LOAD ONLY ON STEP 55 */
-
-    /* ONLY STEP 55 */
-
-
-
+    // 🔥 FINAL MOVE
+    nextStepUI(nextStep);
+    updateSidebar(nextStep);
+    saveFlowStep(nextStep);
 }
 
 // 
@@ -849,20 +826,42 @@ async function goNext(currentStep) {
 
 
 // Flow for previous steps ////
-function goPrev(currentStep) {
+async function goPrev(currentStep) {
 
-    // if (currentStep <= 4) {
-    //     nextStepUI(currentStep - 1)
-    //     return
-    // }
-    let entity = document.getElementById("entity").value
-    let flow = flowMap[entity]
-    let index = flow.indexOf(currentStep)
-    let prevStep = flow[index - 1]
-    if (prevStep) {
-        nextStepUI(prevStep)
-        updateSidebar(prevStep)
+    let entity = document.getElementById("entity").value;
+    if (!entity || !flowMap[entity]) return;
+
+    let flow = flowMap[entity];
+    let index = flow.indexOf(currentStep);
+    if (index === -1) return;
+
+    let prevStep = flow[index - 1]; // default
+
+    // 🔥 ONLY THESE STEPS NEED CHECK
+    if ([13,26, 22, 21].includes(currentStep)) {
+
+        let application_id = document.getElementById("application_id").value;
+        let isVerified = await getGSTVerified(application_id);
+
+        if (isVerified) {
+
+            let jumpBackMap = {
+                13:4,
+                26: 3,
+                22: 2,
+                21: 1
+            };
+
+            let jump = jumpBackMap[currentStep] || 1;
+
+            prevStep = flow[index - jump];
+        }
     }
+
+    if (!prevStep) return;
+
+    nextStepUI(prevStep);
+    updateSidebar(prevStep);
 }
 
 
@@ -870,6 +869,7 @@ function goPrev(currentStep) {
 document.addEventListener("DOMContentLoaded", function () {
 
     toggleSignatoryStep();
+
 
 });
 
@@ -942,6 +942,31 @@ async function saveAndNext(currentStep, nextStep) {
     updatePreview(field, value)
 }
 
+// check gst verification
+
+let gstVerifiedCache = null;
+
+async function getGSTVerified(application_id) {
+
+
+    if (gstVerifiedCache !== null) {
+        return gstVerifiedCache;
+    }
+
+    let res = await fetch("ajax/check_gst_verification.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "application_id=" + application_id
+    });
+
+    let data = await res.json();
+
+    gstVerifiedCache = data.verified;
+
+    return gstVerifiedCache;
+}
 
 // validate links
 function validateLink(input, errorId) {
@@ -3894,6 +3919,92 @@ function saveFlowStep(step) {
 
 }
 
+// fetch gstin
+
+function saveGSTIN() {
+
+    let gstin = document.getElementById("gstin").value;
+    let application_id = document.getElementById("application_id").value;
+
+    let btn = document.getElementById("gstBtn");
+    let loader = document.getElementById("gstLoader");
+    let errorBox = document.getElementById("gstErrorBox");
+
+    // reset UI
+    errorBox.classList.add("d-none");
+    errorBox.innerText = "";
+
+    if (gstin.length !== 15) {
+        errorBox.innerText = "Enter valid GSTIN";
+        errorBox.classList.remove("d-none");
+        return;
+    }
+
+    // 🔥 LOADING START
+    btn.disabled = true;
+    btn.innerText = "Fetching...";
+    loader.classList.remove("d-none");
+
+    fetch("ajax/fetch_gst_details.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "gstin=" + gstin + "&application_id=" + application_id
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            console.log(data);
+
+            if (data.status === "success") {
+
+                // fill data
+                document.getElementById("businessname").value = data.businessname;
+                document.getElementById("gststatus").value = data.gststatus;
+                document.getElementById("registeredbsuiness").value = data.address;
+                document.getElementById("doi").value = data.doi;
+
+                // preview bhi update karo
+                if (data.doi) {
+                    let date = new Date(data.doi);
+                    let formatted = date.toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric"
+                    });
+
+                    document.getElementById("doiPreview").innerText = formatted;
+                }
+
+                // reset button
+                btn.innerText = "Continue";
+                btn.disabled = false;
+                loader.classList.add("d-none");
+
+                goNext(21);
+
+            } else {
+
+                throw new Error(data.message);
+
+            }
+
+        })
+        .catch(err => {
+
+            // 🔥 ERROR UI
+            errorBox.innerText = err.message || "Something went wrong";
+            errorBox.classList.remove("d-none");
+
+            btn.innerText = "Try Again";
+            btn.disabled = false;
+            loader.classList.add("d-none");
+
+        });
+
+}
+
 // ////////
 
 function saveBusinessDetails() {
@@ -3905,7 +4016,7 @@ function saveBusinessDetails() {
     let doi = document.getElementById("doi").value;
 
 
-    fetch("ajax/save_business_details.php", {
+    fetch("ajax/update_gst_verified.php", {
 
         method: "POST",
 
@@ -3926,7 +4037,7 @@ function saveBusinessDetails() {
             console.log("raw RESPONSE:", data);
             if (data.status === "success") {
 
-                goNext(22)
+                nextStepUI(13)
 
             }
             else {

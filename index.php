@@ -625,7 +625,7 @@ if ($docData) {
                 input.value = input.value.slice(0, 15);
             }
         }
-
+</script>
 
         <script>document.body.classList.toggle("dark-theme")</script>
     <script>$(".dark-mode").on("click", function () {
@@ -724,7 +724,7 @@ if ($docData) {
 
 
     <!-- stepper -->
-    <script src="ajax/script_single.js?v=hnsnssddnff"></script>
+    <script src="ajax/script_single.js?v=hfnff"></script>
 
     <!-- //////// -->
 
