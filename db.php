@@ -16,6 +16,12 @@ $user = $_ENV['DB_USER'] ?? '';
 $pass = $_ENV['DB_PASS'] ?? '';
 $db   = $_ENV['DB_BASE'] ?? '';
 
+echo $user;
+echo "<br>";
+echo $pass;
+echo "<br>";
+echo $db;
+
 // connection
 $mysqli = new mysqli($host, $user, $pass, $db);
 
