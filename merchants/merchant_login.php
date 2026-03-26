@@ -240,17 +240,7 @@ unset($_SESSION['forgot_verified']);
 
 </script>
 
-<script>
-	document.getElementById('searchInput').addEventListener('keyup', function () {
-		const filter = this.value.toUpperCase();
-		const rows = document.querySelectorAll('tbody tr');
 
-		rows.forEach(row => {
-			const text = row.textContent || row.innerText;
-			row.style.display = text.toUpperCase().includes(filter) ? '' : 'none';
-		});
-	});
-</script>
 
 
 
@@ -275,4 +265,3 @@ unset($_SESSION['forgot_verified']);
 	});
 </script>
 
-<?php include 'template/footer.php'; ?>
