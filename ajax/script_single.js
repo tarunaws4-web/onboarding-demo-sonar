@@ -123,8 +123,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         console.log("Resume step:", step)
 
-        // updateSidebar(step)
-        // nextStepUI(step)
+        updateSidebar(step)
+        nextStepUI(step)
 
     }, 500)
 
@@ -768,28 +768,28 @@ async function goNext(currentStep) {
 
     // 🔥 ONLY CHECK REQUIRED STEPS
     // 🔥 expected next step
-let expectedStep = flow[index + 1];
+    let expectedStep = flow[index + 1];
 
-console.log(nextStep);
+    console.log(nextStep);
 
-// 🔥 check on expected step ALSO
-// 🔥 SIMPLE DIRECT LOGIC (ONLY THIS)
-if (currentStep == 21 || nextStep == 21) {
+    // 🔥 check on expected step ALSO
+    // 🔥 SIMPLE DIRECT LOGIC (ONLY THIS)
+    if (currentStep == 21 || nextStep == 21) {
 
-    let application_id = document.getElementById("application_id").value;
-    let isVerified = await getGSTVerified(application_id);
+        let application_id = document.getElementById("application_id").value;
+        let isVerified = await getGSTVerified(application_id);
 
-    if (isVerified) {
+        if (isVerified) {
 
-        let forcedStep = flow[index + 4];
+            let forcedStep = flow[index + 4];
 
-        nextStepUI(forcedStep);
-        updateSidebar(forcedStep);
-        saveFlowStep(forcedStep);
+            nextStepUI(forcedStep);
+            updateSidebar(forcedStep);
+            saveFlowStep(forcedStep);
 
-        return false; // 🔥 stop further execution
+            return false; // 🔥 stop further execution
+        }
     }
-}
 
     // 🔒 REAL STEP CHECK
     let active = document.querySelector(".step-section.active");
@@ -810,9 +810,11 @@ if (currentStep == 21 || nextStep == 21) {
 
     // 🔥 SPECIAL STEP
     if (nextStep == 55) {
+        showToast("Generating preview...");
         setTimeout(() => {
             loadKycPreview();
-        }, 300);
+            successToast("Preview ready");
+        }, 800);
     }
 
     // 🔥 FINAL MOVE
@@ -838,15 +840,17 @@ async function goPrev(currentStep) {
     let prevStep = flow[index - 1]; // default
 
     // 🔥 ONLY THESE STEPS NEED CHECK
-    if ([13,26, 22, 21].includes(currentStep)) {
+    if ([13, 26, 22, 21].includes(currentStep) && entity != "Proprietorship") {
 
         let application_id = document.getElementById("application_id").value;
         let isVerified = await getGSTVerified(application_id);
 
+
+
         if (isVerified) {
 
             let jumpBackMap = {
-                13:4,
+                13: 4,
                 26: 3,
                 22: 2,
                 21: 1
@@ -874,6 +878,29 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 // ////
+
+// kyc toast 
+function showToast(message) {
+    let toast = document.getElementById("kycToast");
+    let text = document.getElementById("toastText");
+
+    text.innerText = message;
+
+    toast.classList.remove("d-none", "success", "hide");
+}
+
+function successToast(message) {
+    let toast = document.getElementById("kycToast");
+    let text = document.getElementById("toastText");
+    text.innerText = message;
+    toast.classList.add("success");
+    setTimeout(() => {
+        toast.classList.add("hide");
+        setTimeout(() => {
+            toast.classList.add("d-none");
+        }, 300);
+    }, 1500);
+}
 
 
 async function saveAndNext(currentStep, nextStep) {
@@ -3227,7 +3254,18 @@ function updateSidebar(step) {
 
     else if ([55, 56].includes(step)) {
         stepper3.to(6)
-        loadKycPreview();
+        // 🔥 show loading toast
+        showToast("Generating preview...");
+
+        // 🔥 slight delay for smooth UX
+        setTimeout(() => {
+
+            loadKycPreview();
+
+            // 🔥 success state
+            successToast("Preview ready");
+
+        }, 600);
     }
 
     else {
