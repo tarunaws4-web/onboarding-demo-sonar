@@ -9,9 +9,9 @@ use Aws\S3\S3Client;
 /* =========================
    🔐 CONFIG CHECK
 ========================= */
-if (!defined('SECRET_KEY') || !defined('SECRET_IV')) {
-    die("❌ Encryption keys not defined");
-}
+// if (!defined('SECRET_KEY') || !defined('SECRET_IV')) {
+//     digit e("❌ Encryption keys not defined");
+// }
 
 /* =========================
    🔐 DECRYPT FUNCTION
