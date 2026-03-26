@@ -17,9 +17,11 @@ media/
 staticfiles/
 
 # Environment variables
-
+phpMyAdmin
+vendor
 .env
-.env.*
+.env
+db.php
 
 # Virtual environment
 
