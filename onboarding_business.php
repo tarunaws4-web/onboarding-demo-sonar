@@ -758,10 +758,10 @@
 
     <div id="gstin-error" class="text-danger small d-none"></div>
 
-    
+
     <button id="gstBtn" class="btn btn-primary im-button" onclick="saveGSTIN()">
-    Continue
-</button>
+        Continue
+    </button>
 </div>
 
 <!-- step22 Company/Business Name -->
@@ -799,7 +799,7 @@
         <label class="form-label">GST Status</label>
 
         <input type="text" class="form-control" id="gststatus" maxlength="20"
-            value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>">
+            value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>" readonly>
 
     </div>
 
@@ -810,7 +810,7 @@
 
         <label class="form-label">Date of Incorporation</label>
 
-        <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()">
+        <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()" readonly>
 
         <small class="text-muted">
 
@@ -827,19 +827,24 @@
 
 
 
-    <div class="mt-2 text-muted small">
-    Once you continue, you won't be able to edit your GST number.
-</div>
-    <div class="d-flex gap-2">
 
-     <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
-            Not You?
-        </button>
+    <div>
 
-    <button class="btn btn-primary im-skip" style="background: #0163ad;" onclick="saveBusinessDetails()">
-        Continue
-    </button>
+        <div class="mt-2 text-danger small">
+            Once you continue, you won't be able to edit your GST number.*
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
+                Not You?
+            </button>
+            <button class="btn btn-primary im-skip" style="background: #0163ad;" onclick="saveBusinessDetails()">
+                Continue
+            </button>
+        </div>
+
     </div>
+
 
 </div>
 

@@ -267,7 +267,7 @@ if ($docData) {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <!-- <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"> -->
     <title>iMoneyPG - Merchant Onboarding Form</title>
-    <link rel="stylesheet" href="style.css?v=ygrbvd">
+    <link rel="stylesheet" href="style.css?v=ygrbvffd">
     <link rel="stylesheet" href="style1.css?v=rdfcfbbccsg">
 
     <style>
@@ -475,6 +475,14 @@ if ($docData) {
         <span id="netText">Checking internet...</span>
     </div>
 
+    <!-- kyc toast -->
+    <div id="kycToast" class="kyc-toast d-none">
+        <div class="toast-content">
+            <div class="spinner"></div>
+            <span id="toastText">Generating preview...</span>
+        </div>
+    </div>
+
     <div id="overlay"></div>
 
     <!-- save dialogue -->
@@ -625,17 +633,17 @@ if ($docData) {
                 input.value = input.value.slice(0, 15);
             }
         }
-</script>
+    </script>
 
-        <script>document.body.classList.toggle("dark-theme")</script>
+    <script>document.body.classList.toggle("dark-theme")</script>
     <script>$(".dark-mode").on("click", function () {
 
             if ($(".dark-mode-icon i").attr("class") == 'bx bx-sun') {
                 $(".dark-mode-icon i").attr("class", "bx bx-moon");
-            $("html").attr("class", "light-theme")
+                $("html").attr("class", "light-theme")
             } else {
                 $(".dark-mode-icon i").attr("class", "bx bx-sun");
-            $("html").attr("class", "dark-theme")
+                $("html").attr("class", "dark-theme")
             }
 
         })</script>
@@ -646,20 +654,20 @@ if ($docData) {
     <script src="https://unpkg.com/globe.gl"></script>
 
     <script>
-            document.addEventListener("DOMContentLoaded", function () {
+        document.addEventListener("DOMContentLoaded", function () {
 
             const container = document.getElementById("globeContainer")
 
             const world = Globe()(container)
 
-            .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
+                .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
 
-            .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
+                .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
 
-            .backgroundColor('rgba(0,0,0,0)')
+                .backgroundColor('rgba(0,0,0,0)')
 
-            .width(380)
-            .height(380)
+                .width(380)
+                .height(380)
 
 
             /* auto rotate */
@@ -669,7 +677,7 @@ if ($docData) {
 
             /* camera zoom fix */
 
-            world.pointOfView({altitude: 2.2 })
+            world.pointOfView({ altitude: 2.2 })
 
 
 
@@ -687,23 +695,23 @@ if ($docData) {
 
                 const radius = 130 + Math.random() * 10   // globe size ke hisab se
 
-            const theta = Math.random() * Math.PI * 2
-            const phi = Math.acos((Math.random() * 2) - 1)
+                const theta = Math.random() * Math.PI * 2
+                const phi = Math.acos((Math.random() * 2) - 1)
 
-            const x = radius * Math.sin(phi) * Math.cos(theta)
-            const y = radius * Math.sin(phi) * Math.sin(theta)
-            const z = radius * Math.cos(phi)
+                const x = radius * Math.sin(phi) * Math.cos(theta)
+                const y = radius * Math.sin(phi) * Math.sin(theta)
+                const z = radius * Math.cos(phi)
 
-            positions.push(x, y, z)
+                positions.push(x, y, z)
             }
 
             geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
 
             const material = new THREE.PointsMaterial({
                 color: 0xffffff,
-            size: 1.2,
-            transparent: true,
-            opacity: 0.8
+                size: 1.2,
+                transparent: true,
+                opacity: 0.8
             })
 
             const particles = new THREE.Points(geometry, material)
@@ -724,25 +732,25 @@ if ($docData) {
 
 
     <!-- stepper -->
-    <script src="ajax/script_single.js?v=hfnff"></script>
+    <script src="ajax/script_single.js?v=hfffnff"></script>
 
     <!-- //////// -->
 
     <script>
-            const searchInput = document.getElementById("searchInput");
-            const merchants = document.querySelectorAll(".merchant-item");
+        const searchInput = document.getElementById("searchInput");
+        const merchants = document.querySelectorAll(".merchant-item");
 
-            searchInput.addEventListener("input", function () {
+        searchInput.addEventListener("input", function () {
 
             const value = this.value.toLowerCase().trim();
 
             merchants.forEach(item => {
                 const data = item.getAttribute("data-search");
 
-            if (data.includes(value)) {
-                item.style.display = "block";
+                if (data.includes(value)) {
+                    item.style.display = "block";
                 } else {
-                item.style.display = "none";
+                    item.style.display = "none";
                 }
             });
 
@@ -755,31 +763,31 @@ if ($docData) {
     <script>
         document.querySelectorAll(".merchant-item").forEach(item => {
 
-                item.addEventListener("click", function () {
+            item.addEventListener("click", function () {
 
-                    /* sabka active remove */
-                    document.querySelectorAll(".merchant-item").forEach(i => {
-                        i.classList.remove("active");
+                /* sabka active remove */
+                document.querySelectorAll(".merchant-item").forEach(i => {
+                    i.classList.remove("active");
+                });
+
+                /* current ko active */
+                this.classList.add("active");
+
+                let id = this.getAttribute("data-id");
+
+                /* URL update */
+                history.pushState(null, null, "?id=" + id);
+
+                /* AJAX */
+                fetch("get_audit_logs.php?id=" + id)
+                    .then(res => res.text())
+                    .then(data => {
+
+                        document.querySelector(".content-card").innerHTML = data;
+
                     });
 
-                    /* current ko active */
-                    this.classList.add("active");
-
-                    let id = this.getAttribute("data-id");
-
-                    /* URL update */
-                    history.pushState(null, null, "?id=" + id);
-
-                    /* AJAX */
-                    fetch("get_audit_logs.php?id=" + id)
-                        .then(res => res.text())
-                        .then(data => {
-
-                            document.querySelector(".content-card").innerHTML = data;
-
-                        });
-
-                });
+            });
 
         });
     </script>
@@ -817,21 +825,21 @@ if ($docData) {
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
     <script>
-            /* =============================
-    SIDEBAR
-    ============================= */
+        /* =============================
+SIDEBAR
+============================= */
 
-            const sidebar = document.getElementById("sidebar");
-            const hamburger = document.getElementById("hamburger");
-            const overlay = document.getElementById("overlay");
+        const sidebar = document.getElementById("sidebar");
+        const hamburger = document.getElementById("hamburger");
+        const overlay = document.getElementById("overlay");
 
-            hamburger.addEventListener("click", function () {
-                sidebar.classList.toggle("sidebar-open");
+        hamburger.addEventListener("click", function () {
+            sidebar.classList.toggle("sidebar-open");
             overlay.classList.toggle("active");
         });
 
-            overlay.addEventListener("click", function () {
-                sidebar.classList.remove("sidebar-open");
+        overlay.addEventListener("click", function () {
+            sidebar.classList.remove("sidebar-open");
             overlay.classList.remove("active");
         });
     </script>
@@ -841,20 +849,20 @@ if ($docData) {
     <script src="assets/js/app.js?kk=sdfefdd"></script>
 
     <script>
-            $(function () {
-                $(".dark-mode").on("click", function () {
+        $(function () {
+            $(".dark-mode").on("click", function () {
 
-                    if ($(".dark-mode-icon i").attr("class") == 'bx bx-sun') {
-                        $(".dark-mode-icon i").attr("class", "bx bx-moon");
-                        $("html").attr("class", "light-theme")
-                    } else {
-                        $(".dark-mode-icon i").attr("class", "bx bx-sun");
-                        $("html").attr("class", "dark-theme")
-                    }
+                if ($(".dark-mode-icon i").attr("class") == 'bx bx-sun') {
+                    $(".dark-mode-icon i").attr("class", "bx bx-moon");
+                    $("html").attr("class", "light-theme")
+                } else {
+                    $(".dark-mode-icon i").attr("class", "bx bx-sun");
+                    $("html").attr("class", "dark-theme")
+                }
 
-                })
+            })
 
-            });
+        });
     </script>
 
 
@@ -1089,11 +1097,11 @@ if ($docData) {
 
     <!-- timestamp for pdf -->
     <script>
-            window.onload = function () {
+        window.onload = function () {
             const now = new Date();
             const formatted = now.toLocaleString('en-IN', {
                 dateStyle: 'medium',
-            timeStyle: 'short'
+                timeStyle: 'short'
             });
 
             document.getElementById('currentDateTime').textContent = formatted;
@@ -1106,7 +1114,7 @@ if ($docData) {
 
     <!-- value transfer to pdf elements -->
     <script>
-            function setPreviewValue(el, targetId) {
+        function setPreviewValue(el, targetId) {
             const target = document.getElementById(targetId);
             let value = el.value?.trim(); // remove extra spaces
             // console.log(target);
@@ -1121,8 +1129,8 @@ if ($docData) {
             // Optional: Format date if type="date"
             if (el.type === "date" && value.includes("-")) {
                 const parts = value.split("-");
-            if (parts.length === 3) {
-                value = `${parts[2]}/${parts[1]}/${parts[0]}`; // DD/MM/YYYY
+                if (parts.length === 3) {
+                    value = `${parts[2]}/${parts[1]}/${parts[0]}`; // DD/MM/YYYY
                 }
             }
 
@@ -1136,16 +1144,16 @@ if ($docData) {
     <!-- check box code -->
 
     <script>
-            function updateIcon(el, iconId) {
+        function updateIcon(el, iconId) {
             const icon = document.getElementById(iconId);
             if (!icon) return;
 
             if (el.checked) {
                 icon.classList.remove('bx-checkbox');
-            icon.classList.add('bx-check-square');
+                icon.classList.add('bx-check-square');
             } else {
                 icon.classList.remove('bx-check-square');
-            icon.classList.add('bx-checkbox');
+                icon.classList.add('bx-checkbox');
             }
         }
     </script>
@@ -1153,21 +1161,21 @@ if ($docData) {
 
 
     <script>
-            form.addEventListener('submit', function (e) {
-                e.preventDefault(); // ❌ This blocks it always!
+        form.addEventListener('submit', function (e) {
+            e.preventDefault(); // ❌ This blocks it always!
             // if (!form.checkValidity()) {
-                //     pos3_warning_noti();
-                //     return;
-                // }
-                form.submit(); // ✅ Add this if using preventDefault
+            //     pos3_warning_noti();
+            //     return;
+            // }
+            form.submit(); // ✅ Add this if using preventDefault
         });
     </script>
 
     <script>
-            function startOnboardingProcess() {
-                // Hide the target div
+        function startOnboardingProcess() {
+            // Hide the target div
 
-                document.getElementById('startonboardingpage').classList.add('d-none');
+            document.getElementById('startonboardingpage').classList.add('d-none');
 
             // Trigger the click on startonboarding button
             document.getElementById('stepper3trigger1').click();
@@ -1227,9 +1235,9 @@ if ($docData) {
     <!-- pan validation  -->
 
     <script>
-            const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+        const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
-            function validatePAN(input, errorId, targetId) {
+        function validatePAN(input, errorId, targetId) {
             const value = input.value.trim().toUpperCase();
             input.value = value;
 
@@ -1244,12 +1252,12 @@ if ($docData) {
             // Validation
             if (!value || !panRegex.test(value)) {
                 input.classList.add('is-invalid');
-            input.classList.remove('is-valid');
-            if (errorEl) errorEl.classList.remove('d-none');
+                input.classList.remove('is-valid');
+                if (errorEl) errorEl.classList.remove('d-none');
             } else {
                 input.classList.remove('is-invalid');
-            input.classList.add('is-valid');
-            if (errorEl) errorEl.classList.add('d-none');
+                input.classList.add('is-valid');
+                if (errorEl) errorEl.classList.add('d-none');
             }
         }
     </script>
@@ -1262,7 +1270,7 @@ if ($docData) {
     <!-- phone validation -->
 
     <script>
-            function validatePhone(input, errorId, targetId) {
+        function validatePhone(input, errorId, targetId) {
             const value = input.value.trim();
             const errorEl = document.getElementById(errorId);
             const targetEl = document.getElementById(targetId);
@@ -1277,12 +1285,12 @@ if ($docData) {
 
             if (!value || !phoneRegex.test(value)) {
                 input.classList.add('is-invalid');
-            input.classList.remove('is-valid');
-            if (errorEl) errorEl.classList.remove('d-none');
+                input.classList.remove('is-valid');
+                if (errorEl) errorEl.classList.remove('d-none');
             } else {
                 input.classList.remove('is-invalid');
-            input.classList.add('is-valid');
-            if (errorEl) errorEl.classList.add('d-none');
+                input.classList.add('is-valid');
+                if (errorEl) errorEl.classList.add('d-none');
             }
         }
     </script>
@@ -1293,7 +1301,7 @@ if ($docData) {
 
     <!-- aadhaar number validation -->
     <script>
-            function validateAadhaar(input, errorId, targetId) {
+        function validateAadhaar(input, errorId, targetId) {
             const value = input.value.trim();
             const errorEl = document.getElementById(errorId);
             const targetEl = document.getElementById(targetId);
@@ -1308,12 +1316,12 @@ if ($docData) {
 
             if (!aadhaarRegex.test(value)) {
                 input.classList.add('is-invalid');
-            input.classList.remove('is-valid');
-            if (errorEl) errorEl.classList.remove('d-none');
+                input.classList.remove('is-valid');
+                if (errorEl) errorEl.classList.remove('d-none');
             } else {
                 input.classList.remove('is-invalid');
-            input.classList.add('is-valid');
-            if (errorEl) errorEl.classList.add('d-none');
+                input.classList.add('is-valid');
+                if (errorEl) errorEl.classList.add('d-none');
             }
         }
     </script>
@@ -1323,7 +1331,7 @@ if ($docData) {
     <!-- validate email -->
 
     <script>
-            function validateEmail(input, errorId, targetId) {
+        function validateEmail(input, errorId, targetId) {
             const value = input.value.trim();
             const errorEl = document.getElementById(errorId);
             const targetEl = document.getElementById(targetId);
@@ -1338,12 +1346,12 @@ if ($docData) {
 
             if (!emailRegex.test(value)) {
                 input.classList.add('is-invalid');
-            input.classList.remove('is-valid');
-            if (errorEl) errorEl.classList.remove('d-none');
+                input.classList.remove('is-valid');
+                if (errorEl) errorEl.classList.remove('d-none');
             } else {
                 input.classList.remove('is-invalid');
-            input.classList.add('is-valid');
-            if (errorEl) errorEl.classList.add('d-none');
+                input.classList.add('is-valid');
+                if (errorEl) errorEl.classList.add('d-none');
             }
         }
     </script>
@@ -1352,112 +1360,112 @@ if ($docData) {
     <!-- //////////////  image validation-->
 
     <script>
-            document.addEventListener("DOMContentLoaded", function () {
-                window.stepper3 = new Stepper(document.querySelector("#stepper3"), {
-                    linear: false,
-                    animation: true
-                });
+        document.addEventListener("DOMContentLoaded", function () {
+            window.stepper3 = new Stepper(document.querySelector("#stepper3"), {
+                linear: false,
+                animation: true
+            });
         });
 
 
-            // function validateFile(fileInput, spanId, previewId) {
-            //     const messageSpan = document.getElementById(spanId);
-            //     const previewDiv = document.getElementById(previewId);
-            //     const file = fileInput.files[0];
+        // function validateFile(fileInput, spanId, previewId) {
+        //     const messageSpan = document.getElementById(spanId);
+        //     const previewDiv = document.getElementById(previewId);
+        //     const file = fileInput.files[0];
 
-            //     messageSpan.innerText = '';
-            //     previewDiv.innerHTML = '';
-
-
-            //     const allowedTypes = ["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"];
-            //     const maxSize = 2 * 1024 * 1024; // 2 MB
-
-            //     if (!file) {
-            //         messageSpan.innerText = "❌ No file selected.";
-            //         messageSpan.style.color = "red";
-            //         return false;
-            //     }
-
-            //     if (!allowedTypes.includes(file.type)) {
-            //         messageSpan.innerText = "❌ Invalid file type.";
-            //         messageSpan.style.color = "red";
-            //         fileInput.value = "";
-            //         return false;
-            //     }
-
-            //     if (file.size > maxSize) {
-            //         messageSpan.innerText = "❌ File size exceeds 2MB.";
-            //         messageSpan.style.color = "red";
-            //         fileInput.value = "";
-            //         return false;
-            //     }
-
-            //     messageSpan.innerText = "✅ File is valid.";
-            //     messageSpan.style.color = "green";
+        //     messageSpan.innerText = '';
+        //     previewDiv.innerHTML = '';
 
 
+        //     const allowedTypes = ["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"];
+        //     const maxSize = 2 * 1024 * 1024; // 2 MB
 
-            //     const fileURL = URL.createObjectURL(file);
+        //     if (!file) {
+        //         messageSpan.innerText = "❌ No file selected.";
+        //         messageSpan.style.color = "red";
+        //         return false;
+        //     }
 
-            //     // Show Preview
-            //     if (file.type.startsWith("image/")) {
-            //         const reader = new FileReader();
-            //         reader.onload = function(e) {
-            //             const img = document.createElement('img');
-            //             img.src = e.target.result;
-            //             img.style.maxWidth = '60%';
-            //             img.style.border = '1px solid #ccc';
-            //             img.style.marginTop = '8px';
-            //             previewDiv.appendChild(img);
-            //         };
-            //         reader.readAsDataURL(file);
-            //     } else if (file.type === "application/pdf") {
-            //         const link = document.createElement('a');
-            //         link.href = URL.createObjectURL(file);
-            //         link.target = "_blank";
-            //         link.innerHTML = `📄 ${file.name}`;
-            //         link.style.display = "inline-block";
-            //         link.style.marginTop = "8px";
-            //         previewDiv.appendChild(link);
+        //     if (!allowedTypes.includes(file.type)) {
+        //         messageSpan.innerText = "❌ Invalid file type.";
+        //         messageSpan.style.color = "red";
+        //         fileInput.value = "";
+        //         return false;
+        //     }
 
-            //     }
+        //     if (file.size > maxSize) {
+        //         messageSpan.innerText = "❌ File size exceeds 2MB.";
+        //         messageSpan.style.color = "red";
+        //         fileInput.value = "";
+        //         return false;
+        //     }
+
+        //     messageSpan.innerText = "✅ File is valid.";
+        //     messageSpan.style.color = "green";
 
 
 
+        //     const fileURL = URL.createObjectURL(file);
 
+        //     // Show Preview
+        //     if (file.type.startsWith("image/")) {
+        //         const reader = new FileReader();
+        //         reader.onload = function(e) {
+        //             const img = document.createElement('img');
+        //             img.src = e.target.result;
+        //             img.style.maxWidth = '60%';
+        //             img.style.border = '1px solid #ccc';
+        //             img.style.marginTop = '8px';
+        //             previewDiv.appendChild(img);
+        //         };
+        //         reader.readAsDataURL(file);
+        //     } else if (file.type === "application/pdf") {
+        //         const link = document.createElement('a');
+        //         link.href = URL.createObjectURL(file);
+        //         link.target = "_blank";
+        //         link.innerHTML = `📄 ${file.name}`;
+        //         link.style.display = "inline-block";
+        //         link.style.marginTop = "8px";
+        //         previewDiv.appendChild(link);
 
-            //     return true;
+        //     }
 
 
 
 
-            // }
+
+        //     return true;
+
+
+
+
+        // }
     </script>
 
 
     <script>
-                document.addEventListener("DOMContentLoaded", function () {
-                    const toggleBtn = document.getElementById("customToggleBtn");
-                    const menu = document.getElementById("customNavbar");
+        document.addEventListener("DOMContentLoaded", function () {
+            const toggleBtn = document.getElementById("customToggleBtn");
+            const menu = document.getElementById("customNavbar");
 
-                    if (!toggleBtn || !menu) return;
+            if (!toggleBtn || !menu) return;
 
-                    // Hide initially
+            // Hide initially
+            menu.style.display = "none";
+
+            toggleBtn.addEventListener("click", () => {
+                if (menu.style.display === "none") {
+                    menu.style.display = "block";
+                } else {
                     menu.style.display = "none";
-
-                    toggleBtn.addEventListener("click", () => {
-                        if (menu.style.display === "none") {
-                            menu.style.display = "block";
-                        } else {
-                            menu.style.display = "none";
-                        }
-                    });
-                });
+                }
+            });
+        });
     </script>
 
     <script>
-            document.getElementById('myForm').addEventListener('submit', function (e) {
-                e.preventDefault();
+        document.getElementById('myForm').addEventListener('submit', function (e) {
+            e.preventDefault();
         });
     </script>
 
@@ -1586,7 +1594,7 @@ if ($docData) {
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <script>
-            function celebrateSuccess() {
+        function celebrateSuccess() {
 
             var duration = 2 * 1000;
             var end = Date.now() + duration;
@@ -1599,26 +1607,26 @@ if ($docData) {
                     origin: { x: 0 }
                 });
 
-            confetti({
-                particleCount: 5,
-            angle: 120,
-            spread: 55,
-            origin: {x: 1 }
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 }
                 });
 
-            if (Date.now() < end) {
-                requestAnimationFrame(frame);
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
                 }
 
             }());
 
         }
 
-            /* run animation */
-            // window.addEventListener("load", function(){
-            //     celebrateSuccess(); })
+        /* run animation */
+        // window.addEventListener("load", function(){
+        //     celebrateSuccess(); })
 
-            //     </script>
+        //     </script>
 
 
 </body>
