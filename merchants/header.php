@@ -24,7 +24,7 @@
 	<link rel="stylesheet" href="../assets/css/dark-theme.css"/>
 	<link rel="stylesheet" href="../assets/css/semi-dark.css"/>
 	<link rel="stylesheet" href="../assets/css/header-colors.css"/>
-	<title>I MoneyPG - Merchant Onboarding</title>
+	<title>iMoneyPG - Merchant Onboarding</title>
 
 	<style>
     /* 👇 Fade-out animation */
