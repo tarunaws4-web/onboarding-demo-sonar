@@ -67,7 +67,7 @@ unset($_SESSION['forgot_verified']);
         /* or set a fixed height like 400px if needed */
     }
 
-    
+
 
     .blr {
         background-color: rgba(254, 254, 254, 0.94) !important;
@@ -83,19 +83,19 @@ unset($_SESSION['forgot_verified']);
     }
 
     .form-control {
-	height: 46px;
-	border-radius: 8px;
-}
+        height: 46px;
+        border-radius: 8px;
+    }
 
-.btn-primary {
-	height: 46px;
-	border-radius: 8px;
-	background: linear-gradient(to right, #2b2f3a, #1c1f26);
-	border: none;
-}
+    .btn-primary {
+        height: 46px;
+        border-radius: 8px;
+        background: linear-gradient(to right, #2b2f3a, #1c1f26);
+        border: none;
+    }
 
 
-     @media screen and (max-width: 600px) {
+    @media screen and (max-width: 600px) {
         .login-title {
             font-size: 28px !important;
         }
@@ -106,9 +106,9 @@ unset($_SESSION['forgot_verified']);
 
         }
 
-        
 
-        
+
+
 
     }
 
@@ -117,18 +117,18 @@ unset($_SESSION['forgot_verified']);
             padding: 0px !important;
         }
 
-        .p-sm-5{
+        .p-sm-5 {
             padding: 0px !important;
         }
+
         .step-container {
             padding: 30px !important;
         }
     }
-    .rzz-title{
+
+    .rzz-title {
         font-size: 55px;
     }
-
-
 </style>
 
 
@@ -215,7 +215,7 @@ unset($_SESSION['forgot_verified']);
                                     Please enter a valid email address
                                 </div>
                             </div>
-                            
+
                             <div class="">
                                 <button type="button" class="btn btn-primary imz-button" id="sendEmailBtn"
                                     style="width:100%; box-shadow:0 0.5rem 1rem rgba(13,110,253,.25);"
@@ -224,7 +224,7 @@ unset($_SESSION['forgot_verified']);
                                 </button>
                             </div>
                             <hr class="my-4">
-                             <div class="col-12">
+                            <div class="col-12">
                                 <div class="text-center">
                                     <p class="mb-0">Already have an account? <a href="merchant_login.php">Sign in
                                             here</a></p>
@@ -368,7 +368,31 @@ unset($_SESSION['forgot_verified']);
                                         onclick="registerUser()">Create Account</button>
                                 </div>
                             </div>
-                            
+                            <div class="policy-text">
+                                By continuing, you agree to our
+                                <a href="#">Privacy Policy</a> and
+                                <a href="#">Terms of Use</a>.
+                            </div>
+
+                            <style>
+                                .policy-text {
+                                    font-size: 13px;
+                                    color: #6b7280;
+                                    margin-top: 12px;
+                                    text-align: center;
+                                }
+
+                                .policy-text a {
+                                    color: #2563eb;
+                                    text-decoration: none;
+                                    font-weight: 500;
+                                }
+
+                                .policy-text a:hover {
+                                    text-decoration: underline;
+                                }
+                            </style>
+
 
                             <div class="col-12">
                                 <div class="text-center">
@@ -492,4 +516,3 @@ unset($_SESSION['forgot_verified']);
 
 
 <!-- //////// -->
-
