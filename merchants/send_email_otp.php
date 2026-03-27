@@ -136,7 +136,8 @@ if(isset($result['data'][0]['code']) && $result['data'][0]['code'] == "EM_104"){
 
     echo json_encode([
         "status"=>"success",
-        "message"=>"OTP sent successfully"
+        "message"=>"OTP sent successfully",
+        // 'otp' => $otp
     ]);
 
 }else{
