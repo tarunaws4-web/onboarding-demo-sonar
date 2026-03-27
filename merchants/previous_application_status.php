@@ -6,8 +6,8 @@ $statusText  = htmlspecialchars($appData["status"]);
 
 $onboardingStep = $appData['onboarding_step'] ?? 0;
 
-$statusBadge = "warning";
-$statusText  = htmlspecialchars($appData["status"]);
+// $statusBadge = "warning";
+// $statusText  = htmlspecialchars($appData["status"]);
 
 if ($onboardingStep < 5) {
 
@@ -22,7 +22,7 @@ if ($onboardingStep < 5) {
 
 }
 
-$onboardingStep = $appData['onboarding_step'] ?? 0;
+// $onboardingStep = $appData['onboarding_step'] ?? 0;
 
 if ($application_id != '' && $status != "Cancelled" && $merchant_trash != "y") {
 

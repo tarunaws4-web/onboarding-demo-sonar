@@ -2,7 +2,7 @@
 
 include "../db.php";
 
-/* 🔥 NEW ADD */
+/* 🔥 KMS */
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
@@ -10,38 +10,36 @@ session_start();
 
 header('Content-Type: application/json');
 
-/* ❌ OLD ENCRYPT FUNCTION REMOVED */
-/*
-function encryptData($data) {
-    if ($data === null || $data === '') return $data;
-
-    $key = hash('sha256', SECRET_KEY);
-    $iv = substr(hash('sha256', SECRET_IV), 0, 16);
-
-    return base64_encode(openssl_encrypt($data, "AES-256-CBC", $key, 0, $iv));
-}
-*/
-
+/* 🔐 VALIDATION */
 if(!isset($_POST['application_id'])){
-    echo json_encode(["status"=>"error","message"=>"Application ID missing"]);
+    echo json_encode([
+        "status"=>"error",
+        "message"=>"Application ID missing"
+    ]);
     exit;
 }
 
 $id = $_POST['application_id'];
 $place = $_POST['place'] ?? '';
 
-/* 🔐 ENCRYPT PLACE (KMS) */
+/* 🔐 ONLY THIS FIELD ENCRYPT */
 $place = encryptData($place);
 
-/* update database */
-
+/* 🔥 UPDATE QUERY */
 $q = mysqli_query($mysqli,"
 UPDATE business_applications
 SET 
-    onboarding_step='5',
-    placevalue='$place',
-    submitted_at = NOW()
-WHERE id='$id'
+    onboarding_step = '5',
+    placevalue = '$place',
+    submitted_at = NOW(),
+
+    /* 🔥 NEW FIELDS (PLAIN TEXT) */
+    documentsverification = 'In Review',
+    bankverification = 'In Review',
+    kycverification = 'In Review',
+    status = 'In Review'
+
+WHERE id = '$id'
 ");
 
 if($q){

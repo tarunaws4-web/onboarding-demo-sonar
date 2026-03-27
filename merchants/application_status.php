@@ -80,6 +80,11 @@ function renderVerificationBox($title, $value) {
         $badgeClass = "info";
         $icon = "bx-loader-circle";
     }
+    elseif ($value == "Not Completed") {
+                $status = "Not Completed";
+                $class = "info";
+                $icon = "bx-loader-circle";
+            }
     elseif($value == "") {
         $statusText = "Not Onboarded";
         $badgeClass = "info";

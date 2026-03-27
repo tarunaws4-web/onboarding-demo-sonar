@@ -272,8 +272,8 @@ if ($docData) {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <!-- <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"> -->
     <title>iMoneyPG - Merchant Onboarding Form</title>
-    <link rel="stylesheet" href="style.css?v=ygrbvffd">
-    <link rel="stylesheet" href="style1.css?v=rdfcfbbccsg">
+    <link rel="stylesheet" href="style.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="style1.css?v=<?php echo time(); ?>">
 
     <style>
         #hamburger {
@@ -737,7 +737,7 @@ if ($docData) {
 
 
     <!-- stepper -->
-    <script src="ajax/script_single.js?v=ffhfdddfdfnff"></script>
+    <script src="ajax/script_single.js?v=<?php echo time(); ?>"></script>
 
     <!-- //////// -->
 

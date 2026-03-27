@@ -102,12 +102,18 @@
                 $class = "info";
                 $icon = "bx-loader-circle";
             }
+            elseif ($value == "Not Completed") {
+                $status = "Not Completed";
+                $class = "info";
+                $icon = "bx-loader-circle";
+            }
              elseif($value == "") {
         $status = "Not Onboarded";
         $class = "info";
         $icon = "bx-time";
         // $icon = "bx-loader-circle";
     }
+
 
 
             echo '

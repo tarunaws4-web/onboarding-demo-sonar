@@ -178,7 +178,7 @@
 
 <!-- review -->
 
-<div class="col-md-8 step-section " id="step7">
+<div class="col-md-8 step-section active" id="step7">
 
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(7)">← Back</span>
@@ -205,10 +205,10 @@
 
     <!-- PAN FILE -->
     <div class="review-item">
-        <div>
+        <div style="max-width:300px !important">
             <label class="review-label">PAN Upload</label>
 
-            <div class="review-value" id="preview_panfile">
+            <div class="review-value" id="preview_panfile" style="max-width:300px !important">
 
                 <?php if (!empty($docData['personalpanfile'])) { ?>
 
@@ -261,7 +261,7 @@
         <div>
             <label class="review-label">Aadhaar Upload</label>
 
-            <div class="review-value" id="preview_aadhaarfile">
+            <div class="review-value" id="preview_aadhaarfile" style="max-width:300px !important">
 
                 <?php if (!empty($docData['aadhaarfile'])) { ?>
 
@@ -288,7 +288,7 @@
         <div>
             <label class="review-label">Address Proof</label>
 
-            <div class="review-value" id="preview_addressfile">
+            <div class="review-value" id="preview_addressfile" style="max-width:300px !important">
 
                 <?php if (!empty($docData['addressfile'])) { ?>
 
@@ -315,7 +315,7 @@
         <div>
             <label class="review-label">Photograph</label>
 
-            <div class="review-value" id="preview_photo">
+            <div class="review-value" id="preview_photo" style="max-width:300px !important">
 
                 <?php if (!empty($docData['photograph'])) { ?>
 
@@ -340,7 +340,7 @@
         <div>
             <label class="review-label">Signature</label>
 
-            <div class="review-value" id="preview_signature">
+            <div class="review-value" id="preview_signature" style="max-width:300px !important">
 
                 <?php if (!empty($docData['signatorysignfile'])) { ?>
 
