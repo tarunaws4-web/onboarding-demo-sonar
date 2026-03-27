@@ -26,9 +26,9 @@ unset($_SESSION['forgot_verified']);
 <link rel="icon" href="../assets/images/imoneypayfav.jpg" type="image/png" />
 <style>
 	.autth-img-cover-login {
-		background-image: url('../assets/images/merchant.jpg');
+		background-image: url('../assets/images/thankyou3.jpg');
 		background-size: cover;
-		background-position: center left;
+		background-position: center center;
 		background-repeat: no-repeat;
 		width: 100%;
 		height: 100%;
@@ -128,6 +128,7 @@ unset($_SESSION['forgot_verified']);
 										<p class="mb-0 login-title" style="font-weight:500; line-height:35px">Get
 											started with your email or phone number</p>
 									</div>
+									<hr class="my-4">
 									<div class="form-body">
 										<form class="row g-3" method="" id="loginForm">
 											<div class="col-12">
