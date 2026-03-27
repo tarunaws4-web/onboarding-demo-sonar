@@ -161,7 +161,7 @@ unset($_SESSION['forgot_verified']);
 									</div>
 									<div class="text-left mb-4">
 										<h5 class="mb-4" style="font-size:14px; color:gray; font-weight:100;">Welcome to
-											I MoneyPG</h5>
+											iMoneyPG</h5>
 										<p class="mb-0 login-title" style="font-weight:500; line-height:35px">Get
 											started with your email or phone number</p>
 									</div>

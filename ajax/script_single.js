@@ -2,6 +2,8 @@
 
 let kycData = {};
 
+ let entityInput = document.getElementById("entity");
+
 window.addEventListener("load", function () {
 
 
@@ -738,6 +740,7 @@ const fieldLabelMap = {
 
 async function goNext(currentStep) {
 
+
     let isOnline = await checkInternetStatus(false);
 
     if (!isOnline) {
@@ -1208,67 +1211,7 @@ function nextStepUI(step, updateProg = true) {
 
     if (step == 19) {
 
-        let name = document.getElementById("accountname").value.trim()
-        let acc = document.getElementById("accountnumber").value.trim()
-        let ifsc = document.getElementById("ifsccode").value.trim().toUpperCase()
-        let bank = document.getElementById("bankname").value.trim()
-        let branch = document.getElementById("branchname").value.trim()
-        let type = document.getElementById("accounttype").value
-
-        let valid = true
-
-        /* 🔹 ACCOUNT HOLDER NAME */
-        if (name === "" || name.length < 3) {
-            showError("accountname-error", "Enter valid account holder name")
-            valid = false
-        } else {
-            hideError("accountname-error")
-        }
-
-        /* 🔹 ACCOUNT NUMBER */
-        if (!/^[0-9]{9,18}$/.test(acc)) {
-            showError("accountnumber-error", "Account number must be 9–18 digits")
-            valid = false
-        } else {
-            hideError("accountnumber-error")
-        }
-
-        /* 🔹 IFSC CODE (INDIA STANDARD) */
-        // Format: 4 letters + 0 + 6 digits (e.g. SBIN0001234)
-        let ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/
-
-        if (!ifscRegex.test(ifsc)) {
-            showError("ifsccode-error", "Invalid IFSC (e.g. SBIN0001234)")
-            valid = false
-        } else {
-            hideError("ifsccode-error")
-        }
-
-        /* 🔹 BANK NAME */
-        if (bank === "" || bank.length < 3) {
-            showError("bankname-error", "Enter valid bank name")
-            valid = false
-        } else {
-            hideError("bankname-error")
-        }
-
-        /* 🔹 BRANCH NAME */
-        if (branch === "" || branch.length < 2) {
-            showError("branchname-error", "Enter valid branch name")
-            valid = false
-        } else {
-            hideError("branchname-error")
-        }
-
-        /* 🔹 ACCOUNT TYPE */
-        if (!type || type === "--Select--") {
-            showError("accounttype-error", "Select account type")
-            valid = false
-        } else {
-            hideError("accounttype-error")
-        }
-
-        return valid
+        return validateBankFields();
     }
     /* update progress only when needed */
 
@@ -1308,6 +1251,109 @@ function nextStepUI(step, updateProg = true) {
     }
 
 }
+
+/* =========================
+   🔥 REAL-TIME BANK VALIDATION
+========================= */
+
+function validateBankFields() {
+
+    let name = document.getElementById("accountname").value.trim();
+    let acc = document.getElementById("accountnumber").value.trim();
+    let ifscInput = document.getElementById("ifsccode");
+    let ifsc = ifscInput.value.trim().toUpperCase();
+    let bank = document.getElementById("bankname").value.trim();
+    let branch = document.getElementById("branchname").value.trim();
+    let type = document.getElementById("accounttype").value;
+
+    // 🔥 force uppercase
+    ifscInput.value = ifsc;
+
+    let valid = true;
+
+    /* 🔹 ACCOUNT HOLDER NAME */
+    if (name === "" || name.length < 3) {
+        showError("accountname-error", "Enter valid account holder name");
+        valid = false;
+    } else {
+        hideError("accountname-error");
+    }
+
+    /* 🔹 ACCOUNT NUMBER */
+    if (!/^[0-9]{9,18}$/.test(acc)) {
+        showError("accountnumber-error", "Account number must be 9–18 digits");
+        valid = false;
+    } else {
+        hideError("accountnumber-error");
+    }
+
+    /* 🔹 IFSC CODE */
+    let ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+
+    if (!ifscRegex.test(ifsc)) {
+        showError("ifsccode-error", "Invalid IFSC (e.g. SBIN0001234)");
+        valid = false;
+    } else {
+        hideError("ifsccode-error");
+    }
+
+    /* 🔹 BANK NAME */
+    if (bank === "" || bank.length < 3) {
+        showError("bankname-error", "Enter valid bank name");
+        valid = false;
+    } else {
+        hideError("bankname-error");
+    }
+
+    /* 🔹 BRANCH NAME */
+    if (branch === "" || branch.length < 2) {
+        showError("branchname-error", "Enter valid branch name");
+        valid = false;
+    } else {
+        hideError("branchname-error");
+    }
+
+    /* 🔹 ACCOUNT TYPE */
+    if (!type || type === "--Select--") {
+        showError("accounttype-error", "Select account type");
+        valid = false;
+    } else {
+        hideError("accounttype-error");
+    }
+
+    return valid;
+}
+
+
+/* =========================
+   🔥 EVENT BINDING (REAL TIME)
+========================= */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    let fields = [
+        "accountname",
+        "accountnumber",
+        "ifsccode",
+        "bankname",
+        "branchname"
+    ];
+
+    fields.forEach(id => {
+        let el = document.getElementById(id);
+        if (el) {
+            el.addEventListener("input", validateBankFields);
+        }
+    });
+
+    let typeField = document.getElementById("accounttype");
+    if (typeField) {
+        typeField.addEventListener("change", validateBankFields);
+    }
+
+});
+
+
 
 function goBack(step) {
     nextStepUI(step)
@@ -3346,7 +3392,7 @@ function toggleSignatoryStep() {
 // tab panel open
 function openSection(section) {
 
-    let entityInput = document.getElementById("entity");
+   
     let toast = document.getElementById("kycToast");
     let text = document.getElementById("toastText");
 
@@ -3387,10 +3433,10 @@ function openSection(section) {
 
             }
 
-             nextStepUI(8);
-        updateSidebar(8);
+            nextStepUI(8);
+            updateSidebar(8);
 
-        return false;
+            return false;
 
         }, 300);
 
@@ -4184,6 +4230,9 @@ function saveCategoryAndPlatform() {
         })
 
 }
+
+
+
 
 document.getElementById("entity").addEventListener("change", loadEntityDocuments);
 
