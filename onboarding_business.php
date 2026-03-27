@@ -766,7 +766,7 @@
 
 <!-- step22 Company/Business Name -->
 
-<div class="col-md-8 step-section active" id="step22">
+<div class="col-md-8 step-section " id="step22">
 
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(22)">← Back</span>
