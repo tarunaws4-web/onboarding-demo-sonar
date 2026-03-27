@@ -113,7 +113,7 @@ unset($_SESSION['forgot_verified']);
 				<div class="row g-0 autth-img-cover-login">
 
 					<div
-						class="col-12 col-xl-6 col-xxl-8 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
+						class="col-12 col-xl-6 col-xxl-7 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
 
 						<div class="card shadow-none bg-transparent shadow-none rounded-0 mb-0 autth-img-cover-login ">
 
@@ -124,8 +124,8 @@ unset($_SESSION['forgot_verified']);
 								<div class="blr1 p-4 rounded" style="width:560px;">
 
 									<br>
-									<img src="../assets/images/imoneypaylogo.png"
-										style="height:28px;margin-right:10px;">
+									<!-- <img src="../assets/images/imoneypaylogo.png"
+										style="height:28px;margin-right:10px;"> -->
 
 									<div class="mt-3 d-flex align-items-center flex-cols">
 
@@ -150,7 +150,7 @@ unset($_SESSION['forgot_verified']);
 						</div>
 					</div>
 					<div
-						class="col-12 col-xl-6 col-xxl-4 auth-cover-right align-items-center justify-content-center blr  ">
+						class="col-12 col-xl-6 col-xxl-5 auth-cover-right align-items-center justify-content-center blr  ">
 						<div class="card rounded-0 m-3 shadow-none bg-transparent mb-0">
 							<div class="card-body p-sm-5 loginbody">
 								<div class="">
