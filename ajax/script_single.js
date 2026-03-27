@@ -3341,24 +3341,13 @@ function openSection(section) {
 
     if (!entity) {
 
-        alert("Please select business type first");
-        showToast("Please select business type first");
+        alert("Please select business type first")
 
-    setTimeout(() => {
-        location.reload();
-    }, 1200);
-
-    return false;
-
-    // return false;
         // goNext(7)
-        updateSidebar(8)
         nextStepUI(8)
-        
-        
-        
+        updateSidebar(8)
 
-        // return false
+        return false
     }
 
     let flow = flowMap[entity]
