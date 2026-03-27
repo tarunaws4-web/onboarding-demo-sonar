@@ -126,8 +126,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         console.log("Resume step:", step)
 
-        updateSidebar(step)
-        nextStepUI(step)
+        // updateSidebar(step)
+        // nextStepUI(step)
 
     }, 500)
 
@@ -639,7 +639,7 @@ const stepFieldMap = {
     25: ["businessnumber", "supportemail"],
 
     /* BUSINESS DOC */
-    26: ["gstinfile"],
+    // 26: ["gstinfile"],
     27: ["pan"],
     28: ["businesspanfile"],
 
@@ -3598,6 +3598,8 @@ function validateAllStepsDB() {
 
         fields.forEach(field => {
 
+             // 🔥 GST FILE SKIP
+            if (field === "gstinfile") return;
             // 🔥 STEP 29 KO SKIP KARO (handle separately)
             if (step == 29) return;
 

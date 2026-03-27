@@ -178,7 +178,7 @@
 
 <!-- review -->
 
-<div class="col-md-8 step-section" id="step7">
+<div class="col-md-8 step-section " id="step7">
 
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(7)">← Back</span>
@@ -198,7 +198,7 @@
                 <?= $appData['pannumber'] ?>
             </div>
         </div>
-        <a onclick="goPrev(9)">✏</a>
+        <!-- <a onclick="goPrev(10)">✏</a> -->
     </div>
 
     <hr>
@@ -225,7 +225,7 @@
             </div>
 
         </div>
-        <a onclick="goPrev(15)">✏</a>
+        <!-- <a onclick="goPrev(16)">✏</a> -->
     </div>
 
     <hr>
@@ -238,7 +238,7 @@
                 <?= $appData['applicantname'] ?>
             </div>
         </div>
-        <a onclick="goPrev(6)">✏</a>
+        <!-- <a onclick="goPrev(7)">✏</a> -->
     </div>
 
     <hr>
@@ -251,7 +251,7 @@
                 <?= $appData['aadhaarnumber'] ?>
             </div>
         </div>
-        <a onclick="goPrev(11)">✏</a>
+        <!-- <a onclick="goPrev(12)">✏</a> -->
     </div>
 
     <hr>
@@ -278,7 +278,7 @@
             </div>
 
         </div>
-        <a onclick="goPrev(14)">✏</a>
+        <!-- <a onclick="goPrev(15)">✏</a> -->
     </div>
 
     <hr>
@@ -305,7 +305,7 @@
             </div>
 
         </div>
-        <a onclick="goPrev(16)">✏</a>
+        <!-- <a onclick="goPrev(17)">✏</a> -->
     </div>
 
     <hr>
@@ -330,7 +330,7 @@
             </div>
 
         </div>
-        <a onclick="goPrev(17)">✏</a>
+        <!-- <a onclick="goPrev(18)">✏</a> -->
     </div>
 
     <hr>
@@ -355,7 +355,7 @@
             </div>
 
         </div>
-        <a onclick="goPrev(18)">✏</a>
+        <!-- <a onclick="goPrev(19)">✏</a> -->
     </div>
 
     <hr>
@@ -479,7 +479,7 @@
         <div id="pannumber-error" class="text-danger small d-none"></div>
         <div class="text-danger mt-1 d-none" id="error-pannumber"></div>
         <small class="text-muted">
-            Only Individual PAN allowed (4th letter should be P)
+            Only Individual PAN allowed 
         </small>
     </div>
     <button type="button" class="btn btn-primary im-button" onclick="savePanAndNext()">
