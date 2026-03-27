@@ -14,17 +14,17 @@
     </button>
 
     <ul class="dropdown-menu dropdown-menu-end profile-menu">
-        <li>
+        <!-- <li>
             <a class="dropdown-item" onclick="showMainSection('View Profile')">
                 <i class='bx bx-user'></i> View Profile
             </a>
-        </li>
+        </li> -->
 
-        <li>
+        <!-- <li>
             <a class="dropdown-item">
                 <i class='bx bx-lock'></i> Change Password
             </a>
-        </li>
+        </li> -->
 
         <li>
             <hr class="dropdown-divider">
