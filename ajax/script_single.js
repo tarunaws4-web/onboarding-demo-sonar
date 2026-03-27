@@ -3342,7 +3342,7 @@ function openSection(section) {
     if (!entity) {
 
         alert("Please select business type first")
-
+location.reload(); // 🔥 refresh window
         // goNext(7)
         nextStepUI(8)
         updateSidebar(8)
