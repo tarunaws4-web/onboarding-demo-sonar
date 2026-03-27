@@ -4,6 +4,7 @@ let kycData = {};
 
 window.addEventListener("load", function () {
 
+
     setTimeout(function () {
 
         document.getElementById("splashScreen").style.opacity = "0"
@@ -130,7 +131,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let savedEntity = document.getElementById("entity")?.value
 
-    if (!savedEntity) return
+    if (!savedEntity) {
+
+        showToast("Please select business type first");
+        return
+
+    }
 
     document.querySelectorAll(".biz-card").forEach(btn => {
 
@@ -1560,7 +1566,9 @@ function selectEntity(btn, value, step) {
 
 // reload entity on window load
 document.addEventListener("DOMContentLoaded", function () {
+    localStorage.removeItem("entity");
     let savedEntity = localStorage.getItem("entity")
+    console.log(savedEntity);
     if (savedEntity) {
         let entityInput = document.getElementById("entity")
         if (entityInput) {
@@ -3234,6 +3242,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function updateSidebar(step) {
 
+
+
+
     step = parseInt(step)
 
     if ([40, 41, 43, 45, 46, 47, 48, 49, 50, 52].includes(step)) {
@@ -3335,19 +3346,54 @@ function toggleSignatoryStep() {
 // tab panel open
 function openSection(section) {
 
-    let entity = document.getElementById("entity").value
+    let entityInput = document.getElementById("entity");
+    let toast = document.getElementById("kycToast");
+    let text = document.getElementById("toastText");
 
-    /* ENTITY CHECK */
+    let entity = entityInput.value;
 
     if (!entity) {
 
-        alert("Please select business type first")
+        // 🔴 SHOW WARNING
+        text.innerText = "Please select business type first";
+        toast.classList.remove("d-none", "hide", "success");
 
-        // goNext(7)
-        nextStepUI(8)
-        updateSidebar(8)
 
-        return false
+        // 🔁 CONTINUOUS WATCH
+        let interval = setInterval(() => {
+
+            let currentValue = entityInput.value;
+
+            if (currentValue) {
+
+                clearInterval(interval); // stop loop
+
+                // 🟢 SHOW SUCCESS
+                text.innerText = "Best of Luck!";
+                toast.classList.add("success");
+
+                // ⏳ WAIT (show success)
+                setTimeout(() => {
+
+                    // 🔽 HIDE ANIMATION
+                    toast.classList.add("hide");
+
+                    setTimeout(() => {
+                        toast.classList.add("d-none");
+                        toast.classList.remove("hide", "success");
+                    }, 300);
+
+                }, 1200); // success visible time
+
+            }
+
+             nextStepUI(8);
+        updateSidebar(8);
+
+        return false;
+
+        }, 300);
+
     }
 
     let flow = flowMap[entity]

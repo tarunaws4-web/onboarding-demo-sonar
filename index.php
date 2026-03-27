@@ -1,7 +1,10 @@
 <?php
+// echo "hello";
 include 'db.php';
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+
+
+// error_reporting(E_ALL);
+// ini_set('display_errors', 1);
 
 include 'auth/kms/kms_config.php';
 session_start();
@@ -62,6 +65,7 @@ unset($_SESSION['otp_time']);
 unset($_SESSION['otp_attempts']);
 unset($_SESSION['phone_otp']);
 
+
 error_reporting(0);
 
 // error_reporting(E_ALL);
@@ -73,6 +77,7 @@ $username = '';
 
 /* 🔥 DECRYPT SESSION EMAIL */
 $merchantuseremail = $_SESSION['merchant_info']['email'] ?? '';
+// echo $merchantemail;
 $merchantuseremail = decryptData($merchantuseremail);
 // echo "merchemail" . $merchantuseremail;
 
@@ -619,7 +624,7 @@ if ($docData) {
 
     </form>
 
-    <?php include 'footer.php'; ?>
+   
 
     <!-- declaration validation -->
 
@@ -732,7 +737,7 @@ if ($docData) {
 
 
     <!-- stepper -->
-    <script src="ajax/script_single.js?v=fhfffnff"></script>
+    <script src="ajax/script_single.js?v=ffhfddfdfnff"></script>
 
     <!-- //////// -->
 
