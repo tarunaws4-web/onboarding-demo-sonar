@@ -1,13 +1,11 @@
 <?php include 'header.php'; ?>
 <?php
 session_start();
-
-if (isset($_SESSION['merchant_info']) && isset($_SESSION['merchant_info']['username'])) {
+if (isset($_SESSION['merchant_info']) || isset($_SESSION['merchant_info']['username'])) {
 	header("Location: dashboard.php");
 	exit();
 }
 
-// CLEAN SESSION
 unset($_SESSION['otp']);
 unset($_SESSION['phone_otp']);
 unset($_SESSION['otp_data']);
@@ -18,171 +16,180 @@ unset($_SESSION['forgot_verified']);
 <link rel="icon" href="../assets/images/imoneypayfav.jpg" type="image/png" />
 
 <style>
-	body {
-		background: #f6f8fc;
-	}
+body {
+	margin: 0;
+	background: #f3f4f6;
+	font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
 
-	.login-container {
-		min-height: 100vh;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
+/* FULL SCREEN LAYOUT */
+.main-wrapper {
+	display: flex;
+	height: 100vh;
+	width: 100%;
+}
 
-	.login-card {
-		width: 100%;
-		max-width: 420px;
-		background: #fff;
-		border-radius: 16px;
-		padding: 35px;
-		box-shadow: 0 10px 40px rgba(0,0,0,0.08);
-	}
+/* LEFT LOGIN */
+.left-panel {
+	width: 45%;
+	background: #fafafc;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 60px;
+}
 
-	.logo {
-		height: 30px;
-	}
+.login-box {
+	width: 100%;
+	max-width: 380px;
+}
 
-	.login-title {
-		font-size: 26px;
-		font-weight: 600;
-		margin-top: 15px;
-	}
+.login-title {
+	font-size: 28px;
+	font-weight: 600;
+}
 
-	.login-sub {
-		font-size: 14px;
-		color: #6c757d;
-		margin-bottom: 20px;
-	}
+.form-control {
+	height: 46px;
+	border-radius: 8px;
+}
 
-	.form-control {
-		height: 48px;
-		border-radius: 10px;
-		font-size: 14px;
-	}
+/* BUTTON */
+.btn-primary {
+	height: 46px;
+	border-radius: 8px;
+	background: linear-gradient(to right, #2b2f3a, #1c1f26);
+	border: none;
+}
 
-	.btn-primary {
-		height: 48px;
-		border-radius: 10px;
-		font-weight: 500;
-		font-size: 15px;
-	}
+/* RIGHT IMAGE PANEL */
+.right-panel {
+	width: 55%;
+	position: relative;
+	background: url('../assets/images/thankyou3.jpg') no-repeat center center;
+	background-size: cover;
+	display: flex;
+	align-items: end;
+	justify-content: center;
+    padding: 50px;
+}
 
-	#loginError {
-		font-size: 13px;
-		margin-top: 10px;
-	}
+/* DARK OVERLAY */
+.right-panel::before {
+	content: "";
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	background: rgba(10, 15, 25, 0);
+	top: 0;
+	left: 0;
+}
 
-	.right-panel {
-		background: linear-gradient(135deg, #0d6efd, #3b82f6);
-		color: white;
-		padding: 60px;
-		display: flex;
+.right-content {
+	position: relative;
+	color: white;
+	max-width: 450px;
+	text-align: center;
+}
+
+.right-content h2 {
+	font-size: 32px;
+	font-weight: 600;
+    color: white;
+}
+
+.right-content p {
+	font-size: 14px;
+	margin-top: 10px;
+}
+
+/* MOBILE */
+@media(max-width: 992px){
+	.main-wrapper {
 		flex-direction: column;
-		justify-content: center;
 	}
-
-	.right-title {
-		font-size: 34px;
-		font-weight: 600;
+	.left-panel {
+		width: 100%;
 	}
-
-	.right-sub {
-		margin-top: 20px;
-		font-size: 14px;
-		opacity: 0.9;
+	.right-panel {
+		display: none;
 	}
-
-	@media(max-width: 992px){
-		.right-panel {
-			display: none;
-		}
-	}
+}
 </style>
 
-<div class="container-fluid">
-	<div class="row login-container">
+<div class="main-wrapper">
 
-		<!-- LEFT SIDE (LOGIN) -->
-		<div class="col-lg-5 d-flex justify-content-center">
-			<div class="login-card">
+	<!-- LEFT SIDE -->
+	<div class="left-panel">
 
-				<img src="../assets/images/imoneypaylogo.png" class="logo" />
+		<div class="login-box">
 
-				<div class="login-title">
-					Welcome back 👋
+			<div class="mb-3">
+				<img src="../assets/images/imoneypaylogo.png" width="120">
+			</div>
+
+			<div class="mb-4">
+				<h5 style="font-size:14px; color:gray;">Welcome to I MoneyPG</h5>
+				<p class="login-title">Get started with your email or phone number</p>
+			</div>
+
+			<form id="loginForm">
+
+				<div class="mb-3">
+					<input type="text"
+						class="form-control"
+						name="emailorphone"
+						id="inputEmailAddress"
+						placeholder="jhon@example.com or 9876543210"
+						required>
 				</div>
 
-				<div class="login-sub">
-					Login to continue to your dashboard
-				</div>
-
-				<form id="loginForm">
-
-					<div class="mb-3">
-						<input type="text"
-							class="form-control"
-							name="emailorphone"
-							id="inputEmailAddress"
-							placeholder="Email or Phone"
+				<div class="mb-3">
+					<div class="input-group" id="show_hide_password">
+						<input type="password"
+							class="form-control border-end-0"
+							name="password"
+							id="inputChoosePassword"
+							placeholder="Enter Password"
 							required>
+						<a href="javascript:;" class="input-group-text bg-transparent">
+							<i class="bx bx-hide"></i>
+						</a>
 					</div>
 
-					<div class="mb-2">
-						<div class="input-group" id="show_hide_password">
-							<input type="password"
-								class="form-control border-end-0"
-								name="password"
-								id="inputChoosePassword"
-								placeholder="Enter Password"
-								required>
-							<a href="#" class="input-group-text bg-transparent">
-								<i class="bx bx-hide"></i>
-							</a>
-						</div>
+					<div id="loginError" style="color:red; font-size:13px; margin-top:10px;"></div>
+
+					<div class="mt-2">
+						<a href="forgot_password.php" style="font-size:13px;">Forgot Password</a>
 					</div>
-
-					<div id="loginError" class="text-danger"></div>
-
-					<div class="text-end mb-3">
-						<a href="forgot_password.php" style="font-size:13px;">Forgot Password?</a>
-					</div>
-
-					<div class="d-grid">
-						<button type="button" id="loginBtn" class="btn btn-primary">
-							Sign in
-						</button>
-					</div>
-
-					<div class="text-center mt-4">
-						<p style="font-size:14px;">
-							Don't have an account?
-							<a href="merchant_register.php">Sign up</a>
-						</p>
-					</div>
-
-				</form>
-
-			</div>
-		</div>
-
-		<!-- RIGHT SIDE (BANNER) -->
-		<div class="col-lg-7 right-panel">
-			<div>
-				<img src="../assets/images/imoneypaylogo.png" style="height:28px;">
-				
-				<div class="right-title mt-4">
-					Simplifying Payments for Modern Businesses
 				</div>
 
-				<div class="right-sub">
-					✔ 100+ Payment Methods <br>
-					✔ Easy Integration <br>
-					✔ Powerful Dashboard
+				<div class="d-grid mb-3">
+					<button type="button" id="loginBtn" class="btn btn-primary">
+						Sign in
+					</button>
 				</div>
-			</div>
+
+				<div class="text-center">
+					<p>Don't have an account?
+						<a href="merchant_register.php">Sign up here</a>
+					</p>
+				</div>
+
+			</form>
+
 		</div>
 
 	</div>
+
+	<!-- RIGHT SIDE -->
+	<div class="right-panel">
+		<div class="right-content">
+			<h2>Simplifying Payments for Modern Businesses</h2>
+			<p>100+ payment methods • Easy integration • Powerful dashboard</p>
+		</div>
+	</div>
+
 </div>
 
 <!-- 🔥 YOUR ORIGINAL JS (UNCHANGED) -->
@@ -240,10 +247,12 @@ document.addEventListener("DOMContentLoaded", function () {
 		e.preventDefault();
 		if (passwordInput.type === "password") {
 			passwordInput.type = "text";
-			icon.classList.replace("bx-hide", "bx-show");
+			icon.classList.remove("bx-hide");
+			icon.classList.add("bx-show");
 		} else {
 			passwordInput.type = "password";
-			icon.classList.replace("bx-show", "bx-hide");
+			icon.classList.remove("bx-show");
+			icon.classList.add("bx-hide");
 		}
 	});
 });

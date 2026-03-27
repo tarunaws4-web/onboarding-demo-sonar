@@ -80,6 +80,17 @@ unset($_SESSION['forgot_verified']);
 
     }
 
+    .form-control {
+	height: 46px;
+	border-radius: 8px;
+}
+
+.btn-primary {
+	height: 46px;
+	border-radius: 8px;
+	background: linear-gradient(to right, #2b2f3a, #1c1f26);
+	border: none;
+}
 
 
      @media screen and (max-width: 600px) {
@@ -112,7 +123,7 @@ unset($_SESSION['forgot_verified']);
         }
     }
     .rzz-title{
-        font-size: 45px;
+        font-size: 55px;
     }
 
 
@@ -127,7 +138,7 @@ unset($_SESSION['forgot_verified']);
             <div class="row g-0">
 
                 <div
-                    class="col-12 col-xl-7 col-xxl-8 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
+                    class="col-12 col-xl-6 col-xxl-8 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
 
                     <div class="card shadow-none bg-transparent shadow-none rounded-0 mb-0 autth-img-cover-login ">
 
@@ -163,7 +174,7 @@ unset($_SESSION['forgot_verified']);
                     </div>
                 </div>
 
-                <div class="col-12 col-xl-5 col-xxl-4 auth-cover-right align-items-center justify-content-center blr">
+                <div class="col-12 col-xl-6 col-xxl-4 auth-cover-right align-items-center justify-content-center blr">
                     <div class="step-container">
 
 

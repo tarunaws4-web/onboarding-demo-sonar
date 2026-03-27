@@ -41,6 +41,26 @@ unset($_SESSION['forgot_verified']);
 		backdrop-filter: blur(10px) !important;
 
 	}
+	.login-box {
+	width: 100%;
+	max-width: 380px;
+}
+
+.login-title {
+	font-size: 28px;
+	font-weight: 600;
+}
+.form-control {
+	height: 46px;
+	border-radius: 8px;
+}
+
+.btn-primary {
+	height: 46px;
+	border-radius: 8px;
+	background: linear-gradient(to right, #2b2f3a, #1c1f26);
+	border: none;
+}
 
 	.blr1 {
 		/* background-color: rgba(22, 22, 22, 0.5) !important; */
@@ -56,6 +76,21 @@ unset($_SESSION['forgot_verified']);
 	.login-title {
 		font-size: 32px;
 	}
+
+	/* 🔥 RIGHT PANEL ENTRY ANIMATION */
+.loginbody{
+    opacity: 0;
+    transform: translateX(40px) scale(0.98);
+    animation: rightFadeIn 0.4s ease-out forwards;
+}
+
+/* animation */
+@keyframes rightFadeIn {
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
 
 	@media screen and (max-width: 500px) {
 		.login-title {
@@ -78,7 +113,7 @@ unset($_SESSION['forgot_verified']);
 				<div class="row g-0 autth-img-cover-login">
 
 					<div
-						class="col-12 col-xl-7 col-xxl-8 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
+						class="col-12 col-xl-6 col-xxl-8 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
 
 						<div class="card shadow-none bg-transparent shadow-none rounded-0 mb-0 autth-img-cover-login ">
 
@@ -115,9 +150,9 @@ unset($_SESSION['forgot_verified']);
 						</div>
 					</div>
 					<div
-						class="col-12 col-xl-5 col-xxl-4 auth-cover-right align-items-center justify-content-center blr  ">
+						class="col-12 col-xl-6 col-xxl-4 auth-cover-right align-items-center justify-content-center blr  ">
 						<div class="card rounded-0 m-3 shadow-none bg-transparent mb-0">
-							<div class="card-body p-sm-5">
+							<div class="card-body p-sm-5 loginbody">
 								<div class="">
 									<div class="mb-3 text-left">
 										<img src="../assets/images/imoneypaylogo.png" width="120" alt="">
@@ -165,7 +200,7 @@ unset($_SESSION['forgot_verified']);
 													</button>
 												</div>
 
-												<div class="col-12">
+												<div class="col-12 mt-3">
 													<div class="text-center">
 														<p class="mb-0">Don't have an account yet?
 															<a href="merchant_register.php">Sign up here</a>
