@@ -178,7 +178,7 @@
 
 <!-- review -->
 
-<div class="col-md-8 step-section active" id="step7">
+<div class="col-md-8 step-section " id="step7">
 
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(7)">← Back</span>

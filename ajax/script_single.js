@@ -23,6 +23,8 @@ window.addEventListener("load", function () {
         duration: 0.8
     });
 
+    loadKycPreview();
+
 })
 
 
