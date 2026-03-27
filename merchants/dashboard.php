@@ -1,4 +1,9 @@
-<?php include '../db.php';
+<?php
+
+error_reporting(0);
+include '../db.php';
+
+
 
 include '../auth/kms/kms_config.php';
 
@@ -243,7 +248,7 @@ if ($application_id != '') {
     <link rel="stylesheet" href="../assets/css/semi-dark.css" />
     <link rel="stylesheet" href="../assets/css/header-colors.css" />
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.cssv=<?php echo time(); ?>">
 
     <!-- <link rel="stylesheet" href="style.css"> -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -540,7 +545,8 @@ if ($application_id != '') {
             <div class="col-lg-5 mb-4 section2  ">
 
                 <div class="">
-                    <img src="../assets/images/imoneypaylogo.png" style="height:28px !important; margin-right:10px;">
+                    <img src="../assets/images/imoneypaylogo.png"
+     style="height:28px; margin-right:10px; filter: brightness(0) invert(1);">
                 </div>
                 <div>
                     <div class="welcome-text">

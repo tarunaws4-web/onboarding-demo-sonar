@@ -817,6 +817,15 @@ async function goNext(currentStep) {
         return false;
     }
 
+    if(nextStep == 7 || nextStep == 6 || nextStep == 17){
+        showToast("Generating preview...");
+        setTimeout(() => {
+            loadKycPreview();
+            successToast("Preview ready");
+        }, 800);
+
+    }
+
     // 🔥 SPECIAL STEP
     if (nextStep == 55) {
         showToast("Generating preview...");
@@ -4618,6 +4627,11 @@ async function loadKycPreview() {
         document.getElementById("thresholdlimitvalue").innerText = data.thresholdlimit || "-";
         document.getElementById("placevalue").innerText = data.place || "-";
 
+         document.getElementById("preview_pannumber").innerText = data.pannumber || "-";
+document.getElementById("preview_applicantname").innerText = data.applicantname || "-";
+document.getElementById("preview_aadhaarnumber").innerText = data.aadhaarnumber || "-";
+
+
         /* ================= FILE PREVIEW ================= */
         loadFilePreview("aadhaarpreview_file", data.aadhaarfile);
         loadFilePreview("panpreview_file", data.personalpanfile);
@@ -4647,6 +4661,12 @@ async function loadKycPreview() {
         loadFilePreview("sign1_file", data.signatorysignfile);
         loadFilePreview("signphoto2_file", data.signatoryphotoadnfile);
         loadFilePreview("sign2_file", data.signatorysignadnfile);
+
+        loadFilePreview("preview_panfile", data.personalpanfile);
+         loadFilePreview("preview_aadhaarfile", data.aadhaarfile);
+ loadFilePreview("preview_addressfile", data.addressfile);
+  loadFilePreview("preview_photo", data.photograph);
+  loadFilePreview("preview_signature", data.signatorysignfile);
 
         return true;
 

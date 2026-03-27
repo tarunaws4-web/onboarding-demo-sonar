@@ -833,3 +833,7 @@ SMALL PHONE (EXTRA FIX)
      opacity: 0;
      transform: translateY(10px);
  }
+
+ .review-item img{
+    max-width: 300px !important;
+ }
