@@ -67,6 +67,8 @@ unset($_SESSION['forgot_verified']);
         /* or set a fixed height like 400px if needed */
     }
 
+    
+
     .blr {
         background-color: rgba(254, 254, 254, 0.94) !important;
         backdrop-filter: blur(20px) !important;
@@ -149,7 +151,7 @@ unset($_SESSION['forgot_verified']);
                             <div class="blr1 p-4 rounded" style="width:560px;">
 
                                 <br>
-                                <img src="../assets/images/imoneypaylogo.png" style="height:28px !important; margin-right:10px;">
+                                <!-- <img src="../assets/images/imoneypaylogo.png" style="height:28px !important; margin-right:10px;"> -->
 
                                 <div class="mt-3 d-flex align-items-center flex-cols">
 

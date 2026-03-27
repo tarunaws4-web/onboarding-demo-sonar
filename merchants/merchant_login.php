@@ -41,26 +41,28 @@ unset($_SESSION['forgot_verified']);
 		backdrop-filter: blur(10px) !important;
 
 	}
+
 	.login-box {
-	width: 100%;
-	max-width: 380px;
-}
+		width: 100%;
+		max-width: 380px;
+	}
 
-.login-title {
-	font-size: 28px;
-	font-weight: 600;
-}
-.form-control {
-	height: 46px;
-	border-radius: 8px;
-}
+	.login-title {
+		font-size: 28px;
+		font-weight: 600;
+	}
 
-.btn-primary {
-	height: 46px;
-	border-radius: 8px;
-	background: linear-gradient(to right, #2b2f3a, #1c1f26);
-	border: none;
-}
+	.form-control {
+		height: 46px;
+		border-radius: 8px;
+	}
+
+	.btn-primary {
+		height: 46px;
+		border-radius: 8px;
+		background: linear-gradient(to right, #2b2f3a, #1c1f26);
+		border: none;
+	}
 
 	.blr1 {
 		/* background-color: rgba(22, 22, 22, 0.5) !important; */
@@ -78,19 +80,19 @@ unset($_SESSION['forgot_verified']);
 	}
 
 	/* 🔥 RIGHT PANEL ENTRY ANIMATION */
-.loginbody{
-    opacity: 0;
-    transform: translateX(40px) scale(0.98);
-    animation: rightFadeIn 0.4s ease-out forwards;
-}
+	.loginbody {
+		opacity: 0;
+		transform: translateX(40px) scale(0.98);
+		animation: rightFadeIn 0.4s ease-out forwards;
+	}
 
-/* animation */
-@keyframes rightFadeIn {
-    to {
-        opacity: 1;
-        transform: translateX(0) scale(1);
-    }
-}
+	/* animation */
+	@keyframes rightFadeIn {
+		to {
+			opacity: 1;
+			transform: translateX(0) scale(1);
+		}
+	}
 
 	@media screen and (max-width: 500px) {
 		.login-title {
@@ -159,7 +161,7 @@ unset($_SESSION['forgot_verified']);
 									</div>
 									<div class="text-left mb-4">
 										<h5 class="mb-4" style="font-size:14px; color:gray; font-weight:100;">Welcome to
-											iMoney</h5>
+											I MoneyPG</h5>
 										<p class="mb-0 login-title" style="font-weight:500; line-height:35px">Get
 											started with your email or phone number</p>
 									</div>
@@ -199,6 +201,31 @@ unset($_SESSION['forgot_verified']);
 														Sign in
 													</button>
 												</div>
+												<div class="policy-text">
+    By continuing, you agree to our 
+    <a href="#">Privacy Policy</a> and 
+    <a href="#">Terms of Use</a>.
+</div>
+
+<style>
+.policy-text {
+    font-size: 13px;
+    color: #6b7280;
+    margin-top: 12px;
+    text-align: center;
+}
+
+.policy-text a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.policy-text a:hover {
+    text-decoration: underline;
+}
+</style>
+
 
 												<div class="col-12 mt-3">
 													<div class="text-center">
@@ -233,7 +260,7 @@ unset($_SESSION['forgot_verified']);
 
 		btn.addEventListener("click", function (e) {
 
-		 e.preventDefault(); // 🔥 prevent reload
+			e.preventDefault(); // 🔥 prevent reload
 
 			// console.log("Button clicked ✅");
 
@@ -300,4 +327,3 @@ unset($_SESSION['forgot_verified']);
 		});
 	});
 </script>
-
