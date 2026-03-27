@@ -49,7 +49,7 @@ unset($_SESSION['forgot_verified']);
     .autth-img-cover-login {
         background-image: url('../assets/images/sales.jpg');
         background-size: cover;
-        background-position: center left;
+        background-position: center center;
         background-repeat: no-repeat;
         width: 100%;
         height: 100%;
@@ -433,4 +433,3 @@ unset($_SESSION['forgot_verified']);
 
 <!-- //////// -->
 
-<?php include '../template/footer.php'; ?>

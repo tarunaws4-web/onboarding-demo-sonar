@@ -18,12 +18,12 @@ require_once '../db.php';
 
 session_start();
 
-if (!isset($_SESSION['username']) || empty($_SESSION['username'])) {
+// if (!isset($_SESSION['username']) || empty($_SESSION['username'])) {
 
-    header("Location: merchant_login.php");
-    exit;
+//     header("Location: merchant_login.php");
+//     exit;
 
-}
+// }
 
 
 /* CLEAN SESSION */
@@ -244,4 +244,3 @@ window.onload = function () {
 
 <!-- //////// -->
 
-<?php include '../template/footer.php'; ?>

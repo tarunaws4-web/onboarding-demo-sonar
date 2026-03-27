@@ -480,4 +480,3 @@ unset($_SESSION['forgot_verified']);
 
 <!-- //////// -->
 
-<?php include '../template/footer.php'; ?>
