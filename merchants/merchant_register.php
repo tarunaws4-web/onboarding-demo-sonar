@@ -58,7 +58,7 @@ unset($_SESSION['forgot_verified']);
 
 <style>
     .autth-img-cover-login {
-        background-image: url('../assets/images/merchant.jpg');
+        background-image: url('../assets/images/sales5.jpg');
         background-size: cover;
         background-position: center left;
         background-repeat: no-repeat;
