@@ -47,6 +47,36 @@ function decryptData($data)
     }
 }
 
+
+// descrypt array
+function decryptArray($data)
+{
+    if (!is_array($data)) return $data;
+
+    foreach ($data as $key => $value) {
+
+        if (is_null($value)) {
+            $data[$key] = '';
+            continue;
+        }
+
+        if (is_string($value) && $value !== '') {
+
+            $first = decryptData($value);
+            $second = decryptData($first);
+
+            $final = $second ?: $first;
+
+            $data[$key] = $final ?? '';
+
+        } else {
+            $data[$key] = $value;
+        }
+    }
+
+    return $data;
+}
+
 /* 🔥 CLEAN OLD OTP SESSIONS */
 
 // email OTP
@@ -177,11 +207,7 @@ WHERE merchant_id='" . $merData['merchant_id'] . "'
 // echo "applicationid" . $application_id;
 
 /* 🔥 DECRYPT MERCHANT DATA */
-if ($merData) {
-    foreach ($merData as $key => $val) {
-        $merData[$key] = decryptData($val);
-    }
-}
+$merData = decryptArray($merData);
 
 $merchantusername = $merData['application_id'];
 
@@ -196,11 +222,7 @@ if ($application_id != '') {
 
     $appData = $appResult ? mysqli_fetch_assoc($appResult) : [];
 
-    if ($appData) {
-        foreach ($appData as $key => $val) {
-            $appData[$key] = decryptData($val);
-        }
-    }
+    $appData = decryptArray($appData);
 
     $id = $appData['id'] ?? null;
     $gstin = $appData['gstin'] ?? '';
@@ -235,11 +257,8 @@ $docQuery = "SELECT * FROM business_documents WHERE application_id = '$applicati
 $docResult = mysqli_query($mysqli, $docQuery);
 $docData = $docResult ? mysqli_fetch_assoc($docResult) : [];
 
-if ($docData) {
-    foreach ($docData as $key => $val) {
-        $docData[$key] = decryptData($val);
-    }
-}
+$docData = decryptArray($docData);
+
 ?>
 
 

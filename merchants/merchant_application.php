@@ -59,16 +59,29 @@ function decryptValue($data)
 ========================= */
 function decryptArray($data)
 {
-    if (!is_array($data))
-        return $data;
+    if (!is_array($data)) return $data;
 
     foreach ($data as $key => $value) {
-        if (!empty($value) && is_string($value)) {
+
+        /* 🔥 NULL FIX (MAIN PROBLEM SOLVED) */
+        if (is_null($value)) {
+            $data[$key] = '';
+            continue;
+        }
+
+        /* 🔐 DECRYPT ONLY STRINGS */
+        if (is_string($value) && $value !== '') {
 
             $first = decryptValue($value);
             $second = decryptValue($first);
 
-            $data[$key] = $second ?: $first;
+            $final = $second ?: $first;
+
+            /* 🔥 SAFETY: agar decrypt fail ho jaye */
+            $data[$key] = $final ?? '';
+
+        } else {
+            $data[$key] = $value;
         }
     }
 
@@ -860,6 +873,12 @@ MOBILE RESPONSIVE
     } */
 
         }
+
+        .ios-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
     </style>
 </head>
 
@@ -915,7 +934,7 @@ MOBILE RESPONSIVE
                 <div class="card" style="height: 100%; box-shadow:none !important;">
                     <div class="card-body blr" style="padding: 0px;">
                         <div id="stepper3" class="bs-stepper gap-0 vertical blr" style="height: 100%; ">
-                            <div style="height: 100%; display:flex; flex-direction:column;  justify-content:space-between;"
+                            <div style="height: 100%; max-width:300px; display:flex; flex-direction:column;  justify-content:space-between;"
                                 class="blr blrr">
                                 <!-- route line -->
                                 <div class="bs-stepper-header" role="tablist" style="background: transparent;">
@@ -924,7 +943,7 @@ MOBILE RESPONSIVE
                                             id="stepper3trigger1" aria-controls="test-vl-1">
 
                                             <!-- Application Info -->
-                                            <div class="ios-card mb-4">
+                                            <div class="ios-card mb-4" style="width: 100% !important;">
 
                                                 <!-- Row 1 : Application Info -->
                                                 <div class="ios-row">
@@ -1098,7 +1117,7 @@ MOBILE RESPONSIVE
                                                     <td><span id="url"></span></td>
                                                 </tr>
                                                 <tr>
-                                                    <td>Application Name</td>
+                                                    <td>Applicant Name</td>
                                                     <td><span id="applicantname"></span></td>
                                                 </tr>
                                                 <tr>
@@ -1119,7 +1138,7 @@ MOBILE RESPONSIVE
                                                 <table class="table table-bordered align-middle">
                                                     <tr>
                                                         <td>Full Name</td>
-                                                        <td><span id="fullname"></span></td>
+                                                        <td><span id="applicantname"><?php echo $appData['applicantname'] ?></span></td>
                                                     </tr>
                                                     <tr>
                                                         <td>Designation</td>
@@ -2302,6 +2321,7 @@ MOBILE RESPONSIVE
                                                 <select class="form-select" name="status"
                                                     onblur="setPreviewValue(this, 'statusvalue')" disabled>
                                                     <option value="" disabled>-- please select -- </option>
+                                                     <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
                                                     <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
                                                     <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
                                                     <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
@@ -2328,6 +2348,7 @@ MOBILE RESPONSIVE
                                                     <select class="form-select" name="kycverification"
                                                         onblur="setPreviewValue(this, 'statusvalue')" disabled>
                                                         <option value="" disabled>-- please select -- </option>
+                                                        <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
                                                         <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
                                                         <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
                                                         <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
@@ -2356,6 +2377,7 @@ MOBILE RESPONSIVE
                                                     <select class="form-select" name="documentsverification"
                                                         onblur="setPreviewValue(this, 'statusvalue')" disabled>
                                                         <option value="" disabled>-- please select -- </option>
+                                                        <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
                                                         <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
                                                         <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
                                                         <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
@@ -2384,7 +2406,8 @@ MOBILE RESPONSIVE
                                                     <select class="form-select" name="bankverification"
                                                         onblur="setPreviewValue(this, 'statusvalue')" disabled>
                                                         <option value="" disabled>-- please select -- </option>
-                                                        <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
+                                                         <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
+                                                        <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
                                                         <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
                                                         <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
                                                         <option value="Pending" <?= $selectedEntity3 === 'Pending' ? 'selected' : '' ?>>Pending</option>
