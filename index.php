@@ -111,29 +111,7 @@ $merchantuseremail = $_SESSION['merchant_info']['email'] ?? '';
 $merchantuseremail = decryptData($merchantuseremail);
 // echo "merchemail" . $merchantuseremail;
 
-if (
-    // ❌ merchant login nahi hai
-    (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['username']))
-    // ❌ aur admin bhi nahi hai
-    && (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin')
-) {
-    header("Location: /merchants/merchant_login.php");
-    exit();
-}
 
-/* =========================
-   ✅ ROLE HANDLING
-========================= */
-
-// Admin
-if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin') {
-    $adminname = $_SESSION['user']['username'];
-}
-
-// Merchant
-if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username'])) {
-    $merchantname = $_SESSION['merchant_info']['username'];
-}
 
 /* =========================
    🔍 FETCH MERCHANT
