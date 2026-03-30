@@ -1,63 +1,145 @@
 <?php
+// error_reporting(0);
+
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
 session_start();
-require_once './db.php';
+require_once '../db.php';
+include 'kms/kms_config.php';
+include 'kms/kms_helper.php';
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-	$username = trim($_POST['username']);
-	$email = trim($_POST['email']);
-	$password = password_hash($_POST['password'], PASSWORD_DEFAULT);
-	$role = $_POST['role']; // 'user' or 'admin'
+header('Content-Type: application/json');
 
-	// Optional: validate role
-	if (!in_array($role, ['user', 'admin'])) {
-		die("Invalid role selected.");
-	}
+$createdBy = $_SESSION['user']['email'] ?? '';
+$encCreatedBy = encryptData($createdBy);
 
-	// Check if email or username exists
-	$check = $mysqli->prepare("SELECT id FROM users WHERE email = ? OR username = ?");
-	$check->bind_param("ss", $email, $username);
-	$check->execute();
-	$check->store_result();
+function decryptData($data)
+{
+    if (empty($data)) return '';
 
-	if ($check->num_rows > 0) {
-		echo "⚠️ Username or email already exists.";
-		exit;
-	}
+    global $kmsClient;
 
-	// Insert user with role
-	$stmt = $mysqli->prepare("INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, ?)");
-	$stmt->bind_param("ssss", $username, $email, $password, $role);
+    $decoded = json_decode(base64_decode($data), true);
 
-	if ($stmt->execute()) {
-		// Store full user info in session
-		$_SESSION['user'] = [
-			'id' => $mysqli->insert_id,
-			'username' => $username,
-			'email' => $email,
-			'role' => $role
-		];
+    // agar encrypted nahi hai → return same
+    if (!is_array($decoded) || !isset($decoded['key'])) {
+        return $data;
+    }
 
-		// Show message, then redirect
-		echo "<!DOCTYPE html>
-		<html>
-		<head>
-			<title>Registration Successful</title>
-			<meta http-equiv='refresh' content='3;url=../index.php' />
-			<style>
-				body { font-family: Arial; text-align: center; padding-top: 100px; }
-				.message { font-size: 24px; color: green; }
-			</style>
-		</head>
-		<body>
-			<div class='message'>🎉 Registration Successful! Redirecting to your dashboard...</div>
-		</body>
-		</html>";
-		exit;
-	} else {
-		echo "❌ Registration failed: " . $stmt->error;
-	}
+    try {
+        $result = $kmsClient->decrypt([
+            'CiphertextBlob' => base64_decode($decoded['key'])
+        ]);
 
-	$stmt->close();
-	$check->close();
-	$mysqli->close();
+        $plainKey = $result['Plaintext'];
+
+        $decrypted = openssl_decrypt(
+            base64_decode($decoded['ciphertext']),
+            'aes-256-gcm',
+            $plainKey,
+            OPENSSL_RAW_DATA,
+            base64_decode($decoded['iv']),
+            base64_decode($decoded['tag'])
+        );
+
+        return $decrypted !== false ? $decrypted : '';
+
+    } catch (Exception $e) {
+        return '';
+    }
+}
+
+/* =========================
+   🔐 INPUT
+========================= */
+$username = trim($_POST['username'] ?? '');
+$email    = trim($_POST['email'] ?? '');
+$password = $_POST['password'] ?? '';
+$role     = $_POST['role'] ?? 'user';
+
+if (!$username || !$email || !$password) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "All fields are required"
+    ]);
+    exit;
+}
+
+/* =========================
+   🔐 VALIDATION
+========================= */
+if (!in_array($role, ['user', 'admin'])) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Invalid role"
+    ]);
+    exit;
+}
+
+/* =========================
+   🔐 ENCRYPT (KMS)
+========================= */
+$encUsername = encryptData($username);
+$encEmail    = encryptData($email);
+$hashedPass  = password_hash($password, PASSWORD_DEFAULT);
+
+/* =========================
+   🔍 CHECK EXISTING (loop because encrypted)
+========================= */
+$res = mysqli_query($mysqli, "SELECT id, email, username FROM users");
+
+while ($row = mysqli_fetch_assoc($res)) {
+
+    $decEmail = decryptData($row['email']);
+    $decUser  = decryptData($row['username']);
+
+    if ($decEmail === $email || $decUser === $username) {
+        echo json_encode([
+            "status" => "error",
+            "message" => "User already exists"
+        ]);
+        exit;
+    }
+}
+
+/* =========================
+   💾 INSERT
+========================= */
+$stmt = $mysqli->prepare("
+INSERT INTO users (username, email, password, role, created_by) 
+VALUES (?, ?, ?, ?, ?)
+");
+
+$stmt->bind_param("sssss", $encUsername, $encEmail, $hashedPass, $role, $encCreatedBy);
+
+if (empty($createdBy)) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Unauthorized: Admin not found"
+    ]);
+    exit;
+}
+
+if ($stmt->execute()) {
+
+    $_SESSION['user'] = [
+        'id' => $mysqli->insert_id,
+        'username' => $username, // decrypted hi store karo session me
+        'email' => $email,
+        'role' => $role
+    ];
+
+    echo json_encode([
+        "status" => "success",
+        "message" => "Registration successful 🚀",
+        "redirect" => "merchants-list.php"
+    ]);
+    exit;
+
+} else {
+    echo json_encode([
+        "status" => "error",
+        "message" => "DB Error"
+    ]);
 }

@@ -1,124 +1,267 @@
 <?php
-include 'middleware.php';
+
 include 'db.php';
+
+session_start();
+
+
+include __DIR__ . '/auth/kms/kms_config.php';
+
+// error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+
+if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
+
+	// ✅ MERCHANT LOGIN
+	header("Location: merchant/dashboard.php");
+	exit;
+}
+
+// echo "<pre>";
+// print_r($_SESSION['user']);
+// exit;
+
+/* 🔐 AUTO SAFE DECRYPT */
+function safe($val)
+{
+	static $kmsCache = [];   // 🔥 KMS key cache
+	static $valueCache = []; // 🔥 full value cache (SUPER FAST)
+
+	if (is_null($val))
+		return '';
+	if (!is_string($val))
+		return $val;
+
+	/* 🔥 VALUE CACHE HIT (BIGGEST SPEED BOOST) */
+	if (isset($valueCache[$val])) {
+		return $valueCache[$val];
+	}
+
+	global $kmsClient;
+
+	$decoded = json_decode(base64_decode($val), true);
+
+	// NOT ENCRYPTED
+	if (!is_array($decoded) || !isset($decoded['key'])) {
+		$valueCache[$val] = $val;
+		return $val;
+	}
+
+	try {
+
+		$keyHash = $decoded['key'];
+
+		/* 🔥 KMS CACHE */
+		if (isset($kmsCache[$keyHash])) {
+			$plainKey = $kmsCache[$keyHash];
+		} else {
+			$result = $kmsClient->decrypt([
+				'CiphertextBlob' => base64_decode($decoded['key'])
+			]);
+
+			$plainKey = $result['Plaintext'];
+
+			$kmsCache[$keyHash] = $plainKey;
+		}
+
+		$decrypted = openssl_decrypt(
+			base64_decode($decoded['ciphertext']),
+			'aes-256-gcm',
+			$plainKey,
+			OPENSSL_RAW_DATA,
+			base64_decode($decoded['iv']),
+			base64_decode($decoded['tag'])
+		);
+
+		$final = $decrypted !== false ? $decrypted : '';
+
+		/* 🔥 STORE FINAL VALUE */
+		$valueCache[$val] = $final;
+
+		return $final;
+
+	} catch (Exception $e) {
+		return '';
+	}
+}
+
+function autoDecryptRow($row)
+{
+	if (!is_array($row))
+		return $row;
+
+	/* 🔥 ONLY THESE FIELDS WILL DECRYPT */
+	$allowedFields = [
+		'businessname',
+		'fullname',
+		'gstin',
+		'pan'
+	];
+
+	foreach ($row as $key => $val) {
+
+		if (in_array($key, $allowedFields)) {
+			$row[$key] = safe($val); // 🔐 decrypt only needed
+		} else {
+			// ❌ skip decrypt → huge speed boost
+			$row[$key] = $val;
+		}
+	}
+
+	return $row;
+}
+
+
+/* 🔥 AUTO DECRYPT SESSION */
+if (isset($_SESSION['user'])) {
+	foreach ($_SESSION['user'] as $k => $v) {
+		$_SESSION['user'][$k] = safe($v);
+	}
+}
+
 ?>
 
 <?php include 'template/header.php'; ?>
 
 <style>
 	/* ================= MERCHANT CARD ================= */
-.merchant-card {
-    border-radius: 22px;
-    border: 1px solid #ececec;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.04);
-    background: #ffffff;
-}
+	.merchant-card {
+		border-radius: 22px;
+		border: 1px solid #ececec;
+		box-shadow: 0 12px 40px rgba(0, 0, 0, 0.04);
+		background: #ffffff;
+	}
 
-/* ================= SEARCH ================= */
-.radius-30 {
-    border-radius: 30px !important;
-}
+	/* ================= SEARCH ================= */
+	.radius-30 {
+		border-radius: 30px !important;
+	}
 
-#searchInput {
-    border: 1px solid #e5e7eb;
-    padding-left: 45px;
-    transition: 0.2s ease;
-}
+	#searchInput {
+		border: 1px solid #e5e7eb;
+		padding-left: 45px;
+		transition: 0.2s ease;
+	}
 
-#searchInput:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
-}
+	#searchInput:focus {
+		border-color: #3b82f6;
+		box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+	}
 
-/* ================= TABLE ================= */
-.table {
-    border-collapse: separate;
-    border-spacing: 0 8px;
-}
+	/* ================= TABLE ================= */
+	.table {
+		border-collapse: separate;
+		border-spacing: 0 8px;
+	}
 
-.table tbody tr {
-    /* background: #ffffff; */
-    border-radius: 16px;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.03);
-    transition: 0.2s ease;
-}
+	.table tbody tr {
+		/* background: #ffffff; */
+		border-radius: 16px;
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+		transition: 0.2s ease;
+	}
 
-.table tbody tr:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.06);
-}
+	.table tbody tr:hover {
+		transform: translateY(-3px);
+		box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+	}
 
-.table td, .table th {
-    vertical-align: middle;
-    border-top: none !important;
-    padding: 14px 18px;
-}
+	.table td,
+	.table th {
+		vertical-align: middle;
+		border-top: none !important;
+		padding: 14px 18px;
+	}
 
-/* ================= HEAD ================= */
-.merchant-head th {
-    background: transparent;
-    border-bottom: 1px solid #f1f1f1;
-    font-weight: 600;
-    font-size: 13px;
-    color: #6b7280;
-}
+	/* ================= HEAD ================= */
+	.merchant-head th {
+		background: transparent;
+		border-bottom: 1px solid #f1f1f1;
+		font-weight: 600;
+		font-size: 13px;
+		color: #6b7280;
+	}
 
-/* ================= STATUS BADGE ================= */
-.status-badge {
-    border-radius: 20px;
-    padding: 6px 14px;
-    font-size: 12px;
-    font-weight: 500;
-}
+	/* ================= STATUS BADGE ================= */
+	.badge.bg-warning {
+		background: #ffc107;
+		color: #000;
+	}
 
-/* ================= BUTTON ================= */
-.btn-primary {
-    border-radius: 25px;
-    padding: 6px 18px;
-    font-weight: 500;
-    box-shadow: 0 6px 18px rgba(59,130,246,0.25);
-}
+	.badge.bg-secondary {
+		background: #6c757d;
+	}
 
-.btn-primary:hover {
-    transform: translateY(-2px);
-}
+	.badge.bg-success {
+		background: #28a745;
+	}
 
-/* ================= ACTION ICONS ================= */
-.order-actions a {
-    padding: 6px 10px;
-    border-radius: 10px;
-    transition: 0.2s ease;
-    font-size: 13px;
-}
+	.badge.bg-danger {
+		background: #dc3545;
+	}
 
-.order-actions a:hover {
-    background: #f3f4f6;
-}
+	.status-badge {
+		border-radius: 20px;
+		padding: 6px 14px;
+		font-size: 12px;
+		font-weight: 500;
+	}
 
-/* ================= PAGINATION ================= */
-.pagination .page-link {
-    border-radius: 12px;
-    margin: 0 4px;
-    border: 1px solid #e5e7eb;
-    color: #374151;
-}
+	/* ================= BUTTON ================= */
+	.btn-primary {
+		border-radius: 25px;
+		padding: 6px 18px;
+		font-weight: 500;
+		box-shadow: 0 6px 18px rgba(59, 130, 246, 0.25);
+	}
 
-.pagination .page-item.active .page-link {
-    background: linear-gradient(135deg,#0071e3,#3b82f6);
-    border: none;
-}
+	.btn-primary:hover {
+		transform: translateY(-2px);
+	}
 
-.pagination .page-link:hover {
-    background: #f3f4f6;
-}
+	/* ================= ACTION ICONS ================= */
+	.order-actions a {
+		padding: 6px 10px;
+		border-radius: 10px;
+		transition: 0.2s ease;
+		font-size: 13px;
+	}
 
-/* ================= BREADCRUMB ================= */
-.page-breadcrumb {
-    /* background: #ffffff; */
-    padding: 14px 20px;
-    border-radius: 18px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.03);
-	z-index: 0;
+	.order-actions a:hover {
+		background: #f3f4f6;
+	}
+
+	/* ================= PAGINATION ================= */
+	.pagination .page-link {
+		border-radius: 12px;
+		margin: 0 4px;
+		border: 1px solid #e5e7eb;
+		color: #374151;
+	}
+
+	.pagination .page-item.active .page-link {
+		background: linear-gradient(135deg, #0071e3, #3b82f6);
+		border: none;
+	}
+
+	.pagination .page-link:hover {
+		background: #f3f4f6;
+	}
+
+	/* ================= BREADCRUMB ================= */
+	.page-breadcrumb {
+		/* background: #ffffff; */
+		padding: 14px 20px;
+		border-radius: 18px;
+		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.03);
+		z-index: 0;
+	}
+	.truncate-text {
+    max-width: 220px;   /* adjust kar sakte ho */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
 }
 </style>
 
@@ -204,6 +347,9 @@ include 'db.php';
 							</thead>
 							<tbody id="merchantTable blr">
 								<?php while ($row = mysqli_fetch_assoc($result)) {
+
+									$row = autoDecryptRow($row);
+
 									$id = $row['id'];
 									$gstin = $row['gstin'];
 									$pan = $row['pan'];
@@ -213,43 +359,73 @@ include 'db.php';
 									$coment = $row['coment'];
 									$created_at = date('F d, Y', strtotime($row['created_at']));
 
-									echo "<tr>
-										<td>#{$id}</td>
-										<td>{$businessname}</td>
-										<td>{$fullname}</td>
-										<td>
-    <?php
-        $badgeClass = 'badge bg-secondary';
-        if($status == 'Approved') $badgeClass = 'badge bg-success';
-        elseif($status == 'Pending') $badgeClass = 'badge bg-warning text-dark';
-        elseif($status == 'Rejected') $badgeClass = 'badge bg-danger';
-    ?>
-    <span class='<?php echo $badgeClass; ?> status-badge'>
-        <?php echo $status; ?>
-    </span>
-</td>
-										<td>{$created_at}</td>
-										<td>
-    <a href='view_application.php?id=" . $id . "&gstin={$gstin}&pan={$pan}' target='_blank' class='btn btn-primary btn-sm radius-30 px-4'>View PDF</a>
-</td>";
+									// 🔥 STATUS BADGE LOGIC (FIXED)
+									$badgeClass = 'badge bg-secondary';
 
-									// Show edit/delete buttons only if user is admin
-									if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin') {
-										echo "<td>
-											<div class='d-flex order-actions'>
-												<a href='edit_applications.php?id={$id}&gstin={$gstin}&pan={$pan}' target='_blank' style=''><i class='bx bxs-edit'></i>edit</a>
-												<a href='archive.php?id={$id}' class='ms-3' style='background-color: #ffb2b2d1; border: 1px solid #ff6767; color: #e20505;' onclick=\"return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')\">
-													<i class='bx bxs-trash'></i>
-												</a>
-											</div>
-										</td>";
-									} else {
-										echo "<td>-</td>";
+									if ($status == 'Approved') {
+										$badgeClass = 'badge bg-success';
+									} elseif ($status == 'Rejected') {
+										$badgeClass = 'badge bg-danger';
+									} elseif ($status == 'Pending' || $status == 'In Review') {
+										$badgeClass = 'badge bg-warning text-dark';
+									} elseif ($status == 'Not Completed') {
+										$badgeClass = 'badge bg-secondary';
 									}
+									?>
 
-									echo "<td>{$coment}</td>
-									</tr>";
-								} ?>
+									<tr>
+										<td>#<?= $id ?></td>
+
+										<td>
+											<span class="truncate-text" title="<?= $businessname ?>">
+												<?= $businessname ?>
+											</span>
+										</td>
+
+										<td>
+											<span class="truncate-text" title="<?= $fullname ?>">
+												<?= $fullname ?>
+											</span>
+										</td>
+
+										<td>
+											<span class="<?= $badgeClass ?> status-badge">
+												<?= $status ?>
+											</span>
+										</td>
+
+										<td><?= $created_at ?></td>
+
+										<td>
+											<a href="merchants/merchant_application.php?id=<?= $id ?>&gstin=<?= $gstin ?>&pan=<?= $pan ?>"
+												target="_blank" class="btn btn-primary btn-sm radius-30 px-4">
+												View PDF
+											</a>
+										</td>
+
+										<?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin') { ?>
+											<td>
+												<div class="d-flex order-actions">
+													<a href="edit_applications.php?id=<?= $id ?>&gstin=<?= $gstin ?>&pan=<?= $pan ?>"
+														target="_blank">
+														<i class='bx bxs-edit'></i> edit
+													</a>
+
+													<a href="archive.php?id=<?= $id ?>" class="ms-3"
+														style="background-color: #ffb2b2d1; border: 1px solid #ff6767; color: #e20505;"
+														onclick="return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')">
+														<i class='bx bxs-trash'></i>
+													</a>
+												</div>
+											</td>
+										<?php } else { ?>
+											<td>-</td>
+										<?php } ?>
+
+										<td><?= $coment ?></td>
+									</tr>
+
+								<?php } ?>
 							</tbody>
 						</table>
 					</div>
@@ -300,6 +476,6 @@ include 'db.php';
 		});
 	</script>
 
-	<?php include 'template/footer-copyright.php'; ?>
+	// <?php include 'template/footer-copyright.php'; ?>
 
 </div>

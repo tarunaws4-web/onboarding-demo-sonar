@@ -10,7 +10,7 @@ if ($_SESSION['user']['role'] !== 'admin') {
 }
 
 // SQL query to fetch users
-$query = "SELECT id, username, email, role FROM users";
+$query = "SELECT id, username, email, role,created_at,created_by FROM users";
 $result = mysqli_query($mysqli, $query);
 ?>
 
@@ -57,23 +57,29 @@ $result = mysqli_query($mysqli, $query);
 									<th>User Name</th>
 									<th>Email</th>
                                     <th>Role</th>
+									<th>Created at</th>
                                     <th>Action</th>
+									<th>Created/Updated By</th>
 								</tr>
 							</thead>
 							<tbody id="userlist">
 								<?php 
 								if ($result && mysqli_num_rows($result) > 0) {
 									while ($row = mysqli_fetch_assoc($result)) {
+										$row = autoDecryptRow($row);
+										$created_at = date('F d, Y', strtotime($row['created_at']));
 										echo "<tr>
 											<td>#{$row['id']}</td>
 											<td>{$row['username']}</td>
 											<td>{$row['email']}</td>
                                             <td>{$row['role']}</td>
+											<td>{$created_at}</td>
                                             <td>
 											<div class='d-flex order-actions'>
 											<a href='update_user.php?id={$row['id']}' target='_blank'><i class='bx bxs-edit'></i>edit</a>
 											</div>
 										</td>
+										<td>" . (!empty($row['created_by']) ? $row['created_by'] : 'Self') . "</td>
 										</tr>";
 									}
 								} else {

@@ -82,6 +82,7 @@ include 'db.php';
 							</thead>
 							<tbody id="merchantTable">
 								<?php while ($row = mysqli_fetch_assoc($result)) {
+									$row = autoDecryptRow($row);
 									$id = $row['id'];
 									$businessname = $row['businessname'];
 									$fullname = $row['fullname'];

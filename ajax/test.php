@@ -8,7 +8,7 @@ include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
 /* 🔥 YAHAN VALUE CHANGE KARO */
-$data = "Vivek Kumar";
+$data = "admin@gmail.com";
 
 /* 🔐 ENCRYPT */
 $encrypted = encryptData($data);
