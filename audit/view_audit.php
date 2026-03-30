@@ -1,6 +1,44 @@
 <?php
 include '../db.php';
 session_start();
+include '../auth/kms/kms_config.php';
+
+function decryptData($data)
+{
+    if (empty($data))
+        return '';
+
+    global $kmsClient;
+
+    $decoded = json_decode(base64_decode($data), true);
+
+    if (!is_array($decoded) || !isset($decoded['key'])) {
+        return $data;
+    }
+
+    try {
+        $result = $kmsClient->decrypt([
+            'CiphertextBlob' => base64_decode($decoded['key'])
+        ]);
+
+        $plainKey = $result['Plaintext'];
+
+        $decrypted = openssl_decrypt(
+            base64_decode($decoded['ciphertext']),
+            'aes-256-gcm',
+            $plainKey,
+            OPENSSL_RAW_DATA,
+            base64_decode($decoded['iv']),
+            base64_decode($decoded['tag'])
+        );
+
+        return $decrypted !== false ? $decrypted : '';
+
+    } catch (Exception $e) {
+        return '';
+    }
+}
+
 
 if (!isset($_SESSION['user']['role'])) {
     // Redirect to registration page
@@ -147,14 +185,25 @@ if ($selected_id) {
             </div>
 
             <?php while ($m = $merchants->fetch_assoc()): ?>
+
+                <?php
+                $m['businessname'] = decryptData($m['businessname']);
+                $m['gstin'] = decryptData($m['gstin']);
+                $m['pan'] = decryptData($m['pan']);
+                ?>
+
                 <div class="merchant-item <?= ($selected_id == $m['id']) ? 'active' : '' ?>" data-id="<?= $m['id'] ?>"
                     data-search="<?= strtolower($m['businessname'] . ' ' . $m['gstin'] . ' ' . $m['pan']) ?>">
 
                     <div class="merchant-name"><?= htmlspecialchars($m['businessname']) ?></div>
+
                     <div class="merchant-meta">
-                        ID: <?= htmlspecialchars($m['id']) ?> • GST: <?= htmlspecialchars($m['gstin']) ?>
+                        ID: <?= htmlspecialchars($m['id']) ?> •
+                        GST: <?= htmlspecialchars($m['gstin']) ?>
                     </div>
+
                 </div>
+
             <?php endwhile; ?>
         </div>
 

@@ -1,58 +1,73 @@
 <?php
-session_start(); // Required to access session data
+session_start();
 
-include 'db.php'; // Database connection
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
-// ✅ Get email from already-running session
-$sessionemail = isset($_SESSION['user']['email']) ? $_SESSION['user']['email'] : null;
+require_once 'db.php';
+include 'auth/kms/kms_config.php';
+include 'auth/kms/kms_helper.php';
 
-echo "$sessionemail";
-
-// Optional: handle case where session is missing
-if (!$sessionemail) {
-    // print_r($_SESSION);
-    die("Session email not found. Please log in first.");
+/* =========================
+   🔐 SESSION CHECK
+========================= */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+    die("❌ Unauthorized");
 }
 
-// ✅ No need to set session again here:
-// $_SESSION['email'] = $sessionemail; ❌ remove this
+if ($_SESSION['user']['role'] !== 'admin') {
+    die("❌ Admin only");
+}
 
-// Get user ID (from hidden input)
-$id = isset($_POST['id']) ? intval($_POST['id']) : 0;
+/* =========================
+   📥 INPUT
+========================= */
+$id       = intval($_POST['id'] ?? 0);
+$username = trim($_POST['username'] ?? '');
+$email    = trim($_POST['email'] ?? '');
+$role     = trim($_POST['role'] ?? '');
 
+if (!$id || !$username || !$email || !$role) {
+    die("❌ Missing data");
+}
 
-// echo "<pre>";
-// print_r($_POST);
-// echo "</pre>";
-// echo "ID received: $id<br>";
+/* =========================
+   🔐 ENCRYPT
+========================= */
+$encUsername  = encryptData($username);
+$encEmail     = encryptData($email);
+$encCreatedBy = encryptData($_SESSION['user']['email']);
 
+/* =========================
+   💾 UPDATE (NO CHECK)
+========================= */
+$stmt = $mysqli->prepare("
+    UPDATE users 
+    SET username = ?, email = ?, role = ?, created_by = ?
+    WHERE id = ?
+");
 
-if ($_SERVER["REQUEST_METHOD"] == "POST" && $id > 0) {
-    // Get form data
+$stmt->bind_param("ssssi", $encUsername, $encEmail, $role, $encCreatedBy, $id);
 
+/* =========================
+   🚀 EXECUTE
+========================= */
+if ($stmt->execute()) {
 
-    $username = trim($_POST['username']);
-    $email = trim($_POST['email']);
-    $role = trim($_POST['role']);
-
-    // ✅ Prepare and execute update query
-    $stmt = $mysqli->prepare("UPDATE users SET username = ?, email = ?, role = ?, created_by = ? WHERE id = ?");
-    $stmt->bind_param("ssssi", $username, $email, $role, $sessionemail, $id);
-
-    if ($stmt->execute()) {
-        echo "User updated successfully.<br><br>";
-
-        // echo "Username: $username<br>";
-        // echo "Email: $email<br>";
-        // echo "Password: $password<br>";
-        // echo "Role: $role<br>";
-        // echo "Created By: $sessionemail<br>";
-        header("Location: user.php");
-
-    } else {
-        echo "Error updating user: " . $stmt->error;
+    // agar same user update hua → session bhi update
+    if ($_SESSION['user']['id'] == $id) {
+        $_SESSION['user']['username'] = $username;
+        $_SESSION['user']['email']    = $email;
+        $_SESSION['user']['role']     = $role;
     }
 
-    $stmt->close();
+    header("Location: user.php?updated=1");
+    exit;
+
+} else {
+    echo "❌ Update failed: " . $stmt->error;
 }
+
+$stmt->close();
+$mysqli->close();
 ?>

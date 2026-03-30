@@ -3,8 +3,19 @@
 
 <?php
 
+
+
 session_start();
-if (isset($_SESSION['merchant_info']) || isset($_SESSION['merchant_info']['username'])) {
+
+if (isset($_SESSION['user']) && !empty($_SESSION['user']['email'])) {
+
+    // ✅ ADMIN LOGIN
+    header("Location: ../merchants-list.php");
+    exit;
+
+}
+
+elseif (isset($_SESSION['merchant_info']) || isset($_SESSION['merchant_info']['username'])) {
 	// Redirect to registration page
 	header("Location: dashboard.php");
 	exit();

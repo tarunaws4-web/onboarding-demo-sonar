@@ -6,6 +6,14 @@ include '../auth/kms/kms_config.php';
 
 use Aws\S3\S3Client;
 
+if (
+    (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['username']))
+    && !isset($_SESSION['user'])
+) {
+    header("Location: merchant_login.php");
+    exit();
+}
+
 /* =========================
    🔐 CONFIG CHECK
 ========================= */
@@ -144,10 +152,6 @@ function renderFilePreview($fileUrl)
 /* =========================
    🔐 SESSION CHECK
 ========================= */
-if (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['username'])) {
-    header("Location: merchant_login.php");
-    exit();
-}
 
 /* 🔥 FIX: ALWAYS DECRYPT SESSION USERNAME */
 $username = decryptValue($_SESSION['merchant_info']['username']);
@@ -174,10 +178,21 @@ if (!$merData) {
 }
 
 /* 🔥 FIX: DECRYPT BEFORE CHECK */
+/* 🔥 DECRYPT */
 $merDataDecrypted = decryptArray($merData);
 
-if ($merDataDecrypted['username'] !== $username) {
-    die("❌ Unauthorized Access");
+/* 🔐 ROLE CHECK */
+$isAdminUser = isset($_SESSION['user']); // admin ya user
+$isMerchant  = isset($_SESSION['merchant_info']);
+
+/* 🔥 ACCESS CONTROL */
+if (!$isAdminUser) {
+    // sirf merchant ke case me check lagega
+    $sessionUsername = decryptValue($_SESSION['merchant_info']['username'] ?? '');
+
+    if ($merDataDecrypted['username'] !== $sessionUsername) {
+        die("❌ Unauthorized Access");
+    }
 }
 
 /* =========================

@@ -4,6 +4,15 @@ error_reporting(0);
 include '../db.php';
 
 
+if (isset($_SESSION['user']) && !empty($_SESSION['user']['email'])) {
+
+    // ✅ ADMIN LOGIN
+    header("Location: ../merchants-list.php");
+    exit;
+
+}
+
+
 
 include '../auth/kms/kms_config.php';
 

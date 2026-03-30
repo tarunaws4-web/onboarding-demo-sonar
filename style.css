@@ -784,55 +784,63 @@ SMALL PHONE (EXTRA FIX)
 
  }
 
+.kyc-toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1f29378a; /* dark bg */
+    padding: 12px 18px;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    font-size: 14px;
+    z-index: 9999;
+    transition: all 0.3s ease;
+    color: #e5e7eb; /* light text */
+    border: 1px solid rgba(255,255,255,0.05);
+    backdrop-filter: blur(20px); /* premium glass */
+}
 
- /* kyc preview */
- .kyc-toast {
-     position: fixed;
-     bottom: 20px;
-     right: 20px;
-     background: #fff;
-     padding: 12px 18px;
-     border-radius: 14px;
-     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-     font-size: 14px;
-     z-index: 9999;
-     transition: all 0.3s ease;
- }
+.toast-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
 
- .toast-content {
-     display: flex;
-     align-items: center;
-     gap: 10px;
- }
+/* loader */
+.spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #374151; /* dark base */
+    border-top: 2px solid #f9fafb; /* light spinner */
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
 
- /* loader */
- .spinner {
-     width: 14px;
-     height: 14px;
-     border: 2px solid #ddd;
-     border-top: 2px solid #111;
-     border-radius: 50%;
-     animation: spin 0.8s linear infinite;
- }
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 
- @keyframes spin {
-     to {
-         transform: rotate(360deg);
-     }
- }
+/* success state */
+.kyc-toast.success {
+    background: #ebfedb57; /* dark green */
+    border: 1px solid #22c55e;
+    color: #000000;
+}
 
- /* success state */
- .kyc-toast.success {
-     background: #ecfdf5;
-     border: 1px solid #22c55e;
-     color: #166534;
- }
+/* optional error (add kar lo useful hai 🔥) */
+.kyc-toast.error {
+    background: #3f0d0d;
+    border: 1px solid #ef4444;
+    color: #fecaca;
+}
 
- /* fade */
- .kyc-toast.hide {
-     opacity: 0;
-     transform: translateY(10px);
- }
+/* fade */
+.kyc-toast.hide {
+    opacity: 0;
+    transform: translateY(10px);
+}
 
  .review-item img{
     max-width: 300px !important;

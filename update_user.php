@@ -3,7 +3,7 @@ session_start();
 
 // Continue with registration logic below...
 require_once './db.php';
-
+include 'middleware.php';
 // Redirect if  user is not logged in
 if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
     header("Location: admin_login.php");
@@ -32,9 +32,12 @@ if ($id > 0) {
     $stmt->close();
 }
 
+/* 🔥 ADD THIS */
+$username = safe($username);
+$email    = safe($email);
 
 ?>
-<?php include 'middleware.php'; ?>
+
 <?php include 'template/header.php'; ?>
 
 <style> 
@@ -48,7 +51,7 @@ if ($id > 0) {
 }
 
 .blr{
-	background-color:rgba(254, 254, 254, 0.8) !important;
+	background-color:rgba(254, 254, 254, 0.93) !important;
 	backdrop-filter: blur(20px) !important;
 
 }
@@ -61,7 +64,7 @@ if ($id > 0) {
 		<div class="">
 			<div class="row g-0">
 
-				<div class="col-12 col-xl-7 col-xxl-8 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
+				<div class="col-12 col-xl-7 col-xxl-7 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
 
 					<div class="card shadow-none bg-transparent shadow-none rounded-0 mb-0 autth-img-cover-login">
 						<div class="card-body">
@@ -71,7 +74,7 @@ if ($id > 0) {
 
 				</div>
 
-				<div class="col-12 col-xl-5 col-xxl-4 auth-cover-right align-items-center justify-content-center blr">
+				<div class="col-12 col-xl-5 col-xxl-5 auth-cover-right align-items-center justify-content-center blr">
 					<div class="card rounded-0 m-3 shadow-none bg-transparent mb-0">
 						<div class="card-body p-sm-5">
 							<div class="">
@@ -79,7 +82,7 @@ if ($id > 0) {
 									<img src="assets/images/imoneypaylogo.png" width="200" alt="" />
 								</div>
 								<div class="text-center mb-4">
-									<h5 class="">iMoney Admin</h5>
+									<h5 class="">iMoneyPG Admin</h5>
 									<p class="mb-0">Update user details and manage their role-based access rights.</p>
 								</div>
 								<div class="form-body">
@@ -149,6 +152,3 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
-
-
-<?php include 'template/footer.php'; ?>
