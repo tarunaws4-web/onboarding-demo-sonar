@@ -117,7 +117,7 @@ if (
     // ❌ aur admin bhi nahi hai
     && (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin')
 ) {
-    header("Location: /merchants/merchant_login.php");
+    header("Location: merchants/merchant_login.php");
     exit();
 }
 

@@ -14,6 +14,11 @@ if (
     exit();
 }
 
+// Merchant
+if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username'])) {
+    $merchantname = $_SESSION['merchant_info']['username'];
+}
+
 /* =========================
    🔐 CONFIG CHECK
 ========================= */
@@ -67,7 +72,8 @@ function decryptValue($data)
 ========================= */
 function decryptArray($data)
 {
-    if (!is_array($data)) return $data;
+    if (!is_array($data))
+        return $data;
 
     foreach ($data as $key => $value) {
 
@@ -155,6 +161,9 @@ function renderFilePreview($fileUrl)
 
 /* 🔥 FIX: ALWAYS DECRYPT SESSION USERNAME */
 $username = decryptValue($_SESSION['merchant_info']['username']);
+if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin') {
+    $username = $_SESSION['user']['username'];
+}
 
 /* =========================
    🛡️ GET PARAM
@@ -183,7 +192,7 @@ $merDataDecrypted = decryptArray($merData);
 
 /* 🔐 ROLE CHECK */
 $isAdminUser = isset($_SESSION['user']); // admin ya user
-$isMerchant  = isset($_SESSION['merchant_info']);
+$isMerchant = isset($_SESSION['merchant_info']);
 
 /* 🔥 ACCESS CONTROL */
 if (!$isAdminUser) {
@@ -239,6 +248,25 @@ foreach ($docData as $key => $value) {
 $merchantname = $merData['username'] ?? '';
 $merchant_id = $merData['merchant_id'] ?? '';
 $merchant_phone = $merData['phone'] ?? '';
+
+
+function imageToBase64($url)
+{
+    if (!$url)
+        return '';
+
+    $data = @file_get_contents($url);
+    if (!$data)
+        return '';
+
+    $ext = strtolower(pathinfo(parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION));
+
+    // fallback
+    if (!$ext)
+        $ext = 'jpeg';
+
+    return 'data:image/' . $ext . ';base64,' . base64_encode($data);
+}
 
 ?>
 
@@ -890,10 +918,15 @@ MOBILE RESPONSIVE
         }
 
         .ios-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        html.dark-theme #kycPreview {
+            background-color: #000000d6 !important;
+            backdrop-filter: blur(20px);
+        }
     </style>
 </head>
 
@@ -932,16 +965,16 @@ MOBILE RESPONSIVE
             <!-- <div class="top-right">Audit Dashboard</div> -->
 
             <div class="profile-dropdown d-flex align-items-center gap-2">
-                <div class="nav-item dark-mode d-none d-sm-flex">
+                <!-- <div class="nav-item dark-mode d-none d-sm-flex">
                     <a class="nav-link dark-mode-icon" href="javascript:;"><i class='bx bx-moon'></i>
                     </a>
-                </div>
+                </div> -->
                 <?php include 'user_profile.php' ?>
             </div>
         </div>
         <!-- /////// -->
 
-        <form action="update.php" method="POST" enctype="multipart/form-data">
+        <form action="" method="POST" enctype="multipart/form-data">
             <!-- for passing the id field -->
             <input type="text" hidden name="businame" id="businame" value="<?= $appData['businessname'] ?>">
             <!-- ///////// -->
@@ -1051,7 +1084,7 @@ MOBILE RESPONSIVE
                                             } ">
 
                                             <!-- timestamp -->
-                                            <table class="table" id="kycPreview" style="border: none !important;">
+                                            <table class="table" id="" style="border: none !important;">
                                                 <thead style="border: none !important;">
                                                     <tr style="border: none !important;">
                                                         <td colspan="2" class="text-end"
@@ -1153,7 +1186,9 @@ MOBILE RESPONSIVE
                                                 <table class="table table-bordered align-middle">
                                                     <tr>
                                                         <td>Full Name</td>
-                                                        <td><span id="applicantname"><?php echo $appData['applicantname'] ?></span></td>
+                                                        <td><span
+                                                                id="applicantname"><?php echo $appData['applicantname'] ?></span>
+                                                        </td>
                                                     </tr>
                                                     <tr>
                                                         <td>Designation</td>
@@ -1795,8 +1830,13 @@ MOBILE RESPONSIVE
                                                 </tr>
                                                 <tr>
                                                     <?php
-                                                    $photo1 = !empty($docData['photograph']) ? getSignedUrl($docData['photograph']) : '';
-                                                    $sign1 = !empty($docData['signatorysignfile']) ? getSignedUrl($docData['signatorysignfile']) : '';
+                                                    $photo1 = !empty($docData['photograph'])
+                                                        ? imageToBase64(getSignedUrl($docData['photograph']))
+                                                        : '';
+
+                                                    $sign1 = !empty($docData['signatorysignfile'])
+                                                        ? imageToBase64(getSignedUrl($docData['signatorysignfile']))
+                                                        : '';
                                                     ?>
 
                                                     <td>
@@ -1822,8 +1862,13 @@ MOBILE RESPONSIVE
                                                     </td>
                                                     <!-- signatory 2 -->
                                                     <?php
-                                                    $photo2 = !empty($docData['signatoryphotoadnfile']) ? getSignedUrl($docData['signatoryphotoadnfile']) : '';
-                                                    $sign2 = !empty($docData['signatorysignadnfile']) ? getSignedUrl($docData['signatorysignadnfile']) : '';
+                                                    $photo2 = !empty($docData['signatoryphotoadnfile'])
+                                                        ? imageToBase64(getSignedUrl($docData['signatoryphotoadnfile']))
+                                                        : '';
+
+                                                    $sign2 = !empty($docData['signatorysignadnfile'])
+                                                        ? imageToBase64(getSignedUrl($docData['signatorysignadnfile']))
+                                                        : '';
                                                     ?>
 
                                                     <td>
@@ -2318,17 +2363,10 @@ MOBILE RESPONSIVE
                                                     Merchant's application status.*
                                                 </p>
 
-                                                <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin'): ?>
-                                                    <p
-                                                        class="nav-item me-2 d-flex f-column justify-content-center align-items-center">
-                                                        <a class="nav-link d-flex column justify-content-center align-items-center text-primary"
-                                                            href="edit_applications.php?id=<?= $appData['id'] ?>"
-                                                            target="_blank"><i class='bx  bx-edit-alt fs-3'></i>Edit
-                                                            Application</a>
-                                                    </p>
-                                                <?php endif; ?>
+                
                                             </div>
 
+                                            <div>
                                             <!-- application status -->
                                             <div class="col-md-6 ">
                                                 <?php $selectedEntity3 = $appData['status'] ?? ''; ?>
@@ -2336,7 +2374,7 @@ MOBILE RESPONSIVE
                                                 <select class="form-select" name="status"
                                                     onblur="setPreviewValue(this, 'statusvalue')" disabled>
                                                     <option value="" disabled>-- please select -- </option>
-                                                     <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
+                                                    <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
                                                     <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
                                                     <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
                                                     <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
@@ -2421,7 +2459,7 @@ MOBILE RESPONSIVE
                                                     <select class="form-select" name="bankverification"
                                                         onblur="setPreviewValue(this, 'statusvalue')" disabled>
                                                         <option value="" disabled>-- please select -- </option>
-                                                         <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
+                                                        <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
                                                         <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
                                                         <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
                                                         <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>

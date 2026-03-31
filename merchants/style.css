@@ -1849,3 +1849,8 @@ html.dark-theme footer a:hover{
 html.dark-theme footer .container-fluid{
     border-color:#3a3a3a;
 }
+
+html.dark-theme #kycPreview{
+    background-color: #00000046 !important;
+    backdrop-filter: blur(20px);
+}
