@@ -55,7 +55,27 @@ $email    = safe($email);
 	backdrop-filter: blur(20px) !important;
 
 }
+.login-box {
+		width: 100%;
+		max-width: 380px;
+	}
 
+	.login-title {
+		font-size: 28px;
+		font-weight: 600;
+	}
+
+	.form-control {
+		height: 46px;
+		border-radius: 8px;
+	}
+
+	.btn-primary {
+		height: 46px;
+		border-radius: 8px;
+		background: linear-gradient(to right, #2b2f3a, #1c1f26);
+		border: none;
+	}
 </style>
 
 <!--wrapper-->

@@ -155,6 +155,8 @@
 		background: #f3f4f6;
 	}
 
+	
+
 	/* ================= MOBILE ================= */
 	@media (max-width: 768px) {
 		.sidebar-wrapper {

@@ -1,12 +1,24 @@
 <?php include 'template/header.php'; 
 session_start();
 
-if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
+$isMerchant = isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username']);
+$isAdmin    = isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin';
 
-    // ✅ MERCHANT LOGIN
-    header("Location: merchant/dashboard.php");
-    exit;
+// ✅ Merchant login
+if ($isMerchant) {
+    header("Location: merchants/dashboard.php");
+    exit();
 }
+
+// ✅ Admin login
+if ($isAdmin) {
+    header("Location: merchants-list.php");
+    exit();
+}
+
+// ❌ No login
+// header("Location: /merchants/merchant_login.php");
+
 
 ?>
 
