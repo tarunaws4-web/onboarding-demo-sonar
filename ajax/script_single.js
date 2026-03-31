@@ -128,8 +128,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         console.log("Resume step:", step)
 
-        updateSidebar(step)
-        nextStepUI(step)
+        // updateSidebar(step)
+        // nextStepUI(step)
 
     }, 500)
 
