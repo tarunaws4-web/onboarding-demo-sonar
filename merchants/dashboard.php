@@ -307,6 +307,7 @@ if ($application_id != '') {
             justify-content: space-between;
             padding: 40px;
             margin-bottom: -20px !important;
+            position: relative;
         }
 
         .small-title {
@@ -540,6 +541,17 @@ if ($application_id != '') {
 
             margin-top: 0px !important;
         }
+
+        .bg-video {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+        }
     </style>
 
 </head>
@@ -553,11 +565,17 @@ if ($application_id != '') {
 
             <div class="col-lg-5 mb-4 section2  ">
 
+                <video autoplay muted loop playsinline class="bg-video">
+                    <source
+                        src="https://v1.pinimg.com/videos/iht/expMp4/49/88/ef/4988ef7fb29176627d6b9d69a0999169_720w.mp4"
+                        type="video/mp4">
+                </video>
+
                 <div class="">
                     <img src="../assets/images/imoneypaylogo.png"
-     style="height:28px; margin-right:10px; filter: brightness(0) invert(1);">
+                        style="height:28px; margin-right:10px; filter: brightness(0) invert(1);">
                 </div>
-                <div>
+                <div style="z-index: 2;">
                     <div class="welcome-text">
                         Welcome,
                         <span class="user-name"><?php echo $username ?></span>

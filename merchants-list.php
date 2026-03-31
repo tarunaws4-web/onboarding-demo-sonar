@@ -13,7 +13,7 @@ include __DIR__ . '/auth/kms/kms_config.php';
 if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
 
 	// ✅ MERCHANT LOGIN
-	header("Location: merchant/dashboard.php");
+	header("Location: merchants/dashboard.php");
 	exit;
 }
 
@@ -256,13 +256,15 @@ if (isset($_SESSION['user'])) {
 		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.03);
 		z-index: 0;
 	}
+
 	.truncate-text {
-    max-width: 220px;   /* adjust kar sakte ho */
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: block;
-}
+		max-width: 220px;
+		/* adjust kar sakte ho */
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		display: block;
+	}
 </style>
 
 <div class="wrapper autth-img-cover-login">
@@ -341,6 +343,7 @@ if (isset($_SESSION['user'])) {
 									<th>Status</th>
 									<th>Date</th>
 									<th>View Details</th>
+									<th>View Gst Return</th>
 									<th>Actions</th>
 									<th>Comment</th>
 								</tr>
@@ -400,6 +403,12 @@ if (isset($_SESSION['user'])) {
 											<a href="merchants/merchant_application.php?id=<?= $id ?>&gstin=<?= $gstin ?>&pan=<?= $pan ?>"
 												target="_blank" class="btn btn-primary btn-sm radius-30 px-4">
 												View PDF
+											</a>
+										</td>
+										<td>
+											<a href="ajax/view_gst_returns.php?gstin=<?= $gstin ?>&application_id=<?= $id ?>"
+												target="_blank" class="btn btn-primary btn-sm radius-30 px-4">
+												View Gst Returns
 											</a>
 										</td>
 

@@ -2,7 +2,7 @@
 
 let kycData = {};
 
- let entityInput = document.getElementById("entity");
+let entityInput = document.getElementById("entity");
 
 window.addEventListener("load", function () {
 
@@ -128,8 +128,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         console.log("Resume step:", step)
 
-        // updateSidebar(step)
-        // nextStepUI(step)
+        updateSidebar(step)
+        nextStepUI(step)
 
     }, 500)
 
@@ -819,7 +819,7 @@ async function goNext(currentStep) {
         return false;
     }
 
-    if(nextStep == 7 || nextStep == 6 || nextStep == 17){
+    if (nextStep == 7 || nextStep == 6 || nextStep == 17) {
         showToast("Generating preview...");
         setTimeout(() => {
             loadKycPreview();
@@ -3403,7 +3403,7 @@ function toggleSignatoryStep() {
 // tab panel open
 function openSection(section) {
 
-   
+
     let toast = document.getElementById("kycToast");
     let text = document.getElementById("toastText");
 
@@ -3609,7 +3609,7 @@ function validateAllStepsDB() {
 
         fields.forEach(field => {
 
-             // 🔥 GST FILE SKIP
+            // 🔥 GST FILE SKIP
             if (field === "gstinfile") return;
             // 🔥 STEP 29 KO SKIP KARO (handle separately)
             if (step == 29) return;
@@ -4101,6 +4101,14 @@ function saveGSTIN() {
             console.log(data);
 
             if (data.status === "success") {
+
+                fetch("ajax/save_gst_returns.php", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: "gstin=" + gstin + "&application_id=" + application_id
+                });
 
                 // fill data
                 document.getElementById("businessname").value = data.businessname;
@@ -4629,9 +4637,9 @@ async function loadKycPreview() {
         document.getElementById("thresholdlimitvalue").innerText = data.thresholdlimit || "-";
         document.getElementById("placevalue").innerText = data.place || "-";
 
-         document.getElementById("preview_pannumber").innerText = data.pannumber || "-";
-document.getElementById("preview_applicantname").innerText = data.applicantname || "-";
-document.getElementById("preview_aadhaarnumber").innerText = data.aadhaarnumber || "-";
+        document.getElementById("preview_pannumber").innerText = data.pannumber || "-";
+        document.getElementById("preview_applicantname").innerText = data.applicantname || "-";
+        document.getElementById("preview_aadhaarnumber").innerText = data.aadhaarnumber || "-";
 
 
         /* ================= FILE PREVIEW ================= */
@@ -4665,10 +4673,10 @@ document.getElementById("preview_aadhaarnumber").innerText = data.aadhaarnumber 
         loadFilePreview("sign2_file", data.signatorysignadnfile);
 
         loadFilePreview("preview_panfile", data.personalpanfile);
-         loadFilePreview("preview_aadhaarfile", data.aadhaarfile);
- loadFilePreview("preview_addressfile", data.addressfile);
-  loadFilePreview("preview_photo", data.photograph);
-  loadFilePreview("preview_signature", data.signatorysignfile);
+        loadFilePreview("preview_aadhaarfile", data.aadhaarfile);
+        loadFilePreview("preview_addressfile", data.addressfile);
+        loadFilePreview("preview_photo", data.photograph);
+        loadFilePreview("preview_signature", data.signatorysignfile);
 
         return true;
 

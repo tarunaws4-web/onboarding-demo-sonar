@@ -1,4 +1,16 @@
 <?php
+
+require __DIR__ . '/../vendor/autoload.php';
+use Aws\Kms\KmsClient;
+use Dotenv\Dotenv;
+
+// ❗ path fix
+$dotenv = Dotenv::createImmutable(__DIR__ . '/../');
+$dotenv->load();
+
+$zeptokey = $_ENV['ZEPTO_MAIL'];
+
+
 curl_setopt_array($curl, [
     CURLOPT_URL => 'https://api.zeptomail.in/v1.1/email/template',
     CURLOPT_RETURNTRANSFER => true,
@@ -7,7 +19,8 @@ curl_setopt_array($curl, [
     CURLOPT_HTTPHEADER => [
         'Accept: application/json',
         'Content-Type: application/json',
-        'Authorization: Zoho-enczapikey PHtE6r0OS+nt3TN78hgCtvG8QJT1PNwm++piKgEVtY0TWaQAS01Q/t8tlT+++E8oXKVFRqXNwIM5t7mU5+qCIjm5MG0fVGqyqK3sx/VYSPOZsbq6x00ctlkZcEfZU4Hod9Bt0yTfstrSNA=='
+        // ❗ variable fix
+        'Authorization: Zoho-enczapikey ' . $zeptokey
     ]
 ]);
 

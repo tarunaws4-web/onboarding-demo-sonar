@@ -1,4 +1,15 @@
 <?php
+
+require __DIR__ . '/../vendor/autoload.php';
+use Aws\Kms\KmsClient;
+use Dotenv\Dotenv;
+
+// ❗ path fix
+$dotenv = Dotenv::createImmutable(__DIR__ . '/../');
+$dotenv->load();
+
+$fas2key = $_ENV['FAST2SMS'];
+
 $curl = curl_init();
 
     curl_setopt_array($curl, [
@@ -7,7 +18,7 @@ $curl = curl_init();
         CURLOPT_CUSTOMREQUEST => "POST",
         CURLOPT_POSTFIELDS => json_encode($data),
         CURLOPT_HTTPHEADER => [
-            "authorization: MjI4uwA1hEUKGpSlXaiBNWHVOJx7f5tCkPZvzeTsR683Loq09nqgT0bFxmJXiaEUfCuAKsydYR1pHjkI",
+            "authorization: $fas2key",
             "content-type: application/json"
         ]
     ]);

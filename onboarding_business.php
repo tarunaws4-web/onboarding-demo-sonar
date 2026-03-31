@@ -732,7 +732,7 @@
 </div>
 
 <!-- Step 21 GST Details -->
-<div class="col-md-8 step-section " id="step21">
+<div class="col-md-8 step-section active" id="step21">
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(21)">← Back</span>
     </div>
