@@ -14,6 +14,6 @@ jobs:
 
       - name: Deploy
         run: |
-          cd /var/www/onboarding/
+          cd /var/www/demo/
           git pull origin master
           sudo systemctl restart apache2
