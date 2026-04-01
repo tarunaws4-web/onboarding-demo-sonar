@@ -1,0 +1,19 @@
+name: Deploy to EC2
+
+on:
+  push:
+    branches: [ master ]   # ✅ FIXED
+
+jobs:
+  deploy:
+    runs-on: self-hosted   # ✅ FIXED
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Deploy
+        run: |
+          cd /var/www/html/
+          git pull origin master
+          sudo systemctl restart apache2

@@ -1,19 +1,30 @@
-name: Deploy to EC2
+name: Secure Deploy to EC2
 
 on:
   push:
-    branches: [ master ]   # ✅ FIXED
+    branches: [ master ]
 
 jobs:
   deploy:
-    runs-on: self-hosted   # ✅ FIXED
+    runs-on: self-hosted
 
     steps:
-      - name: Checkout code
+      - name: Checkout Code
         uses: actions/checkout@v3
 
-      - name: Deploy
+      - name: Set Safe Directory
+        run: git config --global --add safe.directory /var/www/html
+
+      - name: Pull Latest Code Safely
         run: |
-          cd /var/www/html/
-          git pull origin master
-          sudo systemctl restart apache2
+          cd /var/www/html
+          git fetch origin master
+          git reset --hard origin/master
+
+      - name: Set Permissions
+        run: |
+          sudo chown -R www-data:www-data /var/www/html
+          sudo chmod -R 755 /var/www/html
+
+      - name: Restart Apache
+        run: sudo systemctl restart apache2

@@ -4,4 +4,11 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 # If not, redirect the request to index.php
 RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+<Files ".env">
+    Require all denied
+</Files>
 
+<FilesMatch "(^\.|composer\.(json|lock))">
+    Require all denied
+</FilesMatch>
+Options -Indexes
