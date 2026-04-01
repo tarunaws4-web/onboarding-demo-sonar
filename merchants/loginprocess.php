@@ -10,7 +10,8 @@ include '../auth/kms/kms_config.php';
 /* 🔐 DECRYPT FUNCTION */
 function decryptValue($data)
 {
-    if (empty($data)) return $data;
+    if (empty($data))
+        return $data;
 
     global $kmsClient;
 
@@ -118,7 +119,26 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     /* 🌍 IP FIX */
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-    if ($ip === '::1') $ip = '127.0.0.1';
+    if ($ip === '::1')
+        $ip = '127.0.0.1';
+
+    $location = "Unknown";
+
+    /* LOCALHOST CASE (TESTING) */
+    if ($ip == '127.0.0.1') {
+        $location = "Localhost";
+    } else {
+
+        $api = @file_get_contents("http://ip-api.com/json/" . $ip);
+
+        if ($api !== false) {
+            $data = json_decode($api, true);
+
+            if ($data && $data['status'] === 'success') {
+                $location = $data['city'] . ", " . $data['country'];
+            }
+        }
+    }
 
     $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
 
@@ -130,17 +150,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     if (strpos($userAgent, 'Edg') !== false) {
         $browser = "Edge";
-    }
-    elseif (strpos($userAgent, 'OPR') !== false) {
+    } elseif (strpos($userAgent, 'OPR') !== false) {
         $browser = "Opera";
-    }
-    elseif (strpos($userAgent, 'Firefox') !== false) {
+    } elseif (strpos($userAgent, 'Firefox') !== false) {
         $browser = "Firefox";
-    }
-    elseif (strpos($userAgent, 'Safari') !== false && strpos($userAgent, 'Chrome') === false) {
+    } elseif (strpos($userAgent, 'Safari') !== false && strpos($userAgent, 'Chrome') === false) {
         $browser = "Safari";
-    }
-    elseif (strpos($userAgent, 'Chrome') !== false) {
+    } elseif (strpos($userAgent, 'Chrome') !== false) {
 
         if (isset($_SERVER['HTTP_SEC_CH_UA']) && strpos($_SERVER['HTTP_SEC_CH_UA'], 'Brave') !== false) {
             $browser = "Brave";
@@ -192,15 +208,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     } else {
 
-    
+
 
         /* ➕ INSERT */
         $stmt2 = $mysqli->prepare("
             INSERT INTO user_sessions 
-            (merchant_id, session_token, ip_address, user_agent, device, browser, status, last_activity)
-            VALUES (?, ?, ?, ?, ?, ?, 'active', NOW())
+            (merchant_id, session_token, ip_address, user_agent, device, browser,location, status, last_activity)
+            VALUES (?, ?, ?, ?,?, ?, ?, 'active', NOW())
         ");
-        $stmt2->bind_param("ssssss", $merchant_id, $sessionToken, $ip, $userAgent, $device, $browser);
+        $stmt2->bind_param("sssssss", $merchant_id, $sessionToken, $ip, $userAgent, $device, $browser,$location);
     }
 
     $stmt2->execute();

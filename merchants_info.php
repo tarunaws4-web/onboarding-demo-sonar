@@ -5,6 +5,7 @@ include 'db.php';
 /* 🔐 ADMIN CHECK */
 if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
     echo "❌ Access Denied";
+    header("Location: merchant_login.php");
     exit;
 }
 
@@ -18,6 +19,7 @@ SELECT
 
     s.device,
     s.browser,
+    s.location,
     s.ip_address,
     s.status,
     s.last_activity
@@ -75,6 +77,7 @@ $result = mysqli_query($mysqli, $query);
     <th>Phone</th>
     <th>Device</th>
     <th>Browser</th>
+    <th>Location</th>
     <th>IP</th>
     <th>Status</th>
     <th>Last Activity</th>
@@ -114,6 +117,7 @@ if ($result && mysqli_num_rows($result) > 0) {
             <td>{$row['phone']}</td>
             <td>{$row['device']}</td>
             <td>{$row['browser']}</td>
+            <td>{$row['location']}</td>
             <td>{$row['ip_address']}</td>
             <td>{$badge}</td>
             <td>{$last}</td>
