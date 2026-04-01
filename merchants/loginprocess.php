@@ -118,7 +118,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $sessionToken = bin2hex(random_bytes(32));
 
     /* 🌍 IP FIX */
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
+    $ip = $_SERVER['HTTP_CLIENT_IP'];
+} elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+    $ip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0];
+} else {
+    $ip = $_SERVER['REMOTE_ADDR'];
+}
     if ($ip === '::1')
         $ip = '127.0.0.1';
 
