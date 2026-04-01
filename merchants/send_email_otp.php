@@ -1,99 +1,64 @@
 <?php
 
+ob_start();
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
 session_start();
 header('Content-Type: application/json');
 
-/* 🔥 DB + KMS ADD */
 include '../db.php';
-include '../auth/kms/kms_config.php';
 
-$email = $_POST['email'] ?? '';
+$email = strtolower(trim($_POST['email'] ?? ''));
 $name  = $_POST['name'] ?? '';
 
-if($email == ""){
-    echo json_encode([
-        "status"=>"error",
-        "message"=>"Email required"
-    ]);
+if(!$email){
+    echo json_encode(["status"=>"error","message"=>"Email required"]);
     exit;
 }
 
 /* =========================
-   🔐 DECRYPT FUNCTION (KMS)
+   🔥 RESET OLD SESSION (IMPORTANT)
 ========================= */
-function decryptValue($data)
-{
-    if (empty($data)) return $data;
-
-    global $kmsClient;
-
-    $decoded = json_decode(base64_decode($data), true);
-
-    if (is_array($decoded) && isset($decoded['key'])) {
-        try {
-
-            $result = $kmsClient->decrypt([
-                'CiphertextBlob' => base64_decode($decoded['key'])
-            ]);
-
-            $plainKey = $result['Plaintext'];
-
-            $decrypted = openssl_decrypt(
-                base64_decode($decoded['ciphertext']),
-                'aes-256-gcm',
-                $plainKey,
-                OPENSSL_RAW_DATA,
-                base64_decode($decoded['iv']),
-                base64_decode($decoded['tag'])
-            );
-
-            if ($decrypted !== false && !empty($decrypted)) {
-                return $decrypted;
-            }
-
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
-
-    return $data;
-}
+unset($_SESSION['email_verified']);
+unset($_SESSION['verified_email']);
+unset($_SESSION['email_token']);
 
 /* =========================
-   🔍 CHECK EMAIL EXISTS
+   🔐 EMAIL HASH CHECK
 ========================= */
-$stmt = $mysqli->prepare("SELECT email FROM merchant_info");
+$emailHash = hash('sha256', $email);
+
+$stmt = $mysqli->prepare("SELECT merchant_id FROM merchant_info WHERE email_hash=?");
+$stmt->bind_param("s", $emailHash);
 $stmt->execute();
-$resultCheck = $stmt->get_result();
+$stmt->store_result();
 
-while ($row = $resultCheck->fetch_assoc()) {
-
-    $decEmail = decryptValue($row['email']);
-
-    if ($email === $decEmail) {
-
-        echo json_encode([
-            "status"=>"error",
-            "message"=>"Email already registered"
-        ]);
-        exit;
-    }
+if ($stmt->num_rows > 0) {
+    echo json_encode(["status"=>"error","message"=>"Email already registered"]);
+    exit;
 }
+$stmt->close();
 
-/* 🔥 GENERATE OTP */
+/* =========================
+   🔥 DELETE OLD OTP (KEY LOGIC)
+========================= */
+$stmt = $mysqli->prepare("DELETE FROM otp_control WHERE type='email'");
+$stmt->execute();
+$stmt->close();
 
-$otp = rand(100000,999999);
+/* =========================
+   🔐 GENERATE OTP + TOKEN
+========================= */
+$otp    = (string)random_int(100000,999999);
+$hash   = password_hash($otp, PASSWORD_BCRYPT);
+$expiry = date("Y-m-d H:i:s", time() + 600);
 
-$_SESSION['otp_data'] = [
-    "type" => "email",
-    "otp" => $otp,
-    "value" => $email,
-    "time" => time(),
-    "attempts" => 0
-];
+$token = bin2hex(random_bytes(32)); // 🔥 unique token
 
-/* 🔥 ZEPTOMAIL API */
-
+/* =========================
+   📧 SEND EMAIL
+========================= */
 $curl = curl_init();
 
 $data = [
@@ -102,14 +67,12 @@ $data = [
         "address" => "no-reply@imoneypg.com",
         "name" => "iMoneyPG"
     ],
-    "to" => [
-        [
-            "email_address" => [
-                "address" => $email,
-                "name" => $name ?: "User"
-            ]
+    "to" => [[
+        "email_address" => [
+            "address" => $email,
+            "name" => $name ?: "User"
         ]
-    ],
+    ]],
     "merge_info" => [
         "OTP" => $otp,
         "valid_time" => "10 minutes"
@@ -119,10 +82,8 @@ $data = [
 include("curl_mail_zepto.php");
 
 if(curl_errno($curl)){
-    echo json_encode([
-        "status"=>"error",
-        "message"=>"Curl error"
-    ]);
+    curl_close($curl);
+    echo json_encode(["status"=>"error","message"=>"Mail error"]);
     exit;
 }
 
@@ -130,22 +91,31 @@ curl_close($curl);
 
 $result = json_decode($response, true);
 
-/* 🔥 SUCCESS CHECK */
-
-if(isset($result['data'][0]['code']) && $result['data'][0]['code'] == "EM_104"){
-
-    echo json_encode([
-        "status"=>"success",
-        "message"=>"OTP sent successfully",
-        // 'otp' => $otp
-    ]);
-
-}else{
-
-    echo json_encode([
-        "status"=>"error",
-        "message"=>"Failed to send OTP",
-        "debug"=>$result
-    ]);
+if(!isset($result['data'][0]['code']) || $result['data'][0]['code'] != "EM_104"){
+    echo json_encode(["status"=>"error","message"=>"Failed to send OTP"]);
+    exit;
 }
+
+/* =========================
+   💾 STORE NEW OTP
+========================= */
+$stmt = $mysqli->prepare("
+    INSERT INTO otp_control (identifier, type, otp_hash, token, attempts, expires_at)
+    VALUES (?, 'email', ?, ?, 0, ?)
+");
+$stmt->bind_param("ssss", $email, $hash, $token, $expiry);
+$stmt->execute();
+$stmt->close();
+
+/* =========================
+   🔒 SESSION SET
+========================= */
+$_SESSION['email_token'] = $token;
+$_SESSION['email_for']   = $email;
+
+ob_clean();
+echo json_encode([
+    "status"=>"success"
+]);
+exit;
 ?>

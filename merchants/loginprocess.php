@@ -18,14 +18,13 @@ function decryptValue($data)
 
     if (is_array($decoded) && isset($decoded['key'])) {
         try {
-
             $result = $kmsClient->decrypt([
                 'CiphertextBlob' => base64_decode($decoded['key'])
             ]);
 
             $plainKey = $result['Plaintext'];
 
-            $decrypted = openssl_decrypt(
+            return openssl_decrypt(
                 base64_decode($decoded['ciphertext']),
                 'aes-256-gcm',
                 $plainKey,
@@ -33,13 +32,8 @@ function decryptValue($data)
                 base64_decode($decoded['iv']),
                 base64_decode($decoded['tag'])
             );
-
-            if ($decrypted !== false && !empty($decrypted)) {
-                return $decrypted;
-            }
-
         } catch (\Throwable $e) {
-            return $data; // 🔥 IMPORTANT FIX
+            return $data;
         }
     }
 
@@ -59,72 +53,181 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit;
     }
 
-    /* 🔥 FETCH ALL USERS (encrypted DB) */
+    /* 🔥 NORMALIZE EMAIL */
+    $normalizedInput = strtolower($emailorphone);
+    $emailHash = hash('sha256', $normalizedInput);
+
+    /* 🔍 FAST MATCH */
     $stmt = $mysqli->prepare("
         SELECT merchant_id, application_id, username, email, phone, password 
-        FROM merchant_info
+        FROM merchant_info 
+        WHERE email_hash = ?
     ");
+    $stmt->bind_param("s", $emailHash);
     $stmt->execute();
     $result = $stmt->get_result();
+    $foundUser = $result->fetch_assoc();
 
-    $foundUser = null;
+    /* 🔁 FALLBACK */
+    if (!$foundUser) {
 
-    while ($row = $result->fetch_assoc()) {
+        $stmt = $mysqli->prepare("
+            SELECT merchant_id, application_id, username, email, phone, password 
+            FROM merchant_info
+        ");
+        $stmt->execute();
+        $result = $stmt->get_result();
 
-        $decEmail = decryptValue($row['email']);
-        $decPhone = decryptValue($row['phone']);
+        while ($row = $result->fetch_assoc()) {
 
-        if ($emailorphone === $decEmail || $emailorphone === $decPhone) {
-            $foundUser = $row;
-            break;
+            $decEmail = decryptValue($row['email']);
+            $decPhone = decryptValue($row['phone']);
+
+            if ($emailorphone === $decEmail || $emailorphone === $decPhone) {
+                $foundUser = $row;
+                break;
+            }
         }
     }
 
-    if ($foundUser) {
-
-        $merchant_id = $foundUser['merchant_id'];
-        $application_id = $foundUser['application_id'];
-        $hashed_password = $foundUser['password'];
-
-        /* 🔐 PASSWORD CHECK */
-        if (password_verify($password, $hashed_password)) {
-
-            /* 🔥 DECRYPT BEFORE SESSION STORE */
-            $decUsername = decryptValue($foundUser['username']);
-            $decEmail    = decryptValue($foundUser['email']);
-            $decPhone    = decryptValue($foundUser['phone']);
-
-            $_SESSION['merchant_info'] = [
-                'username' => $decUsername,
-                'email' => $decEmail,
-                'phone' => $decPhone,
-                'merchant_id' => $merchant_id,
-                'application_id' => $application_id
-            ];
-
-            echo json_encode([
-                "status" => "success",
-                "message" => "Login successful",
-                "redirect" => "dashboard.php"
-            ]);
-
-        } else {
-
-            echo json_encode([
-                "status" => "error",
-                "message" => "Incorrect password"
-            ]);
-        }
-
-    } else {
-
+    if (!$foundUser) {
         echo json_encode([
             "status" => "error",
             "message" => "Email or phone not found"
         ]);
+        exit;
     }
 
-    $stmt->close();
-    $mysqli->close();
+    /* 🔐 PASSWORD CHECK */
+    if (!password_verify($password, $foundUser['password'])) {
+        echo json_encode([
+            "status" => "error",
+            "message" => "Incorrect password"
+        ]);
+        exit;
+    }
+
+    /* =========================
+       🔥 SESSION TRACKING START
+    ========================= */
+
+    $merchant_id = $foundUser['merchant_id'];
+    $application_id = $foundUser['application_id'];
+
+    $sessionToken = bin2hex(random_bytes(32));
+
+    /* 🌍 IP FIX */
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    if ($ip === '::1') $ip = '127.0.0.1';
+
+    $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+
+    /* 📱 DEVICE */
+    $device = preg_match('/mobile/i', $userAgent) ? 'Mobile' : 'Desktop';
+
+    /* 🌐 BROWSER DETECT (ADVANCED) */
+    $browser = "Unknown";
+
+    if (strpos($userAgent, 'Edg') !== false) {
+        $browser = "Edge";
+    }
+    elseif (strpos($userAgent, 'OPR') !== false) {
+        $browser = "Opera";
+    }
+    elseif (strpos($userAgent, 'Firefox') !== false) {
+        $browser = "Firefox";
+    }
+    elseif (strpos($userAgent, 'Safari') !== false && strpos($userAgent, 'Chrome') === false) {
+        $browser = "Safari";
+    }
+    elseif (strpos($userAgent, 'Chrome') !== false) {
+
+        if (isset($_SERVER['HTTP_SEC_CH_UA']) && strpos($_SERVER['HTTP_SEC_CH_UA'], 'Brave') !== false) {
+            $browser = "Brave";
+        } else {
+            $browser = "Chrome";
+        }
+    }
+
+    /* 🔥 LIMIT MAX 3 SESSIONS */
+    $stmtCheck = $mysqli->prepare("
+        SELECT COUNT(*) as total FROM user_sessions 
+        WHERE merchant_id=? AND status='active'
+    ");
+    $stmtCheck->bind_param("s", $merchant_id);
+    $stmtCheck->execute();
+    $countRow = $stmtCheck->get_result()->fetch_assoc();
+
+    if ($countRow['total'] >= 3) {
+
+        $stmtOld = $mysqli->prepare("
+            UPDATE user_sessions 
+            SET status='logged_out' 
+            WHERE merchant_id=? 
+            ORDER BY last_activity ASC 
+            LIMIT 1
+        ");
+        $stmtOld->bind_param("s", $merchant_id);
+        $stmtOld->execute();
+    }
+
+    /* 🔍 SAME DEVICE CHECK */
+    $stmtFind = $mysqli->prepare("
+        SELECT id FROM user_sessions 
+        WHERE merchant_id=? AND ip_address=? AND user_agent=? AND status='active'
+    ");
+    $stmtFind->bind_param("sss", $merchant_id, $ip, $userAgent);
+    $stmtFind->execute();
+    $existing = $stmtFind->get_result()->fetch_assoc();
+
+    if ($existing) {
+
+        /* 🔄 UPDATE */
+        $stmt2 = $mysqli->prepare("
+            UPDATE user_sessions 
+            SET session_token=?, last_activity=NOW() 
+            WHERE id=?
+        ");
+        $stmt2->bind_param("ss", $sessionToken, $existing['id']);
+
+    } else {
+
+    
+
+        /* ➕ INSERT */
+        $stmt2 = $mysqli->prepare("
+            INSERT INTO user_sessions 
+            (merchant_id, session_token, ip_address, user_agent, device, browser, status, last_activity)
+            VALUES (?, ?, ?, ?, ?, ?, 'active', NOW())
+        ");
+        $stmt2->bind_param("ssssss", $merchant_id, $sessionToken, $ip, $userAgent, $device, $browser);
+    }
+
+    $stmt2->execute();
+    $stmt2->close();
+
+    /* 🔥 SAVE TOKEN */
+    $_SESSION['session_token'] = $sessionToken;
+
+    /* 🔐 DECRYPT USER DATA */
+    $decUsername = decryptValue($foundUser['username']);
+    $decEmail = decryptValue($foundUser['email']);
+    $decPhone = decryptValue($foundUser['phone']);
+
+    $_SESSION['merchant_info'] = [
+        'username' => $decUsername,
+        'email' => $decEmail,
+        'phone' => $decPhone,
+        'merchant_id' => $merchant_id,
+        'application_id' => $application_id
+    ];
+
+    echo json_encode([
+        "status" => "success",
+        "message" => "Login successful",
+        "redirect" => "dashboard.php"
+    ]);
+
+    exit;
 }
 ?>

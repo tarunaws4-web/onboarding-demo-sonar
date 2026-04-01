@@ -1,5 +1,6 @@
 <?php
 
+ob_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
@@ -8,71 +9,135 @@ require_once '../db.php';
 
 header('Content-Type: application/json');
 
-/* 🔥 ADD KMS (ONLY ADDITION) */
+/* 🔥 KMS */
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
-$name = $_POST['name'] ?? '';
-$email = $_POST['email'] ?? '';
-$phone = $_POST['phone'] ?? '';
+/* =========================
+   🔐 INPUT
+========================= */
+$name     = $_POST['name'] ?? '';
+$email    = strtolower(trim($_POST['email'] ?? ''));
+$phone    = trim($_POST['phone'] ?? '');
 $password = $_POST['password'] ?? '';
 
 if ($name == "" || $email == "" || $phone == "" || $password == "") {
-    echo json_encode(["status" => "error", "message" => "Missing fields"]);
+    echo json_encode([
+        "status" => "error",
+        "message" => "Missing fields"
+    ]);
     exit;
 }
 
-/* 🔐 PASSWORD SAME */
+/* =========================
+   🔒 VERIFY FLOW CHECK (CRITICAL)
+========================= */
+if(
+    empty($_SESSION['email_verified']) ||
+    empty($_SESSION['phone_verified']) ||
+    empty($_SESSION['verified_email']) ||
+    empty($_SESSION['phone_for'])
+){
+    echo json_encode([
+        "status"=>"error",
+        "message"=>"Please complete verification first"
+    ]);
+    exit;
+}
+
+/* 🔥 MATCH CHECK (ANTI TAMPERING) */
+if(
+    $_SESSION['verified_email'] !== $email ||
+    $_SESSION['phone_for'] !== $phone
+){
+    echo json_encode([
+        "status"=>"error",
+        "message"=>"Verification mismatch"
+    ]);
+    exit;
+}
+
+/* =========================
+   🔐 PASSWORD HASH
+========================= */
 $hashed = password_hash($password, PASSWORD_DEFAULT);
 
-/* SAME CHECK (UNCHANGED) */
-$stmt = $mysqli->prepare("SELECT merchant_id FROM merchant_info WHERE email=? OR phone=?");
+/* =========================
+   🔐 EMAIL HASH
+========================= */
+$emailHash = hash('sha256', $email);
+
+/* =========================
+   🔍 DUPLICATE CHECK
+========================= */
+$stmt = $mysqli->prepare("
+    SELECT merchant_id 
+    FROM merchant_info 
+    WHERE email_hash=? OR phone=?
+");
 
 if (!$stmt) {
     echo json_encode(["status" => "error", "message" => $mysqli->error]);
     exit;
 }
 
-$stmt->bind_param("ss", $email, $phone);
+$stmt->bind_param("ss", $emailHash, $phone);
 $stmt->execute();
 $stmt->store_result();
 
 if ($stmt->num_rows > 0) {
-    echo json_encode(["status" => "error", "message" => "Already registered"]);
+    echo json_encode([
+        "status" => "error",
+        "message" => "Already registered"
+    ]);
     exit;
 }
-
 $stmt->close();
 
-/* 🔥 ONLY ADDITION (ENCRYPT) */
+/* =========================
+   🔐 ENCRYPT DATA (KMS)
+========================= */
 $encName  = encryptData($name);
 $encEmail = encryptData($email);
 $encPhone = encryptData($phone);
 
-/* INSERT (ONLY VALUES CHANGED) */
-$stmt = $mysqli->prepare("INSERT INTO merchant_info(username,email,phone,password) VALUES(?,?,?,?)");
+/* =========================
+   💾 INSERT USER
+========================= */
+$stmt = $mysqli->prepare("
+    INSERT INTO merchant_info(username,email,phone,password,email_hash) 
+    VALUES(?,?,?,?,?)
+");
 
 if (!$stmt) {
     echo json_encode(["status" => "error", "message" => $mysqli->error]);
     exit;
 }
 
-$stmt->bind_param("ssss", $encName, $encEmail, $encPhone, $hashed);
+$stmt->bind_param("sssss", $encName, $encEmail, $encPhone, $hashed, $emailHash);
 
 if ($stmt->execute()) {
 
-    unset($_SESSION['otp']);
-    unset($_SESSION['otp_time']);
-    unset($_SESSION['otp_attempts']);
+    /* =========================
+       🔥 CLEAN SESSION (IMPORTANT)
+    ========================== */
+    unset($_SESSION['email_verified']);
+    unset($_SESSION['phone_verified']);
+    unset($_SESSION['verified_email']);
+    unset($_SESSION['phone_for']);
+    unset($_SESSION['email_token']);
+    unset($_SESSION['phone_token']);
+
+    /* OPTIONAL */
+    session_regenerate_id(true);
 
     $_SESSION['just_registered'] = true;
     $_SESSION['email'] = $email;
     $_SESSION['username'] = $name;
 
-    // ==========================
-    // 🔥 SEND WELCOME EMAIL
-    // ==========================
-
+    /* =========================
+       📧 SEND WELCOME EMAIL
+    ========================== */
     $curl = curl_init();
 
     $data = [
@@ -81,14 +146,12 @@ if ($stmt->execute()) {
             "address" => "no-reply@imoneypg.com",
             "name" => "iMoneyPG"
         ],
-        "to" => [
-            [
-                "email_address" => [
-                    "address" => $email,
-                    "name" => $name
-                ]
+        "to" => [[
+            "email_address" => [
+                "address" => $email,
+                "name" => $name
             ]
-        ],
+        ]],
         "merge_info" => [
             "NAME" => $name,
             "PHONE" => $phone
@@ -97,17 +160,20 @@ if ($stmt->execute()) {
 
     include("curl_mail_zepto.php");
 
-    // ✅ SAME AS YOUR ORIGINAL (RESTORED)
-    // include("send_welcome_sms.php");
-
     curl_close($curl);
 
-    // ==========================
-
-    echo json_encode(["status" => "success"]);
+    ob_clean();
+    echo json_encode([
+        "status" => "success"
+    ]);
+    exit;
 
 } else {
 
-    echo json_encode(["status" => "error", "message" => $stmt->error]);
-
+    echo json_encode([
+        "status" => "error",
+        "message" => $stmt->error
+    ]);
+    exit;
 }
+?>

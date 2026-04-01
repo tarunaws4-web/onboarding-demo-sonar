@@ -8,7 +8,7 @@ include '../auth/kms/kms_config.php';
 
 header('Content-Type: application/json');
 
-/* 🔐 DECRYPT FUNCTION */
+/* 🔐 DECRYPT FUNCTION (UNCHANGED) */
 function decryptValue($data)
 {
     if (empty($data)) return $data;
@@ -26,7 +26,7 @@ function decryptValue($data)
 
             $plainKey = $result['Plaintext'];
 
-            $decrypted = openssl_decrypt(
+            return openssl_decrypt(
                 base64_decode($decoded['ciphertext']),
                 'aes-256-gcm',
                 $plainKey,
@@ -34,10 +34,6 @@ function decryptValue($data)
                 base64_decode($decoded['iv']),
                 base64_decode($decoded['tag'])
             );
-
-            if ($decrypted !== false && !empty($decrypted)) {
-                return $decrypted;
-            }
 
         } catch (\Throwable $e) {
             return null;
@@ -47,18 +43,25 @@ function decryptValue($data)
     return $data;
 }
 
-/* ❌ SESSION CHECK */
-if (!isset($_SESSION['forgot_otp_data'])) {
+/* ============================================================
+   🔥 NEW SECURITY CHECK (IMPORTANT)
+============================================================ */
+
+/* ❌ OTP VERIFY NAHI HUA */
+if (empty($_SESSION['forgot_verified']) || empty($_SESSION['forgot_user'])) {
     echo json_encode([
         "status" => "error",
-        "message" => "Session expired"
+        "message" => "Unauthorized or session expired"
     ]);
     exit;
 }
 
-$data = $_SESSION['forgot_otp_data'];
+$value = $_SESSION['forgot_user'];
 
-/* ❌ PASSWORD CHECK */
+/* ============================================================
+   🔐 PASSWORD CHECK
+============================================================ */
+
 $password = $_POST['password'] ?? '';
 
 if ($password == '') {
@@ -69,11 +72,11 @@ if ($password == '') {
     exit;
 }
 
-/* 🔐 HASH (UNCHANGED) */
+/* 🔐 HASH */
 $newpass = password_hash($password, PASSWORD_DEFAULT);
 
 /* ============================================================
-   🔥 STEP 1: FIND USER (DECRYPT MATCH)
+   🔥 STEP 1: FIND USER (UNCHANGED LOGIC)
 ============================================================ */
 
 $stmt = $mysqli->prepare("SELECT merchant_id, email, phone FROM merchant_info");
@@ -87,10 +90,7 @@ while ($row = $result->fetch_assoc()) {
     $decEmail = decryptValue($row['email']);
     $decPhone = decryptValue($row['phone']);
 
-    if (
-        ($data['type'] == "email" && $data['value'] == $decEmail) ||
-        ($data['type'] == "phone" && $data['value'] == $decPhone)
-    ) {
+    if ($value == $decEmail || $value == $decPhone) {
         $foundUser = $row;
         break;
     }
@@ -105,16 +105,17 @@ if (!$foundUser) {
 }
 
 /* ============================================================
-   🔥 STEP 2: UPDATE USING ID (SAFE)
+   🔥 STEP 2: UPDATE PASSWORD
 ============================================================ */
 
 $stmt = $mysqli->prepare("UPDATE merchant_info SET password=? WHERE merchant_id=?");
 $stmt->bind_param("ss", $newpass, $foundUser['merchant_id']);
 
-/* ✅ EXECUTE */
 if ($stmt->execute()) {
 
-    unset($_SESSION['forgot_otp_data']);
+    /* 🔥 CLEAR SESSION AFTER SUCCESS */
+    unset($_SESSION['forgot_verified']);
+    unset($_SESSION['forgot_user']);
 
     echo json_encode([
         "status" => "success",

@@ -14,6 +14,8 @@ require_once '../db.php';
 ?>
 <?php include 'header.php'; ?>
 
+
+
 <?php
 
 session_start();
@@ -27,6 +29,11 @@ session_start();
 
 
 /* CLEAN SESSION */
+unset($_SESSION['email_verified']);
+unset($_SESSION['phone_verified']);
+unset($_SESSION['verified_email']);
+unset($_SESSION['phone_for']);
+
 unset($_SESSION['otp']);
 unset($_SESSION['phone_otp']);
 unset($_SESSION['otp_data']);

@@ -29,6 +29,9 @@ session_start();
 // echo $_SESSION['otp'];
 
 // $_SESSION['username'] = $name;
+unset($_SESSION['forgot_otp_data']);
+unset($_SESSION['forgot_verified']);
+
 unset($_SESSION['otp']);
 unset($_SESSION['phone_otp']);
 unset($_SESSION['otp_data']);

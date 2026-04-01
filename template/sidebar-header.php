@@ -223,9 +223,16 @@
 				<li>
 					<a href="user.php">
 						<i class='bx bx-user' style="font-size: 24px;"></i>
-						<div class="menu-title">User List</div>
+						<div class="menu-title">Admin List</div>
 					</a>
 				</li>
+				<li>
+					<a href="merchants_info.php">
+						<i class='bx bx-group' style="font-size: 24px;"></i>
+						<div class="menu-title">Merchants Info</div>
+					</a>
+				</li>
+
 				<li>
 					<a href="audit/view_audit.php" target="_blank">
 						<i class='bx bx-time' style="font-size: 24px;"></i>

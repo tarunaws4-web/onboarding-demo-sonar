@@ -2,9 +2,12 @@
 include '../db.php';
 session_start();
 
+
 include '../auth/kms/kms_config.php';
 
 use Aws\S3\S3Client;
+
+$token = $_SESSION['session_token'];
 
 if (
     (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['username']))
@@ -16,7 +19,47 @@ if (
 
 // Merchant
 if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username'])) {
-    $merchantname = $_SESSION['merchant_info']['username'];
+    $stmt = $mysqli->prepare("SELECT last_activity FROM user_sessions WHERE session_token=? AND status='active'");
+    $stmt->bind_param("s", $token);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$row) {
+        session_destroy();
+        header("Location: merchant_login.php");
+        exit;
+    }
+
+    /* ⏱ 15 MIN TIMEOUT */
+    if (strtotime($row['last_activity']) < time() - 900) {
+
+        $stmt = $mysqli->prepare("UPDATE user_sessions SET status='logged_out' WHERE session_token=?");
+        $stmt->bind_param("s", $token);
+        $stmt->execute();
+        $stmt->close();
+
+        session_destroy();
+        header("Location: merchant_login.php?timeout=1");
+        exit;
+    }
+
+    /* 🔄 UPDATE ACTIVITY */
+    $stmt = $mysqli->prepare("UPDATE user_sessions SET last_activity=NOW() WHERE session_token=?");
+    $stmt->bind_param("s", $token);
+    $stmt->execute();
+    $stmt->close();
+
+    /* =========================
+       👤 USER NAME
+    ========================= */
+
+    if (isset($_SESSION['merchant_info'])) {
+        $merchantname = $_SESSION['merchant_info']['username'];
+    } else {
+        $merchantname = $_SESSION['user']['username'] ?? 'Admin';
+    }
+
 }
 
 /* =========================
@@ -2363,71 +2406,15 @@ MOBILE RESPONSIVE
                                                     Merchant's application status.*
                                                 </p>
 
-                
+
                                             </div>
 
                                             <div>
-                                            <!-- application status -->
-                                            <div class="col-md-6 ">
-                                                <?php $selectedEntity3 = $appData['status'] ?? ''; ?>
-                                                <label class="form-label">Appplication Status</label>
-                                                <select class="form-select" name="status"
-                                                    onblur="setPreviewValue(this, 'statusvalue')" disabled>
-                                                    <option value="" disabled>-- please select -- </option>
-                                                    <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
-                                                    <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
-                                                    <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
-                                                    <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
-                                                    <option value="Pending" <?= $selectedEntity3 === 'Pending' ? 'selected' : '' ?>>Pending</option>
-                                                    <option value="Documents not completed"
-                                                        <?= $selectedEntity3 === 'Documents not completed' ? 'selected' : '' ?>>Documents not completed</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-6 mb-4">
-                                                <label class="form-label">Comment</label>
-                                                <input type="text" class="form-control" name="coment" id="coment"
-                                                    placeholder="Reason of Pending or Cancellation"
-                                                    value="<?= htmlspecialchars($appData['coment']) ?>" disabled>
-                                            </div>
-
-                                            <!-- Kyc Status -->
-                                            <div class="row g-3 mt-4">
-                                                <p class=" text-muted">
-                                                    Kindly update merchant's KYC status.*
-                                                </p>
+                                                <!-- application status -->
                                                 <div class="col-md-6 ">
-                                                    <?php $selectedEntity3 = $appData['kycverification'] ?? ''; ?>
-                                                    <label class="form-label">KYC Status</label>
-                                                    <select class="form-select" name="kycverification"
-                                                        onblur="setPreviewValue(this, 'statusvalue')" disabled>
-                                                        <option value="" disabled>-- please select -- </option>
-                                                        <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
-                                                        <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
-                                                        <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
-                                                        <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
-                                                        <option value="Pending" <?= $selectedEntity3 === 'Pending' ? 'selected' : '' ?>>Pending</option>
-                                                        <option value="Documents not completed"
-                                                            <?= $selectedEntity3 === 'Documents not completed' ? 'selected' : '' ?>>Documents not completed</option>
-                                                    </select>
-                                                </div>
-                                                <div class="col-md-6 mb-4">
-                                                    <label class="form-label">KYC Comment</label>
-                                                    <input type="text" class="form-control" disabled name="kyccomment"
-                                                        id="kyccomment" placeholder="Reason of Pending or Cancellation"
-                                                        value="<?= htmlspecialchars($appData['kyccomment']) ?>">
-                                                </div>
-
-                                            </div>
-
-                                            <!-- Documents Status -->
-                                            <div class="row g-3 mt-4">
-                                                <p class=" text-muted">
-                                                    Kindly update merchant's Documents status.*
-                                                </p>
-                                                <div class="col-md-6 ">
-                                                    <?php $selectedEntity3 = $appData['documentsverification'] ?? ''; ?>
-                                                    <label class="form-label">Documents Status</label>
-                                                    <select class="form-select" name="documentsverification"
+                                                    <?php $selectedEntity3 = $appData['status'] ?? ''; ?>
+                                                    <label class="form-label">Appplication Status</label>
+                                                    <select class="form-select" name="status"
                                                         onblur="setPreviewValue(this, 'statusvalue')" disabled>
                                                         <option value="" disabled>-- please select -- </option>
                                                         <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
@@ -2441,44 +2428,103 @@ MOBILE RESPONSIVE
                                                 </div>
                                                 <div class="col-md-6 mb-4">
                                                     <label class="form-label">Comment</label>
-                                                    <input type="text" class="form-control" disabled
-                                                        name="documentscomment" id="documentscomment"
+                                                    <input type="text" class="form-control" name="coment" id="coment"
                                                         placeholder="Reason of Pending or Cancellation"
-                                                        value="<?= htmlspecialchars($appData['documentscomment']) ?>">
+                                                        value="<?= htmlspecialchars($appData['coment']) ?>" disabled>
                                                 </div>
 
-                                            </div>
-                                            <!-- Bank Status -->
-                                            <div class="row g-3 mt-4">
-                                                <p class=" text-muted">
-                                                    Kindly update merchant's bank account Status.*
-                                                </p>
-                                                <div class="col-md-6 ">
-                                                    <?php $selectedEntity3 = $appData['bankverification'] ?? ''; ?>
-                                                    <label class="form-label">Bank Account Status</label>
-                                                    <select class="form-select" name="bankverification"
-                                                        onblur="setPreviewValue(this, 'statusvalue')" disabled>
-                                                        <option value="" disabled>-- please select -- </option>
-                                                        <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
-                                                        <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
-                                                        <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
-                                                        <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
-                                                        <option value="Pending" <?= $selectedEntity3 === 'Pending' ? 'selected' : '' ?>>Pending</option>
-                                                        <option value="Documents not completed"
-                                                            <?= $selectedEntity3 === 'Documents not completed' ? 'selected' : '' ?>>Documents not completed</option>
-                                                    </select>
+                                                <!-- Kyc Status -->
+                                                <div class="row g-3 mt-4">
+                                                    <p class=" text-muted">
+                                                        Kindly update merchant's KYC status.*
+                                                    </p>
+                                                    <div class="col-md-6 ">
+                                                        <?php $selectedEntity3 = $appData['kycverification'] ?? ''; ?>
+                                                        <label class="form-label">KYC Status</label>
+                                                        <select class="form-select" name="kycverification"
+                                                            onblur="setPreviewValue(this, 'statusvalue')" disabled>
+                                                            <option value="" disabled>-- please select -- </option>
+                                                            <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
+                                                            <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
+                                                            <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
+                                                            <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
+                                                            <option value="Pending" <?= $selectedEntity3 === 'Pending' ? 'selected' : '' ?>>Pending</option>
+                                                            <option value="Documents not completed"
+                                                                <?= $selectedEntity3 === 'Documents not completed' ? 'selected' : '' ?>>Documents not completed</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6 mb-4">
+                                                        <label class="form-label">KYC Comment</label>
+                                                        <input type="text" class="form-control" disabled
+                                                            name="kyccomment" id="kyccomment"
+                                                            placeholder="Reason of Pending or Cancellation"
+                                                            value="<?= htmlspecialchars($appData['kyccomment']) ?>">
+                                                    </div>
+
                                                 </div>
-                                                <div class="col-md-6 mb-4">
-                                                    <label class="form-label">Comment</label>
-                                                    <input type="text" class="form-control" disabled name="bankcomment"
-                                                        id="bankcomment" placeholder="Reason of Pending or Cancellation"
-                                                        value="<?= htmlspecialchars($appData['bankcomment']) ?>">
+
+                                                <!-- Documents Status -->
+                                                <div class="row g-3 mt-4">
+                                                    <p class=" text-muted">
+                                                        Kindly update merchant's Documents status.*
+                                                    </p>
+                                                    <div class="col-md-6 ">
+                                                        <?php $selectedEntity3 = $appData['documentsverification'] ?? ''; ?>
+                                                        <label class="form-label">Documents Status</label>
+                                                        <select class="form-select" name="documentsverification"
+                                                            onblur="setPreviewValue(this, 'statusvalue')" disabled>
+                                                            <option value="" disabled>-- please select -- </option>
+                                                            <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
+                                                            <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
+                                                            <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
+                                                            <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
+                                                            <option value="Pending" <?= $selectedEntity3 === 'Pending' ? 'selected' : '' ?>>Pending</option>
+                                                            <option value="Documents not completed"
+                                                                <?= $selectedEntity3 === 'Documents not completed' ? 'selected' : '' ?>>Documents not completed</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6 mb-4">
+                                                        <label class="form-label">Comment</label>
+                                                        <input type="text" class="form-control" disabled
+                                                            name="documentscomment" id="documentscomment"
+                                                            placeholder="Reason of Pending or Cancellation"
+                                                            value="<?= htmlspecialchars($appData['documentscomment']) ?>">
+                                                    </div>
+
+                                                </div>
+                                                <!-- Bank Status -->
+                                                <div class="row g-3 mt-4">
+                                                    <p class=" text-muted">
+                                                        Kindly update merchant's bank account Status.*
+                                                    </p>
+                                                    <div class="col-md-6 ">
+                                                        <?php $selectedEntity3 = $appData['bankverification'] ?? ''; ?>
+                                                        <label class="form-label">Bank Account Status</label>
+                                                        <select class="form-select" name="bankverification"
+                                                            onblur="setPreviewValue(this, 'statusvalue')" disabled>
+                                                            <option value="" disabled>-- please select -- </option>
+                                                            <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review</option>
+                                                            <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed</option>
+                                                            <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified</option>
+                                                            <option value="Cancelled" <?= $selectedEntity3 === 'Cancelled' ? 'selected' : '' ?>>Cancelled</option>
+                                                            <option value="Pending" <?= $selectedEntity3 === 'Pending' ? 'selected' : '' ?>>Pending</option>
+                                                            <option value="Documents not completed"
+                                                                <?= $selectedEntity3 === 'Documents not completed' ? 'selected' : '' ?>>Documents not completed</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6 mb-4">
+                                                        <label class="form-label">Comment</label>
+                                                        <input type="text" class="form-control" disabled
+                                                            name="bankcomment" id="bankcomment"
+                                                            placeholder="Reason of Pending or Cancellation"
+                                                            value="<?= htmlspecialchars($appData['bankcomment']) ?>">
+                                                    </div>
+
                                                 </div>
 
                                             </div>
 
                                         </div>
-
                                     </div>
                                 </div>
                             </div>
@@ -2486,32 +2532,32 @@ MOBILE RESPONSIVE
                     </div>
                 </div>
             </div>
-    </div>
-    </form>
+        </form>
 
-    <!-- footer -->
+        <!-- footer -->
 
-    <footer class="border-top" style="background:#fafafc; padding:18px 10px; font-size:14px;">
+        <footer class="border-top" style="background:#fafafc; padding:18px 10px; font-size:14px;">
 
-        <div class="container-fluid d-flex flex-column flex-md-row 
+            <div class="container-fluid d-flex flex-column flex-md-row 
                 justify-content-between align-items-center">
 
-            <!-- Left -->
-            <div class="text-muted">
-                © 2026 <span class="fw-semibold text-dark">iMoneyPG</span>.
-                All rights reserved.
+                <!-- Left -->
+                <div class="text-muted">
+                    © 2026 <span class="fw-semibold text-dark">iMoneyPG</span>.
+                    All rights reserved.
+                </div>
+
+                <!-- Right -->
+                <div class="mt-2 mt-md-0">
+                    <a href="imoney.in/privacy-policy" class="text-decoration-none text-muted me-3">Privacy Policy</a>
+                    <a href="imoney.in/terms-conditions" class="text-decoration-none text-muted me-3">Terms &
+                        Conditions</a>
+                    <a href="imoney.in/contact-us" class="text-decoration-none text-muted">Support</a>
+                </div>
+
             </div>
 
-            <!-- Right -->
-            <div class="mt-2 mt-md-0">
-                <a href="imoney.in/privacy-policy" class="text-decoration-none text-muted me-3">Privacy Policy</a>
-                <a href="imoney.in/terms-conditions" class="text-decoration-none text-muted me-3">Terms & Conditions</a>
-                <a href="imoney.in/contact-us" class="text-decoration-none text-muted">Support</a>
-            </div>
-
-        </div>
-
-    </footer>
+        </footer>
 
     </div>
 

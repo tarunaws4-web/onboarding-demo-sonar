@@ -1,17 +1,10 @@
 <?php
 
+session_start();
+include 'session_check.php';
+
 error_reporting(0);
 include '../db.php';
-
-
-if (isset($_SESSION['user']) && !empty($_SESSION['user']['email'])) {
-
-    // ✅ ADMIN LOGIN
-    header("Location: ../merchants-list.php");
-    exit;
-
-}
-
 
 
 include '../auth/kms/kms_config.php';
@@ -134,7 +127,7 @@ function renderFilePreview($fileUrl)
 /* =========================
    🔐 SESSION CHECK
 ========================= */
-session_start();
+
 
 if (!isset($_SESSION['merchant_info']) || !isset($_SESSION['merchant_info']['username'])) {
     header("Location: merchant_login.php");
@@ -228,7 +221,18 @@ if ($application_id != '') {
 
 
 ?>
+<?php
+// Example dynamic progress (aap apne logic se calculate karo)
+// $progress = 70; // %
 
+// $steps = [
+//     "Business Details" => true,
+//     "Bank Details" => false,
+//     "Documents" => false,
+//     "Declarations" => true,
+//     "Submit" => false,
+// ];
+?>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -317,7 +321,7 @@ if ($application_id != '') {
         }
 
         .main-title {
-            font-size: 56px;
+            font-size: 40px;
             font-weight: 600;
             color: #ffffff;
             line-height: 1;
@@ -325,7 +329,7 @@ if ($application_id != '') {
         }
 
         .desc {
-            color: #c3c3c3;
+            color: #a4a4a4;
             max-width: 500px;
         }
 
@@ -459,6 +463,7 @@ if ($application_id != '') {
             color: #111827;
         }
 
+
         .verification-status {
             font-size: 13px;
             margin-top: 4px;
@@ -526,7 +531,7 @@ if ($application_id != '') {
 
         .welcome-text {
             font-size: 16px;
-            color: #bfbfbf;
+            color: #f4f4f4;
             letter-spacing: 0.5px;
         }
 
@@ -534,7 +539,19 @@ if ($application_id != '') {
             display: block;
             font-size: 25px !important;
             font-weight: 600 !important;
-            color: #009dff;
+            color: #007bff;
+
+            /* soft premium glow */
+            text-shadow: 0 2px 12px rgba(255, 255, 255, 0.08) !important;
+
+            margin-top: 0px !important;
+        }
+
+        .user-name2 {
+            /* display: block; */
+            font-size: 25px !important;
+            font-weight: 600 !important;
+            color: #007bff;
 
             /* soft premium glow */
             text-shadow: 0 2px 12px rgba(255, 255, 255, 0.08) !important;
@@ -552,6 +569,94 @@ if ($application_id != '') {
             transform: translate(-50%, -50%);
             z-index: 0;
         }
+
+        .overlay {
+            position: absolute;
+            /* inset: 0; */
+            top: 0px;
+            left: 0px;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0), rgba(0, 0, 0, 0.9));
+            z-index: 3;
+            display: block;
+        }
+
+        .glass-card {
+            backdrop-filter: blur(20px);
+            background: rgba(255, 255, 255, 0.07);
+            border-radius: 20px;
+            padding: 15px 25px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .progress-card {
+            background: #fff;
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+            margin-bottom: 10px;
+            width: 100%;
+        }
+
+        /* TOP */
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .progress-percent {
+            font-weight: 600;
+            color: #2563eb;
+        }
+
+        /* BAR */
+        .progress-bar {
+            height: 8px;
+            background: #edf2f7;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #3b82f6);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        /* STEPS */
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+        }
+
+        .step {
+            text-align: center;
+            font-size: 11px;
+            color: #999;
+        }
+
+        .step .dot {
+            width: 10px;
+            height: 10px;
+            background: #d1d5db;
+            border-radius: 50%;
+            display: block;
+            margin: 0 auto 4px;
+        }
+
+        .step.done {
+            color: #111;
+        }
+
+        .step.done .dot {
+            background: #22c55e;
+        }
     </style>
 
 </head>
@@ -563,7 +668,8 @@ if ($application_id != '') {
 
             <!-- LEFT SIDE -->
 
-            <div class="col-lg-5 mb-4 section2  ">
+            <div class="col-lg-5 mb-4 section2 ">
+                <div class="overlay"></div>
 
                 <video autoplay muted loop playsinline class="bg-video">
                     <source
@@ -575,7 +681,9 @@ if ($application_id != '') {
                     <img src="../assets/images/imoneypaylogo.png"
                         style="height:28px; margin-right:10px; filter: brightness(0) invert(1);">
                 </div>
-                <div style="z-index: 2;">
+
+                <div class="glass-card" style="z-index: 4;">
+
                     <div class="welcome-text">
                         Welcome,
                         <span class="user-name"><?php echo $username ?></span>
@@ -589,7 +697,6 @@ if ($application_id != '') {
                     </p>
                 </div>
 
-
             </div>
 
             <!-- RIGHT SIDE -->
@@ -598,7 +705,8 @@ if ($application_id != '') {
                 <div class="row">
                     <div>
                         <div class="profile-info">
-                            <h4 class="mb-4 text-bold">Your Applications</h4>
+                            <h4 class="mb-4 text-bold">Your Applications: <span
+                                    class="user-name2"><?php echo $application_id ?></span></h4>
                             <!-- user profile -->
                             <div class="mb-4">
                                 <?php include 'user_profile.php' ?>
@@ -614,10 +722,35 @@ if ($application_id != '') {
                 </p> -->
                     </div>
                     <div class="col-12">
+                        <!-- progress bar -->
+
+                    <!-- <div class="progress-card">
+
+                        <div class="progress-top">
+                            <span>Onboarding Progress</span>
+                            <span class="progress-percent"><?= $progress ?>%</span>
+                        </div>
+
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: <?= $progress ?>%"></div>
+                        </div>
+
+                        <div class="progress-steps">
+                            <?php foreach ($steps as $name => $status): ?>
+                                <div class="step <?= $status ? 'done' : '' ?>">
+                                    <span class="dot"></span>
+                                    <small><?= $name ?></small>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                    </div> -->
+
                         <div class="card application p-3  ">
                             <?php include 'previous_application_status.php' ?>
                         </div>
                     </div>
+                    
                 </div>
 
                 <div class="row">
@@ -706,6 +839,12 @@ if ($application_id != '') {
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    const APP_DATA = <?= json_encode($appData); ?>;
+</script>
+
+<script src="progress.js"></script>
 
 </body>
 

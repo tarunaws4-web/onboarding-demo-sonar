@@ -25,6 +25,19 @@ session_start();
 //     header("Location: dashboard.php");
 //     exit();
 // }
+/* 🔥 CLEAN ONLY OTP / FLOW SESSIONS */
+unset($_SESSION['email_verified']);
+unset($_SESSION['verified_email']);
+unset($_SESSION['email_token']);
+unset($_SESSION['email_for']);
+
+unset($_SESSION['phone_verified']);
+unset($_SESSION['phone_token']);
+unset($_SESSION['phone_for']);
+
+unset($_SESSION['otp_data']);
+unset($_SESSION['forgot_otp_data']);
+unset($_SESSION['forgot_verified']);
 
 if (isset($_SESSION['user']) && !empty($_SESSION['user']['email'])) {
 
