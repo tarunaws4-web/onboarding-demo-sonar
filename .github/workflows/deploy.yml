@@ -23,7 +23,7 @@ jobs:
 
       - name: Set Permissions
         run: |
-          sudo chown -R www-data:www-data /var/www/html
+          sudo chown -R ubuntu:www-data /var/www/html
           sudo chmod -R 755 /var/www/html
 
       - name: Restart Apache
