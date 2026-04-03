@@ -184,6 +184,7 @@ if ($application_id != '') {
 
 
     if (!$appResult || mysqli_num_rows($appResult) === 0) {
+        
         die("No record found with ID: $application_id");
     }
 
