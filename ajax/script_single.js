@@ -1033,10 +1033,29 @@ async function continueKYC(isLocked) {
         let data = await res.json();
 
         if (data.status === "success") {
+            let toast = document.getElementById("kycToast");
+    let text = document.getElementById("toastText");
+        // 🔴 SHOW WARNING
+        text.innerText = "Best of Luck";
+        toast.classList.remove("d-none", "hide", "success");
 
             showToast("KYC locked successfully");
 
-            goNext(555);
+            // ⏳ WAIT (show success)
+                setTimeout(() => {
+
+                    // 🔽 HIDE ANIMATION
+                    toast.classList.add("hide");
+
+                    setTimeout(() => {
+                        toast.classList.add("d-none");
+                        toast.classList.remove("hide", "success");
+                    }, 300);
+
+                }, 1200); // success visible time
+
+
+            goNext(9);
 
         } else {
             alert(data.message || "Lock failed");
