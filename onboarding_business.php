@@ -491,7 +491,7 @@
 <div class="col-md-8 step-section " id="step9">
 
     <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(22)">← Back</span>
+        <span class="back-btn" onclick="goPrev(9)">← Back</span>
     </div>
 
     <h2 class="rz-title">Verify Your Identity</h2>

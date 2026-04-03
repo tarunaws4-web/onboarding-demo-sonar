@@ -991,7 +991,7 @@ async function continueKYC(isLocked) {
 
     // 🔒 already locked
     if (isLocked === true || isLocked === "true") {
-        goNext(555);
+        goNext(9);
         return;
     }
 
