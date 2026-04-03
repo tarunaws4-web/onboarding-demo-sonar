@@ -72,8 +72,7 @@ $fullname    = enc($aadhaar['name'] ?? '');
 $aadhaar_no  = enc($aadhaar['id_number'] ?? '');
 $pan_no      = enc($pan['id_number'] ?? '');
 $dob         = enc($aadhaar['dob'] ?? '');
-echo "DOB RAW: ".$aadhaar['dob'];
-exit;
+
 $gender      = enc($aadhaar['gender'] ?? '');
 $address     = enc($aadhaar['current_address'] ?? '');
 $father_name = enc($aadhaar['father_name'] ?? '');
