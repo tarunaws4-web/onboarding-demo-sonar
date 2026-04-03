@@ -42,7 +42,7 @@ if(
         "status"=>"error",
         "message"=>"Please complete verification first"
     ]);
-    exit;
+    // exit;
 }
 
 /* 🔥 MATCH CHECK (ANTI TAMPERING) */
