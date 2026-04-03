@@ -14,6 +14,8 @@ ini_set('display_errors', 1);
 /* 🔥 GET DATA */
 $kid = $_GET['request_id'] ?? '';
 $appId = $_SESSION['merchant_info']['application_id'] ?? '';
+echo $appId;
+exit;
 
 if (!$kid) die("❌ No request id");
 if (!$appId) die("❌ Application ID missing");

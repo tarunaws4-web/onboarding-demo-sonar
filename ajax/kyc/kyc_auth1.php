@@ -68,7 +68,7 @@ $request_id = $data['id'];
 $token_id   = $data['access_token']['id'];
 
 /* 🔥 CALLBACK */
-$redirect_url = urlencode("ajax/kyc/callback.php");
+$redirect_url = urlencode("https://uatonboarding.imoneypg.com/ajax/kyc/callback.php");
 
 /* 🔥 FINAL URL */
 $digioUrl = "https://ext.digio.in/#/gateway/login/$request_id/v1/$mobile?token_id=$token_id&redirect_url=$redirect_url";

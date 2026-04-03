@@ -162,6 +162,7 @@ $username = decryptData($_SESSION['merchant_info']['username']);
 
 /* 🔥 APPLICATION ID */
 $application_id = $merData['application_id'] ?? '';
+$_SESSION['merchant_info']['application_id'] = $application_id;
 // echo "applicationid" . $application_id;
 
 /* =========================
@@ -217,6 +218,7 @@ WHERE merchant_id='" . $merData['merchant_id'] . "'
     if (!$res3) {
         die("UPDATE ERROR: " . mysqli_error($mysqli));
     }
+
 }
 
 // echo "applicationid" . $application_id;
