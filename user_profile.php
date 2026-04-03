@@ -29,7 +29,7 @@
                                         </li>
 
                                         <li>
-                                            <a class="dropdown-item logout-item" href="./merchants/merchant_logout.php">
+                                            <a class="dropdown-item logout-item" href="../merchants/merchant_logout.php">
                                                 <i class='bx bx-log-out'></i> Logout
                                             </a>
                                         </li>

@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let savedEntity = document.getElementById("entity")?.value
 
-     // 🔥 NEW: WAIT FOR ENTITY
+    // 🔥 NEW: WAIT FOR ENTITY
     // waitForEntity(() => {
 
     //     let savedEntity = document.getElementById("entity")?.value;
@@ -314,7 +314,7 @@ const flowMap = {
 
         1, 2,
         3, 4,
-        9, 
+        9,
         // 10, 
         // 15,
 
@@ -402,7 +402,7 @@ const flowMap = {
         1, 2,
         3, 4,
 
-        9, 
+        9,
         // 10, 15,
 
         6,
@@ -486,7 +486,7 @@ const flowMap = {
         1, 2,
         3, 4,
 
-        9, 
+        9,
         // 10, 15,
 
         6,
@@ -574,7 +574,7 @@ const flowMap = {
         1, 2,
         3, 4,
 
-        9, 
+        9,
         // 10, 15,
 
         6,
@@ -1033,26 +1033,30 @@ async function continueKYC(isLocked) {
         let data = await res.json();
 
         if (data.status === "success") {
+
             let toast = document.getElementById("kycToast");
-    let text = document.getElementById("toastText");
-        // 🔴 SHOW WARNING
-        text.innerText = "Best of Luck";
-        toast.classList.remove("d-none", "hide", "success");
+            let text = document.getElementById("toastText");
+            // 🔴 SHOW WARNING
+            text.innerText = "Please select business type first";
+            toast.classList.remove("d-none", "hide", "success");
 
             showToast("KYC locked successfully");
 
+            text.innerText = "Best of Luck!";
+            toast.classList.add("success");
+
             // ⏳ WAIT (show success)
+            setTimeout(() => {
+
+                // 🔽 HIDE ANIMATION
+                toast.classList.add("hide");
+
                 setTimeout(() => {
+                    toast.classList.add("d-none");
+                    toast.classList.remove("hide", "success");
+                }, 300);
 
-                    // 🔽 HIDE ANIMATION
-                    toast.classList.add("hide");
-
-                    setTimeout(() => {
-                        toast.classList.add("d-none");
-                        toast.classList.remove("hide", "success");
-                    }, 300);
-
-                }, 1200); // success visible time
+            }, 1200); // success visible time
 
 
             goNext(9);
@@ -4247,11 +4251,11 @@ function confirmBusinessPAN() {
             if (data.status == "success") {
 
                 // 🔥 UI CHANGE (LOCK MODE)
-              let stepBox = document.getElementById("step27_box");
+                let stepBox = document.getElementById("step27_box");
 
-if (stepBox) {
+                if (stepBox) {
 
-    stepBox.innerHTML = `
+                    stepBox.innerHTML = `
         <div class="pan-verified-card text-center p-4">
 
             <div class="verified-icon mb-3">✔</div>
@@ -4272,20 +4276,20 @@ if (stepBox) {
 
         </div>
     `;
-    goNext(27);
+                    goNext(27);
 
-} else {
-    // 🔥 fallback → direct continue
-    goNext(27);
-    
-}
+                } else {
+                    // 🔥 fallback → direct continue
+                    goNext(27);
+
+                }
 
 
-        //         document.getElementById("step57_box").innerHTML = `
-        //      <button class="btn btn-primary flex-fill" onclick="goNext(57)">
-        //         Continue
-        //     </button>
-        // `;
+                //         document.getElementById("step57_box").innerHTML = `
+                //      <button class="btn btn-primary flex-fill" onclick="goNext(57)">
+                //         Continue
+                //     </button>
+                // `;
 
             }
 

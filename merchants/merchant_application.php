@@ -1196,6 +1196,12 @@ MOBILE RESPONSIVE
                                                     <td><span id="pan"></span></td>
                                                 </tr>
                                                 <tr>
+                                                    <td>Business PAN Name</td>
+                                                    <td><span
+                                                            id="pan"><?php echo $appData['business_pan_name'] ?></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
                                                     <td>Registered Business Address</td>
                                                     <td><span id="registeredbsuiness"></span></td>
                                                 </tr>
@@ -1206,6 +1212,22 @@ MOBILE RESPONSIVE
                                                 <tr>
                                                     <td>Website URL</td>
                                                     <td><span id="url"></span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>App URL (android)</td>
+                                                    <td><span id="appurl1value"><?php echo $appData['appurl1'] ?></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>App URL (ios)</td>
+                                                    <td><span id="appurl2value"><?php echo $appData['appurl2'] ?></span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Other URL </td>
+                                                    <td><span
+                                                            id="otherurlvalue"><?php echo $appData['otherurl'] ?></span>
+                                                    </td>
                                                 </tr>
                                                 <tr>
                                                     <td>Applicant Name</td>
@@ -1229,8 +1251,13 @@ MOBILE RESPONSIVE
                                                 <table class="table table-bordered align-middle">
                                                     <tr>
                                                         <td>Full Name</td>
-                                                        <td><span
-                                                                id="applicantname"><?php echo $appData['applicantname'] ?></span>
+                                                        <td><span id="fullname">
+                                                                <?php
+                                                                $gender = strtolower($appData['gender_auth1'] ?? '');
+                                                                $prefix = ($gender == 'm') ? 'Mr.' : (($gender == 'f') ? 'Ms.' : '');
+                                                                echo $prefix . ' ' . ($appData['fullname'] ?? '');
+                                                                ?>
+                                                            </span>
                                                         </td>
                                                     </tr>
                                                     <tr>
@@ -1250,8 +1277,20 @@ MOBILE RESPONSIVE
                                                         <td><span id="aadhaarnumber"></span></td>
                                                     </tr>
                                                     <tr>
+                                                        <td>Date of Birth</td>
+                                                        <td><span
+                                                                id="dob_auth1value"><?php echo $appData['dob_auth1'] ?></span>
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
                                                         <td>PAN Number</td>
                                                         <td><span id="pannumber"></span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Address</td>
+                                                        <td><span
+                                                                id="address_auth1value"><?php echo $appData['address_auth1'] ?></span>
+                                                        </td>
                                                     </tr>
                                                     <tr>
                                                         <td>Passport-size Photograph</td>
@@ -1269,7 +1308,13 @@ MOBILE RESPONSIVE
                                                 <table class="table table-bordered align-middle">
                                                     <tr>
                                                         <td>Full Name</td>
-                                                        <td><span id="fullnameadn"></span></td>
+                                                        <td><span id="fullnameadn">
+                                                            <?php
+                                                                $gender = strtolower($appData['gender_auth2'] ?? '');
+                                                                $prefix = ($gender == 'm') ? 'Mr.' : (($gender == 'f') ? 'Ms.' : '');
+                                                                echo $prefix . ' ' . ($appData['fullnameadn'] ?? '');
+                                                                ?>
+                                                        </span></td>
                                                     </tr>
                                                     <tr>
                                                         <td>Designation</td>
@@ -1287,9 +1332,21 @@ MOBILE RESPONSIVE
                                                         <td>Aadhaar Number</td>
                                                         <td><span id="aadhaarnumberadn"></span></td>
                                                     </tr>
+                                                     <tr>
+                                                        <td>Date of Birth</td>
+                                                        <td><span
+                                                                id="dob_auth2value"><?php echo $appData['dob_auth2'] ?></span>
+                                                        </td>
+                                                    </tr>
                                                     <tr>
                                                         <td>PAN Number</td>
                                                         <td><span id="pannumberadn"></span></td>
+                                                    </tr>
+                                                     <tr>
+                                                        <td>Address</td>
+                                                        <td><span
+                                                                id="address_auth2value"><?php echo $appData['address_auth2'] ?></span>
+                                                        </td>
                                                     </tr>
                                                     <tr>
                                                         <td>Passport-size Photograph</td>

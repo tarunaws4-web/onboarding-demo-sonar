@@ -77,7 +77,7 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                 <td>GSTIN</td>
                 <td><span id="gstinvalue"></span></td>
             </tr>
-            
+
             <tr>
                 <td>Business PAN Number</td>
                 <td><span id="businesspanvalue"></span></td>
@@ -152,9 +152,9 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                     <td><span id="aadhaarnumbervalue"></span></td>
                 </tr>
                 <tr>
-                <td>Date of Birth</td>
-                <td><span id="dob_auth1value"></span></td>
-            </tr>
+                    <td>Date of Birth</td>
+                    <td><span id="dob_auth1value"></span></td>
+                </tr>
                 <tr>
                     <td>PAN Number</td>
                     <td><span id="pannumbervalue"></span></td>
@@ -201,7 +201,7 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                 <td>PAN Number</td>
                 <td><span id="pannumberadnvalue"></span></td>
             </tr>
-             <tr>
+            <tr>
                 <td>Date of Birth</td>
                 <td><span id="dob_auth2value"></span></td>
             </tr>
