@@ -216,14 +216,14 @@ const flowMap = {
         4, // Phone OTP
 
         9, // Personal PAN
-        10, // PAN Verify
-        15, // PAN Upload
+        // 10, // PAN Verify
+        // 15, // PAN Upload
 
         6, // Name
 
-        11, // Aadhaar
-        12, // Aadhaar OTP
-        14, // Aadhaar Upload
+        // 11, // Aadhaar
+        // 12, // Aadhaar OTP
+        // 14, // Aadhaar Upload
 
         // 16, // Address Proof
         17, // Photograph
@@ -289,11 +289,13 @@ const flowMap = {
 
         1, 2,
         3, 4,
-        9, 10, 15,
+        9, 
+        // 10, 
+        // 15,
 
         6,
 
-        11, 12, 14,
+        // 11, 12, 14,
 
         // 16, 
         17,
@@ -375,11 +377,12 @@ const flowMap = {
         1, 2,
         3, 4,
 
-        9, 10, 15,
+        9, 
+        // 10, 15,
 
         6,
 
-        11, 12, 14,
+        // 11, 12, 14,
 
         // 16, 
         17,
@@ -458,11 +461,12 @@ const flowMap = {
         1, 2,
         3, 4,
 
-        9, 10, 15,
+        9, 
+        // 10, 15,
 
         6,
 
-        11, 12, 14,
+        // 11, 12, 14,
 
         // 16, 
         17,
@@ -545,11 +549,12 @@ const flowMap = {
         1, 2,
         3, 4,
 
-        9, 10, 15,
+        9, 
+        // 10, 15,
 
         6,
 
-        11, 12, 14,
+        // 11, 12, 14,
 
         // 16, 
         17,
@@ -4198,34 +4203,43 @@ function confirmBusinessPAN() {
             if (data.status == "success") {
 
                 // 🔥 UI CHANGE (LOCK MODE)
-                document.getElementById("step27_box").innerHTML = `
-            <div class="pan-verified-card text-center p-4">
+              let stepBox = document.getElementById("step27_box");
 
-                <div class="verified-icon mb-3">✔</div>
+if (stepBox) {
 
-                <h4>PAN Verified</h4>
+    stepBox.innerHTML = `
+        <div class="pan-verified-card text-center p-4">
 
-                <div class="pan-number-box">
-                    ${pan.substring(0, 5)}****${pan.slice(-1)}
-                </div>
+            <div class="verified-icon mb-3">✔</div>
 
-                <p class="text-muted small">
-                    This PAN is verified. You cannot edit it.
-                </p>
+            <h4>PAN Verified</h4>
 
-                <button class="btn btn-primary w-100" onclick="goNext(27)">
-                    Continue
-                </button>
+            <div class="pan-number-box">
+                ${pan.substring(0, 5)}****${pan.slice(-1)}
             </div>
-        `;
 
-                goNext(57)
+            <p class="text-muted small">
+                This PAN is verified. You cannot edit it.
+            </p>
 
-                document.getElementById("step57_box").innerHTML = `
-             <button class="btn btn-primary flex-fill" onclick="goNext(57)">
+            <button class="btn btn-primary w-100" onclick="goNext(27)">
                 Continue
             </button>
-        `;
+
+        </div>
+    `;
+
+} else {
+    // 🔥 fallback → direct continue
+    goNext(27);
+}
+
+
+        //         document.getElementById("step57_box").innerHTML = `
+        //      <button class="btn btn-primary flex-fill" onclick="goNext(57)">
+        //         Continue
+        //     </button>
+        // `;
 
             }
 
@@ -4484,31 +4498,42 @@ function saveBusinessDetails() {
 
 function lockGSTUI() {
 
-    let gst = document.getElementById("gstin").value;
+    let gstEl = document.getElementById("gstin");
+    let box = document.getElementById("gstin_box");
 
-    let maskedGST = gst.substring(0, 10) + "*****";
+    let gst = gstEl ? gstEl.value : '';
 
-    document.getElementById("gstin_box").innerHTML = `
-        <div class="gst-verified-card text-center p-4">
+    // 🔒 safe masking
+    let maskedGST = gst ? gst.substring(0, 10) + "*****" : "***************";
 
-            <div class="verified-icon mb-3">✔</div>
+    if (box) {
 
-            <h4 class="mb-2">GST Verified</h4>
+        box.innerHTML = `
+            <div class="gst-verified-card text-center p-4">
 
-            <div class="gst-number-box mb-2">
-                ${maskedGST}
+                <div class="verified-icon mb-3">✔</div>
+
+                <h4 class="mb-2">GST Verified</h4>
+
+                <div class="gst-number-box mb-2">
+                    ${maskedGST}
+                </div>
+
+                <p class="text-muted small mb-4">
+                    You are verified and locked. You can't edit this.
+                </p>
+
+                <button class="btn btn-primary w-100" onclick="goNext(21)">
+                    Continue
+                </button>
+
             </div>
+        `;
 
-            <p class="text-muted small mb-4">
-                You are verified and locked. You can't edit this.
-            </p>
-
-            <button class="btn btn-primary w-100" onclick="goNext(21)">
-                Continue
-            </button>
-
-        </div>
-    `;
+    } else {
+        // 🔥 fallback → direct next
+        goNext(21);
+    }
 }
 
 

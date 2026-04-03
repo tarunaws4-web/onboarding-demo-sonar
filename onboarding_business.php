@@ -459,7 +459,7 @@
 <!-- signatory details personal 1-->
 
 <!-- personal 9 pan -->
-<div class="col-md-8 step-section " id="step9">
+<div class="col-md-8 step-section " id="step555">
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(4)">← Back</span>
     </div>
@@ -485,6 +485,144 @@
     <button type="button" class="btn btn-primary im-button" onclick="savePanAndNext()">
         Continue
     </button>
+</div>
+
+<!-- kyc flow -->
+<div class="col-md-8 step-section " id="step9">
+
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(22)">← Back</span>
+    </div>
+
+    <h2 class="rz-title">Verify Your Identity</h2>
+
+    <p class="text-muted mb-4">
+        Complete your KYC to verify your identity and enable secure transactions.
+    </p>
+
+    <hr class="my-4">
+
+    <?php
+    $isVerified = ($appData['kyc_status_auth1'] ?? '') === 'verified';
+    $isLocked = ($appData['kyc_locked_auth1'] ?? '') === 'yes';
+    ?>
+
+    <div class="kyc-wrapper">
+
+        <?php if (!$isVerified): ?>
+
+            <!-- ❌ NOT VERIFIED -->
+
+            <div class="kyc-hero">
+                <img src="assets/images/kyc2.png" alt="KYC" />
+            </div>
+
+            <div class="kyc-header">
+                <h2>Let’s verify KYC</h2>
+                <p>Please submit the following documents to verify your profile</p>
+            </div>
+
+            <button class="kyc-btn" id="startKycBtn" onclick="startKYC()">
+                Start KYC
+            </button>
+
+        <?php else: ?>
+
+            <!-- ✅ VERIFIED -->
+
+            <?php if ($isLocked): ?>
+                <div class="kyc-locked-msg">
+                    🔒 Your KYC is verified and locked. You cannot edit it.
+                </div>
+            <?php endif; ?>
+
+            <!-- AADHAAR -->
+            <div class="kyc-card aadhaar-card">
+                <div class="kyc-top">
+                    <span>Aadhaar Card</span>
+                    <span class="verified">✔ Digilocker Verified</span>
+                </div>
+
+                <div class="aadhaar-main" style="display:flex;gap:20px;">
+
+                    <div style="width:40%;text-align:center;">
+                        <?php if (!empty($photo)): ?>
+                            <img src="<?= $photo ?>" style="width:95px;border-radius:8px;">
+                        <?php endif; ?>
+
+                        <div class="aadhaar-name"><?= $name ?></div>
+                        <div class="aadhaar-info">DOB: <?= $dob ?></div>
+                        <div class="aadhaar-info"><?= $aadhaarMasked ?></div>
+                    </div>
+
+                    <div style="width:60%;background:#f7f7f7;padding:10px;border-radius:10px;">
+                        <b>Address</b><br>
+                        <?= $address ?>
+                    </div>
+
+                </div>
+                <div class="aadhaar-bottom">
+                    <span>
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" height="18">
+                        Verified via DigiLocker
+                    </span>
+                    <div class="qr">▦▦</div>
+                </div>
+
+            </div>
+
+            <!-- PAN -->
+            <div class="kyc-card pan-card">
+                <div class="kyc-top">
+                    <span>PAN Card</span>
+                    <span class="verified">✔ Digilocker Verified</span>
+                </div>
+
+                <div class="pan-main">
+                    <div>
+                        <small>PAN</small>
+                        <p><?= $panMasked ?></p>
+                    </div>
+
+                    <div>
+                        <small>Name</small>
+                        <p><?= $name ?></p>
+                    </div>
+
+                    <div>
+                        <small>DOB</small>
+                        <p><?= $dob ?></p>
+                    </div>
+                </div>
+            </div>
+            <div class="aadhaar-bottom">
+                <span>
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" height="18">
+                    Verified via DigiLocker
+                </span>
+                <div class="qr">▦▦</div>
+
+            </div>
+
+            <!-- BUTTONS -->
+            <div class="kyc-btn-group">
+
+                <?php if (!$isLocked): ?>
+                    <button class="kyc-btn-secondary" onclick="resetKYC()">
+                        Not You?
+                    </button>
+                <?php endif; ?>
+
+                <button class="kyc-btn-primary" onclick="continueKYC(<?= $isLocked ? 'true' : 'false' ?>)">
+                    Continue
+                </button>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
 </div>
 
 
@@ -910,143 +1048,6 @@
     <button class="btn btn-primary im-button" onclick="saveBusinessAddress()">
         Continue
     </button>
-
-</div>
-<!-- kyc flow -->
-<div class="col-md-8 step-section active" id="step555">
-
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(22)">← Back</span>
-    </div>
-
-    <h2 class="rz-title">Verify Your Identity</h2>
-
-    <p class="text-muted mb-4">
-        Complete your KYC to verify your identity and enable secure transactions.
-    </p>
-
-    <hr class="my-4">
-
-    <?php
-    $isVerified = ($appData['kyc_status_auth1'] ?? '') === 'verified';
-    $isLocked = ($appData['kyc_locked_auth1'] ?? '') === 'yes';
-    ?>
-
-    <div class="kyc-wrapper">
-
-        <?php if (!$isVerified): ?>
-
-            <!-- ❌ NOT VERIFIED -->
-
-            <div class="kyc-hero">
-                <img src="assets/images/kyc2.png" alt="KYC" />
-            </div>
-
-            <div class="kyc-header">
-                <h2>Let’s verify KYC</h2>
-                <p>Please submit the following documents to verify your profile</p>
-            </div>
-
-            <button class="kyc-btn" id="startKycBtn" onclick="startKYC()">
-                Start KYC
-            </button>
-
-        <?php else: ?>
-
-            <!-- ✅ VERIFIED -->
-
-            <?php if ($isLocked): ?>
-                <div class="kyc-locked-msg">
-                    🔒 Your KYC is verified and locked. You cannot edit it.
-                </div>
-            <?php endif; ?>
-
-            <!-- AADHAAR -->
-            <div class="kyc-card aadhaar-card">
-                <div class="kyc-top">
-                    <span>Aadhaar Card</span>
-                    <span class="verified">✔ Digilocker Verified</span>
-                </div>
-
-                <div class="aadhaar-main" style="display:flex;gap:20px;">
-
-                    <div style="width:40%;text-align:center;">
-                        <?php if (!empty($photo)): ?>
-                            <img src="<?= $photo ?>" style="width:95px;border-radius:8px;">
-                        <?php endif; ?>
-
-                        <div class="aadhaar-name"><?= $name ?></div>
-                        <div class="aadhaar-info">DOB: <?= $dob ?></div>
-                        <div class="aadhaar-info"><?= $aadhaarMasked ?></div>
-                    </div>
-
-                    <div style="width:60%;background:#f7f7f7;padding:10px;border-radius:10px;">
-                        <b>Address</b><br>
-                        <?= $address ?>
-                    </div>
-
-                </div>
-                <div class="aadhaar-bottom">
-                    <span>
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" height="18">
-                        Verified via DigiLocker
-                    </span>
-                    <div class="qr">▦▦</div>
-                </div>
-
-            </div>
-
-            <!-- PAN -->
-            <div class="kyc-card pan-card">
-                <div class="kyc-top">
-                    <span>PAN Card</span>
-                    <span class="verified">✔ Digilocker Verified</span>
-                </div>
-
-                <div class="pan-main">
-                    <div>
-                        <small>PAN</small>
-                        <p><?= $panMasked ?></p>
-                    </div>
-
-                    <div>
-                        <small>Name</small>
-                        <p><?= $name ?></p>
-                    </div>
-
-                    <div>
-                        <small>DOB</small>
-                        <p><?= $dob ?></p>
-                    </div>
-                </div>
-            </div>
-            <div class="aadhaar-bottom">
-                <span>
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" height="18">
-                    Verified via DigiLocker
-                </span>
-                <div class="qr">▦▦</div>
-
-            </div>
-
-            <!-- BUTTONS -->
-            <div class="kyc-btn-group">
-
-                <?php if (!$isLocked): ?>
-                    <button class="kyc-btn-secondary" onclick="resetKYC()">
-                        Not You?
-                    </button>
-                <?php endif; ?>
-
-                <button class="kyc-btn-primary" onclick="continueKYC(<?= $isLocked ? 'true' : 'false' ?>)">
-                    Continue
-                </button>
-
-            </div>
-
-        <?php endif; ?>
-
-    </div>
 
 </div>
 <!-- Business pancard -->
