@@ -137,12 +137,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let savedEntity = document.getElementById("entity")?.value
 
-    if (!savedEntity) {
+    // if (!savedEntity) {
 
-        showToast("Please select business type first");
-        return
+    //     showToast("Please select business type first");
+    //     return
 
-    }
+    // }
 
     document.querySelectorAll(".biz-card").forEach(btn => {
 
@@ -3674,13 +3674,13 @@ function openSection(section) {
                 // ⏳ WAIT (show success)
                 setTimeout(() => {
 
-                    // 🔽 HIDE ANIMATION
-                    toast.classList.add("hide");
+                    // // 🔽 HIDE ANIMATION
+                    // toast.classList.add("hide");
 
-                    setTimeout(() => {
-                        toast.classList.add("d-none");
-                        toast.classList.remove("hide", "success");
-                    }, 300);
+                    // setTimeout(() => {
+                    //     toast.classList.add("d-none");
+                    //     toast.classList.remove("hide", "success");
+                    // }, 300);
 
                 }, 1200); // success visible time
 
