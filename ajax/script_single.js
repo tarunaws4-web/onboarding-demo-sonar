@@ -138,19 +138,19 @@ document.addEventListener("DOMContentLoaded", function () {
     let savedEntity = document.getElementById("entity")?.value
 
      // 🔥 NEW: WAIT FOR ENTITY
-    waitForEntity(() => {
+    // waitForEntity(() => {
 
-        let savedEntity = document.getElementById("entity")?.value;
+    //     let savedEntity = document.getElementById("entity")?.value;
 
-        document.querySelectorAll(".biz-card").forEach(btn => {
+    //     document.querySelectorAll(".biz-card").forEach(btn => {
 
-            if (btn.dataset.value === savedEntity) {
-                btn.classList.add("active");
-            }
+    //         if (btn.dataset.value === savedEntity) {
+    //             btn.classList.add("active");
+    //         }
 
-        });
+    //     });
 
-    });
+    // });
 
     document.querySelectorAll(".biz-card").forEach(btn => {
 
@@ -164,23 +164,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
 })
 
-function waitForEntity(callback) {
+// function waitForEntity(callback) {
 
-    let interval = setInterval(() => {
+//     let interval = setInterval(() => {
 
-        let savedEntity = document.getElementById("entity")?.value;
+//         let savedEntity = document.getElementById("entity")?.value;
 
-        if (savedEntity) {
-            clearInterval(interval); // stop checking
-            callback(); // run your logic
-        } else {
-            showToast("Please select business type first");
-        }
+//         if (savedEntity) {
+//             clearInterval(interval); // stop checking
+//             callback(); // run your logic
+//         } else {
+//             showToast("Please select business type first");
+//         }
 
-    }, 800);
+//     }, 800);
 
-}
-
+// }
 let netInterval = null;
 
 window.addEventListener("DOMContentLoaded", function () {
