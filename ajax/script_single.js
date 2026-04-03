@@ -4253,10 +4253,12 @@ if (stepBox) {
 
         </div>
     `;
+    goNext(27);
 
 } else {
     // 🔥 fallback → direct continue
     goNext(27);
+    
 }
 
 
