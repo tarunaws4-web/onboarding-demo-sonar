@@ -2,6 +2,9 @@
 // echo "hello";
 include 'db.php';
 
+$kid = $_GET['kid'] ?? '';
+$kyc = $_SESSION['kyc'][$kid] ?? [];
+
 
 // error_reporting(E_ALL);
 // ini_set('display_errors', 1);
@@ -272,7 +275,41 @@ $docData = $docResult ? mysqli_fetch_assoc($docResult) : [];
 $docData = decryptArray($docData);
 
 ?>
+<?php
 
+$name     = $appData['fullname'] ?? '';
+$aadhaar  = $appData['aadhaarnumber'] ?? '';
+$pan      = $appData['pannumber'] ?? '';
+
+
+$dobRaw = $appData['dob_auth1'] ?? '';
+
+$dob = '-';
+
+if (!empty($dobRaw) && $dobRaw !== '0000-00-00') {
+    
+    // ✅ detect format
+    if (strpos($dobRaw, '/') !== false) {
+        $dateObj = DateTime::createFromFormat('d/m/Y', $dobRaw);
+    } else {
+        $dateObj = new DateTime($dobRaw);
+    }
+
+    if ($dateObj) {
+        $dob = $dateObj->format('d M Y');
+    }
+}
+
+$address  = $appData['address_auth1'] ?? '';
+
+$photo    = $docData['photograph'] ?? '';
+
+/* 🔥 MASK */
+$aadhaarMasked = $aadhaar ? "XXXX XXXX " . substr($aadhaar, -4) : '';
+$panMasked     = $pan;
+// $panMasked     = $pan ? substr($pan, 0, 5) . "*****" : '';
+
+?>
 
 
 <!DOCTYPE html>

@@ -17,7 +17,8 @@ use Aws\Exception\AwsException;
 /* 🔐 NEW KMS DECRYPT FUNCTION */
 function decryptData($data)
 {
-    if (empty($data)) return $data;
+    if (empty($data))
+        return $data;
 
     global $kmsClient;
 
@@ -42,7 +43,8 @@ function decryptData($data)
                 base64_decode($decoded['tag'])
             );
 
-            if ($decrypted !== false) return $decrypted;
+            if ($decrypted !== false)
+                return $decrypted;
         }
 
     } catch (\Aws\Exception\AwsException $e) {
@@ -128,13 +130,15 @@ $data = [
     /* business */
 
     "businessname" => decryptData($app['businessname']),
-    "entity"=>decryptData($app['entity']), 
+    "entity" => decryptData($app['entity']),
     "doi" => decryptData($app['doi']),
     "nob" => decryptData($app['nob']),
-    "businesscategory"=>decryptData($app['businesscategory']),
-   "businesssubcategory"=>decryptData($app['businesssubcategory']),
+    "businesscategory" => decryptData($app['businesscategory']),
+    "businesssubcategory" => decryptData($app['businesssubcategory']),
     "gstin" => decryptData($app['gstin']),
     "pan" => decryptData($app['pan']),
+    // "business_pan_name" => decryptData($app['business_pan_name']). ' - ' .decryptData($app['pan_status']),
+    "business_pan_name" => decryptData($app['business_pan_name']),
     "registeredbsuiness" => decryptData($app['registeredbsuiness']),
     "operatingaddress" => decryptData($app['operatingaddress']),
     "url" => decryptData($app['url']),
@@ -147,21 +151,41 @@ $data = [
 
     /* signatory */
 
-    "fullname" => decryptData($app['fullname']),
+    "fullname" => (
+        !empty($app['gender_auth1'])
+        ? '' . (
+            decryptData($app['gender_auth1']) == 'M' ? 'Mr' :
+            (decryptData($app['gender_auth1']) == 'F' ? 'Ms' : 'Other')
+        ) . '. '
+        : ''
+    ).decryptData($app['fullname']),
+
     "designation" => decryptData($app['designation']),
     "number" => decryptData($app['number']),
     "personalemail" => decryptData($app['personalemail']),
     "aadhaarnumber" => decryptData($app['aadhaarnumber']),
+    "dob_auth1" => decryptData($app['dob_auth1']),
     "pannumber" => decryptData($app['pannumber']),
+    "address_auth1" => decryptData($app['address_auth1']),
 
     /* signatory 2 */
 
-    "fullnameadn" => decryptData($app['fullnameadn']),
+    "fullnameadn" => (
+        !empty($app['gender_auth2'])
+        ? '' . (
+            decryptData($app['gender_auth2']) == 'M' ? 'Mr' :
+            (decryptData($app['gender_auth2']) == 'F' ? 'Ms' : 'Other')
+        ) . '. '
+        : ''
+    ).decryptData($app['fullnameadn']),
+
     "designationadn" => decryptData($app['designationadn']),
     "numberadn" => decryptData($app['numberadn']),
     "personalemailadn" => decryptData($app['personalemailadn']),
     "aadhaarnumberadn" => decryptData($app['aadhaarnumberadn']),
+    "dob_auth2" => decryptData($app['dob_auth2']),
     "pannumberadn" => decryptData($app['pannumberadn']),
+     "address_auth2" => decryptData($app['address_auth2']),
 
     /* bank */
 

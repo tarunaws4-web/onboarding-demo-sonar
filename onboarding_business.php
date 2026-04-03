@@ -479,7 +479,7 @@
         <div id="pannumber-error" class="text-danger small d-none"></div>
         <div class="text-danger mt-1 d-none" id="error-pannumber"></div>
         <small class="text-muted">
-            Only Individual PAN allowed 
+            Only Individual PAN allowed
         </small>
     </div>
     <button type="button" class="btn btn-primary im-button" onclick="savePanAndNext()">
@@ -741,27 +741,31 @@
         We will use this GSTIN to fetch your business details.
     </p>
     <hr class="my-4">
-    <label for="gstin" class="form-label">GSTIN</label>
-    <input type="text" class="form-control" id="gstin" name="gstin" maxlength="15" placeholder="22ABCDE1234F1Z5"
-        value="<?= $appData['gstin'] ?>" oninput="this.value=this.value.toUpperCase()" onblur="saveGSTIN()">
-    <div id="gstin-error" class="text-danger mt-1 d-none">
-        Enter a valid 15-character GSTIN
+
+    <div id="gstin_box">
+        <label for="gstin" class="form-label">GSTIN</label>
+        <input type="text" class="form-control" id="gstin" name="gstin" maxlength="15" placeholder="22ABCDE1234F1Z5"
+            value="<?= $appData['gstin'] ?>" oninput="this.value=this.value.toUpperCase()" onblur="saveGSTIN()">
+        <div id="gstin-error" class="text-danger mt-1 d-none">
+            Enter a valid 15-character GSTIN
+        </div>
+
+        <!-- Loader -->
+        <div id="gstLoader" class="mt-2 text-muted d-none">
+            Fetching GST details...
+        </div>
+
+        <!-- Error -->
+        <div id="gstErrorBox" class="text-danger mt-2 d-none"></div>
+
+        <div id="gstin-error" class="text-danger small d-none"></div>
+
+
+        <button id="gstBtn" class="btn btn-primary im-button" onclick="saveGSTIN()">
+            Continue
+        </button>
     </div>
 
-    <!-- Loader -->
-    <div id="gstLoader" class="mt-2 text-muted d-none">
-        Fetching GST details...
-    </div>
-
-    <!-- Error -->
-    <div id="gstErrorBox" class="text-danger mt-2 d-none"></div>
-
-    <div id="gstin-error" class="text-danger small d-none"></div>
-
-
-    <button id="gstBtn" class="btn btn-primary im-button" onclick="saveGSTIN()">
-        Continue
-    </button>
 </div>
 
 <!-- step22 Company/Business Name -->
@@ -799,10 +803,21 @@
         <label class="form-label">GST Status</label>
 
         <input type="text" class="form-control" id="gststatus" maxlength="20"
-            value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>" readonly>
+            value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>"
+            readonly>
 
     </div>
 
+    <!-- GST STATUS -->
+
+    <div class="col-md-12 mb-3">
+
+        <label class="form-label">Nature of Business</label>
+
+        <input type="text" class="form-control" id="nob" maxlength="20"
+            value="<?= !empty($appData['nob']) ? htmlspecialchars($appData['nob']) : 'Not Defined' ?>" readonly>
+
+    </div>
 
     <!-- DATE OF INCORPORATION -->
 
@@ -897,38 +912,234 @@
     </button>
 
 </div>
+<!-- kyc flow -->
+<div class="col-md-8 step-section active" id="step555">
 
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(22)">← Back</span>
+    </div>
+
+    <h2 class="rz-title">Verify Your Identity</h2>
+
+    <p class="text-muted mb-4">
+        Complete your KYC to verify your identity and enable secure transactions.
+    </p>
+
+    <hr class="my-4">
+
+    <?php
+    $isVerified = ($appData['kyc_status_auth1'] ?? '') === 'verified';
+    $isLocked = ($appData['kyc_locked_auth1'] ?? '') === 'yes';
+    ?>
+
+    <div class="kyc-wrapper">
+
+        <?php if (!$isVerified): ?>
+
+            <!-- ❌ NOT VERIFIED -->
+
+            <div class="kyc-hero">
+                <img src="assets/images/kyc2.png" alt="KYC" />
+            </div>
+
+            <div class="kyc-header">
+                <h2>Let’s verify KYC</h2>
+                <p>Please submit the following documents to verify your profile</p>
+            </div>
+
+            <button class="kyc-btn" id="startKycBtn" onclick="startKYC()">
+                Start KYC
+            </button>
+
+        <?php else: ?>
+
+            <!-- ✅ VERIFIED -->
+
+            <?php if ($isLocked): ?>
+                <div class="kyc-locked-msg">
+                    🔒 Your KYC is verified and locked. You cannot edit it.
+                </div>
+            <?php endif; ?>
+
+            <!-- AADHAAR -->
+            <div class="kyc-card aadhaar-card">
+                <div class="kyc-top">
+                    <span>Aadhaar Card</span>
+                    <span class="verified">✔ Digilocker Verified</span>
+                </div>
+
+                <div class="aadhaar-main" style="display:flex;gap:20px;">
+
+                    <div style="width:40%;text-align:center;">
+                        <?php if (!empty($photo)): ?>
+                            <img src="<?= $photo ?>" style="width:95px;border-radius:8px;">
+                        <?php endif; ?>
+
+                        <div class="aadhaar-name"><?= $name ?></div>
+                        <div class="aadhaar-info">DOB: <?= $dob ?></div>
+                        <div class="aadhaar-info"><?= $aadhaarMasked ?></div>
+                    </div>
+
+                    <div style="width:60%;background:#f7f7f7;padding:10px;border-radius:10px;">
+                        <b>Address</b><br>
+                        <?= $address ?>
+                    </div>
+
+                </div>
+                <div class="aadhaar-bottom">
+                    <span>
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" height="18">
+                        Verified via DigiLocker
+                    </span>
+                    <div class="qr">▦▦</div>
+                </div>
+
+            </div>
+
+            <!-- PAN -->
+            <div class="kyc-card pan-card">
+                <div class="kyc-top">
+                    <span>PAN Card</span>
+                    <span class="verified">✔ Digilocker Verified</span>
+                </div>
+
+                <div class="pan-main">
+                    <div>
+                        <small>PAN</small>
+                        <p><?= $panMasked ?></p>
+                    </div>
+
+                    <div>
+                        <small>Name</small>
+                        <p><?= $name ?></p>
+                    </div>
+
+                    <div>
+                        <small>DOB</small>
+                        <p><?= $dob ?></p>
+                    </div>
+                </div>
+            </div>
+            <div class="aadhaar-bottom">
+                <span>
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" height="18">
+                    Verified via DigiLocker
+                </span>
+                <div class="qr">▦▦</div>
+
+            </div>
+
+            <!-- BUTTONS -->
+            <div class="kyc-btn-group">
+
+                <?php if (!$isLocked): ?>
+                    <button class="kyc-btn-secondary" onclick="resetKYC()">
+                        Not You?
+                    </button>
+                <?php endif; ?>
+
+                <button class="kyc-btn-primary" onclick="continueKYC(<?= $isLocked ? 'true' : 'false' ?>)">
+                    Continue
+                </button>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
+</div>
 <!-- Business pancard -->
-<div class="col-md-8 step-section " id="step27">
+<div class="col-md-8 step-section" id="step27">
+
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(27)">← Back</span>
     </div>
+
     <h2 class="rz-title">Business PAN Number</h2>
+
     <p class="text-muted mb-4">
         Enter the PAN number of your business as per official records.
     </p>
-    <hr class="my-4">
-    <div class="col-md-12">
-        <label class="form-label">Business PAN Number</label>
-        <input type="text" class="form-control" id="pan" name="pan" placeholder="ABCCE1234F"
-            value="<?= $appData['pan'] ?>" oninput="this.value = this.value.toUpperCase()">
-        <div class="text-danger mt-1 d-none" id="error-businesspan">
-            Invalid PAN format (e.g., AAAAA9999A)
-        </div>
-    </div>
-    <div id="pan-error" class="text-danger small d-none">
-        <div class="text-danger mt-1 d-none" id="error-businesspan"></div>
 
-        <small class="text-muted">
-            Allowed: Company (C), Firm/LLP (F), Trust (T), HUF (H)
-        </small>
+    <hr class="my-4">
+
+    <div>
+
     </div>
-    <button class="btn btn-primary im-button" onclick="verifyBusinessPAN()">
-        Continue
-    </button>
+
+    <div id="step27_box">
+
+        <?php if ($appData['pan_confirmation'] === 'verified') { ?>
+
+            <!-- ✅ VERIFIED UI -->
+            <div class="pan-verified-card text-center p-4">
+
+                <div class="verified-icon mb-3">
+                    ✔
+                </div>
+
+                <h4 class="mb-2">PAN Verified</h4>
+
+                <div class="pan-number-box mb-2">
+                    <?= substr($appData['pan'], 0, 5) . "****" . substr($appData['pan'], -1) ?>
+                </div>
+
+                <p class="text-muted small mb-4">
+                    This PAN is verified. You cannot edit it.
+                </p>
+
+                <button class="btn btn-primary im-button w-100" onclick="goNext(27)">
+                    Continue
+                </button>
+
+            </div>
+
+        <?php } else { ?>
+
+            <!-- 🔥 NORMAL INPUT FLOW -->
+
+            <div class="col-md-12">
+                <label class="form-label">Business PAN Number</label>
+
+                <input type="text" class="form-control" id="pan" name="pan" placeholder="ABCCE1234F"
+                    value="<?= $appData['pan'] ?>" oninput="this.value = this.value.toUpperCase()">
+
+                <div class="text-danger mt-1 d-none" id="error-businesspan">
+                    Invalid PAN format (e.g., AAAAA9999A)
+                </div>
+            </div>
+
+            <div id="pan-error" class="text-danger small d-none">
+                <small class="text-muted">
+                    Allowed: Company (C), Firm/LLP (F), Trust (T), HUF (H)
+                </small>
+            </div>
+
+            <button class="btn btn-primary im-button mt-3" onclick="verifyBusinessPAN()">
+                Continue
+            </button>
+
+        <?php } ?>
+
+    </div>
+
 </div>
 
 <!-- step 57 business pan review -->
+<?php
+$panDecrypted = '';
+$panStatus = '';
+
+if (!empty($appData['pan'])) {
+    $panDecrypted = strtoupper($appData['pan']);
+}
+
+if (!empty($appData['pan_status'])) {
+    $panStatus = strtoupper($appData['pan_status']);
+}
+?>
+
 <div class="col-md-8 step-section" id="step57">
 
     <div class="mb-3">
@@ -944,7 +1155,7 @@
     <hr class="my-4">
 
     <!-- PAN Card Preview -->
-    <div class="pan-preview-card">
+    <div class="pan-preview-card text-center">
 
         <div class="pan-header">
             INCOME TAX DEPARTMENT
@@ -952,30 +1163,69 @@
         </div>
 
         <div class="pan-name" id="preview_business_pan_name">
-            <?= $appData['businessname'] ?>
+            <?= $appData['business_pan_name'] ?>
         </div>
 
-        <div class="pan-number">
-            Permanent Account Number
-            <br>
-            <strong id="preview_business_pan_number"></strong>
+        <!-- 🔥 PAN + STATUS -->
+        <div class="pan-number mt-2">
+            <strong id="preview_business_pan_number">
+                <?= substr($panDecrypted, 0, 5) . "****" . substr($panDecrypted, -1) ?>
+                -
+                <span class="<?= ($panStatus === 'VALID') ? 'text-success' : 'text-danger' ?>">
+                    <?= $panStatus ?>
+                </span>
+            </strong>
+            <!-- - <span id="preview_business_pan_status"></span> -->
         </div>
 
     </div>
 
-    <div class="d-flex gap-3" style="margin-top:140px;">
+    <!-- 🔥 MESSAGE AREA (FIXED POSITION) -->
+    <div class="mt-4 text-center">
 
-        <button class="btn btn-light border flex-fill" onclick="goPrev(57)">
-            Edit PAN
-        </button>
+        <?php if ($appData['pan_confirmation'] === 'verified') { ?>
 
-        <button class="btn btn-primary flex-fill" onclick="confirmBusinessPAN()">
-            Yes, Confirm
-        </button>
+            <!-- ✅ LOCKED MESSAGE -->
+            <div class="text-success small mb-3">
+                ✔ PAN already verified & locked
+            </div>
+
+        <?php } else { ?>
+
+            <!-- ⚠ WARNING -->
+            <div class="pan-lock-warning mb-3">
+                🔒 Once you continue, you cannot edit your PAN details.
+            </div>
+
+        <?php } ?>
+
+    </div>
+
+    <!-- 🔥 BUTTONS -->
+    <div class="d-flex gap-3 step57_box">
+
+        <?php if ($appData['pan_confirmation'] === 'verified') { ?>
+
+            <button class="btn btn-primary flex-fill" onclick="goNext(57)">
+                Continue
+            </button>
+
+        <?php } else { ?>
+
+            <button class="btn btn-light border flex-fill" onclick="goPrev(57)">
+                Edit PAN
+            </button>
+
+            <button class="btn btn-primary flex-fill" onclick="confirmBusinessPAN()">
+                Yes, Confirm
+            </button>
+
+        <?php } ?>
 
     </div>
 
 </div>
+
 
 <!-- step23 DOI -->
 <!-- <div class="col-md-8 step-section" id="step23">

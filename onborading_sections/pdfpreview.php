@@ -1,5 +1,3 @@
-
-
 <div class="container border p-4 bg-white blr " id="kycPreview" style="
                                             width:190mm;
                                             height: auto;
@@ -79,9 +77,14 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                 <td>GSTIN</td>
                 <td><span id="gstinvalue"></span></td>
             </tr>
+            
             <tr>
                 <td>Business PAN Number</td>
                 <td><span id="businesspanvalue"></span></td>
+            </tr>
+            <tr>
+                <td>Business PAN Name</td>
+                <td><span id="business_pan_namevalue"></span></td>
             </tr>
             <tr>
                 <td>Registered Business Address</td>
@@ -149,14 +152,22 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                     <td><span id="aadhaarnumbervalue"></span></td>
                 </tr>
                 <tr>
+                <td>Date of Birth</td>
+                <td><span id="dob_auth1value"></span></td>
+            </tr>
+                <tr>
                     <td>PAN Number</td>
                     <td><span id="pannumbervalue"></span></td>
                 </tr>
                 <tr>
+                    <td>Address</td>
+                    <td><span id="address_auth1value"></span></td>
+                </tr>
+                <tr>
                     <td>Passport-size Photograph</td>
                     <td>
-<?= !empty($docData['photograph']) ? 'Attached below' : 'Not added' ?>
-</td>
+                        <?= !empty($docData['photograph']) ? 'Attached below' : 'Not added' ?>
+                    </td>
                 </tr>
             </table>
         </div><br>
@@ -190,11 +201,19 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                 <td>PAN Number</td>
                 <td><span id="pannumberadnvalue"></span></td>
             </tr>
+             <tr>
+                <td>Date of Birth</td>
+                <td><span id="dob_auth2value"></span></td>
+            </tr>
+            <tr>
+                <td>Address</td>
+                <td><span id="address_auth2value"></span></td>
+            </tr>
             <tr>
                 <td>Passport-size Photograph</td>
                 <td>
-<?= !empty($docData['signatoryphotoadnfile']) ? 'Attached below' : 'Not added' ?>
-</td>
+                    <?= !empty($docData['signatoryphotoadnfile']) ? 'Attached below' : 'Not added' ?>
+                </td>
             </tr>
         </table>
 
@@ -232,8 +251,8 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
             <tr>
                 <td>Cancelled Cheque</td>
                 <td>
-<?= !empty($docData['cancelledchequefile']) ? 'Attached below' : 'Not added' ?>
-</td>
+                    <?= !empty($docData['cancelledchequefile']) ? 'Attached below' : 'Not added' ?>
+                </td>
             </tr>
         </table>
     </div>
@@ -503,7 +522,7 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
 
     <!-- 5. Declaration -->
 
-    <div >
+    <div>
         <h5 class="fw-bold  mt-5 declaration-section"
             style="color:rgb(3, 106, 216); list-style:none;      page-break-inside: avoid;">
             5. Declarations</h5>
@@ -527,5 +546,3 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
 
 
 </div>
-
-

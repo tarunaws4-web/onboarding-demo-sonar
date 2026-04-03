@@ -9,13 +9,11 @@ session_start();
 
 if (isset($_SESSION['user']) && !empty($_SESSION['user']['email'])) {
 
-    // ✅ ADMIN LOGIN
-    header("Location: ../merchants-list.php");
-    exit;
+	// ✅ ADMIN LOGIN
+	header("Location: ../merchants-list.php");
+	exit;
 
-}
-
-elseif (isset($_SESSION['merchant_info']) || isset($_SESSION['merchant_info']['username'])) {
+} elseif (isset($_SESSION['merchant_info']) || isset($_SESSION['merchant_info']['username'])) {
 	// Redirect to registration page
 	header("Location: dashboard.php");
 	exit();
@@ -213,29 +211,29 @@ unset($_SESSION['forgot_verified']);
 													</button>
 												</div>
 												<div class="policy-text">
-    By continuing, you agree to our 
-    <a href="#">Privacy Policy</a> and 
-    <a href="#">Terms of Use</a>.
-</div>
+													By continuing, you agree to our
+													<a href="#">Privacy Policy</a> and
+													<a href="#">Terms of Use</a>.
+												</div>
 
-<style>
-.policy-text {
-    font-size: 13px;
-    color: #6b7280;
-    margin-top: 12px;
-    text-align: center;
-}
+												<style>
+													.policy-text {
+														font-size: 13px;
+														color: #6b7280;
+														margin-top: 12px;
+														text-align: center;
+													}
 
-.policy-text a {
-    color: #2563eb;
-    text-decoration: none;
-    font-weight: 500;
-}
+													.policy-text a {
+														color: #2563eb;
+														text-decoration: none;
+														font-weight: 500;
+													}
 
-.policy-text a:hover {
-    text-decoration: underline;
-}
-</style>
+													.policy-text a:hover {
+														text-decoration: underline;
+													}
+												</style>
 
 
 												<div class="col-12 mt-3">
@@ -262,18 +260,13 @@ unset($_SESSION['forgot_verified']);
 
 <script>
 	// login by ajaax
-
 	document.addEventListener("DOMContentLoaded", function () {
-
-		console.log("JS loaded");
 
 		const btn = document.getElementById("loginBtn");
 
 		btn.addEventListener("click", function (e) {
 
-			e.preventDefault(); // 🔥 prevent reload
-
-			// console.log("Button clicked ✅");
+			e.preventDefault();
 
 			let email = document.getElementById("inputEmailAddress").value;
 			let password = document.getElementById("inputChoosePassword").value;
@@ -286,29 +279,48 @@ unset($_SESSION['forgot_verified']);
 				return;
 			}
 
+			// 🔥 GET GPS LOCATION
+			if (navigator.geolocation) {
+
+				navigator.geolocation.getCurrentPosition(function (pos) {
+
+					sendLogin(email, password, pos.coords.latitude, pos.coords.longitude);
+
+				}, function () {
+
+					// ❌ user denied
+					sendLogin(email, password, '', '');
+				});
+
+			} else {
+				sendLogin(email, password, '', '');
+			}
+
+		});
+
+		function sendLogin(email, password, lat, lng) {
+
 			fetch("loginprocess.php", {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/x-www-form-urlencoded"
 				},
-				body: "emailorphone=" + encodeURIComponent(email) + "&password=" + encodeURIComponent(password)
+				body:
+					"emailorphone=" + encodeURIComponent(email) +
+					"&password=" + encodeURIComponent(password) +
+					"&lat=" + lat +
+					"&lng=" + lng
 			})
 				.then(res => res.json())
 				.then(res => {
-					// console.log("Response:", res);
-
 					if (res.status === "success") {
 						window.location.href = res.redirect;
 					} else {
-						errorDiv.innerText = res.message;
+						document.getElementById("loginError").innerText = res.message;
 					}
-				})
-				.catch(err => {
-					// console.error(err);
-					errorDiv.innerText = "Something went wrong!";
 				});
 
-		});
+		}
 
 	});
 

@@ -65,6 +65,10 @@ $details = $result['details'];
 
 $businessname = $details['trade_nam'] ?? '';
 $gststatus = $details['sts'] ?? '';
+$nba = $details['nba'] ?? [];
+
+// array → string
+$nob = implode(', ', $nba);
 
 $addr = $details['pradr']['addr'] ?? [];
 
@@ -103,24 +107,26 @@ $enc_businessname = encryptData($businessname);
 $enc_gststatus = encryptData($gststatus);
 $enc_address = encryptData($address);
 $enc_gstin = encryptData($gstin);
+$enc_nob = encryptData($nob);
 
 /* =========================
    💾 UPDATE DB
 ========================= */
 
 $query = "UPDATE business_applications 
-SET gstin=?, businessname=?, gststatus=?, registeredbsuiness=?, doi=? 
+SET gstin=?, businessname=?, gststatus=?, registeredbsuiness=?, doi=?, nob=? 
 WHERE id=?";
 
 $stmt = $mysqli->prepare($query);
 
 $stmt->bind_param(
-    "ssssss",
+    "sssssss",
     $enc_gstin,
     $enc_businessname,
     $enc_gststatus,
     $enc_address,
     $enc_doi,
+$enc_nob,
     $application_id
 );
 
@@ -131,7 +137,8 @@ if ($stmt->execute()) {
     "businessname" => $businessname,
     "gststatus" => $gststatus,
     "address" => $address,
-    "doi" => $doi
+    "doi" => $doi,
+    "nob"=> $nob
 ]);
 
 } else {

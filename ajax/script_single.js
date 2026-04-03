@@ -109,6 +109,8 @@ ENTITY BASED FLOW MAP
 
 document.addEventListener("DOMContentLoaded", function () {
 
+    checkKYCStatusOnLoad();
+    handleKYCReturn();
 
 
     setTimeout(() => {
@@ -888,6 +890,246 @@ async function goPrev(currentStep) {
     updateSidebar(prevStep);
 }
 
+
+// kyc process
+
+async function startKYC() {
+
+    let btn = document.getElementById("startKycBtn");
+    let appId = document.getElementById("application_id").value;
+
+    let actionBox = document.getElementById("kyc-action-box");
+    let loader = document.getElementById("kyc-loader");
+
+    if (!appId) {
+        alert("Application ID missing");
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "Starting KYC...";
+
+    if (actionBox) actionBox.style.display = "none";
+    if (loader) loader.classList.remove("d-none");
+
+    try {
+
+        let res = await fetch("ajax/kyc/kyc_auth1.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "application_id=" + encodeURIComponent(appId)
+        });
+
+        let text = await res.text();
+
+        console.log("🔥 RAW:", text);
+
+        let data = JSON.parse(text);
+
+        if (data.status === "success") {
+
+            // saveFlowStep(555);
+            window.location.href = data.url;
+
+        } else {
+            throw new Error(data.message || "KYC failed");
+        }
+
+    } catch (err) {
+
+        console.error(err);
+
+        if (loader) loader.classList.add("d-none");
+        if (actionBox) actionBox.style.display = "block";
+
+        btn.disabled = false;
+        btn.innerText = "Start KYC";
+
+        alert(err.message);
+    }
+}
+
+
+function handleKYCReturn() {
+
+    const params = new URLSearchParams(window.location.search);
+
+    let status = params.get("status");
+    let kycId = params.get("kyc_id");
+
+    if (!status) return;
+
+    console.log("KYC RETURN:", status, kycId);
+
+    if (status === "success") {
+
+        showToast("KYC Completed, fetching data...");
+
+        pollKYCStatus(); // 🔥 direct poll
+
+    }
+
+    if (status === "failed") {
+
+        document.getElementById("kyc-loader").classList.add("d-none");
+        document.getElementById("kyc-action-box").style.display = "block";
+
+        showToast("KYC Failed. Try again.");
+    }
+}
+
+async function continueKYC(isLocked) {
+
+    let appId = document.getElementById("application_id").value;
+
+    // 🔒 already locked
+    if (isLocked === true || isLocked === "true") {
+        goNext(555);
+        return;
+    }
+
+    try {
+
+        let res = await fetch("ajax/kyc/lock_kyc_auth1.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "application_id=" + encodeURIComponent(appId)
+        });
+
+        let data = await res.json();
+
+        if (data.status === "success") {
+
+            showToast("KYC locked successfully");
+
+            goNext(555);
+
+        } else {
+            alert(data.message || "Lock failed");
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert("Server error");
+    }
+}
+
+async function resetKYC() {
+
+    let confirmReset = confirm("Are you sure you want to redo KYC?");
+    if (!confirmReset) return;
+
+    let appId = document.getElementById("application_id").value;
+
+    try {
+
+        let res = await fetch("ajax/kyc/reset_kyc_auth1.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "application_id=" + encodeURIComponent(appId)
+        });
+
+        let data = await res.json();
+
+        if (data.status === "success") {
+
+            showToast("KYC reset successfully");
+
+            location.reload();
+
+        } else {
+            alert(data.message || "Reset failed");
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert("Server error");
+    }
+}
+
+function checkKYCStatusOnLoad() {
+
+    let appId = document.getElementById("application_id").value;
+
+    fetch("ajax/kyc/check_kyc_status.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "application_id=" + appId
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            if (data.status === "started") {
+
+                document.getElementById("kyc-status-title").innerText = "⏳ Fetching KYC Data...";
+                document.getElementById("kyc-status-text").innerText = "Please wait...";
+
+                pollKYCStatus();
+
+            }
+
+            if (data.status === "completed") {
+
+                showKYCResult(data);
+
+            }
+
+        });
+
+}
+
+function pollKYCStatus() {
+
+    let appId = document.getElementById("application_id").value;
+
+    let interval = setInterval(() => {
+
+        fetch("ajax/kyc/check_kyc_status.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "application_id=" + appId
+        })
+            .then(res => res.json())
+            .then(data => {
+
+                if (data.status === "completed") {
+
+                    clearInterval(interval);
+
+                    showKYCResult(data);
+
+                }
+
+            });
+
+    }, 3000);
+
+}
+
+
+function showKYCResult(data) {
+
+    document.getElementById("kyc-loader").classList.add("d-none");
+
+    document.getElementById("kyc-result").classList.remove("d-none");
+
+    document.getElementById("kyc-name").innerText = data.name || "-";
+    document.getElementById("kyc-aadhaar").innerText = data.aadhaar || "-";
+
+    document.getElementById("kyc-status-title").innerText = "Verification Completed";
+    document.getElementById("kyc-status-text").innerText = "Your identity has been successfully verified";
+
+}
 
 // Essentials Function need to run onload/////
 document.addEventListener("DOMContentLoaded", function () {
@@ -3894,12 +4136,15 @@ function verifyBusinessPAN() {
     })
         .then(res => res.json())
         .then(data => {
+            // console.log("DATA:", data);
 
             if (data.status === "success") {
 
+
                 document.getElementById("preview_business_pan_name").innerText = data.name;
                 document.getElementById("preview_business_pan_number").innerText = pan;
-
+                // document.getElementById("preview_business_pan_status").innerText = data.panstatus;
+                // console.log("DATA:", data.panstatus);
                 btn.disabled = false;
                 btn.innerHTML = `
         <span class=""></span>
@@ -3908,6 +4153,10 @@ function verifyBusinessPAN() {
 
                 setTimeout(() => {
                     nextStepUI(57);
+                    // ✅ PAN UPDATE (masked)
+                    let maskedPan = pan.substring(0, 5) + "****" + pan.slice(-1);
+                    document.getElementById("preview_business_pan_number").innerHTML =
+                        maskedPan + ' - <span class="text-success">VALID</span>';
                 }, 500);
 
             } else {
@@ -3948,7 +4197,35 @@ function confirmBusinessPAN() {
 
             if (data.status == "success") {
 
+                // 🔥 UI CHANGE (LOCK MODE)
+                document.getElementById("step27_box").innerHTML = `
+            <div class="pan-verified-card text-center p-4">
+
+                <div class="verified-icon mb-3">✔</div>
+
+                <h4>PAN Verified</h4>
+
+                <div class="pan-number-box">
+                    ${pan.substring(0, 5)}****${pan.slice(-1)}
+                </div>
+
+                <p class="text-muted small">
+                    This PAN is verified. You cannot edit it.
+                </p>
+
+                <button class="btn btn-primary w-100" onclick="goNext(27)">
+                    Continue
+                </button>
+            </div>
+        `;
+
                 goNext(57)
+
+                document.getElementById("step57_box").innerHTML = `
+             <button class="btn btn-primary flex-fill" onclick="goNext(57)">
+                Continue
+            </button>
+        `;
 
             }
 
@@ -4115,6 +4392,8 @@ function saveGSTIN() {
                 document.getElementById("gststatus").value = data.gststatus;
                 document.getElementById("registeredbsuiness").value = data.address;
                 document.getElementById("doi").value = data.doi;
+                document.getElementById("nob").value = data.nob;
+
 
                 // preview bhi update karo
                 if (data.doi) {
@@ -4188,6 +4467,8 @@ function saveBusinessDetails() {
             console.log("raw RESPONSE:", data);
             if (data.status === "success") {
 
+                lockGSTUI();
+
                 nextStepUI(13)
 
             }
@@ -4200,6 +4481,36 @@ function saveBusinessDetails() {
         })
 
 }
+
+function lockGSTUI() {
+
+    let gst = document.getElementById("gstin").value;
+
+    let maskedGST = gst.substring(0, 10) + "*****";
+
+    document.getElementById("gstin_box").innerHTML = `
+        <div class="gst-verified-card text-center p-4">
+
+            <div class="verified-icon mb-3">✔</div>
+
+            <h4 class="mb-2">GST Verified</h4>
+
+            <div class="gst-number-box mb-2">
+                ${maskedGST}
+            </div>
+
+            <p class="text-muted small mb-4">
+                You are verified and locked. You can't edit this.
+            </p>
+
+            <button class="btn btn-primary w-100" onclick="goNext(21)">
+                Continue
+            </button>
+
+        </div>
+    `;
+}
+
 
 // save cat & sub-cat and platform links
 
@@ -4583,6 +4894,49 @@ async function loadKycPreview() {
             document.getElementById("doivalue").innerText = "-";
         }
 
+
+
+        let dob = data.dob_auth1;
+
+        if (dob && dob.includes("/")) {
+
+            let parts = dob.split("/"); // [dd, mm, yyyy]
+
+            let formatted = new Date(parts[2], parts[1] - 1, parts[0])
+                .toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric"
+                });
+
+            document.getElementById("dob_auth1value").innerText = formatted;
+
+        } else {
+
+            document.getElementById("dob_auth1value").innerText = "-";
+        }
+
+
+        let dob2 = data.dob_auth2;
+
+        if (dob2 && dob2.includes("/")) {
+
+            let parts = dob2.split("/"); // [dd, mm, yyyy]
+
+            let formatted = new Date(parts[2], parts[1] - 1, parts[0])
+                .toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric"
+                });
+
+            document.getElementById("dob_auth2value").innerText = formatted;
+
+        } else {
+
+            document.getElementById("dob_auth2value").innerText = "-";
+        }
+
         /* ================= BUSINESS ================= */
         document.getElementById("businessnamevalue").innerText = data.businessname || "-";
         document.getElementById("entityvalue").innerText = data.entity || "-";
@@ -4591,6 +4945,7 @@ async function loadKycPreview() {
         document.getElementById("businesssubcategoryvalue").innerText = data.businesssubcategory || "-";
         document.getElementById("gstinvalue").innerText = data.gstin || "-";
         document.getElementById("businesspanvalue").innerText = data.pan || "-";
+        document.getElementById("business_pan_namevalue").innerText = data.business_pan_name || "-";
         document.getElementById("registeredbsuinessvalue").innerText = data.registeredbsuiness || "-";
         document.getElementById("operatingaddressvalue").innerText = data.operatingaddress || "-";
         document.getElementById("urlvalue").innerText = data.url || "-";
@@ -4607,7 +4962,9 @@ async function loadKycPreview() {
         document.getElementById("numbervalue").innerText = data.number || "-";
         document.getElementById("personalemailvalue").innerText = data.personalemail || "-";
         document.getElementById("aadhaarnumbervalue").innerText = data.aadhaarnumber || "-";
+        // document.getElementById("dob_auth1value").innerText = data.dob_auth1 || "-";
         document.getElementById("pannumbervalue").innerText = data.pannumber || "-";
+        document.getElementById("address_auth1value").innerText = data.address_auth1 || "-";
 
         /* ================= SIGNATORY 2 ================= */
         document.getElementById("fullnameadnvalue").innerText = data.fullnameadn || "-";
@@ -4615,7 +4972,9 @@ async function loadKycPreview() {
         document.getElementById("numberadnvalue").innerText = data.numberadn || "-";
         document.getElementById("personalemailadnvalue").innerText = data.personalemailadn || "-";
         document.getElementById("aadhaarnumberadnvalue").innerText = data.aadhaarnumberadn || "-";
+        // document.getElementById("dob_auth2value").innerText = data.dob_auth2 || "-";
         document.getElementById("pannumberadnvalue").innerText = data.pannumberadn || "-";
+        document.getElementById("address_auth2value").innerText = data.address_auth2 || "-";
 
         /* ================= BANK ================= */
         document.getElementById("accountnamevalue").innerText = data.accountname || "-";

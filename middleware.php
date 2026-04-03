@@ -11,8 +11,11 @@ include __DIR__ . '/auth/kms/kms_config.php';
 if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
 
     // ✅ MERCHANT LOGIN
-    header("Location: merchant/dashboard.php");
+    header("Location: merchants/dashboard.php");
     exit;
+}
+elseif(!isset($_SESSION['user'])){
+    header("Location: merchants/dashboard.php");
 }
 
 // echo "<pre>";

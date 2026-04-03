@@ -4,8 +4,14 @@ require_once '../db.php';
 
 header('Content-Type: application/json');
 
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
 /* 🔥 KMS */
 include '../auth/kms/kms_config.php';
+
+$lat = $_POST['lat'] ?? '';
+$lng = $_POST['lng'] ?? '';
 
 /* 🔐 DECRYPT FUNCTION */
 function decryptValue($data)
@@ -119,33 +125,57 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     /* 🌍 IP FIX */
     if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-    $ip = $_SERVER['HTTP_CLIENT_IP'];
-} elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-    $ip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0];
-} else {
-    $ip = $_SERVER['REMOTE_ADDR'];
-}
+        $ip = $_SERVER['HTTP_CLIENT_IP'];
+    } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $ip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0];
+    } else {
+        $ip = $_SERVER['REMOTE_ADDR'];
+    }
     if ($ip === '::1')
         $ip = '127.0.0.1';
 
     $location = "Unknown";
 
-    /* LOCALHOST CASE (TESTING) */
-    if ($ip == '127.0.0.1') {
-        $location = "Localhost";
-    } else {
+    /* GPS PRIORITY */
+    if (!empty($lat) && !empty($lng)) {
 
-        $api = @file_get_contents("http://ip-api.com/json/" . $ip);
+        $geoUrl = "https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lng";
 
-        if ($api !== false) {
-            $data = json_decode($api, true);
+        $opts = [
+            "http" => [
+                "header" => "User-Agent: imoneypg/1.0\r\n"
+            ]
+        ];
 
-            if ($data && $data['status'] === 'success') {
-                $location = $data['city'] . ", " . $data['country'];
+        $context = stream_context_create($opts);
+        $geoData = @file_get_contents($geoUrl, false, $context);
+
+        if ($geoData) {
+            $geo = json_decode($geoData, true);
+
+            if (!empty($geo['display_name'])) {
+                $location = $geo['display_name'];
+            }
+        }
+
+    }
+    /* FALLBACK TO IP */ else {
+
+        if ($ip == '127.0.0.1' || strpos($ip, '10.') === 0) {
+            $location = "Private Network";
+        } else {
+
+            $api = @file_get_contents("http://ip-api.com/json/" . $ip);
+
+            if ($api !== false) {
+                $data = json_decode($api, true);
+
+                if ($data && $data['status'] === 'success') {
+                    $location = $data['city'] . ", " . $data['country'];
+                }
             }
         }
     }
-
     $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
 
     /* 📱 DEVICE */
@@ -218,15 +248,43 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         /* ➕ INSERT */
         $stmt2 = $mysqli->prepare("
-            INSERT INTO user_sessions 
-            (merchant_id, session_token, ip_address, user_agent, device, browser,location, status, last_activity)
-            VALUES (?, ?, ?, ?,?, ?, ?, 'active', NOW())
-        ");
-        $stmt2->bind_param("sssssss", $merchant_id, $sessionToken, $ip, $userAgent, $device, $browser,$location);
+INSERT INTO user_sessions 
+(merchant_id, session_token, ip_address, user_agent, device, browser, location, latitude, longitude, status, last_activity)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', NOW())
+");
+
+        $stmt2->bind_param(
+            "sssssssss",
+            $merchant_id,
+            $sessionToken,
+            $ip,
+            $userAgent,
+            $device,
+            $browser,
+            $location,
+            $lat,
+            $lng
+        );
     }
 
-    $stmt2->execute();
-    $stmt2->close();
+    if (!$stmt2) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Prepare failed: " . $mysqli->error
+    ]);
+    exit;
+}
+
+if (!$stmt2->execute()) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Execute failed: " . $stmt2->error
+    ]);
+    exit;
+}
+
+$stmt2->close();
+   
 
     /* 🔥 SAVE TOKEN */
     $_SESSION['session_token'] = $sessionToken;
