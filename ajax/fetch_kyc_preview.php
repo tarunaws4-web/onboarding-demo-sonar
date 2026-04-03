@@ -169,6 +169,7 @@ $data = [
     "dob_auth1" => decryptData($app['dob_auth1']),
     "pannumber" => decryptData($app['pannumber']),
     "address_auth1" => decryptData($app['address_auth1']),
+    "kyc_status_auth1" => decryptData($app['kyc_status_auth1']),
 
     /* signatory 2 */
 
@@ -188,6 +189,8 @@ $data = [
     "dob_auth2" => decryptData($app['dob_auth2']),
     "pannumberadn" => decryptData($app['pannumberadn']),
      "address_auth2" => decryptData($app['address_auth2']),
+     "kyc_status_auth2" => decryptData($app['kyc_status_auth2']),
+
 
     /* bank */
 

@@ -311,6 +311,40 @@ $aadhaarMasked = $aadhaar ? "XXXX XXXX " . substr($aadhaar, -4) : '';
 $panMasked     = $pan;
 // $panMasked     = $pan ? substr($pan, 0, 5) . "*****" : '';
 
+
+// ////////////////////////////////////
+
+$name2     = $appData['fullnameadn'] ?? '';
+$aadhaar2  = $appData['aadhaarnumberadn'] ?? '';
+$pan2     = $appData['pannumberadn'] ?? '';
+
+
+$dobRaw2 = $appData['dob_auth2'] ?? '';
+
+$dob2 = '-';
+
+if (!empty($dobRaw2) && $dobRaw2 !== '0000-00-00') {
+    
+    // ✅ detect format
+    if (strpos($dobRaw2, '/') !== false) {
+        $dateObj2 = DateTime::createFromFormat('d/m/Y', $dobRaw2);
+    } else {
+        $dateObj2 = new DateTime($dobRaw2);
+    }
+
+    if ($dateObj2) {
+        $dob2 = $dateObj2->format('d M Y');
+    }
+}
+
+$address2  = $appData['address_auth2'] ?? '';
+
+$photo2    = $docData['signatoryphotoadnfile'] ?? '';
+
+/* 🔥 MASK */
+$aadhaarMasked2 = $aadhaar2 ? "XXXX XXXX " . substr($aadhaar2, -4) : '';
+$panMasked2     = $pan2;
+
 ?>
 
 

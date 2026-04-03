@@ -9,7 +9,7 @@ include '../../auth/kms/kms_config.php';
 include '../../auth/kms/kms_helper.php';
 
 /* 🔥 TEMP DATA (NO DB) */
-$name = "Suraj Pandey";
+$name = "iMoneyPG";
 $mobile = "9999999999";
 
 /* 🔥 REQUEST */
@@ -68,6 +68,7 @@ $request_id = $data['id'];
 $token_id   = $data['access_token']['id'];
 
 /* 🔥 CALLBACK */
+// $redirect_url = urlencode("http://localhost/uat-onboarding/ajax/kyc/callback.php");
 $redirect_url = urlencode("https://uatonboarding.imoneypg.com/ajax/kyc/callback.php");
 
 /* 🔥 FINAL URL */

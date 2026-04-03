@@ -335,15 +335,15 @@ const flowMap = {
         41, // Phone
         43, // Email
 
-        45, // PAN
-        46, // PAN Verify
-        49, // PAN Upload
+        45, // PAN + digilocker
+        // 46, // PAN Verify
+        // 49, // PAN Upload
 
-        40, // Name
+        // 40, // Name
 
-        47, // Aadhaar
-        48, // Aadhaar OTP
-        50, // Aadhaar Upload
+        // 47, // Aadhaar
+        // 48, // Aadhaar OTP
+        // 50, // Aadhaar Upload
 
         52, // Photo & signature
         // 53, // Signature
@@ -422,11 +422,13 @@ const flowMap = {
         41,
         43,
 
-        45, 46, 49,
+        45, 
+        
+        // 46, 49,
 
-        40,
+        // 40,
 
-        47, 48, 50,
+        // 47, 48, 50,
 
         52,
         // 53,
@@ -506,11 +508,12 @@ const flowMap = {
         41,
         43,
 
-        45, 46, 49,
+        45, 
+        // 46, 49,
 
-        40,
+        // 40,
 
-        47, 48, 50,
+        // 47, 48, 50,
 
         52,
         // 53,
@@ -594,11 +597,12 @@ const flowMap = {
         41,
         43,
 
-        45, 46, 49,
+        45, 
+        // 46, 49,
 
-        40,
+        // 40,
 
-        47, 48, 50,
+        // 47, 48, 50,
 
         52,
         // 53,
@@ -647,16 +651,16 @@ const stepFieldMap = {
     8: ["entity"],
 
     /* PERSONAL */
-    9: ["pannumber"],
-    11: ["aadhaarnumber"],
+    9: ["kyc_status_auth1"],
+    // 11: ["aadhaarnumber"],
 
     /* CATEGORY */
     13: ["businesscategory", "businesssubcategory"],
 
     /* PERSONAL FILES */
-    14: ["aadhaarfile"],
-    15: ["personalpanfile"],
-    16: ["addressfile"],
+    // 14: ["aadhaarfile"],
+    // 15: ["personalpanfile"],
+    // 16: ["addressfile"],
     17: ["photograph", "signatorysignfile"],
 
     /* BANK */
@@ -675,7 +679,7 @@ const stepFieldMap = {
     /* BUSINESS DOC */
     // 26: ["gstinfile"],
     27: ["pan"],
-    28: ["businesspanfile"],
+    // 28: ["businesspanfile"],
 
     /* 🔥 ALL DOCUMENTS */
     29: ["coifile", "moafile", "aoafile", "brfile", "bofile", "rentfile"],
@@ -695,12 +699,12 @@ const stepFieldMap = {
     40: ["fullnameadn"],
     41: ["numberadn"],
     43: ["personalemailadn"],
-    45: ["pannumberadn"],
-    47: ["aadhaarnumberadn"],
+    45: ["kyc_status_auth2"],
+    // 47: ["aadhaarnumberadn"],
 
     /* SIGNATORY 2 DOCS */
-    49: ["personalpanadnfile"],
-    50: ["aadhaaradnfile"],
+    // 49: ["personalpanadnfile"],
+    // 50: ["aadhaaradnfile"],
     51: ["addressadnfile"],
     52: ["signatoryphotoadnfile", "signatorysignadnfile"]
 };
@@ -716,7 +720,7 @@ const fieldLabelMap = {
     applicantname: "Applicant Name",
     entity: "Business Type",
 
-    pannumber: "PAN Number",
+    kyc_status_auth1: "Complete Signtory 1 KYC",
     aadhaarnumber: "Aadhaar Number",
 
     businesscategory: "Business Category",
@@ -757,7 +761,7 @@ const fieldLabelMap = {
     fullnameadn: "Director Name",
     numberadn: "Director Mobile",
     personalemailadn: "Director Email",
-    pannumberadn: "Director PAN",
+    kyc_status_auth2: "Complete Signtaory 2 KYC",
     aadhaarnumberadn: "Director Aadhaar",
 
     personalpanadnfile: "Director PAN Document",
@@ -981,6 +985,63 @@ async function startKYC() {
     }
 }
 
+async function startKYCadn() {
+
+    let btn = document.getElementById("startKycBtn2");
+    let appId = document.getElementById("application_id").value;
+
+    let actionBox = document.getElementById("kyc-action-box2");
+    let loader = document.getElementById("kyc-loader");
+
+    if (!appId) {
+        alert("Application ID missing");
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "Starting KYC...";
+
+    if (actionBox) actionBox.style.display = "none";
+    if (loader) loader.classList.remove("d-none");
+
+    try {
+
+        let res = await fetch("ajax/kyc/kyc_auth2.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "application_id=" + encodeURIComponent(appId)
+        });
+
+        let text = await res.text();
+
+        console.log("🔥 RAW:", text);
+
+        let data = JSON.parse(text);
+
+        if (data.status === "success") {
+
+            // saveFlowStep(555);
+            window.location.href = data.url;
+
+        } else {
+            throw new Error(data.message || "KYC failed");
+        }
+
+    } catch (err) {
+
+        console.error(err);
+
+        if (loader) loader.classList.add("d-none");
+        if (actionBox) actionBox.style.display = "block";
+
+        btn.disabled = false;
+        btn.innerText = "Start KYC for Signatory 2";
+
+        alert(err.message);
+    }
+}
 
 function handleKYCReturn() {
 
@@ -1071,6 +1132,66 @@ async function continueKYC(isLocked) {
     }
 }
 
+async function continueKYCadn(isLocked2) {
+
+    let appId = document.getElementById("application_id").value;
+
+    // 🔒 already locked
+    if (isLocked2 === true || isLocked2 === "true") {
+        goNext(45);
+        return;
+    }
+
+    try {
+
+        let res = await fetch("ajax/kyc/lock_kyc_auth2.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "application_id=" + encodeURIComponent(appId)
+        });
+
+        let data = await res.json();
+
+        if (data.status === "success") {
+
+            let toast = document.getElementById("kycToast");
+            let text = document.getElementById("toastText");
+            // 🔴 SHOW WARNING
+            text.innerText = "Please select business type first";
+            toast.classList.remove("d-none", "hide", "success");
+
+            showToast("KYC locked successfully");
+
+            text.innerText = "Best of Luck!";
+            toast.classList.add("success");
+
+            // ⏳ WAIT (show success)
+            setTimeout(() => {
+
+                // 🔽 HIDE ANIMATION
+                toast.classList.add("hide");
+
+                setTimeout(() => {
+                    toast.classList.add("d-none");
+                    toast.classList.remove("hide", "success");
+                }, 300);
+
+            }, 1200); // success visible time
+
+
+            goNext(45);
+
+        } else {
+            alert(data.message || "Lock failed");
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert("Server error");
+    }
+}
 async function resetKYC() {
 
     let confirmReset = confirm("Are you sure you want to redo KYC?");
@@ -1081,6 +1202,41 @@ async function resetKYC() {
     try {
 
         let res = await fetch("ajax/kyc/reset_kyc_auth1.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "application_id=" + encodeURIComponent(appId)
+        });
+
+        let data = await res.json();
+
+        if (data.status === "success") {
+
+            showToast("KYC reset successfully");
+
+            location.reload();
+
+        } else {
+            alert(data.message || "Reset failed");
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert("Server error");
+    }
+}
+
+async function resetKYCadn() {
+
+    let confirmReset = confirm("Are you sure you want to redo KYC?");
+    if (!confirmReset) return;
+
+    let appId = document.getElementById("application_id").value;
+
+    try {
+
+        let res = await fetch("ajax/kyc/reset_kyc_auth2.php", {
             method: "POST",
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded"
@@ -3904,6 +4060,8 @@ function validateAllStepsDB() {
 
         fields.forEach(field => {
 
+
+
             // 🔥 GST FILE SKIP
             if (field === "gstinfile") return;
             // 🔥 STEP 29 KO SKIP KARO (handle separately)
@@ -4071,8 +4229,10 @@ async function submitFinal() {
 
         if (data.status === "success") {
 
+            console.log("submitted");
             btn.innerHTML = "✅ Submitted";
             goNext(55);
+            celebrateSuccess();
 
         } else {
 
@@ -4276,11 +4436,11 @@ function confirmBusinessPAN() {
 
         </div>
     `;
-                    goNext(27);
+                    goNext(57);
 
                 } else {
                     // 🔥 fallback → direct continue
-                    goNext(27);
+                    goNext(57);
 
                 }
 

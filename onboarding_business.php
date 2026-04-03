@@ -167,7 +167,7 @@
         Let us know the name of the person who'll be completing the onboarding
     </p>
     <hr class="my-4">
-    <label class="form-label">applicant Name</label>
+    <label class="form-label">Applicant Name</label>
     <input type="text" class="form-control" id="applicantname" name="applicantname" placeholder="Add your name here"
         value="<?= $appData['applicantname'] ?>">
     <div id="applicantname-error" class="text-danger small d-none"></div>
@@ -555,7 +555,8 @@
                         <div class="aadhaar-info"><?= $aadhaarMasked ?></div>
                     </div>
 
-                    <div style="width:60%;background:#f7f7f7;padding:10px;border-radius:10px;">
+                    <div style="width:60%;background:#f7f7f7;padding:10px;border-radius:10px;
+word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">
                         <b>Address</b><br>
                         <?= $address ?>
                     </div>
@@ -624,6 +625,7 @@
     </div>
 
 </div>
+
 
 
 <!-- step 10 pan verify -->
@@ -1199,7 +1201,7 @@ if (!empty($appData['pan_status'])) {
             </div>
 
         <?php } ?>
-
+        a
     </div>
 
     <!-- 🔥 BUTTONS -->

@@ -1171,8 +1171,28 @@ MOBILE RESPONSIVE
                                                 </tr>
                                                 <tr>
                                                     <td>Date of Incorporation</td>
-                                                    <td><span
-                                                            id=""><?= date('d M Y', strtotime(htmlspecialchars($appData['doi']))) ?></span>
+                                                    <td>
+                                                        <span>
+                                                            <?php
+                                                            $doi = trim($appData['doi'] ?? '');
+
+                                                            try {
+                                                                if ($doi && $doi !== '0000-00-00') {
+                                                                    if (strpos($doi, '/') !== false) {
+                                                                        $d = DateTime::createFromFormat('d/m/Y', $doi);
+                                                                    } else {
+                                                                        $d = new DateTime($doi);
+                                                                    }
+
+                                                                    echo ($d && $d->format('Y') > 1970) ? $d->format('d M Y') : '-';
+                                                                } else {
+                                                                    echo '-';
+                                                                }
+                                                            } catch (Exception $e) {
+                                                                echo '-';
+                                                            }
+                                                            ?>
+                                                        </span>
                                                     </td>
                                                 </tr>
                                                 <tr>
@@ -1278,8 +1298,28 @@ MOBILE RESPONSIVE
                                                     </tr>
                                                     <tr>
                                                         <td>Date of Birth</td>
-                                                        <td><span
-                                                                id="dob_auth1value"><?php echo $appData['dob_auth1'] ?></span>
+                                                        <td>
+                                                            <span id="dob_auth1value">
+                                                                <?php
+                                                                $dob = trim($appData['dob_auth1'] ?? '');
+
+                                                                try {
+                                                                    if ($dob && $dob !== '0000-00-00') {
+                                                                        if (strpos($dob, '/') !== false) {
+                                                                            $d = DateTime::createFromFormat('d/m/Y', $dob);
+                                                                        } else {
+                                                                            $d = new DateTime($dob);
+                                                                        }
+
+                                                                        echo ($d && $d->format('Y') > 1970) ? $d->format('d M Y') : '-';
+                                                                    } else {
+                                                                        echo '-';
+                                                                    }
+                                                                } catch (Exception $e) {
+                                                                    echo '-';
+                                                                }
+                                                                ?>
+                                                            </span>
                                                         </td>
                                                     </tr>
                                                     <tr>
@@ -1309,12 +1349,12 @@ MOBILE RESPONSIVE
                                                     <tr>
                                                         <td>Full Name</td>
                                                         <td><span id="fullnameadn">
-                                                            <?php
+                                                                <?php
                                                                 $gender = strtolower($appData['gender_auth2'] ?? '');
                                                                 $prefix = ($gender == 'm') ? 'Mr.' : (($gender == 'f') ? 'Ms.' : '');
                                                                 echo $prefix . ' ' . ($appData['fullnameadn'] ?? '');
                                                                 ?>
-                                                        </span></td>
+                                                            </span></td>
                                                     </tr>
                                                     <tr>
                                                         <td>Designation</td>
@@ -1332,17 +1372,37 @@ MOBILE RESPONSIVE
                                                         <td>Aadhaar Number</td>
                                                         <td><span id="aadhaarnumberadn"></span></td>
                                                     </tr>
-                                                     <tr>
+                                                    <tr>
                                                         <td>Date of Birth</td>
-                                                        <td><span
-                                                                id="dob_auth2value"><?php echo $appData['dob_auth2'] ?></span>
+                                                        <td>
+                                                            <span id="dob_auth2value">
+                                                                <?php
+                                                                $dob = trim($appData['dob_auth2'] ?? '');
+
+                                                                try {
+                                                                    if ($dob && $dob !== '0000-00-00') {
+                                                                        if (strpos($dob, '/') !== false) {
+                                                                            $d = DateTime::createFromFormat('d/m/Y', $dob);
+                                                                        } else {
+                                                                            $d = new DateTime($dob);
+                                                                        }
+
+                                                                        echo ($d && $d->format('Y') > 1970) ? $d->format('d M Y') : '-';
+                                                                    } else {
+                                                                        echo '-';
+                                                                    }
+                                                                } catch (Exception $e) {
+                                                                    echo '-';
+                                                                }
+                                                                ?>
+                                                            </span>
                                                         </td>
                                                     </tr>
                                                     <tr>
                                                         <td>PAN Number</td>
                                                         <td><span id="pannumberadn"></span></td>
                                                     </tr>
-                                                     <tr>
+                                                    <tr>
                                                         <td>Address</td>
                                                         <td><span
                                                                 id="address_auth2value"><?php echo $appData['address_auth2'] ?></span>

@@ -129,7 +129,7 @@
     </button>
 </div>
 <!-- pan 45 -->
-<div class="col-md-8 step-section " id="step45">
+<div class="col-md-8 step-section " id="step99">
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(45)">← Back</span>
     </div>
@@ -141,8 +141,8 @@
     <hr class="my-4">
     <label class="form-label">PAN Number</label>
     <input type="text" class="form-control" name="pannumberadn" id="pannumberadn" maxlength="10"
-        placeholder="ABCDE1234F" value="<?= $appData['pannumberadn'] ?>" oninput="this.value = this.value.replace(/\s/g,'').toUpperCase()"
-         >
+        placeholder="ABCDE1234F" value="<?= $appData['pannumberadn'] ?>"
+        oninput="this.value = this.value.replace(/\s/g,'').toUpperCase()">
 
     <div class="text-danger mt-1 d-none" id="error-pannumberadn">
         Invalid PAN format (e.g., AAAAA9999A)
@@ -152,6 +152,148 @@
         Continue
     </button>
 </div>
+
+<!-- kyc flow 2-->
+<div class="col-md-8 step-section " id="step45">
+
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(45)">← Back</span>
+    </div>
+
+    <h2 class="rzz-title">Authorized Director 2</h2>
+    <h2 class="rz-title">Verify Your Identity</h2>
+
+    <p class="text-muted mb-4">
+        Complete your KYC to verify your identity and enable secure transactions.
+    </p>
+
+    <hr class="my-4">
+
+    <?php
+    $isVerified2 = ($appData['kyc_status_auth2'] ?? '') === 'verified';
+    $isLocked2 = ($appData['kyc_locked_auth2'] ?? '') === 'yes';
+    ?>
+
+    <div class="kyc-wrapper">
+
+        <?php if (!$isVerified2): ?>
+
+            <!-- ❌ NOT VERIFIED -->
+
+            <div class="kyc-hero">
+                <img src="assets/images/kyc2.png" alt="KYC" />
+            </div>
+
+            <div class="kyc-header">
+                <h2>Let’s verify KYC</h2>
+                <p>Please submit the following documents to verify your profile</p>
+            </div>
+
+            <button class="kyc-btn" id="startKycBtn2" onclick="startKYCadn()">
+                Start KYC for Signatory 2
+            </button>
+
+        <?php else: ?>
+
+            <!-- ✅ VERIFIED -->
+
+            <?php if ($isLocked2): ?>
+                <div class="kyc-locked-msg2">
+                    🔒 Your KYC is verified and locked. You cannot edit it.
+                </div>
+            <?php endif; ?>
+
+            <!-- AADHAAR -->
+            <div class="kyc-card aadhaar-card">
+                <div class="kyc-top">
+                    <span>Aadhaar Card</span>
+                    <span class="verified">✔ Digilocker Verified</span>
+                </div>
+
+                <div class="aadhaar-main" style="display:flex;gap:20px;">
+
+                    <div style="width:40%;text-align:center;">
+                        <?php if (!empty($photo2)): ?>
+                            <img src="<?= $photo2 ?>" style="width:95px;border-radius:8px;">
+                        <?php endif; ?>
+
+                        <div class="aadhaar-name"><?= $name2 ?></div>
+                        <div class="aadhaar-info">DOB: <?= $dob2 ?></div>
+                        <div class="aadhaar-info"><?= $aadhaarMasked2 ?></div>
+                    </div>
+
+                    <div style="width:60%;background:#f7f7f7;padding:10px;border-radius:10px;
+word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">
+                        <b>Address</b><br>
+                        <?= $address2 ?>
+                    </div>
+
+                </div>
+                <div class="aadhaar-bottom">
+                    <span>
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" height="18">
+                        Verified via DigiLocker
+                    </span>
+                    <div class="qr">▦▦</div>
+                </div>
+
+            </div>
+
+            <!-- PAN -->
+            <div class="kyc-card pan-card">
+                <div class="kyc-top">
+                    <span>PAN Card</span>
+                    <span class="verified">✔ Digilocker Verified</span>
+                </div>
+
+                <div class="pan-main">
+                    <div>
+                        <small>PAN</small>
+                        <p><?= $panMasked2 ?></p>
+                    </div>
+
+                    <div>
+                        <small>Name</small>
+                        <p><?= $name2 ?></p>
+                    </div>
+
+                    <div>
+                        <small>DOB</small>
+                        <p><?= $dob2 ?></p>
+                    </div>
+                </div>
+            </div>
+            <div class="aadhaar-bottom">
+                <span>
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" height="18">
+                    Verified via DigiLocker
+                </span>
+                <div class="qr">▦▦</div>
+
+            </div>
+
+            <!-- BUTTONS -->
+            <div class="kyc-btn-group">
+
+                <?php if (!$isLocked2): ?>
+                    <button class="kyc-btn-secondary" onclick="resetKYCadn()">
+                        Not You?
+                    </button>
+                <?php endif; ?>
+
+                <button class="kyc-btn-primary" onclick="continueKYCadn(<?= $isLocked2 ? 'true' : 'false' ?>)">
+                    Continue
+                </button>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
+</div>
+
+
 <!-- pan verify 46 -->
 <div class="col-md-8 step-section " id="step46">
     <div class="mb-3">
@@ -245,7 +387,7 @@
 <!-- signatory 2 -->
 
 <!-- need to add skip button here -->
- <!-- pan file -->
+<!-- pan file -->
 <div class="col-md-8 step-section " id="step49">
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(49)">← Back</span>
@@ -395,17 +537,12 @@
 
     <div class="upload-box" id="photoadnUploadBox">
 
-        <input type="file"
-               id="signatoryphotoadnfile"
-               name="signatoryphotoadnfile"
-               accept=".jpeg,.jpg,.png,.webp"
-               hidden
-               onchange="previewAndUpload(this,'signatoryphotoadnfilepreview','signatoryphotoadnfile')">
+        <input type="file" id="signatoryphotoadnfile" name="signatoryphotoadnfile" accept=".jpeg,.jpg,.png,.webp" hidden
+            onchange="previewAndUpload(this,'signatoryphotoadnfilepreview','signatoryphotoadnfile')">
 
         <p class="upload-text">
             Drag files here or
-            <span class="upload-link"
-                  onclick="document.getElementById('signatoryphotoadnfile').click()">
+            <span class="upload-link" onclick="document.getElementById('signatoryphotoadnfile').click()">
                 Upload
             </span>
         </p>
@@ -420,16 +557,17 @@
 
             $ext = strtolower(pathinfo($docData['signatoryphotoadnfile'], PATHINFO_EXTENSION));
 
-            if (in_array($ext, ['jpg','jpeg','png','webp'])) { ?>
+            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
 
                 <img src="<?= $docData['signatoryphotoadnfile'] ?>">
                 <div><?= basename($docData['signatoryphotoadnfile']) ?></div>
 
-        <?php } else { ?>
+            <?php } else { ?>
 
                 <div>📄 <a href="<?= $docData['signatoryphotoadnfile'] ?>" target="_blank">View Document</a></div>
 
-        <?php } } ?>
+            <?php }
+        } ?>
 
     </div>
 
@@ -445,17 +583,12 @@
 
     <div class="upload-box" id="signatureadnUploadBox">
 
-        <input type="file"
-               id="signatorysignadnfile"
-               name="signatorysignadnfile"
-               accept=".jpeg,.jpg,.png,.webp"
-               hidden
-               onchange="previewAndUpload(this,'signatorysignadnfilepreview','signatorysignadnfile')">
+        <input type="file" id="signatorysignadnfile" name="signatorysignadnfile" accept=".jpeg,.jpg,.png,.webp" hidden
+            onchange="previewAndUpload(this,'signatorysignadnfilepreview','signatorysignadnfile')">
 
         <p class="upload-text">
             Drag files here or
-            <span class="upload-link"
-                  onclick="document.getElementById('signatorysignadnfile').click()">
+            <span class="upload-link" onclick="document.getElementById('signatorysignadnfile').click()">
                 Upload
             </span>
         </p>
@@ -470,16 +603,17 @@
 
             $ext = strtolower(pathinfo($docData['signatorysignadnfile'], PATHINFO_EXTENSION));
 
-            if (in_array($ext, ['jpg','jpeg','png','webp'])) { ?>
+            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
 
                 <img src="<?= $docData['signatorysignadnfile'] ?>">
                 <div><?= basename($docData['signatorysignadnfile']) ?></div>
 
-        <?php } else { ?>
+            <?php } else { ?>
 
                 <div>📄 <a href="<?= $docData['signatorysignadnfile'] ?>" target="_blank">View Document</a></div>
 
-        <?php } } ?>
+            <?php }
+        } ?>
 
     </div>
 
