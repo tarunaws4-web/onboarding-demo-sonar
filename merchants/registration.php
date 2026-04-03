@@ -46,16 +46,16 @@ if ($name == "" || $email == "" || $phone == "" || $password == "") {
 // }
 
 /* 🔥 MATCH CHECK (ANTI TAMPERING) */
-if(
-    $_SESSION['verified_email'] !== $email ||
-    $_SESSION['phone_for'] !== $phone
-){
-    echo json_encode([
-        "status"=>"error",
-        "message"=>"Verification mismatch"
-    ]);
-    exit;
-}
+// if(
+//     $_SESSION['verified_email'] !== $email ||
+//     $_SESSION['phone_for'] !== $phone
+// ){
+//     echo json_encode([
+//         "status"=>"error",
+//         "message"=>"Verification mismatch"
+//     ]);
+//     exit;
+// }
 
 /* =========================
    🔐 PASSWORD HASH
