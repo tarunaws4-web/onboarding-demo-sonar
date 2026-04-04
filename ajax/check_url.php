@@ -22,8 +22,8 @@ $host = parse_url($url, PHP_URL_HOST);
 
 if (!checkdnsrr($host, "A") && !checkdnsrr($host, "AAAA")) {
     echo json_encode([
-        "status" => "error",
-        "message" => "Invalid domain"
+        "status" => "error"
+        // "message" => "Invalid domain"
     ]);
     exit;
 }
@@ -43,8 +43,8 @@ curl_exec($ch);
 
 if (curl_errno($ch)) {
     echo json_encode([
-        "status" => "error",
-        "message" => "Unreachable URL"
+        "status" => "error"
+        // "message" => "Unreachable URL"
     ]);
     curl_close($ch);
     exit;
@@ -59,7 +59,7 @@ if ($httpCode >= 200 && $httpCode < 300) {
     echo json_encode(["status" => "success"]);
 } else {
     echo json_encode([
-        "status" => "error",
-        "message" => "Invalid response ($httpCode)"
+        "status" => "error"
+        // "message" => "Invalid response ($httpCode)"
     ]);
 }

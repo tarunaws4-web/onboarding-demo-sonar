@@ -1710,8 +1710,8 @@ function validateLink(input, errorId) {
                 errorBox.innerText = "✔ Valid link";
                 // errorBox.style.color = " !important";
             } else if (data.status === "error") {
-                errorBox.innerText = data.message || "Invalid link";
-                errorBox.style.color = "red";
+                // errorBox.innerText = data.message || "Invalid link";
+                // errorBox.style.color = "red";
             }
 
         })
