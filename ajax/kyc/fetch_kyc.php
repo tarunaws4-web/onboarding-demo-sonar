@@ -91,7 +91,7 @@ $stmt = $mysqli->prepare("UPDATE business_applications SET
     kyc_updated_at = NOW()
 WHERE id = ?");
 
-$stmt->bind_param("ssssssss",
+$stmt->bind_param("sssssssss",
     $fullname,
     $fullname,
     $aadhaar_no,
