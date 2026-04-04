@@ -227,7 +227,7 @@ unset($_SESSION['forgot_verified']);
                             <div class="col-md-12  mt-3">
                                 <label class="form-label mt-3">Full Name</label>
                                 <input type="text" class="form-control" id="applicantname"
-                                    placeholder="Enter your name">
+                                    placeholder="Enter your name" maxlength="20" oninput="validateName(this)">
                                 <div id="name-error" class="text-danger mt-2 small d-none"></div>
                             </div>
                             <div class="col-md-12 mb-3 ">
@@ -466,6 +466,56 @@ unset($_SESSION['forgot_verified']);
     });
 </script>
 
+<script>
+   function validateName(input) {
+
+    let value = input.value;
+
+    // 🔥 ONLY alphabets + space (no numbers)
+    value = value.replace(/[^a-zA-Z ]/g, '');
+
+    // 🔥 max length 20
+    if (value.length > 20) {
+        value = value.substring(0, 20);
+    }
+
+    input.value = value;
+
+    let error = document.getElementById("name-error");
+
+    // ❌ empty
+    if (value.trim() === "") {
+        error.innerText = "Name is required";
+        error.classList.remove("d-none");
+        return false;
+    }
+
+    // ❌ too short
+    if (value.trim().length < 3) {
+        error.innerText = "Minimum 3 characters required";
+        error.classList.remove("d-none");
+        return false;
+    }
+
+    // ❌ double space
+    if (value.includes("  ")) {
+        error.innerText = "Invalid spacing in name";
+        error.classList.remove("d-none");
+        return false;
+    }
+
+    // ❌ only spaces (edge case)
+    if (!/[a-zA-Z]/.test(value)) {
+        error.innerText = "Only alphabets allowed";
+        error.classList.remove("d-none");
+        return false;
+    }
+
+    // ✅ valid
+    error.classList.add("d-none");
+    return true;
+}
+</script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {

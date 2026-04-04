@@ -19,7 +19,7 @@
                     <label class="form-label">Account Number</label>
                     <input type="text" inputmode="numeric"
     pattern="[0-9]*" class="form-control" id="accountnumber" placeholder="230000000049"
-                        value="<?= $appData['accountnumber'] ?>" onblur="saveField(this)">
+                        value="<?= $appData['accountnumber'] ?>" maxlength="30"  onblur="saveField(this)">
                         <div id="accountnumber-error" class="text-danger small d-none"></div>
                 </div>
 
