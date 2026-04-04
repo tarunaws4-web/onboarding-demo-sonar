@@ -184,7 +184,7 @@ if ($application_id != '') {
 
 
     if (!$appResult || mysqli_num_rows($appResult) === 0) {
-        
+
         die("No record found with ID: $application_id");
     }
 
@@ -660,6 +660,207 @@ if ($application_id != '') {
         }
     </style>
 
+    <style>
+        /* ===============================
+📱 MOBILE RESPONSIVE (<= 991px)
+=============================== */
+        @media (max-width: 991px) {
+
+            /* LEFT SECTION HIDE / STACK */
+            .section2 {
+                min-height: 500px;
+                height: auto;
+                padding: 20px;
+                /* justify-content: flex-end; */
+            }
+
+            .bg-video {
+                display: none;
+                /* 🔥 mobile pe video hata do (performance) */
+            }
+
+            .overlay {
+                background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.43));
+            }
+
+            .glass-card {
+                padding: 15px;
+            }
+
+            .main-title {
+                font-size: 26px;
+            }
+
+            .user-name {
+                font-size: 18px !important;
+            }
+
+            /* RIGHT SECTION FULL WIDTH */
+            .section3 {
+                padding: 20px 15px;
+            }
+
+            .profile-info {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .profile-info h4 {
+                font-size: 16px;
+            }
+
+            .user-name2 {
+                font-size: 16px !important;
+            }
+
+            /* APPLICATION CARD */
+            .application {
+                padding: 10px !important;
+            }
+
+            /* BUTTON */
+            .btn {
+                width: 100%;
+            }
+
+            /* VERIFICATION CARDS */
+            .verification-card {
+                flex-direction: row;
+                padding: 12px;
+            }
+
+            .verification-title {
+                font-size: 13px;
+            }
+
+            .verification-status {
+                font-size: 12px;
+            }
+
+            /* NOTIFICATION */
+            .notification-card {
+                padding: 20px;
+            }
+
+        }
+
+        /* ===============================
+📱 SMALL MOBILE (<= 576px)
+=============================== */
+        @media (max-width: 576px) {
+
+            .section2 {
+                min-height: 500px;
+                padding: 15px;
+            }
+
+            .glass-card {
+                padding: 12px;
+            }
+
+            .main-title {
+                font-size: 22px;
+            }
+
+            .desc {
+                font-size: 13px;
+            }
+
+            .section3 {
+                padding: 15px 10px;
+            }
+
+            .profile-info {
+                gap: 6px;
+            }
+
+            .profile-info h4 {
+                font-size: 14px;
+                margin-top: 30px;
+            }
+
+            .user-name2 {
+                font-size: 14px !important;
+            }
+
+            /* CARD STACK FIX */
+            .row>.col-md-6 {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+
+            /* VERIFICATION CARDS STACK */
+            .verification-card {
+                gap: 10px;
+            }
+
+            .verification-icon {
+                width: 38px;
+                height: 38px;
+                font-size: 18px;
+            }
+
+            /* TEXT WRAP FIX */
+            h2,
+            h4,
+            p {
+                word-break: break-word;
+            }
+
+        }
+
+        /* ===============================
+💻 TABLET (992 - 1200)
+=============================== */
+        @media (min-width: 992px) and (max-width: 1200px) {
+
+            .section2 {
+                padding: 25px;
+            }
+
+            .main-title {
+                font-size: 32px;
+            }
+
+            .section3 {
+                padding: 25px;
+            }
+
+        }
+
+        /* ===============================
+🔥 EXTRA FIXES
+=============================== */
+
+        /* prevent overflow */
+        body {
+            overflow-x: hidden;
+        }
+
+        /* images responsive */
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* video safe */
+        video {
+            max-width: 100%;
+        }
+
+        /* cards smooth */
+        .card {
+            border-radius: 16px !important;
+        }
+
+        /* buttons touch friendly */
+        button,
+        .btn {
+            min-height: 44px;
+        }
+    </style>
+
 </head>
 
 <body>
@@ -725,7 +926,7 @@ if ($application_id != '') {
                     <div class="col-12">
                         <!-- progress bar -->
 
-                    <!-- <div class="progress-card">
+                        <!-- <div class="progress-card">
 
                         <div class="progress-top">
                             <span>Onboarding Progress</span>
@@ -751,7 +952,7 @@ if ($application_id != '') {
                             <?php include 'previous_application_status.php' ?>
                         </div>
                     </div>
-                    
+
                 </div>
 
                 <div class="row">
@@ -842,10 +1043,10 @@ if ($application_id != '') {
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
-    const APP_DATA = <?= json_encode($appData); ?>;
-</script>
+        const APP_DATA = <?= json_encode($appData); ?>;
+    </script>
 
-<script src="progress.js"></script>
+    <script src="progress.js"></script>
 
 </body>
 
