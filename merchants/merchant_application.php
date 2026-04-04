@@ -1151,7 +1151,7 @@ MOBILE RESPONSIVE
                                             <div class="text-center mb-4 logotitle" style="margin-top:-75px">
                                                 <img src="../assets/images/imoneypaylogo.png" alt="Logo"
                                                     style="max-height: 45px; margin-top: 5px;">
-                                                <h4 class="text-medium">iMoney Pay Private Limited</h4>
+                                                <h4 class="text-medium">I Money Pay Private Limited</h4>
                                                 <h5 class="mt-2 fw-bold "
                                                     style="color:rgb(3, 106, 216); margin-bottom:10px;">MERCHANT
                                                     ONBOARDING FORM</h5>
