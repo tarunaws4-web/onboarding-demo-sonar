@@ -26,6 +26,27 @@ window.addEventListener("load", function () {
         duration: 0.8
     });
 
+    let emailInput = document.getElementById("personalemail")
+    let registeredEmail = document.getElementById("registered_email").value
+    let checkbox1 = document.getElementById("sameAsRegistered")
+
+    if (emailInput.value === registeredEmail && emailInput.value !== "") {
+
+        checkbox1.checked = true
+        emailInput.setAttribute("readonly", true)
+
+    }
+
+    let phoneInput = document.getElementById("number")
+    let registeredMobile = document.getElementById("registered_mobile").value
+    let checkbox = document.getElementById("sameAsRegisteredMobile")
+
+    if (phoneInput && phoneInput.value === registeredMobile && phoneInput.value !== "") {
+
+        checkbox.checked = true
+        phoneInput.setAttribute("readonly", true)
+    }
+
 })
 
 let emailVerified = Number(document.getElementById("email_verified")?.value);
@@ -833,6 +854,7 @@ async function goNext(currentStep) {
         return nextStepUI(9);
     }
 
+
     let isOnline = await checkInternetStatus(false);
 
     if (!isOnline) {
@@ -945,19 +967,28 @@ async function goPrev(currentStep) {
     let entity = document.getElementById("entity").value;
     if (!entity || !flowMap[entity]) return;
 
+    if (
+        currentStep == 9 &&
+        (
+            isPhoneVerified() ||
+            document.getElementById("number")?.value === document.getElementById("registered_mobile")?.value
+        )
+    ) {
+        return nextStepUI(3);
+    }
+
     let flow = flowMap[entity];
     let index = flow.indexOf(currentStep);
     if (index === -1) return;
 
     let prevStep = flow[index - 1]; // default
 
-    if (currentStep == 9 && isPhoneVerified()) {
-        return nextStepUI(3);
-    }
+
 
     if (currentStep == 3 && isEmailVerified()) {
         return nextStepUI(1);
     }
+
 
     // 🔥 ONLY THESE STEPS NEED CHECK
     if ([13, 26, 22, 21].includes(currentStep) && entity != "Proprietorship") {
@@ -996,6 +1027,7 @@ function isEmailVerified() {
 function isPhoneVerified() {
     return Number(document.getElementById("phone_verified")?.value) === 1;
 }
+
 // kyc process
 
 async function startKYC() {
@@ -1114,6 +1146,54 @@ async function startKYCadn() {
         alert(err.message);
     }
 }
+
+// same as registered email
+document.getElementById("sameAsRegistered").addEventListener("change", function () {
+
+    let emailInput = document.getElementById("personalemail")
+    let registeredEmail = document.getElementById("registered_email").value
+
+    if (this.checked) {
+
+        emailInput.value = registeredEmail
+        emailInput.setAttribute("readonly", true)
+
+        // optional: error clear
+        document.getElementById("personalemail-error")?.classList.add("d-none")
+        document.getElementById("email-otp-error")?.classList.add("d-none")
+
+    } else {
+
+        emailInput.removeAttribute("readonly")
+
+        // optional: clear field
+        emailInput.value = ""
+    }
+
+})
+
+// same as regstered phone
+document.getElementById("sameAsRegisteredMobile").addEventListener("change", function () {
+
+    let phoneInput = document.getElementById("number")
+    let registeredMobile = document.getElementById("registered_mobile").value
+
+    if (this.checked) {
+
+        phoneInput.value = registeredMobile
+        phoneInput.setAttribute("readonly", true)
+
+        // error clear
+        document.getElementById("number-error")?.classList.add("d-none")
+
+    } else {
+
+        phoneInput.removeAttribute("readonly")
+        phoneInput.value = ""
+    }
+
+})
+
 
 function handleKYCReturn() {
 
@@ -1457,22 +1537,55 @@ async function saveAndNext(currentStep, nextStep) {
     let value = input.value;
     let application_id = document.getElementById("application_id").value;
 
+    let registeredEmail = document.getElementById("registered_email")?.value;
+    let registeredMobile = document.getElementById("registered_mobile")?.value;
+
+
     // 🔥 STEP BASED OTP CONTROL
+    /* =========================
+      🔥 EMAIL STEP
+   ========================= */
     if (currentStep == 1) {
 
-        let otpSent = await sendEmailOtp(value)
+        // 🔥 MATCH → SKIP OTP
+        if (value === registeredEmail) {
 
-        if (!otpSent) return  // ❌ STOP HERE
+            saveFlowStep(1);
 
+            document.getElementById("email_verified").value = 1;
+
+
+        } else {
+
+            let otpSent = await sendEmailOtp(value);
+            if (!otpSent) return;
+
+        }
     }
+
+    /* =========================
+       🔥 PHONE STEP
+    ========================= */
     else if (currentStep == 3) {
 
-        let otpSent = await sendPhoneOtp(value)
+        // 🔥 MATCH → SKIP OTP
+        if (value === registeredMobile) {
 
-        if (!otpSent) return  // ❌ STOP HERE
+            saveFlowStep(9);
 
+            document.getElementById("phone_verified").value = 1;
+
+        } else {
+
+            let otpSent = await sendPhoneOtp(value);
+            if (!otpSent) return;
+
+        }
     }
 
+    /* =========================
+       🔥 AADHAAR (same)
+    ========================= */
     else if (currentStep == 11) {
 
         let otpSent = await sendAadhaarOtp(value)

@@ -366,8 +366,8 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     <link href="assets/plugins/perfect-scrollbar/css/perfect-scrollbar.css" rel="stylesheet" />
     <link href="assets/plugins/metismenu/css/metisMenu.min.css" rel="stylesheet" />
     <link href="assets/plugins/bs-stepper/css/bs-stepper.css" rel="stylesheet" />
-    <link href="assets/css/pace.min.css" rel="stylesheet" />
-    <script src="assets/js/pace.min.js"></script>
+    <!-- <link href="assets/css/pace.min.css" rel="stylesheet" />
+    <script src="assets/js/pace.min.js"></script> -->
     <link href="assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="assets/css/bootstrap-extended.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
@@ -549,7 +549,10 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 margin-top: 5px !important;
             }
 
-           
+           .profile-dropdown{
+            z-index: 999999999 !important;
+           }
+
 
             /* .overlay {
         display: none;
@@ -566,6 +569,11 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     } */
 
         }
+
+        .profile-menu{
+            z-index: 999999999 !important;
+           }
+           
     </style>
 
 </head>
@@ -659,7 +667,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
         <div class="logo d-flex " style="justify-content: center; align-items:center;">
             <i class="fa fa-bars hamburger" id="hamburger" style="color:black"></i>
-            <a href="index.php"><img src="assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg"
+            <a ><img src="assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg"
                     style="max-height: 25px; margin-left:15px; margin-top:5px !important;"></a>
 
         </div>

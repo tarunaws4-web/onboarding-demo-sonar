@@ -27,6 +27,16 @@
         <input type="email" class="form-control" id="personalemail" name="personalemail"
             onblur="validateEmail(this, 'personalemail-error', 'personalemailvalue')" placeholder="name@example.com"
             value="<?= $appData['personalemail'] ?>">
+
+        <input type="hidden" id="registered_email" value="<?= $merData['email'] ?>">
+
+        <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" id="sameAsRegistered">
+            <label class="form-check-label" for="sameAsRegistered">
+                Same as registered email
+            </label>
+        </div>
+
         <div id="personalemail-error" class="text-danger mt-1 d-none"></div>
         <div id="email-otp-error" class="text-danger small d-none"></div>
 
@@ -52,18 +62,12 @@
     <hr class="my-4">
     <label class="form-label">Enter OTP</label>
     <div class="otp-wrapper">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-input">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-input">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-input">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-input">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-input">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-input">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-input">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-input">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-input">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-input">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-input">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-input">
     </div>
 
     <div class="mt-2">
@@ -96,14 +100,13 @@
             <span class="input-group-text bg-light text-muted" style="font-weight:500;">
                 +91
             </span>
-            <input type="num" inputmode="numeric"
-    pattern="[0-9]*" class="form-control" placeholder="9876543210" maxlength="10"
-                 value="<?= $appData['number'] ?>" disabled>
+            <input type="num" inputmode="numeric" pattern="[0-9]*" class="form-control" placeholder="9876543210"
+                maxlength="10" value="<?= $appData['number'] ?>" disabled>
         </div>
         <!-- <div id="number-error" class="text-danger small d-none"></div> -->
         <button type="button" style="box-shadow:0 0.5rem 1rem rgba(13,110,253,.3); width:100%;"
             class="btn btn-primary im-button" onclick="goNext(3)">
-            Next
+            continue
         </button>
     <?php else: ?>
         <div class="input-group">
@@ -112,7 +115,16 @@
             </span>
             <input type="text" class="form-control" name="number" id="number" placeholder="9876543210" maxlength="10"
                 onblur="validatePhone(this,'number-error','numbervalue')" value="<?= $appData['number'] ?>">
+
         </div>
+        <input type="hidden" id="registered_mobile" value="<?= $merData['phone'] ?>">
+
+            <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" id="sameAsRegisteredMobile">
+                <label class="form-check-label" for="sameAsRegisteredMobile">
+                    Same as registered mobile number
+                </label>
+            </div>
         <div id="number-error" class="text-danger small d-none"></div>
         <button type="button" style="box-shadow:0 0.5rem 1rem rgba(13,110,253,.3); width:100%;"
             class="btn btn-primary im-button" onclick="saveAndNext(3,4)">
@@ -138,18 +150,12 @@
     <hr class="my-4">
     <label class="form-label">Enter OTP</label>
     <div class="otp-wrapper">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
     </div>
     <div class="mt-2">
         <a href="javascript:void(0)" class="otp-phoneresend" onclick="resendPhoneOtp()">
@@ -728,10 +734,10 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     <hr class="my-4">
     <div class="col-md-12">
         <label class="form-label">Aadhaar Number</label>
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" class="form-control" name="aadhaarnumber" id="aadhaarnumber"
-            placeholder="Enter 12-digit Aadhaar number" maxlength="12" value="<?= $appData['aadhaarnumber'] ?>"
-            oninput="this.value=this.value.replace(/[^0-9]/g,'')" onblur="validateAadhaar(this,'aadhaarnumber-error')">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control" name="aadhaarnumber"
+            id="aadhaarnumber" placeholder="Enter 12-digit Aadhaar number" maxlength="12"
+            value="<?= $appData['aadhaarnumber'] ?>" oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+            onblur="validateAadhaar(this,'aadhaarnumber-error')">
         <div id="aadhaarnumber-error" class="text-danger d-none">
             Please enter a valid 12-digit Aadhaar number.
         </div>
@@ -861,14 +867,15 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
 
     <input type="hidden" id="saved_subcategory" value="<?= $appData['businesssubcategory'] ?>">
-    
+
     <!-- SUB CATEGORY -->
 
     <div id="subcategory-wrapper" style="display:none">
 
         <label class="form-label">Business Sub Category</label>
 
-        <select class="form-control mb-3" id="businesssubcategory" data-selected="<?= $appData['businesssubcategory'] ?>">
+        <select class="form-control mb-3" id="businesssubcategory"
+            data-selected="<?= $appData['businesssubcategory'] ?>">
             <option value="">Select Sub Category</option>
         </select>
 
@@ -935,7 +942,8 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     <div id="gstin_box">
         <label for="gstin" class="form-label">GSTIN</label>
         <input type="text" class="form-control" id="gstin" name="gstin" maxlength="15" placeholder="22ABCDE1234F1Z5"
-            value="<?= $appData['gstin'] ?>" oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')" onblur="saveGSTIN()">
+            value="<?= $appData['gstin'] ?>" oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')"
+            onblur="saveGSTIN()">
         <div id="gstin-error" class="text-danger mt-1 d-none">
             Enter a valid 15-character GSTIN
         </div>
@@ -1156,7 +1164,8 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <label class="form-label">Business PAN Number</label>
 
                 <input type="text" class="form-control" id="pan" name="pan" placeholder="ABCCE1234F"
-                    value="<?= $appData['pan'] ?>" oninput="this.value = this.value.toUpperCase().replace(/\s/g,'')" maxlength="10">
+                    value="<?= $appData['pan'] ?>" oninput="this.value = this.value.toUpperCase().replace(/\s/g,'')"
+                    maxlength="10">
 
                 <div class="text-danger mt-1 d-none" id="error-businesspan">
                     Invalid PAN format (e.g., AAAAA9999A)
@@ -1315,13 +1324,11 @@ if (!empty($appData['pan_status'])) {
     </p>
     <hr class="my-4">
     <label class="form-label">Business Contact Number</label>
-    <input type="text" inputmode="numeric"
-    pattern="[0-9]*" class="form-control mb-3" id="businessnumber" placeholder="9876543210" maxlength="10"
-        value="<?= $appData['businessnumber'] ?>">
+    <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control mb-3" id="businessnumber"
+        placeholder="9876543210" maxlength="10" value="<?= $appData['businessnumber'] ?>">
     <label class="form-label">Alternate Contact Number</label>
-    <input type="text" inputmode="numeric"
-    pattern="[0-9]*" class="form-control mb-3" id="alternnumber" placeholder="9876543210" maxlength="10"
-        value="<?= $appData['alternnumber'] ?>">
+    <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control mb-3" id="alternnumber"
+        placeholder="9876543210" maxlength="10" value="<?= $appData['alternnumber'] ?>">
     <label class="form-label">Support Email ID</label>
     <input type="email" class="form-control" id="supportemail" placeholder="name@example.com"
         value="<?= $appData['supportemail'] ?>">
