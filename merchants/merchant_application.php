@@ -2983,7 +2983,7 @@ MOBILE RESPONSIVE
 
             const element = document.getElementById('kycPreview');
             const businessNameInput = document.getElementById('businame')?.value.trim();
-            const fullNameInput = document.getElementById('fullname')?.value.trim();
+            const fullNameInput = document.getElementById('fullname')?.textContent?.trim();
 
             // priority: business → fullname → default
             const businessName = businessNameInput || fullNameInput || 'KYC';
