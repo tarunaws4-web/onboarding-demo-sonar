@@ -1,6 +1,12 @@
 <?php
+ include '../db.php';
 session_start();
+
 header('Content-Type: application/json');
+
+$application_id = $_SESSION['merchant_info']['application_id'] ?? '';
+// echo $application_id;
+// exit;
 
 $otp = $_POST['otp'] ?? '';
 
@@ -35,6 +41,12 @@ if($_SESSION['otp_data']['attempts'] > 5){
 
 // ✅ match
 if($otp == $data['otp']){
+
+ mysqli_query($mysqli, "
+        UPDATE business_applications 
+        SET email_verified = 1 
+        WHERE id = '$application_id'
+    ");
 
     $_SESSION['email_verified'] = true;
     unset($_SESSION['otp_data']);

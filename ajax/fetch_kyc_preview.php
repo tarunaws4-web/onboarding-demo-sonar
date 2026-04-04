@@ -170,6 +170,9 @@ $data = [
     "pannumber" => decryptData($app['pannumber']),
     "address_auth1" => decryptData($app['address_auth1']),
     "kyc_status_auth1" => decryptData($app['kyc_status_auth1']),
+    "email_verified" => $app['email_verified'],
+    "phone_verified" => $app['phone_verified'],
+
 
     /* signatory 2 */
 

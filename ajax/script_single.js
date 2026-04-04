@@ -7,7 +7,10 @@ let entityInput = document.getElementById("entity");
 window.addEventListener("load", function () {
 
 
+
+
     setTimeout(function () {
+        loadKycPreview();
 
         document.getElementById("splashScreen").style.opacity = "0"
 
@@ -23,9 +26,19 @@ window.addEventListener("load", function () {
         duration: 0.8
     });
 
-    loadKycPreview();
-
 })
+
+let emailVerified = Number(document.getElementById("email_verified")?.value);
+let phoneVerified = Number(document.getElementById("phone_verified")?.value);
+
+console.log(emailVerified); // 1
+console.log(phoneVerified); // 1
+
+// //////////////////
+
+
+
+// ///////////////////
 
 
 // status bar
@@ -131,7 +144,20 @@ document.addEventListener("DOMContentLoaded", function () {
         console.log("Resume step:", step)
 
         updateSidebar(step)
-        nextStepUI(step)
+
+        // 🔥 DIRECT GO NEXT LOGIC
+        let emailVerified = Number(document.getElementById("email_verified")?.value) === 1;
+        let phoneVerified = Number(document.getElementById("phone_verified")?.value) === 1;
+
+        if (step === 2 && emailVerified) {
+            goNext(2);
+        }
+        else if (step === 4 && phoneVerified) {
+            goNext(4);
+        }
+        else {
+            nextStepUI(step);
+        }
 
     }, 500)
 
@@ -230,7 +256,7 @@ const flowMap = {
 
         // 5, // Website / App
 
-        24, // Registered Address & // Operating Address
+        // 24, // Registered Address & // Operating Address
 
 
         /* SIGNATORY 1 */
@@ -298,7 +324,9 @@ const flowMap = {
 
         8,
 
-        27, 57, 28,
+        27, 57,
+
+        // 28, //panfile
 
         21, 22, 26,
         // 23, // doi
@@ -386,7 +414,9 @@ const flowMap = {
 
         8,
 
-        27, 57, 28,
+        27, 57,
+
+        // 28,
 
         21, 22, 26,
         // 23, // doi
@@ -422,8 +452,8 @@ const flowMap = {
         41,
         43,
 
-        45, 
-        
+        45,
+
         // 46, 49,
 
         // 40,
@@ -472,7 +502,9 @@ const flowMap = {
 
         8,
 
-        27, 57, 28,
+        27, 57,
+
+        // 28,
 
         21, 22, 26,
         // 23, // doi
@@ -508,7 +540,7 @@ const flowMap = {
         41,
         43,
 
-        45, 
+        45,
         // 46, 49,
 
         // 40,
@@ -561,7 +593,9 @@ const flowMap = {
 
         8,
 
-        27, 57, 28,
+        27, 57,
+
+        // 28,
 
         21, 22, 26,
         // 23, // doi
@@ -597,7 +631,7 @@ const flowMap = {
         41,
         43,
 
-        45, 
+        45,
         // 46, 49,
 
         // 40,
@@ -699,14 +733,14 @@ const stepFieldMap = {
     40: ["fullnameadn"],
     41: ["numberadn"],
     43: ["personalemailadn"],
-    45: ["kyc_status_auth2"],
+    // 45: ["kyc_status_auth2"],
     // 47: ["aadhaarnumberadn"],
 
     /* SIGNATORY 2 DOCS */
     // 49: ["personalpanadnfile"],
     // 50: ["aadhaaradnfile"],
-    51: ["addressadnfile"],
-    52: ["signatoryphotoadnfile", "signatorysignadnfile"]
+    51: ["addressadnfile"]
+    // 52: ["signatoryphotoadnfile", "signatorysignadnfile"]
 };
 
 
@@ -761,7 +795,7 @@ const fieldLabelMap = {
     fullnameadn: "Director Name",
     numberadn: "Director Mobile",
     personalemailadn: "Director Email",
-    kyc_status_auth2: "Complete Signtaory 2 KYC",
+    // kyc_status_auth2: "Complete Signtaory 2 KYC",
     aadhaarnumberadn: "Director Aadhaar",
 
     personalpanadnfile: "Director PAN Document",
@@ -778,6 +812,26 @@ const fieldLabelMap = {
 
 async function goNext(currentStep) {
 
+    //     let emailVerified = kycData.email_verified == 1;
+    // let phoneVerified = kycData.phone_verified == 1;
+
+    // 🚀 AUTO SKIP LOGIC
+
+    if (currentStep == 1 && isEmailVerified()) {
+        return nextStepUI(3); // skip step 2
+    }
+
+    if (currentStep == 2 && isEmailVerified()) {
+        return nextStepUI(3);
+    }
+
+    if (currentStep == 3 && isPhoneVerified()) {
+        return nextStepUI(9); // skip step 4
+    }
+
+    if (currentStep == 4 && isPhoneVerified()) {
+        return nextStepUI(9);
+    }
 
     let isOnline = await checkInternetStatus(false);
 
@@ -864,6 +918,8 @@ async function goNext(currentStep) {
 
     }
 
+
+
     // 🔥 SPECIAL STEP
     if (nextStep == 55) {
         showToast("Generating preview...");
@@ -895,6 +951,14 @@ async function goPrev(currentStep) {
 
     let prevStep = flow[index - 1]; // default
 
+    if (currentStep == 9 && isPhoneVerified()) {
+        return nextStepUI(3);
+    }
+
+    if (currentStep == 3 && isEmailVerified()) {
+        return nextStepUI(1);
+    }
+
     // 🔥 ONLY THESE STEPS NEED CHECK
     if ([13, 26, 22, 21].includes(currentStep) && entity != "Proprietorship") {
 
@@ -925,6 +989,13 @@ async function goPrev(currentStep) {
 }
 
 
+function isEmailVerified() {
+    return Number(document.getElementById("email_verified")?.value) === 1;
+}
+
+function isPhoneVerified() {
+    return Number(document.getElementById("phone_verified")?.value) === 1;
+}
 // kyc process
 
 async function startKYC() {
@@ -1553,6 +1624,7 @@ function sendEmailOtp(email) {
         .then(data => {
 
             if (data.status === "success") {
+
                 return true   // ✅ success
             } else {
                 errorDiv.innerText = data.message || "OTP failed"
@@ -1671,10 +1743,10 @@ function nextStepUI(step, updateProg = true) {
 
     /* STEP 19 BANK DETAILS */
 
-    if (step == 19) {
+    // if (step == 19) {
 
-        return validateBankFields();
-    }
+    //     return validateBankFields();
+    // }
     /* update progress only when needed */
 
 
@@ -1982,6 +2054,7 @@ function verifyOTP() {
 
             if (data.status === "success") {
 
+                document.getElementById("email_verified").value = 1;
                 errorDiv.classList.add("d-none")
                 goNext(2)
 
@@ -2615,6 +2688,7 @@ async function verifyphoneOTP() {
 
         if (data.status === "success") {
 
+            document.getElementById("phone_verified").value = 1;
             clearOTP(".otp-phoneinput")
             goNext(4)
 
@@ -5079,11 +5153,11 @@ function hideError(id) {
 // bank account
 
 
-document.addEventListener("DOMContentLoaded", function () {
+// document.addEventListener("DOMContentLoaded", function () {
 
-    loadKycPreview();
+//     loadKycPreview();
 
-});
+// });
 
 async function loadKycPreview() {
 
@@ -5108,7 +5182,7 @@ async function loadKycPreview() {
 
         let data = response.data;
 
-        console.log("🔥 FINAL DB DATA:", data);
+        // console.log("🔥 FINAL DB DATA:", data);
 
         // ⭐ IMPORTANT (merge safe)
         kycData = { ...kycData, ...data };

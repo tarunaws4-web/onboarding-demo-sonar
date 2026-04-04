@@ -212,7 +212,7 @@
 
                 <div class="aadhaar-main" style="display:flex;gap:20px;">
 
-                    <div style="width:40%;text-align:center;">
+                    <div style="width:40%;text-align:center;" class="kyc_box">
                         <?php if (!empty($photo2)): ?>
                             <img src="<?= $photo2 ?>" style="width:95px;border-radius:8px;">
                         <?php endif; ?>
@@ -223,7 +223,7 @@
                     </div>
 
                     <div style="width:60%;background:#f7f7f7;padding:10px;border-radius:10px;
-word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">
+word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="kyc_box">
                         <b>Address</b><br>
                         <?= $address2 ?>
                     </div>

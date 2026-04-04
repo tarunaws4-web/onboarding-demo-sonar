@@ -345,6 +345,10 @@ $photo2    = $docData['signatoryphotoadnfile'] ?? '';
 $aadhaarMasked2 = $aadhaar2 ? "XXXX XXXX " . substr($aadhaar2, -4) : '';
 $panMasked2     = $pan2;
 
+
+$email_verified = $appData['email_verified'] ?? 0;
+$phone_verified = $appData['phone_verified'] ?? 0;
+
 ?>
 
 
@@ -672,6 +676,8 @@ $panMasked2     = $pan2;
         <input type="hidden" id="saved_step" value="<?= $flowStep ?>">
         <input type="hidden" id="savedCategory" value="<?= $appData['businesscategory'] ?>">
         <input type="hidden" id="savedSubCategory" value="<?= $appData['businesssubcategory'] ?>">
+        <input type="hidden" id="email_verified" value="<?= $email_verified ?>">
+<input type="hidden" id="phone_verified" value="<?= $phone_verified ?>">
         <div class="container-box">
             <div class="bs-stepper gap-0 vertical" style="height: 100%; " id="stepper3">
 

@@ -10,15 +10,32 @@
     <h2 class="rz-title">Verify your Email Details</h2>
     <p class="mb-4 text-muted ">We require this to verify your identity. Your details will remain safe.</p>
     <hr class="my-4">
-    <label class="form-label">Email ID</label>
-    <input type="email" class="form-control" id="personalemail" name="personalemail"
-        onblur="validateEmail(this, 'personalemail-error', 'personalemailvalue')" placeholder="name@example.com"
-        value="<?= $appData['personalemail'] ?>">
-    <div id="personalemail-error" class="text-danger mt-1 d-none"></div>
-    <div id="email-otp-error" class="text-danger small d-none"></div>
 
-    <button type="button" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3); width:100%; "
-        class="btn btn-primary im-button" onclick="saveAndNext(1,2)">Next</button>
+    <label class="form-label">Email ID</label>
+
+    <?php if ($appData['email_verified'] == 1): ?>
+        <input type="email" class="form-control" id="" name="" placeholder="name@example.com"
+            value="<?= $appData['personalemail'] ?>" disabled>
+        <!-- <div id="personalemail-error" class="text-danger mt-1 d-none"></div>
+    <div id="email-otp-error" class="text-danger small d-none"></div> -->
+
+        <button type="button" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3); width:100%; "
+            class="btn btn-primary im-button" onclick="goNext(1)">Continue</button>
+
+    <?php else: ?>
+        <!-- ❌ NORMAL FLOW -->
+        <input type="email" class="form-control" id="personalemail" name="personalemail"
+            onblur="validateEmail(this, 'personalemail-error', 'personalemailvalue')" placeholder="name@example.com"
+            value="<?= $appData['personalemail'] ?>">
+        <div id="personalemail-error" class="text-danger mt-1 d-none"></div>
+        <div id="email-otp-error" class="text-danger small d-none"></div>
+
+        <button type="button" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3); width:100%; "
+            class="btn btn-primary im-button" onclick="saveAndNext(1,2)">Next</button>
+
+    <?php endif; ?>
+
+
 </div>
 
 <!-- STEP 2 email otp-->
@@ -67,18 +84,37 @@
     </p>
     <hr class="my-4">
     <label class="form-label">Mobile Number</label>
-    <div class="input-group">
-        <span class="input-group-text bg-light text-muted" style="font-weight:500;">
-            +91
-        </span>
-        <input type="text" class="form-control" name="number" id="number" placeholder="9876543210" maxlength="10"
-            onblur="validatePhone(this,'number-error','numbervalue')" value="<?= $appData['number'] ?>">
-    </div>
-    <div id="number-error" class="text-danger small d-none"></div>
-    <button type="button" style="box-shadow:0 0.5rem 1rem rgba(13,110,253,.3); width:100%;"
-        class="btn btn-primary im-button" onclick="saveAndNext(3,4)">
-        Next
-    </button>
+    <?php if ($appData['phone_verified'] == 1): ?>
+
+        <div class="input-group">
+            <span class="input-group-text bg-light text-muted" style="font-weight:500;">
+                +91
+            </span>
+            <input type="text" class="form-control" placeholder="9876543210" maxlength="10"
+                 value="<?= $appData['number'] ?>" disabled>
+        </div>
+        <!-- <div id="number-error" class="text-danger small d-none"></div> -->
+        <button type="button" style="box-shadow:0 0.5rem 1rem rgba(13,110,253,.3); width:100%;"
+            class="btn btn-primary im-button" onclick="goNext(3)">
+            Next
+        </button>
+    <?php else: ?>
+        <div class="input-group">
+            <span class="input-group-text bg-light text-muted" style="font-weight:500;">
+                +91
+            </span>
+            <input type="text" class="form-control" name="number" id="number" placeholder="9876543210" maxlength="10"
+                onblur="validatePhone(this,'number-error','numbervalue')" value="<?= $appData['number'] ?>">
+        </div>
+        <div id="number-error" class="text-danger small d-none"></div>
+        <button type="button" style="box-shadow:0 0.5rem 1rem rgba(13,110,253,.3); width:100%;"
+            class="btn btn-primary im-button" onclick="saveAndNext(3,4)">
+            Next
+        </button>
+
+    <?php endif; ?>
+
+
 </div>
 
 <!-- STEP 4 phone otp -->
@@ -545,7 +581,7 @@
 
                 <div class="aadhaar-main" style="display:flex;gap:20px;">
 
-                    <div style="width:40%;text-align:center;">
+                    <div style="width:40%;text-align:center;" class="kyc_box">
                         <?php if (!empty($photo)): ?>
                             <img src="<?= $photo ?>" style="width:95px;border-radius:8px;">
                         <?php endif; ?>
@@ -556,7 +592,7 @@
                     </div>
 
                     <div style="width:60%;background:#f7f7f7;padding:10px;border-radius:10px;
-word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">
+word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="kyc_box">
                         <b>Address</b><br>
                         <?= $address ?>
                     </div>
@@ -1023,15 +1059,15 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">
     <div class="mb-3">
         <label class="form-label">Registered Business Address</label>
         <input type="text" class="form-control" id="registeredbsuiness" placeholder="Enter Registered Address"
-            value="<?= $appData['registeredbsuiness'] ?>">
+            value="<?= $appData['registeredbsuiness'] ?>" readonly style="pointer-events:none;">
     </div>
+
 
     <!-- checkbox -->
     <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" id="sameAddress" onchange="copyRegisteredAddress(this)"
-            readonly>
+        <input class="form-check-input" type="checkbox" id="sameAddress" onchange="copyRegisteredAddress(this)">
 
-        <label class="form-check-label">
+        <label class="form-check-label" for="sameAddress">
             Operating address same as registered address
         </label>
     </div>
@@ -1201,7 +1237,7 @@ if (!empty($appData['pan_status'])) {
             </div>
 
         <?php } ?>
-        a
+
     </div>
 
     <!-- 🔥 BUTTONS -->
