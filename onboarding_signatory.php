@@ -272,6 +272,8 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             </div>
 
+            
+
             <!-- BUTTONS -->
             <div class="kyc-btn-group">
 

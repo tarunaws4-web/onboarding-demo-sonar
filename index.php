@@ -10,7 +10,7 @@ $kyc = $_SESSION['kyc'][$kid] ?? [];
 // ini_set('display_errors', 1);
 
 include 'auth/kms/kms_config.php';
-session_start();
+// session_start();
 
 // KMS AWS Dec
 function decryptData($data)

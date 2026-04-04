@@ -162,7 +162,7 @@ $name = $_SESSION['username'] ?? 'User';
 
                                 <p class="success-sub">
                                     Your account has been successfully created.<br>
-                                    Welcome to <strong>iMoneyPay</strong>
+                                    Welcome to <strong>iMoneyPG</strong>
                                 </p>
 
                                 <button onclick="goToLogin()" class="btn-premium">
