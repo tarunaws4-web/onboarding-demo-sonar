@@ -78,7 +78,8 @@ $address     = enc($aadhaar['current_address'] ?? '');
 $father_name = enc($aadhaar['father_name'] ?? '');
 
 $stmt = $mysqli->prepare("UPDATE business_applications SET
-    fullname = ?, 
+    fullname = ?,
+    applicantname = ?, 
     aadhaarnumber = ?, 
     pannumber = ?,
     dob_auth1 = ?,
@@ -91,6 +92,7 @@ $stmt = $mysqli->prepare("UPDATE business_applications SET
 WHERE id = ?");
 
 $stmt->bind_param("ssssssss",
+    $fullname,
     $fullname,
     $aadhaar_no,
     $pan_no,

@@ -100,6 +100,7 @@ function checkInternetStatus(showUI = false) {
                 if (lastStatus !== true && showUI) {
                     bar.className = "net-bar show online";
                     text.innerText = "Internet Connected";
+                    bar.className = "net-bar show online2";
 
                     setTimeout(() => {
                         bar.classList.remove("show");

@@ -29,7 +29,10 @@
  }
 
  .net-bar.online {
-     background: #28a745;
+     background: #3cdd62;
+ }
+ .net-bar.online2 {
+     background: #63b4ff;
  }
 
  .net-bar.offline {
