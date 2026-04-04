@@ -205,12 +205,18 @@ unset($_SESSION['forgot_verified']);
                             <h2 class="rzs-title">Verify your Email Details</h2>
                             <label class="form-label mt-2">Enter OTP</label>
                             <div class="otp-wrapper">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
                             </div>
 
                             <div class="mt-2">

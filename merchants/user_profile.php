@@ -10,7 +10,7 @@
             <span class="username-text"><?php echo $username; ?></span>
         </div>
 
-        <i class="bx bx-chevron-down arrow-icon"></i>
+        <!-- <i class="bx bx-chevron-down arrow-icon"></i> -->
     </button>
 
     <ul class="dropdown-menu dropdown-menu-end profile-menu">

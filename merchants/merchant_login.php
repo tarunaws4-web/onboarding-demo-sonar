@@ -85,7 +85,8 @@ unset($_SESSION['forgot_verified']);
 	}
 
 	.login-title {
-		font-size: 32px;
+		font-size: 50px;
+		line-height: 1;
 	}
 
 	/* 🔥 RIGHT PANEL ENTRY ANIMATION */
@@ -171,7 +172,7 @@ unset($_SESSION['forgot_verified']);
 									<div class="text-left mb-4">
 										<h5 class="mb-4" style="font-size:14px; color:gray; font-weight:100;">Welcome to
 											iMoneyPG</h5>
-										<p class="mb-0 login-title" style="font-weight:500; line-height:35px">Get
+										<p class="mb-0 login-title" style="font-weight:500;">Get
 											started with your email or phone number</p>
 									</div>
 									<hr class="my-4">

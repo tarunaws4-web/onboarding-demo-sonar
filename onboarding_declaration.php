@@ -46,7 +46,8 @@
                         </div>
                         <div class="col-md-6">
                             <p class="mb-1">b. Number of Users</p>
-                        <input type="number" class="form-control" name="numberofusers"
+                        <input type="number" inputmode="numeric"
+    pattern="[0-9]*" class="form-control" name="numberofusers"
     value="<?= $appData['numberofusers'] ?>"
     placeholder="e.g. 1000"
     min="1"
@@ -70,7 +71,8 @@
                     <div class="row g-2 mt-1">
                         <div class="col-md-6">
                             <p class="mb-1">a. Amount</p>
-                            <input type="text" class="form-control" name="sixmonthprojectionamount"
+                            <input type="text" inputmode="numeric"
+    pattern="[0-9]*" class="form-control" name="sixmonthprojectionamount"
     value="<?= $appData['sixmonthprojectionamount'] ?>"
     placeholder="e.g. 25,00,000"
     maxlength="15"
@@ -79,7 +81,8 @@
 
                         <div class="col-md-6">
                             <p class="mb-1">b. Number of Users</p>
-                            <input type="number" class="form-control" name="sixmonthprojectionuser"
+                            <input type="number" inputmode="numeric"
+    pattern="[0-9]*" class="form-control" name="sixmonthprojectionuser"
     value="<?= $appData['sixmonthprojectionuser'] ?>"
     placeholder="e.g. 5000"
     min="1"
@@ -107,7 +110,8 @@
             <!-- 3 -->
             <div class="col-12 mb-3">
                 <label class="form-label fw-semibold">3. Number of transactions / frequencies in a day</label>
-                <input type="number" class="form-control"
+                <input type="number" inputmode="numeric"
+    pattern="[0-9]*" class="form-control"
     name="numoftransactions"
     value="<?= $appData['numoftransactions'] ?>"
     min="1"
@@ -118,7 +122,8 @@
             <!-- 4 -->
             <div class="col-12 mb-3">
                 <label class="form-label fw-semibold">4. Volume of total amount disbursed / distributed in a day</label>
-                <input type="text" class="form-control"
+                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" class="form-control"
     name="disbursedamount"
     value="<?= $appData['disbursedamount'] ?>"
     maxlength="15"
@@ -141,7 +146,8 @@
                 <div class="d-flex gap-2 mt-1">
                     <div class="w-50">
                         <p class="mb-1">a. Minimum Amount</p>
-                        <input type="text" class="form-control"
+                        <input type="text" inputmode="numeric"
+    pattern="[0-9]*" class="form-control"
     name="mintransaction"
     value="<?= $appData['mintransaction'] ?>"
     maxlength="10"
@@ -149,7 +155,8 @@
                     </div>
                     <div class="w-50">
                         <p class="mb-1">b. Maximum Amount</p>
-                        <input type="text" class="form-control"
+                        <input type="text" inputmode="numeric"
+    pattern="[0-9]*" class="form-control"
     name="maxtransaction"
     value="<?= $appData['maxtransaction'] ?>"
     maxlength="12"
@@ -165,7 +172,8 @@
                 <label class="form-label fw-semibold">
                     6. Threshold limit and/or daily payout that can be fixed
                 </label>
-                <input type="text" class="form-control"
+                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" class="form-control"
     name="thresholdlimit"
     value="<?= $appData['thresholdlimit'] ?>"
     maxlength="15"

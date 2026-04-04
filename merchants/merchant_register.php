@@ -265,12 +265,18 @@ unset($_SESSION['forgot_verified']);
                             <h2 class="rzs-title">Verify your Email Details</h2>
                             <label class="form-label mt-2">Enter OTP</label>
                             <div class="otp-wrapper">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
-                                <input type="text" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-input">
                             </div>
 
                             <div class="mt-2">
@@ -309,7 +315,8 @@ unset($_SESSION['forgot_verified']);
                                 <span class="input-group-text bg-light text-muted" style="font-weight:500;">
                                     +91
                                 </span>
-                                <input type="text" class="form-control" name="number" id="number"
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" class="form-control" name="number" id="number"
                                     placeholder="9876543210" maxlength="10"
                                     onblur="validatePhone(this,'number-error','numbervalue')"
                                     value="<?= $appData['number'] ?>">
@@ -331,12 +338,18 @@ unset($_SESSION['forgot_verified']);
                             <h2 class="rzs-title">Verify you Phone number</h2>
                             <label class="form-label mt-2">Enter OTP</label>
                             <div class="otp-wrapper4">
-                                <input type="text" maxlength="1" class="otp-phoneinput">
-                                <input type="text" maxlength="1" class="otp-phoneinput">
-                                <input type="text" maxlength="1" class="otp-phoneinput">
-                                <input type="text" maxlength="1" class="otp-phoneinput">
-                                <input type="text" maxlength="1" class="otp-phoneinput">
-                                <input type="text" maxlength="1" class="otp-phoneinput">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
+                                <input type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" class="otp-phoneinput">
                             </div>
 
                             <a href="javascript:void(0)" id="resendPhoneOtp">Resend OTP</a>

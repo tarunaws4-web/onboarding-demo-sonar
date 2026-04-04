@@ -1,7 +1,7 @@
 <?php
 
 session_start();
-include 'session_check.php';
+// include 'session_check.php';
 
 error_reporting(0);
 include '../db.php';
@@ -249,8 +249,8 @@ if ($application_id != '') {
     <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
 
     <!-- loader-->
-    <link href="../assets/css/pace.min.css" rel="stylesheet" />
-    <script src="../assets/js/pace.min.js"></script>
+    <!-- <link href="../assets/css/pace.min.css" rel="stylesheet" />
+    <script src="../assets/js/pace.min.js"></script> -->
     <!-- Bootstrap CSS -->
     <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../assets/css/bootstrap-extended.css" rel="stylesheet">
@@ -665,6 +665,10 @@ if ($application_id != '') {
 📱 MOBILE RESPONSIVE (<= 991px)
 =============================== */
         @media (max-width: 991px) {
+
+        body{
+            overflow: scroll;
+        }
 
             /* LEFT SECTION HIDE / STACK */
             .section2 {

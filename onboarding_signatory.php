@@ -41,7 +41,8 @@
         <span class="input-group-text bg-light text-muted" style="font-weight:500;">
             +91
         </span>
-        <input type="text" class="form-control" name="numberadn" id="numberadn" placeholder="9876543210" maxlength="10"
+        <input type="text" inputmode="numeric"
+    pattern="[0-9]*" class="form-control" name="numberadn" id="numberadn" placeholder="9876543210" maxlength="10"
             onblur="validatePhone(this,'numberadn-error','numberadnvalue')" value="<?= $appData['numberadn'] ?>">
     </div>
     <div id="numberadn-error" class="text-danger small d-none">
@@ -272,7 +273,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             </div>
 
-            
+
 
             <!-- BUTTONS -->
             <div class="kyc-btn-group">

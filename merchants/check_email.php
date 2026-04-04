@@ -18,6 +18,24 @@ if (empty($email)) {
     exit;
 }
 
+/* 🔥 STRICT EMAIL VALIDATION */
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Invalid email format"
+    ]);
+    exit;
+}
+
+/* ❌ BLOCK + SIGN (NO alias allowed) */
+if (strpos($email, '+') !== false) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Email should not contain '+' symbol"
+    ]);
+    exit;
+}
+
 /* =========================
    🔐 DECRYPT FUNCTION (KMS)
 ========================= */

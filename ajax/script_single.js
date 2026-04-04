@@ -270,20 +270,20 @@ const flowMap = {
         // 10, // PAN Verify
         // 15, // PAN Upload
 
-        6, // Name
+        // 6, // Name
 
         // 11, // Aadhaar
         // 12, // Aadhaar OTP
         // 14, // Aadhaar Upload
 
         // 16, // Address Proof
-        17, // Photograph
+        // 17, // Photograph & signature
         // 18, // Signature
 
 
         /* PREVIEW */
 
-        7, // Review
+        // 7, // Review
 
         /* BANK */
 
@@ -346,16 +346,16 @@ const flowMap = {
         // 10, 
         // 15,
 
-        6,
+        // 6,
 
         // 11, 12, 14,
 
         // 16, 
-        17,
+        // 17,
         // 18,
 
 
-        7,
+        // 7,
 
 
         /* SIGNATORY 2 */
@@ -373,7 +373,7 @@ const flowMap = {
         // 48, // Aadhaar OTP
         // 50, // Aadhaar Upload
 
-        52, // Photo & signature
+        // 52, // Photo & signature
         // 53, // Signature
 
         /* BANK */
@@ -435,16 +435,16 @@ const flowMap = {
         9,
         // 10, 15,
 
-        6,
+        // 6,
 
         // 11, 12, 14,
 
         // 16, 
-        17,
+        // 17,
         // 18,
 
 
-        7,
+        // 7,
 
 
         /* SIGNATORY 2 */
@@ -460,7 +460,7 @@ const flowMap = {
 
         // 47, 48, 50,
 
-        52,
+        // 52,
         // 53,
         /* BANK */
 
@@ -523,16 +523,16 @@ const flowMap = {
         9,
         // 10, 15,
 
-        6,
+        // 6,
 
         // 11, 12, 14,
 
         // 16, 
-        17,
+        // 17,
         // 18,
 
 
-        7,
+        // 7,
 
 
         /* SIGNATORY 2 */
@@ -547,7 +547,7 @@ const flowMap = {
 
         // 47, 48, 50,
 
-        52,
+        // 52,
         // 53,
 
         /* BANK */
@@ -614,16 +614,16 @@ const flowMap = {
         9,
         // 10, 15,
 
-        6,
+        // 6,
 
         // 11, 12, 14,
 
         // 16, 
-        17,
+        // 17,
         // 18,
 
 
-        7,
+        // 7,
 
 
         /* SIGNATORY 2 */
@@ -638,7 +638,7 @@ const flowMap = {
 
         // 47, 48, 50,
 
-        52,
+        // 52,
         // 53,
 
         /* DOCUMENTS */
@@ -1035,7 +1035,7 @@ async function startKYC() {
 
         if (data.status === "success") {
 
-            // saveFlowStep(555);
+            saveFlowStep(9);
             window.location.href = data.url;
 
         } else {
@@ -1093,8 +1093,9 @@ async function startKYCadn() {
 
         if (data.status === "success") {
 
-            // saveFlowStep(555);
+            saveFlowStep(45);
             window.location.href = data.url;
+            // saveFlowStep(9);
 
         } else {
             throw new Error(data.message || "KYC failed");
@@ -1614,6 +1615,27 @@ function sendEmailOtp(email) {
     let errorDiv = document.getElementById("email-otp-error")
 
     errorDiv.classList.remove("d-none")
+    errorDiv.innerText = ""
+
+    // 🔒 EMAIL VALIDATION (STRONG)
+    let emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+    if (!email || !emailRegex.test(email)) {
+
+        errorDiv.innerText = "Enter valid email address"
+        errorDiv.classList.remove("d-none")
+
+        return Promise.resolve(false)  // ❌ stop API call
+    }
+
+    // ❌ EXTRA: block weird + cases (optional strict mode)
+    if (email.includes("+") && !email.includes("@")) {
+
+        errorDiv.innerText = "Invalid email format"
+        errorDiv.classList.remove("d-none")
+
+        return Promise.resolve(false)
+    }
 
     return fetch("ajax/send_email_otp.php", {
         method: "POST",
@@ -2548,6 +2570,8 @@ const subCategoryMap = {
 document.addEventListener("DOMContentLoaded", function () {
     let cat = document.getElementById("businesscategory").value;
     if (cat) loadSubCategories();
+
+
 });
 
 // function loadSubCategories() {
@@ -2568,10 +2592,14 @@ function loadSubCategories() {
 
     let category = document.getElementById("businesscategory").value
     let sub = document.getElementById("businesssubcategory")
+    let savedInput = document.getElementById("saved_subcategory")
+    let saved = savedInput?.value
 
     sub.innerHTML = '<option value="">Select Sub Category</option>'
 
     if (!businessMap[category]) return
+
+    let exists = false
 
     businessMap[category].forEach(item => {
 
@@ -2580,12 +2608,39 @@ function loadSubCategories() {
         opt.value = item
         opt.textContent = item
 
+        if (saved && saved === item) {
+            opt.selected = true
+            exists = true
+        }
+
         sub.appendChild(opt)
 
     })
 
-    document.getElementById("subcategory-wrapper").style.display = "block"
+    // 🔥 CORE FIX: category change detect karo
+    let lastCategory = sub.getAttribute("data-last-category")
 
+    if (lastCategory && lastCategory !== category) {
+        // ❌ category change → saved hata do
+        if (savedInput) savedInput.value = ""
+        saved = null
+    }
+
+    // 🔥 only show saved if SAME category
+    if (saved && !exists) {
+
+        let opt = document.createElement("option")
+        opt.value = saved
+        opt.textContent = saved + " (Saved)"
+        opt.selected = true
+
+        sub.appendChild(opt)
+    }
+
+    // 🔥 update last category
+    sub.setAttribute("data-last-category", category)
+
+    document.getElementById("subcategory-wrapper").style.display = "block"
 }
 
 // resend otp

@@ -10,7 +10,7 @@ $kyc = $_SESSION['kyc'][$kid] ?? [];
 // ini_set('display_errors', 1);
 
 include 'auth/kms/kms_config.php';
-// session_start();
+session_start();
 
 // KMS AWS Dec
 function decryptData($data)
@@ -54,7 +54,8 @@ function decryptData($data)
 // descrypt array
 function decryptArray($data)
 {
-    if (!is_array($data)) return $data;
+    if (!is_array($data))
+        return $data;
 
     foreach ($data as $key => $value) {
 
@@ -115,7 +116,7 @@ $merchantuseremail = decryptData($merchantuseremail);
 // echo "merchemail" . $merchantuseremail;
 
 if (
-    // ❌ merchant login nahi hai
+        // ❌ merchant login nahi hai
     (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['username']))
     // ❌ aur admin bhi nahi hai
     && (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin')
@@ -169,7 +170,7 @@ $_SESSION['merchant_info']['application_id'] = $application_id;
    🚀 CREATE APPLICATION
 ========================= */
 
-if (empty($application_id)) {
+if (empty($application_id) && ($_SESSION['merchant_info'] || $_SESSION['user'])) {
 
     $prefix = "IMONEY";
 
@@ -219,6 +220,8 @@ WHERE merchant_id='" . $merData['merchant_id'] . "'
         die("UPDATE ERROR: " . mysqli_error($mysqli));
     }
 
+} else {
+    header("merchants/merchant_logout.php");
 }
 
 // echo "applicationid" . $application_id;
@@ -279,9 +282,9 @@ $docData = decryptArray($docData);
 ?>
 <?php
 
-$name     = $appData['fullname'] ?? '';
-$aadhaar  = $appData['aadhaarnumber'] ?? '';
-$pan      = $appData['pannumber'] ?? '';
+$name = $appData['fullname'] ?? '';
+$aadhaar = $appData['aadhaarnumber'] ?? '';
+$pan = $appData['pannumber'] ?? '';
 
 
 $dobRaw = $appData['dob_auth1'] ?? '';
@@ -289,7 +292,7 @@ $dobRaw = $appData['dob_auth1'] ?? '';
 $dob = '-';
 
 if (!empty($dobRaw) && $dobRaw !== '0000-00-00') {
-    
+
     // ✅ detect format
     if (strpos($dobRaw, '/') !== false) {
         $dateObj = DateTime::createFromFormat('d/m/Y', $dobRaw);
@@ -302,21 +305,21 @@ if (!empty($dobRaw) && $dobRaw !== '0000-00-00') {
     }
 }
 
-$address  = $appData['address_auth1'] ?? '';
+$address = $appData['address_auth1'] ?? '';
 
-$photo    = $docData['photograph'] ?? '';
+$photo = $docData['photograph'] ?? '';
 
 /* 🔥 MASK */
 $aadhaarMasked = $aadhaar ? "XXXX XXXX " . substr($aadhaar, -4) : '';
-$panMasked     = $pan;
+$panMasked = $pan;
 // $panMasked     = $pan ? substr($pan, 0, 5) . "*****" : '';
 
 
 // ////////////////////////////////////
 
-$name2     = $appData['fullnameadn'] ?? '';
-$aadhaar2  = $appData['aadhaarnumberadn'] ?? '';
-$pan2     = $appData['pannumberadn'] ?? '';
+$name2 = $appData['fullnameadn'] ?? '';
+$aadhaar2 = $appData['aadhaarnumberadn'] ?? '';
+$pan2 = $appData['pannumberadn'] ?? '';
 
 
 $dobRaw2 = $appData['dob_auth2'] ?? '';
@@ -324,7 +327,7 @@ $dobRaw2 = $appData['dob_auth2'] ?? '';
 $dob2 = '-';
 
 if (!empty($dobRaw2) && $dobRaw2 !== '0000-00-00') {
-    
+
     // ✅ detect format
     if (strpos($dobRaw2, '/') !== false) {
         $dateObj2 = DateTime::createFromFormat('d/m/Y', $dobRaw2);
@@ -337,13 +340,13 @@ if (!empty($dobRaw2) && $dobRaw2 !== '0000-00-00') {
     }
 }
 
-$address2  = $appData['address_auth2'] ?? '';
+$address2 = $appData['address_auth2'] ?? '';
 
-$photo2    = $docData['signatoryphotoadnfile'] ?? '';
+$photo2 = $docData['signatoryphotoadnfile'] ?? '';
 
 /* 🔥 MASK */
 $aadhaarMasked2 = $aadhaar2 ? "XXXX XXXX " . substr($aadhaar2, -4) : '';
-$panMasked2     = $pan2;
+$panMasked2 = $pan2;
 
 
 $email_verified = $appData['email_verified'] ?? 0;
@@ -390,6 +393,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
         }
 
         @media (max-width:1008px) {
+
 
             .phone-img {
                 display: block;
@@ -457,7 +461,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 top: 0;
                 left: -280px;
                 width: 265px;
-                height: 100%;
+                height: 100vh;
                 /* background: rgba(255, 255, 255, 0.7); */
                 /* backdrop-filter: blur(20px); */
                 /* -webkit-backdrop-filter: blur(20px); */
@@ -488,7 +492,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 top: 0;
                 left: 0;
                 width: 100%;
-                height: 100%;
+                height: 100vh;
                 background: rgba(0, 0, 0, 0.3);
                 backdrop-filter: blur(3px);
                 opacity: 0;
@@ -516,13 +520,13 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 top: 0;
                 right: -2px;
                 width: 3px;
-                height: 100%;
+                height: 100vh;
                 /* background: linear-gradient(to bottom, #00c6ff, #0072ff); */
                 opacity: 0.6;
             }
 
             .rz-title {
-                font-size: 45px;
+                font-size: 35px;
             }
 
             .topbaar {
@@ -544,6 +548,8 @@ $phone_verified = $appData['phone_verified'] ?? 0;
             .businesssdetailstitle {
                 margin-top: 5px !important;
             }
+
+           
 
             /* .overlay {
         display: none;
@@ -677,7 +683,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
         <input type="hidden" id="savedCategory" value="<?= $appData['businesscategory'] ?>">
         <input type="hidden" id="savedSubCategory" value="<?= $appData['businesssubcategory'] ?>">
         <input type="hidden" id="email_verified" value="<?= $email_verified ?>">
-<input type="hidden" id="phone_verified" value="<?= $phone_verified ?>">
+        <input type="hidden" id="phone_verified" value="<?= $phone_verified ?>">
         <div class="container-box">
             <div class="bs-stepper gap-0 vertical" style="height: 100%; " id="stepper3">
 
@@ -734,7 +740,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
     </form>
 
-   
+
 
     <!-- declaration validation -->
 
