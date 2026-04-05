@@ -2,7 +2,7 @@
 
 // header('Content-Type: application/json');
 ob_start(); // 🔥 start output buffer
-
+session_start();
 ini_set('display_errors', 0);
 error_reporting(0);
 
@@ -13,7 +13,7 @@ include '../auth/kms/kms_helper.php';
 // ini_set('display_errors', 1);
 // error_reporting(0);
 
-$application_id = $_POST['application_id'] ?? '';
+$application_id = $_SESSION['merchant_info']['application_id'];
 $pan = strtoupper(trim($_POST['pan'] ?? ''));
 
 if(empty($application_id)){

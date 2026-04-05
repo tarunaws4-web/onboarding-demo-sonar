@@ -43,7 +43,7 @@
         </span>
         <input type="text" inputmode="numeric"
     pattern="[0-9]*" class="form-control" name="numberadn" id="numberadn" placeholder="9876543210" maxlength="10"
-            onblur="validatePhone(this,'numberadn-error','numberadnvalue')" value="<?= $appData['numberadn'] ?>">
+            onblur="validatePhone(this,'numberadn-error','numberadnvalue')" value="<?= $appData['numberadn'] ?>" oninput="this.value = this.value.replace(/[^0-9]/g,'')">
     </div>
     <div id="numberadn-error" class="text-danger small d-none">
         Enter valid 10-digit mobile number

@@ -100,7 +100,7 @@ $_SESSION['phone_for'] = $phone;
 
 /* CLEAN */
 unset($_SESSION['phone_token']);
-unset($_SESSION['phone_for']);
+// unset($_SESSION['phone_for']);
 
 ob_clean();
 echo json_encode(["status"=>"success"]);

@@ -3,6 +3,8 @@
 /* 🔥 ADD KMS (ONLY ADDITION) */
 include '../auth/kms/kms_config.php';
 
+$FAST2SMS = $_ENV['FAST2SMS'];
+
 /* 🔐 DECRYPT FUNCTION */
 function decryptValue($data)
 {
@@ -55,7 +57,7 @@ $smsData = [
     "variables_values" => $name,
     "route" => "dlt",
     "sender_id" => "iMONEY",
-    "message" => 999,
+    "message" => 211459,
     "numbers" => $phone
 ];
 
@@ -65,7 +67,7 @@ curl_setopt_array($curl_sms, [
     CURLOPT_CUSTOMREQUEST => "POST",
     CURLOPT_POSTFIELDS => json_encode($smsData),
     CURLOPT_HTTPHEADER => [
-        "authorization: MjI4uwA1hEUKGpSlXaiBNWHVOJx7f5tCkPZvzeTsR683Loq09nqgT0bFxmJXiaEUfCuAKsydYR1pHjkI",
+        "authorization: ".$FAST2SMS,
         "content-type: application/json"
     ]
 ]);

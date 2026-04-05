@@ -32,30 +32,30 @@ if ($name == "" || $email == "" || $phone == "" || $password == "") {
 /* =========================
    🔒 VERIFY FLOW CHECK (CRITICAL)
 ========================= */
-// if(
-//     empty($_SESSION['email_verified']) ||
-//     empty($_SESSION['phone_verified']) ||
-//     empty($_SESSION['verified_email']) ||
-//     empty($_SESSION['phone_for'])
-// ){
-//     echo json_encode([
-//         "status"=>"error",
-//         "message"=>"Please complete verification first"
-//     ]);
-//     // exit;
-// }
+if(
+    empty($_SESSION['email_verified']) ||
+    empty($_SESSION['phone_verified']) ||
+    empty($_SESSION['verified_email']) ||
+    empty($_SESSION['phone_for'])
+){
+    echo json_encode([
+        "status"=>"error",
+        "message"=>"Please complete verification first"
+    ]);
+    // exit;
+}
 
 /* 🔥 MATCH CHECK (ANTI TAMPERING) */
-// if(
-//     $_SESSION['verified_email'] !== $email ||
-//     $_SESSION['phone_for'] !== $phone
-// ){
-//     echo json_encode([
-//         "status"=>"error",
-//         "message"=>"Verification mismatch"
-//     ]);
-//     exit;
-// }
+if(
+    $_SESSION['verified_email'] !== $email ||
+    $_SESSION['phone_for'] !== $phone
+){
+    echo json_encode([
+        "status"=>"error",
+        "message"=>"Verification mismatch"
+    ]);
+    exit;
+}
 
 /* =========================
    🔐 PASSWORD HASH

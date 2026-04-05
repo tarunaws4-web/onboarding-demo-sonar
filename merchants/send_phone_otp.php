@@ -4,6 +4,9 @@ ob_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
+include '../auth/kms/kms_config.php';
+include '../auth/kms/kms_helper.php';
+
 session_start();
 header('Content-Type: application/json');
 
@@ -11,10 +14,86 @@ include '../db.php';
 
 $phone = trim($_POST['phone'] ?? '');
 
+
+function decryptValue($data)
+{
+    if (empty($data)) {
+        return '';
+    }
+
+    global $kmsClient;
+
+    try {
+
+        // Step 1: base64 decode
+        $decoded = json_decode(base64_decode($data), true);
+
+        if (!is_array($decoded) || !isset($decoded['key'])) {
+            return $data; // fallback (already plain ya corrupted)
+        }
+
+        // Step 2: decrypt data key using KMS
+        $result = $kmsClient->decrypt([
+            'CiphertextBlob' => base64_decode($decoded['key'])
+        ]);
+
+        $plainKey = $result['Plaintext'];
+
+        // Step 3: decrypt actual data
+        $decrypted = openssl_decrypt(
+            base64_decode($decoded['ciphertext']),
+            'aes-256-gcm',
+            $plainKey,
+            OPENSSL_RAW_DATA,
+            base64_decode($decoded['iv']),
+            base64_decode($decoded['tag'])
+        );
+
+        return $decrypted !== false ? $decrypted : '';
+
+    } catch (\Throwable $e) {
+        // ⚠ silently fail (security reason)
+        return '';
+    }
+}
+
+
+
+
 if(!$phone){
     echo json_encode(["status"=>"error","message"=>"Phone required"]);
     exit;
 }
+
+$stmt = $mysqli->prepare("SELECT merchant_id, phone FROM merchant_info");
+$stmt->execute();
+$result = $stmt->get_result();
+
+$exists = false;
+
+while ($row = $result->fetch_assoc()) {
+    
+    $decryptedPhone = decryptValue($row['phone']);
+
+    if ($decryptedPhone === $phone) {
+        $exists = true;
+        break;
+    }
+}
+
+$stmt->close();
+
+if ($exists) {
+    echo json_encode([
+        "status"=>"error",
+        "message"=>"Phone already registered"
+    ]);
+    exit;
+}
+
+
+// $stmt->close();
+
 
 /* =========================
    🔥 RESET SESSION (IMPORTANT)

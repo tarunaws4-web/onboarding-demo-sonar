@@ -11,7 +11,7 @@
                 <div class="col-md-6">
                     <label class="form-label">Account Holder Name</label>
                     <input type="text" class="form-control" id="accountname" value="<?= $appData['accountname'] ?>"
-                        onblur="saveField(this)">
+                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '')">
                         <div id="accountname-error" class="text-danger small d-none"></div>
                 </div>
 
@@ -19,7 +19,7 @@
                     <label class="form-label">Account Number</label>
                     <input type="text" inputmode="numeric"
     pattern="[0-9]*" class="form-control" id="accountnumber" placeholder="230000000049"
-                        value="<?= $appData['accountnumber'] ?>" maxlength="30"  onblur="saveField(this)">
+                        value="<?= $appData['accountnumber'] ?>" maxlength="30"  onblur="saveField(this)" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                         <div id="accountnumber-error" class="text-danger small d-none"></div>
                 </div>
 
@@ -36,14 +36,14 @@
                 <div class="col-md-6">
                     <label class="form-label">Bank Name</label>
                     <input type="text" class="form-control" id="bankname" value="<?= $appData['bankname'] ?>"
-                        onblur="saveField(this)">
+                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '')">
                         <div id="bankname-error" class="text-danger small d-none"></div>
                 </div>
 
                 <div class="col-md-6">
                     <label class="form-label">Branch Name</label>
                     <input type="text" class="form-control" id="branchname" value="<?= $appData['branchname'] ?>"
-                        onblur="saveField(this)">
+                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '')">
                         <div id="branchname-error" class="text-danger small d-none"></div>
                 </div>
 

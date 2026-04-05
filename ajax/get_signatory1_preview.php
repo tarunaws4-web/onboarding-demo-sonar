@@ -2,6 +2,7 @@
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+session_start();
 
 include '../db.php';
 include '../auth/kms/kms_config.php';
@@ -15,7 +16,7 @@ if (!isset($_POST['application_id'])) {
     exit;
 }
 
-$appId = mysqli_real_escape_string($mysqli, $_POST['application_id']);
+$appId = mysqli_real_escape_string($mysqli, $_SESSION['merchant_info']['application_id']);
 
 /* 🔍 QUERY */
 $sql = "

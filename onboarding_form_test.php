@@ -173,7 +173,7 @@
             <div class="col-12 col-lg-4 mb-3">
                 <label class="form-label fw-semibold">Place :</label>
                 <input type="text" class="form-control" placeholder="Enter your Place" name="placevalue"
-                    onchange="updatePlace(this)">
+                     id="placefield" onclick="getLocation()" onchange="updatePlace(this)">
             </div>
 
             <!-- box for error -->
@@ -228,7 +228,7 @@
 
                 <div class="row-line">
                     <span>Application ID</span>
-                    <strong id="success_app_id">IMONEY08133</strong>
+                    <strong id="success_app_id"><?php echo $application_id ?></strong>
                 </div>
 
                 <div class="row-line">

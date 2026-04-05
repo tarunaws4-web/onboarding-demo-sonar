@@ -65,7 +65,7 @@ if (!isset($_POST['id'])) {
     exit;
 }
 
-$id = $_POST['id'];
+$id = $_SESSION['merchant_info']['application_id'];
 
 /* BUSINESS DATA */
 $q = mysqli_query($mysqli, "SELECT * FROM business_applications WHERE id='$id'");
@@ -144,7 +144,16 @@ $data = [
     "registeredbsuiness" => decryptData($app['registeredbsuiness']),
     "operatingaddress" => decryptData($app['operatingaddress']),
     "url" => decryptData($app['url']),
-    "applicantname" => decryptData($app['applicantname']),
+
+    "applicantname" => (
+        !empty($app['gender_auth1'])
+        ? '' . (
+            decryptData($app['gender_auth1']) == 'M' ? 'Mr' :
+            (decryptData($app['gender_auth1']) == 'F' ? 'Ms' : 'Other')
+        ) . '. '
+        : ''
+    ).decryptData($app['fullname']),
+
     "businessnumber" => decryptData($app['businessnumber']),
     "supportemail" => decryptData($app['supportemail']),
     "appurl1" => decryptData($app['appurl1']),

@@ -1001,7 +1001,7 @@ MOBILE RESPONSIVE
 
             <div class="logo d-flex " style="justify-content: center; align-items:center;">
                 <i class="fa fa-bars hamburger" id="hamburger" style="color:black"></i>
-                <a href="index.php"><img src="../assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg"
+                <a><img src="../assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg"
                         style="max-height: 25px; margin-left:15px; margin-top:5px !important;"></a>
 
             </div>
@@ -1020,6 +1020,7 @@ MOBILE RESPONSIVE
         <form action="" method="POST" enctype="multipart/form-data">
             <!-- for passing the id field -->
             <input type="text" hidden name="businame" id="businame" value="<?= $appData['businessname'] ?>">
+            <input type="text" hidden name="applicationid" id="applicationid" value="<?= $appData['id'] ?>">
             <!-- ///////// -->
             <div style=" margin-bottom:0px !important; flex:1; height:100%;">
                 <div class="card" style="height: 100%; box-shadow:none !important;">
@@ -2982,6 +2983,7 @@ MOBILE RESPONSIVE
             }
 
             const element = document.getElementById('kycPreview');
+            const applicationid = document.getElementById('applicationid')?.value.trim();
             const businessNameInput = document.getElementById('businame')?.value.trim();
             const fullNameInput = document.getElementById('fullname')?.textContent?.trim();
 
@@ -3141,6 +3143,11 @@ MOBILE RESPONSIVE
             const url = URL.createObjectURL(blob);
 
             const link = document.createElement('a');
+
+            const now = new Date();
+            const date = now.toISOString().slice(0, 10); // YYYY-MM-DD
+
+            link.download = `PA-Merchant-Onboarding-${applicationid}-${date}.pdf`;
             link.href = url;
             link.download = `${cleanName}-KYC-Onboarding.pdf`;
 

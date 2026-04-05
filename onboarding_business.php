@@ -101,7 +101,8 @@
                 +91
             </span>
             <input type="num" inputmode="numeric" pattern="[0-9]*" class="form-control" placeholder="9876543210"
-                maxlength="10" value="<?= $appData['number'] ?>" disabled>
+                maxlength="10" value="<?= $appData['number'] ?>" disabled
+                oninput="this.value = this.value.replace(/[^0-9]/g,'')">
         </div>
         <!-- <div id="number-error" class="text-danger small d-none"></div> -->
         <button type="button" style="box-shadow:0 0.5rem 1rem rgba(13,110,253,.3); width:100%;"
@@ -114,17 +115,18 @@
                 +91
             </span>
             <input type="text" class="form-control" name="number" id="number" placeholder="9876543210" maxlength="10"
-                onblur="validatePhone(this,'number-error','numbervalue')" value="<?= $appData['number'] ?>">
+                onblur="validatePhone(this,'number-error','numbervalue')" value="<?= $appData['number'] ?>"
+                oninput="this.value = this.value.replace(/[^0-9]/g,'')">
 
         </div>
         <input type="hidden" id="registered_mobile" value="<?= $merData['phone'] ?>">
 
-            <div class="form-check mt-2">
-                <input class="form-check-input" type="checkbox" id="sameAsRegisteredMobile">
-                <label class="form-check-label" for="sameAsRegisteredMobile">
-                    Same as registered mobile number
-                </label>
-            </div>
+        <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" id="sameAsRegisteredMobile">
+            <label class="form-check-label" for="sameAsRegisteredMobile">
+                Same as registered mobile number
+            </label>
+        </div>
         <div id="number-error" class="text-danger small d-none"></div>
         <button type="button" style="box-shadow:0 0.5rem 1rem rgba(13,110,253,.3); width:100%;"
             class="btn btn-primary im-button" onclick="saveAndNext(3,4)">
@@ -233,7 +235,7 @@
 
 <!-- review -->
 
-<div class="col-md-8 step-section " id="step7">
+<div class="col-md-8 step-section " id="step777777">
 
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(7)">← Back</span>
@@ -429,6 +431,54 @@
             Continue
         </button>
 
+
+    </div>
+
+</div>
+
+<div class="col-md-8 step-section " id="step7" style="min-height:70vh;">
+
+    <div class="w-100" style="max-width:520px;">
+
+        <!-- BACK -->
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(7)">← Back</span>
+        </div>
+
+        <!-- CARD -->
+        <div class="d-flex align-items-center justify-content-center" style="min-height:70vh;">
+
+            <div class="card border-0 shadow-md rounded-4 text-center p-4 p-md-5" style="max-width:520px; width:100%;">
+
+                <h6 class="text-muted mb-2">Authorized Signatory</h6>
+
+                <h2 class="fw-bold mb-3" style="font-size:42px; line-height:1.2;">
+                    Add Another <br> Signatory?
+                </h2>
+
+                <p class="text-muted mb-4">
+                    You can add another authorized person for your business.
+                    Or continue if not required.
+                </p>
+
+                <hr class="my-4">
+
+                <div class="d-grid gap-3">
+
+                    <button class="btn btn-primary rounded-pill py-2 fw-semibold premium-btn-primary "
+                        onclick="goNext(7)">
+                        + Add Signatory
+                    </button>
+
+                    <button class="btn rounded-pill py-2 fw-semibold premium-btn-secondary skipBtn" onclick="skipSection()">
+                        Skip for now
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
 
     </div>
 
@@ -942,8 +992,8 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     <div id="gstin_box">
         <label for="gstin" class="form-label">GSTIN</label>
         <input type="text" class="form-control" id="gstin" name="gstin" maxlength="15" placeholder="22ABCDE1234F1Z5"
-            value="<?= $appData['gstin'] ?>" oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')"
-            onblur="saveGSTIN()">
+            value="<?= $appData['gstin'] ?>"
+            oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,10)" onblur="saveGSTIN()">
         <div id="gstin-error" class="text-danger mt-1 d-none">
             Enter a valid 15-character GSTIN
         </div>
@@ -1150,7 +1200,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                     This PAN is verified. You cannot edit it.
                 </p>
 
-                <button class="btn btn-primary im-button w-100" onclick="goNext(27)">
+                <button class="btn btn-primary im-button w-100 mt-2" onclick="goNext(27)">
                     Continue
                 </button>
 
@@ -1164,8 +1214,8 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <label class="form-label">Business PAN Number</label>
 
                 <input type="text" class="form-control" id="pan" name="pan" placeholder="ABCCE1234F"
-                    value="<?= $appData['pan'] ?>" oninput="this.value = this.value.toUpperCase().replace(/\s/g,'')"
-                    maxlength="10">
+                    value="<?= $appData['pan'] ?>"
+                    oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,10)" maxlength="10">
 
                 <div class="text-danger mt-1 d-none" id="error-businesspan">
                     Invalid PAN format (e.g., AAAAA9999A)

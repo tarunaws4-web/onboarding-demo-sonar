@@ -1,6 +1,7 @@
 <?php
 
 include '../db.php';
+session_start();
 
 /* 🔥 NEW ADD */
 include '../auth/kms/kms_config.php';
@@ -28,7 +29,7 @@ if (!isset($_POST['application_id'])) {
     exit;
 }
 
-$id = $_POST['application_id'];
+$id = $_SESSION['merchant_info']['application_id'];
 
 $allowed = [
     "totalvolume",

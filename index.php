@@ -549,9 +549,9 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 margin-top: 5px !important;
             }
 
-           .profile-dropdown{
-            z-index: 999999999 !important;
-           }
+            .profile-dropdown {
+                z-index: 999999999 !important;
+            }
 
 
             /* .overlay {
@@ -570,10 +570,9 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
         }
 
-        .profile-menu{
+        .profile-menu {
             z-index: 999999999 !important;
-           }
-           
+        }
     </style>
 
 </head>
@@ -667,7 +666,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
         <div class="logo d-flex " style="justify-content: center; align-items:center;">
             <i class="fa fa-bars hamburger" id="hamburger" style="color:black"></i>
-            <a ><img src="assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg"
+            <a><img src="assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg"
                     style="max-height: 25px; margin-left:15px; margin-top:5px !important;"></a>
 
         </div>
@@ -684,14 +683,17 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     <!-- /////// -->
 
     <form action="" method="POST" enctype="multipart/form-data" id="myForm">
-        <input type="hidden" name="merchantemail" value="<?= $_SESSION['merchant_info']['email'] ?>">
-        <input type="hidden" name="merchantname" value="<?= $_SESSION['merchant_info']['username'] ?>">
-        <input type="hidden" id="application_id" value="<?= $application_id ?>">
-        <input type="hidden" id="saved_step" value="<?= $flowStep ?>">
-        <input type="hidden" id="savedCategory" value="<?= $appData['businesscategory'] ?>">
-        <input type="hidden" id="savedSubCategory" value="<?= $appData['businesssubcategory'] ?>">
-        <input type="hidden" id="email_verified" value="<?= $email_verified ?>">
-        <input type="hidden" id="phone_verified" value="<?= $phone_verified ?>">
+        <div>
+            <input type="hidden" name="merchantemail" value="<?= $_SESSION['merchant_info']['email'] ?>">
+            <input type="hidden" name="merchantname" value="<?= $_SESSION['merchant_info']['username'] ?>">
+            <input type="hidden" id="application_id" value="<?= $application_id ?>">
+            <input type="hidden" id="saved_step" value="<?= $flowStep ?>">
+            <input type="hidden" id="fullname" value="<?= $appData['fullname'] ?>">
+            <input type="hidden" id="savedCategory" value="<?= $appData['businesscategory'] ?>">
+            <input type="hidden" id="savedSubCategory" value="<?= $appData['businesssubcategory'] ?>">
+            <input type="hidden" id="email_verified" value="<?= $email_verified ?>">
+            <input type="hidden" id="phone_verified" value="<?= $phone_verified ?>">
+        </div>
         <div class="container-box">
             <div class="bs-stepper gap-0 vertical" style="height: 100%; " id="stepper3">
 

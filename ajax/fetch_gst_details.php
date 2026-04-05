@@ -3,6 +3,8 @@
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
+session_start();
+
 include '../db.php';
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
@@ -10,7 +12,7 @@ include '../auth/kms/kms_helper.php';
 header('Content-Type: application/json');
 
 $gstin = $_POST['gstin'] ?? '';
-$application_id = $_POST['application_id'] ?? '';
+$application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 
 if (empty($gstin)) {
     echo json_encode(["status" => "error", "message" => "GSTIN required"]);

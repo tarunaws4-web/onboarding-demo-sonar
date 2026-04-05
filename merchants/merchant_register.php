@@ -151,7 +151,7 @@ unset($_SESSION['forgot_verified']);
     }
 
     .rzz-title {
-        font-size: 55px;
+        font-size: 45px;
     }
 </style>
 

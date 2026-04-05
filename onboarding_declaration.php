@@ -52,7 +52,7 @@
     placeholder="e.g. 1000"
     min="1"
     max="100000000"
-    oninput="this.value=this.value.slice(0,8)">
+   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
                         </div>
                     </div>
 
@@ -76,7 +76,7 @@
     value="<?= $appData['sixmonthprojectionamount'] ?>"
     placeholder="e.g. 25,00,000"
     maxlength="15"
-    oninput="validateAmount(this)">
+    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
                         </div>
 
                         <div class="col-md-6">
@@ -87,7 +87,7 @@
     placeholder="e.g. 5000"
     min="1"
     max="100000000"
-    oninput="this.value=this.value.slice(0,8)">
+    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
                         </div>
                     </div>
                     <p class="text-danger small mt-2">
@@ -116,7 +116,7 @@
     value="<?= $appData['numoftransactions'] ?>"
     min="1"
     max="10000000"
-    oninput="this.value=this.value.slice(0,7)">
+    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
             </div>
 
             <!-- 4 -->
@@ -127,7 +127,7 @@
     name="disbursedamount"
     value="<?= $appData['disbursedamount'] ?>"
     maxlength="15"
-    oninput="validateAmount(this)">
+    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
             </div>
             <button class="btn btn-primary im-button" onclick="saveAnnexure(37,38);">
                 Continue
@@ -151,7 +151,7 @@
     name="mintransaction"
     value="<?= $appData['mintransaction'] ?>"
     maxlength="10"
-    oninput="validateAmount(this)">
+    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
                     </div>
                     <div class="w-50">
                         <p class="mb-1">b. Maximum Amount</p>
@@ -160,7 +160,7 @@
     name="maxtransaction"
     value="<?= $appData['maxtransaction'] ?>"
     maxlength="12"
-    oninput="validateAmount(this)">
+    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
                     </div>
                 </div>
                 <p class="text-danger small mt-2">(rough / ballpark numbers for reference)</p>
@@ -177,7 +177,7 @@
     name="thresholdlimit"
     value="<?= $appData['thresholdlimit'] ?>"
     maxlength="15"
-    oninput="validateAmount(this)">
+   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
             </div>
             <button class="btn btn-primary im-button" onclick="saveAnnexure(38,39);">
                 Continue

@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     setTimeout(() => {
 
-        let name = document.getElementById("applicantname")?.value
+        let name = document.getElementById("fullname")?.value
         let stepInput = document.getElementById("saved_step")
 
         if (name) {
@@ -288,7 +288,7 @@ const flowMap = {
         3, // Phone
         4, // Phone OTP
 
-        9, // Personal PAN
+        9, // Personal PAN & kyc
         // 10, // PAN Verify
         // 15, // PAN Upload
 
@@ -377,7 +377,7 @@ const flowMap = {
         // 18,
 
 
-        // 7,
+        7, // add signatory 2
 
 
         /* SIGNATORY 2 */
@@ -466,7 +466,7 @@ const flowMap = {
         // 18,
 
 
-        // 7,
+       7, // add signatory 2
 
 
         /* SIGNATORY 2 */
@@ -554,7 +554,7 @@ const flowMap = {
         // 18,
 
 
-        // 7,
+        7, // add signatory 2
 
 
         /* SIGNATORY 2 */
@@ -645,7 +645,7 @@ const flowMap = {
         // 18,
 
 
-        // 7,
+       7, // add signatory 2
 
 
         /* SIGNATORY 2 */
@@ -1594,6 +1594,49 @@ async function saveAndNext(currentStep, nextStep) {
         if (!otpSent) return  // ❌ STOP HERE
 
     }
+    else if (currentStep == 41) {
+
+    let phone = document.getElementById("numberadn").value.trim();
+    let errorEl = document.getElementById("numberadn-error");
+
+    // reset error
+    errorEl.classList.add("d-none");
+
+    // ✅ if empty → allowed
+    if (phone === "") {
+        // skip validation
+    } 
+    // ❌ if filled but not valid
+    else if (!/^[6-9][0-9]{9}$/.test(phone)) {
+        errorEl.classList.remove("d-none");
+        errorEl.innerText = "Enter valid 10-digit mobile number";
+        return; // STOP आगे नहीं जाएगा
+    }
+
+    // ✅ valid hai to next step
+}
+
+else if (currentStep == 43) {
+
+    let email = document.getElementById("personalemailadn").value.trim();
+    let errorEl = document.getElementById("personalemailadn-error");
+
+    // reset error
+    errorEl.classList.add("d-none");
+
+    // ✅ empty allowed
+    if (email === "") {
+        // skip
+    } 
+    // ❌ invalid email
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errorEl.classList.remove("d-none");
+        errorEl.innerText = "Please enter a valid email address";
+        return; // STOP
+    }
+
+    // ✅ valid → आगे बढ़ो
+}
 
     // 🔥 ONLY IF OTP SUCCESS → SAVE FIELD
     fetch("ajax/update_field.php", {
@@ -5585,4 +5628,60 @@ View Document
 
     }
 
+}
+
+
+// geolocation
+function getLocation() {
+
+    const placeInput = document.getElementById("placefield"); // input field
+    const placeLabel = document.getElementById("placevalue"); // label/span
+
+    if (!navigator.geolocation) {
+        placeInput.value = "Geolocation not supported";
+        if(placeLabel) placeLabel.innerText = "Geolocation not supported";
+        return;
+    }
+
+    placeInput.value = "Fetching location...";
+    if(placeLabel) placeLabel.innerText = "Fetching location...";
+
+    navigator.geolocation.getCurrentPosition(
+        async function(position) {
+
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                const data = await res.json();
+
+                const addr = data.address;
+
+                const fullPlace = [
+                    addr.city,
+                    addr.town,
+                    addr.village,
+                    addr.suburb,
+                    addr.state,
+                    addr.country
+                ].filter(Boolean).join(", ");
+
+                // ✅ input me set
+                placeInput.value = fullPlace;
+
+                // ✅ label me bhi set
+                placeLabel.innerHTML = fullPlace;
+
+            } catch (err) {
+                placeInput.value = "Location fetch failed";
+                if(placeLabel) placeLabel.innerText = "Location fetch failed";
+            }
+
+        },
+        function(error) {
+            placeInput.value = "Permission denied";
+            if(placeLabel) placeLabel.innerText = "Permission denied";
+        }
+    );
 }
