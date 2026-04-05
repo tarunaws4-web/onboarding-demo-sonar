@@ -1,7 +1,7 @@
 <?php
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+// error_reporting(E_ALL);
+// ini_set('display_errors', 1);
 
 include "../db.php";
 include "../auth/kms/kms_config.php";
@@ -21,7 +21,7 @@ if(!isset($_POST['application_id']) || !isset($_POST['pan'])){
     exit;
 }
 
-$id  = mysqli_real_escape_string($mysqli, $_POST['application_id']);
+$id  = mysqli_real_escape_string($mysqli, $_SESSION['merchant_info']['application_id']);
 $pan = strtoupper(trim($_POST['pan']));
 $name = "";
 

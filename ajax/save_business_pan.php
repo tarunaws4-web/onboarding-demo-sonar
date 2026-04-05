@@ -1,12 +1,13 @@
 <?php
 
 header('Content-Type: application/json');
+session_start();
 
 include "../db.php";
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
-$application_id = $_POST['application_id'] ?? '';
+$application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 $pan = strtoupper(trim($_POST['pan'] ?? ''));
 
 if(empty($application_id) || empty($pan)){

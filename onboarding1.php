@@ -1,5 +1,6 @@
 <?php include 'db.php';
 
+exit;
 
 session_start();
 

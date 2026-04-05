@@ -1,14 +1,16 @@
 <?php
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// error_reporting(E_ALL);
+
+session_start();
 
 include '../db.php';
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
 $gstin = $_POST['gstin'] ?? '';
-$application_id = $_POST['application_id'] ?? '';
+$application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 $merchant_id = $_POST['merchant_id'] ?? null;
 
 // ✅ VALIDATION

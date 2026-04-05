@@ -1,7 +1,8 @@
 <?php
 
-error_reporting(E_ALL);
-ini_set('display_errors',1);
+// error_reporting(E_ALL);
+// ini_set('display_errors',1);
+session_start();
 
 header('Content-Type: application/json');
 
@@ -13,7 +14,7 @@ echo json_encode(["status"=>"error","msg"=>"Missing data"]);
 exit;
 }
 
-$appId = $_POST['application_id'];
+$appId = $_SESSION['merchant_info']['application_id'];
 $step  = intval($_POST['step']);
 
 $q = mysqli_query($mysqli,"

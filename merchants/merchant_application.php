@@ -2527,7 +2527,7 @@ MOBILE RESPONSIVE
 
                                             </div>
 
-                                            <div>
+                                            <div class="row g-3">
                                                 <!-- application status -->
                                                 <div class="col-md-6 ">
                                                     <?php $selectedEntity3 = $appData['status'] ?? ''; ?>

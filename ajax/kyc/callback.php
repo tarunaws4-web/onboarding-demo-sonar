@@ -1,8 +1,8 @@
 <?php
 
 /* 🔥 NO OUTPUT BEFORE HEADER */
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+// error_reporting(E_ALL);
+// ini_set('display_errors', 1);
 
 /* 🔥 GET PARAMS */
 $status      = $_GET['status'] ?? '';

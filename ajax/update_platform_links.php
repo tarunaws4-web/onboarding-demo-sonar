@@ -17,7 +17,7 @@ if (!isset($_POST['application_id'])) {
     exit;
 }
 
-$id = $_POST['application_id'];
+$id = $_SESSION['merchant_info']['application_id'];
 
 $url      = $_POST['url'] ?? null;
 $appurl1  = $_POST['appurl1'] ?? null;

@@ -5,7 +5,7 @@ session_start();
 header('Content-Type:application/json');
 
 $step=$_POST['step'];
-$app_id=$_POST['application_id'];
+$app_id=$_SESSION['merchant_info']['application_id'];
 
 if($step==1){
 

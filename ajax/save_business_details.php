@@ -1,7 +1,8 @@
 <?php
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// error_reporting(E_ALL);
+session_start();
 
 include '../db.php';
 
@@ -25,7 +26,7 @@ function encryptData($data)
 }
 */
 
-$application_id = $_POST['application_id'] ?? '';
+$application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 $businessname = $_POST['businessname'] ?? '';
 $gststatus = $_POST['gststatus'] ?? '';
 $doi = $_POST['doi'] ?? '';

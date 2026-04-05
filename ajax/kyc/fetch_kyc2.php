@@ -8,11 +8,12 @@ include '../../auth/aws_config.php';
 
 use Aws\S3\S3Client;
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+// error_reporting(E_ALL);
+// ini_set('display_errors', 1);
 
 /* 🔥 GET DATA */
 $kid = $_GET['request_id'] ?? '';
+$encKid = enc($kid);
 $appId = $_SESSION['merchant_info']['application_id'] ?? '';
 // echo $appId;
 // exit;
@@ -46,6 +47,9 @@ curl_close($ch);
 $data = json_decode($response, true);
 
 if (!$data || !isset($data['status'])) die("❌ Invalid response");
+$digioStatus = $data['status'] ?? 'unknown';
+$rawResponse = $response; 
+$encRawResponse = enc($rawResponse);
 
 // if ($data['status'] !== "approved") {
 //     echo "⏳ Processing...";
@@ -60,6 +64,7 @@ $aadhaar = $details['aadhaar'] ?? [];
 $pan     = $details['pan'] ?? [];
 
 $rid = $action['execution_request_id'] ?? '';
+$encRid = enc($rid);
 
 if (!$aadhaar || !$pan) die("❌ Aadhaar/PAN missing");
 if (!$rid) die("❌ RID missing");
@@ -85,12 +90,17 @@ $stmt = $mysqli->prepare("UPDATE business_applications SET
     gender_auth2 = ?,
     address_auth2 = ?,
     fathername_auth2 = ?,
+    digio_request_kid2 = ?,
+     digio_execution_rid2 = ?,
+     digio_status2 = ?,
+     digio_raw_response2 = ?, 
+     kyc_fetched_at2 = NOW(),
     kyc_status_auth2 = 'verified',
     kyc_type2 = 'digilocker',
     kyc_update_at2 = NOW()
 WHERE id = ?");
 
-$stmt->bind_param("ssssssss",
+$stmt->bind_param("ssssssssssss",
     $fullname,
     $aadhaar_no,
     $pan_no,
@@ -98,6 +108,10 @@ $stmt->bind_param("ssssssss",
     $gender,
     $address,
     $father_name,
+    $encKid,
+    $encRid,
+    $digioStatus,
+    $encRawResponse,
     $appId
 );
 

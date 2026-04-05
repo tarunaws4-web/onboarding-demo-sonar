@@ -22,7 +22,7 @@ function encryptData($data) {
 }
 */
 
-$id = $_POST['application_id'];
+$id = $_SESSION['merchant_info']['application_id'];
 
 $businessnumber = $_POST['businessnumber'] ?? null;
 $alternnumber   = $_POST['alternnumber'] ?? null;

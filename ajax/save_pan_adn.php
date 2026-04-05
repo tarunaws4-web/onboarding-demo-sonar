@@ -9,11 +9,11 @@ session_start();
 header('Content-Type: application/json');
 
 /* 🔥 DEBUG (temporary) */
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// error_reporting(E_ALL);
 
 $pan = $_POST['pan'] ?? '';
-$application_id = $_POST['application_id'] ?? '';
+$application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 
 try {
 

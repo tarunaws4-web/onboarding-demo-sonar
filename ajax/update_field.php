@@ -23,7 +23,7 @@ if (!isset($_POST['application_id'])) {
     exit;
 }
 
-$id = $_POST['application_id'];
+$id = $_SESSION['merchant_info']['application_id'];
 $field = $_POST['field'];
 $value = $_POST['value'];
 

@@ -1,7 +1,7 @@
 <?php
 
 include '../db.php';
-
+session_start();
 /* 🔥 ADD THIS */
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
@@ -20,7 +20,7 @@ function encryptData($data) {
 }
 */
 
-$application_id = $_POST['application_id'] ?? '';
+$application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 
 $businesscategory = $_POST['businesscategory'] ?? '';
 $businesssubcategory = $_POST['businesssubcategory'] ?? '';

@@ -31,7 +31,7 @@ try {
 
     $otp = $_POST['otp'] ?? '';
     $aadhaar = $_POST['aadhaar'] ?? '';
-    $application_id = $_POST['application_id'] ?? '';
+    $application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 
     $correctOTP = "111111";
 
