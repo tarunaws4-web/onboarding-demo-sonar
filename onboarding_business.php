@@ -1482,8 +1482,6 @@ if (!empty($appData['pan_status'])) {
 </div>
 
 
-
-
 <!-- personal docs -->
 
 <!-- step 15 pan upload -->

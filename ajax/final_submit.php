@@ -14,6 +14,28 @@ $FAST2SMS = $_ENV['FAST2SMS'];
 
 // echo $FAST2SMS;
 
+function decryptData($encrypted)
+{
+    if (!$encrypted) return '';
+
+    $key = $_ENV['KMS_KEY'];   // same key jo encrypt me use hua
+    $data = json_decode($encrypted, true);
+
+    if (!$data || !isset($data['ciphertext'], $data['iv'])) {
+        return '';
+    }
+
+    $ciphertext = base64_decode($data['ciphertext']);
+    $iv = base64_decode($data['iv']);
+
+    return openssl_decrypt(
+        $ciphertext,
+        'AES-256-CBC',
+        $key,
+        OPENSSL_RAW_DATA,
+        $iv
+    );
+}
 
 session_start();
 
@@ -28,6 +50,8 @@ if(!isset($_POST['application_id'])){
     exit;
 }
 
+
+
 if(
     !isset($_SESSION['merchant_info']['application_id']) ||
     $_SESSION['merchant_info']['application_id'] !== $_POST['application_id']
@@ -40,7 +64,7 @@ if(
 }
 
 
-$id = $_POST['application_id'];
+$id = $_SESSION['merchant_info']['application_id'];
 $place = $_POST['place'] ?? '';
 
 $getUser = mysqli_query($mysqli, "
@@ -59,6 +83,79 @@ $name  = $user['fullname'] ?? '';
 // echo $name;
 // exit;
 
+// check field email and phone is verified or not
+/* 🔥 FETCH BOTH TABLE DATA */
+
+
+$getCheck = mysqli_query($mysqli, "
+    SELECT 
+        ba.personalemail,
+        ba.email_verified,
+        ba.number,
+        ba.phone_verified,
+        mi.email AS merchant_email,
+        mi.phone AS merchant_mobile
+    FROM business_applications ba
+    LEFT JOIN merchant_info mi 
+        ON ba.id = mi.application_id
+    WHERE ba.id = '$id'
+");
+
+$row = mysqli_fetch_assoc($getCheck);
+
+/* 🔓 DECRYPT VALUES */
+$personalEmail   = trim(decryptData($row['personalemail'] ?? ''));
+$merchantEmail   = trim(decryptData($row['merchant_email'] ?? ''));
+
+$personalPhone   = trim(decryptData($row['number'] ?? ''));
+$merchantPhone   = trim(decryptData($row['merchant_mobile'] ?? ''));
+
+$emailVerified   = $row['email_verified'] ?? 0;
+$phoneVerified   = $row['phone_verified'] ?? 0;
+
+
+/* =========================
+   🔥 EMAIL CHECK
+========================= */
+if ($personalEmail !== '') {
+
+    if ($personalEmail !== $merchantEmail) {
+
+        if ($emailVerified != 1) {
+
+            echo json_encode([
+                "status" => "error",
+                "message" => "Please verify your email first"
+            ]);
+            exit;
+
+        }
+
+    }
+
+}
+
+
+/* =========================
+   🔥 PHONE CHECK
+========================= */
+if ($personalPhone !== '') {
+
+    if ($personalPhone !== $merchantPhone) {
+
+        if ($phoneVerified != 1) {
+
+            echo json_encode([
+                "status" => "error",
+                "message" => "Please verify your mobile number first"
+            ]);
+            exit;
+
+        }
+
+    }
+
+}
 
 /* 🔐 ONLY THIS FIELD ENCRYPT */
 $place = encryptData($place);

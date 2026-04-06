@@ -315,6 +315,7 @@ const flowMap = {
         /* DOCUMENTS */
 
         29, // all documents
+        // 30, // - skip declaration
 
         // 33, // Udyam Certificate
         // 35, // Rent Agreement
@@ -405,6 +406,7 @@ const flowMap = {
         /* DOCUMENTS */
 
         29, // all documents
+        // 30, // - skip declaration
 
         // 32, // Board Resolution
         // 34, // BO List
@@ -493,7 +495,7 @@ const flowMap = {
         29, // all documents
 
         // 29, // COI
-        // 30, // MOA
+        // 30, // MOA - skip declaration
         // 31, // AOA
         // 34, // BO
         // 35, // Rent
@@ -581,7 +583,7 @@ const flowMap = {
         29, // all documents
 
         // 29, // COI
-        // 30, // MOA
+        // 30, // MOA - skip declaration
         // 31, // AOA
         // 32, // Board Resolution
         // 34, // BO
@@ -668,7 +670,7 @@ const flowMap = {
         29, // all documents
 
         // 29,
-        // 30,
+        // 30, // skip for declaration
         // 31,
         // 32,
         // 34,
@@ -2110,6 +2112,7 @@ function skipSection() {
     }
 
 }
+
 
 // auto move otp JS
 
@@ -4529,6 +4532,7 @@ async function submitFinal() {
         });
 
         let data = await res.json();
+        // console.log("RAW RESPONSE:", data);
 
         if (data.status === "success") {
 
