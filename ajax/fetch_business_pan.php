@@ -143,6 +143,7 @@ if(empty($result)){
     exit;
 }
 
+
 if(($result['status'] ?? '') !== "VALID"){
     echo json_encode([
         "status"=>"error",

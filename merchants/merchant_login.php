@@ -269,6 +269,9 @@ unset($_SESSION['forgot_verified']);
 
 			e.preventDefault();
 
+			// 🔥 prevent double click
+			if (btn.disabled) return;
+
 			let email = document.getElementById("inputEmailAddress").value;
 			let password = document.getElementById("inputChoosePassword").value;
 			let errorDiv = document.getElementById("loginError");
@@ -279,6 +282,11 @@ unset($_SESSION['forgot_verified']);
 				errorDiv.innerText = "Please enter email/phone and password";
 				return;
 			}
+
+			// 🔥 BUTTON LOADING START
+			let originalText = btn.innerHTML;
+			btn.innerHTML = `Signing in <span class="spinner-border spinner-border-sm"></span>`;
+			btn.disabled = true;
 
 			// 🔥 GET GPS LOCATION
 			if (navigator.geolocation) {
@@ -314,12 +322,28 @@ unset($_SESSION['forgot_verified']);
 			})
 				.then(res => res.json())
 				.then(res => {
+
+				 // 🔥 RESET BUTTON
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+
 					if (res.status === "success") {
+						 // 🔥 SUCCESS FEEL
+                btn.innerHTML = "Welcome";
+                btn.classList.remove("btn-primary");
+                btn.classList.add("btn-success");
 						window.location.href = res.redirect;
 					} else {
 						document.getElementById("loginError").innerText = res.message;
 					}
-				});
+				}).catch(() => {
+
+            // 🔥 ERROR CASE RESET
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+
+            document.getElementById("loginError").innerText = "Server error";
+        });
 
 		}
 

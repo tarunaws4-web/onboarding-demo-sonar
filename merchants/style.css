@@ -418,8 +418,8 @@ body.dark-mode .logo-img {
 }
 
 .welcome-text {
-    font-size: 11px;
-    color: #9ca3af;
+    font-size: 10px;
+    color: #565656 !important;
 }
 
 .username-text {

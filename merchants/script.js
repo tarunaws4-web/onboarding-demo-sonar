@@ -386,6 +386,7 @@ function startPhoneTimer() {
 
 function sendEmailOtp() {
 
+    
     let name = document.getElementById("applicantname").value.trim()
     let email = document.getElementById("email").value.trim()
 
@@ -811,7 +812,7 @@ function registerUser() {
                 return
             }
 
-            console.log("PARSED:", data)
+            // console.log("PARSED:", data)
 
             btn.innerHTML = "Sign up"
             btn.disabled = false
