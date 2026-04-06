@@ -1,5 +1,11 @@
 // Flow
 
+document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+        e.preventDefault();
+    }
+});
+
 let kycData = {};
 
 let entityInput = document.getElementById("entity");
@@ -1537,12 +1543,21 @@ async function saveAndNext(currentStep, nextStep) {
     if (!input) return;
 
     let field = input.id;
-    let value = input.value;
+    let value = input.value.trim();
     let application_id = document.getElementById("application_id").value;
 
     let registeredEmail = document.getElementById("registered_email")?.value;
     let registeredMobile = document.getElementById("registered_mobile")?.value;
 
+     // 🔥 FIX 2: EMPTY FIELD BLOCK (VERY IMPORTANT)
+    if (!value) {
+        let errorEl = document.getElementById(field + "-error");
+        if (errorEl) {
+            errorEl.classList.remove("d-none");
+            errorEl.innerText = "This field is required";
+        }
+        return; // ❌ STOP HERE
+    }
 
     // 🔥 STEP BASED OTP CONTROL
     /* =========================
@@ -1640,6 +1655,10 @@ else if (currentStep == 43) {
     // ✅ valid → आगे बढ़ो
 }
 
+ // 🔥 FIX 3: BUTTON DOUBLE CLICK STOP
+    let btn = stepDiv.querySelector("button");
+    if (btn) btn.disabled = true;
+
     // 🔥 ONLY IF OTP SUCCESS → SAVE FIELD
     fetch("ajax/update_field.php", {
         method: "POST",
@@ -1666,7 +1685,15 @@ else if (currentStep == 43) {
                 alert(data.message)
             }
 
+        }).catch(err => {
+            console.error(err);
         })
+        .finally(() => {
+
+            // 🔥 FIX 5: BUTTON RE-ENABLE
+            if (btn) btn.disabled = false;
+
+        });
 
     updatePreview(field, value)
 }
