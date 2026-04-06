@@ -107,7 +107,7 @@ $encPhone = encryptData($phone);
 ========================= */
 $stmt = $mysqli->prepare("
     INSERT INTO merchant_info(username,email,phone,password,email_hash,phone_hash) 
-    VALUES(?,?,?,?,?,?,?)
+    VALUES(?,?,?,?,?,?)
 ");
 
 if (!$stmt) {
@@ -115,7 +115,7 @@ if (!$stmt) {
     exit;
 }
 
-$stmt->bind_param("sssss", $encName, $encEmail, $encPhone, $hashed, $emailHash, $phoneHash);
+$stmt->bind_param("ssssss", $encName, $encEmail, $encPhone, $hashed, $emailHash, $phoneHash);
 
 if ($stmt->execute()) {
 
