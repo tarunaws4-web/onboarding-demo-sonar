@@ -264,6 +264,8 @@ unset($_SESSION['forgot_verified']);
 	document.addEventListener("DOMContentLoaded", function () {
 
 		const btn = document.getElementById("loginBtn");
+			// 🔥 BUTTON LOADING START
+			let originalText = btn.innerHTML;
 
 		btn.addEventListener("click", function (e) {
 
@@ -283,8 +285,7 @@ unset($_SESSION['forgot_verified']);
 				return;
 			}
 
-			// 🔥 BUTTON LOADING START
-			let originalText = btn.innerHTML;
+		
 			btn.innerHTML = `Signing in <span class="spinner-border spinner-border-sm"></span>`;
 			btn.disabled = true;
 
@@ -329,9 +330,9 @@ unset($_SESSION['forgot_verified']);
 
 					if (res.status === "success") {
 						 // 🔥 SUCCESS FEEL
-                btn.innerHTML = "Welcome";
-                btn.classList.remove("btn-primary");
-                btn.classList.add("btn-success");
+                btn.innerHTML = "Welcome, you're signing...";
+                // btn.classList.remove("btn-primary");
+                // btn.classList.add("btn-success");
 						window.location.href = res.redirect;
 					} else {
 						document.getElementById("loginError").innerText = res.message;
