@@ -2298,6 +2298,12 @@ function selectEntity(btn, value, step) {
     btn.classList.add("active")
 
     let application_id = document.getElementById("application_id").value
+    // 🔥 LOADING START
+    let originalText = btn.innerHTML;
+    btn.innerHTML = "Saving...";
+    btn.disabled = true;
+    btn.style.opacity = "0.7";
+    btn.style.cursor = "not-allowed";
 
     fetch("ajax/update_field.php", {
         method: "POST",
@@ -2320,7 +2326,18 @@ function selectEntity(btn, value, step) {
                 alert(data.message)
             }
 
-        })
+        }).catch(() => {
+        alert("Something went wrong");
+    })
+    .finally(() => {
+
+        // 🔥 LOADING END (restore button)
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.style.cursor = "pointer";
+
+    });
 
 }
 

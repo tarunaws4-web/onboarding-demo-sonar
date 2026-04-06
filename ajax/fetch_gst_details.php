@@ -19,6 +19,27 @@ if (empty($gstin)) {
     exit;
 }
 
+if(empty($application_id)){
+    exit;
+}
+
+$gstin_hash = hash_hmac('sha256', $gstin ,$_ENV['AWS_KMS_KEY_ID']);
+
+$checkQuery = "SELECT id FROM business_applications WHERE gstin_hash = ? AND id != ?";
+$checkStmt = $mysqli->prepare($checkQuery);
+
+$checkStmt->bind_param("ss", $gstin_hash, $application_id);
+$checkStmt->execute();
+$checkStmt->store_result();
+
+if ($checkStmt->num_rows > 0) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Suspicious activity detected. Please contact support."
+    ]);
+    exit;
+}
+
 /* =========================
    🔥 DIGIO API CALL
 ========================= */
@@ -116,14 +137,15 @@ $enc_nob = encryptData($nob);
 ========================= */
 
 $query = "UPDATE business_applications 
-SET gstin=?, businessname=?, gststatus=?, registeredbsuiness=?, doi=?, nob=? 
+SET gstin=?,gstin_hash=?, businessname=?, gststatus=?, registeredbsuiness=?, doi=?, nob=? 
 WHERE id=?";
 
 $stmt = $mysqli->prepare($query);
 
 $stmt->bind_param(
-    "sssssss",
+    "ssssssss",
     $enc_gstin,
+    $gstin_hash,
     $enc_businessname,
     $enc_gststatus,
     $enc_address,

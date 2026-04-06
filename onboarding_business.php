@@ -436,6 +436,7 @@
 
 </div>
 
+<!-- add  signatory or skip -->
 <div class="col-md-8 step-section " id="step7" style="min-height:70vh;">
 
     <div class="w-100" style="max-width:520px;">

@@ -1,5 +1,6 @@
 <?php
 
+$t = time();
 $photograph = getSignedUrl($docData['photograph']);
 $statusBadge = "warning";
 $statusText = htmlspecialchars($appData["status"]);
@@ -64,8 +65,8 @@ Submitted on : ' . $submitted . '
 <div class="mt-3">
     <a target="_blank"
        href="' . (($appData["onboarding_step"] ?? 0) < 5
-        ? '../index.php'
-        : 'merchant_application.php?id=' . urlencode($id) . '&gstin=' . urlencode($gstin) . '&pan=' . urlencode($pan)) . '"
+    ? '../index.php?t=' . time()
+    : 'merchant_application.php?id=' . urlencode($id) . '&gstin=' . urlencode($gstin) . '&pan=' . urlencode($pan) . '&t=' . time()) . '"
        class="btn-primary-modern">
        
        ' . (($appData["onboarding_step"] ?? 0) < 5 ? 'Complete Application' : 'View Application') . '

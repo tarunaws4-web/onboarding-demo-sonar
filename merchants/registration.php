@@ -65,7 +65,8 @@ $hashed = password_hash($password, PASSWORD_DEFAULT);
 /* =========================
    🔐 EMAIL HASH
 ========================= */
-$emailHash = hash('sha256', $email);
+$emailHash = hash_hmac('sha256', $email, $_ENV['AWS_KMS_KEY_ID']);
+$phoneHash = hash_hmac('sha256', $phone, $_ENV['AWS_KMS_KEY_ID']);
 
 /* =========================
    🔍 DUPLICATE CHECK
@@ -81,7 +82,7 @@ if (!$stmt) {
     exit;
 }
 
-$stmt->bind_param("ss", $emailHash, $phone);
+$stmt->bind_param("ss", $emailHash, $phoneHash);
 $stmt->execute();
 $stmt->store_result();
 
@@ -105,8 +106,8 @@ $encPhone = encryptData($phone);
    💾 INSERT USER
 ========================= */
 $stmt = $mysqli->prepare("
-    INSERT INTO merchant_info(username,email,phone,password,email_hash) 
-    VALUES(?,?,?,?,?)
+    INSERT INTO merchant_info(username,email,phone,password,email_hash,phone_hash) 
+    VALUES(?,?,?,?,?,?)
 ");
 
 if (!$stmt) {
@@ -114,7 +115,7 @@ if (!$stmt) {
     exit;
 }
 
-$stmt->bind_param("sssss", $encName, $encEmail, $encPhone, $hashed, $emailHash);
+$stmt->bind_param("sssss", $encName, $encEmail, $encPhone, $hashed, $emailHash, $phoneHash);
 
 if ($stmt->execute()) {
 

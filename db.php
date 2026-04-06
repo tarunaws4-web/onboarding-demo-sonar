@@ -35,4 +35,4 @@ $mysqli = new mysqli($host, $user, $pass, $db);
 if ($mysqli->connect_error) {
     die("DB Error: " . $mysqli->connect_error);
 }
-// error_reporting(0);
+error_reporting(0);

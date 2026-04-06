@@ -26,6 +26,8 @@ if(empty($pan)){
     exit;
 }
 
+
+
 /* =========================
    FORMAT VALIDATION
 ========================= */
@@ -36,6 +38,57 @@ if(!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/', $pan)){
 
 if($pan[3] === 'P'){
     echo json_encode(["status"=>"error","message"=>"Personal PAN not allowed"]);
+    exit;
+}
+
+$pan_hash = hash_hmac('sha256', $pan, $_ENV['AWS_KMS_KEY_ID']);
+/* =========================
+   🚫 CHECK DUPLICATE PAN
+========================= */
+
+$checkQuery = "
+SELECT id FROM business_applications 
+WHERE 
+(
+    id = ? 
+    AND (
+        pannumber_hash = ? 
+        OR pannumberadn_hash = ?
+    )
+)
+OR
+(
+    id != ?
+    AND (
+        pan_hash = ? 
+        OR pannumber_hash = ? 
+        OR pannumberadn_hash = ?
+    )
+)
+";
+
+$checkStmt = $mysqli->prepare($checkQuery);
+
+$checkStmt->bind_param(
+    "sssssss",
+    $application_id,
+    $pan_hash,
+    $pan_hash,
+    $application_id,
+    $pan_hash,
+    $pan_hash,
+    $pan_hash
+);
+
+
+$checkStmt->execute();
+$checkStmt->store_result();
+
+if ($checkStmt->num_rows > 0) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Suspicious activity detected. Please contact support."
+    ]);
     exit;
 }
 
@@ -127,6 +180,7 @@ $update = mysqli_query($mysqli, "
 UPDATE business_applications 
 SET 
     pan='$encPan',
+    pan_hash='$pan_hash',
     pan_status='$encStatus',
     business_pan_name='$encName'
 WHERE id='$application_id'

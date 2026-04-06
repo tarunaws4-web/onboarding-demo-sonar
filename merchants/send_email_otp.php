@@ -8,14 +8,17 @@ session_start();
 header('Content-Type: application/json');
 
 include '../db.php';
+include '../auth/kms/kms_config.php';
 
 $email = strtolower(trim($_POST['email'] ?? ''));
 $name  = $_POST['name'] ?? '';
+
 
 if(!$email){
     echo json_encode(["status"=>"error","message"=>"Email required"]);
     exit;
 }
+
 
 /* =========================
    🔥 RESET OLD SESSION (IMPORTANT)
@@ -27,7 +30,7 @@ unset($_SESSION['email_token']);
 /* =========================
    🔐 EMAIL HASH CHECK
 ========================= */
-$emailHash = hash('sha256', $email);
+// $emailHash = hash('sha256', $email);
 
 $stmt = $mysqli->prepare("SELECT merchant_id FROM merchant_info WHERE email_hash=?");
 $stmt->bind_param("s", $emailHash);

@@ -183,7 +183,7 @@ unset($_SESSION['forgot_verified']);
 													Number</label> -->
 												<input type="text" class="form-control" name="emailorphone"
 													id="inputEmailAddress" placeholder="jhon@example.com or 9876543210"
-													required>
+													autocomplete="off" required>
 											</div>
 
 											<div class="col-12">
@@ -191,7 +191,7 @@ unset($_SESSION['forgot_verified']);
 												<div class="input-group" id="show_hide_password">
 													<input type="password" class="form-control border-end-0"
 														name="password" id="inputChoosePassword"
-														placeholder="Enter Password" required>
+														placeholder="Enter Password" autocomplete="off" required>
 													<a href="javascript:;" class="input-group-text bg-transparent"><i
 															class="bx bx-hide"></i></a><br>
 

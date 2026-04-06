@@ -1019,8 +1019,8 @@ MOBILE RESPONSIVE
 
         <form action="" method="POST" enctype="multipart/form-data">
             <!-- for passing the id field -->
-            <input type="text" hidden name="businame" id="businame" value="<?= $appData['businessname'] ?>">
-            <input type="text" hidden name="applicationid" id="applicationid" value="<?= $appData['id'] ?>">
+            <input type="text" hidden name="businame" id="businame" value="<?= $appData['businessname'] ?>" >
+            <input type="text" hidden name="applicationid" id="applicationid" value="<?= $appData['id'] ?>" >
             <!-- ///////// -->
             <div style=" margin-bottom:0px !important; flex:1; height:100%;">
                 <div class="card" style="height: 100%; box-shadow:none !important;">
@@ -1136,7 +1136,7 @@ MOBILE RESPONSIVE
                                                             <strong>Date & Time:</strong> <span id=""><input type="text"
                                                                     style="border: none;"
                                                                     value="<?= date('d M Y h:i A', strtotime(htmlspecialchars($appData['created_at']))) ?>"
-                                                                    disabled></span>
+                                                                    autocomplete="off" disabled></span>
                                                         </td>
                                                     </tr>
                                                 </thead>
@@ -2548,7 +2548,7 @@ MOBILE RESPONSIVE
                                                     <label class="form-label">Comment</label>
                                                     <input type="text" class="form-control" name="coment" id="coment"
                                                         placeholder="Reason of Pending or Cancellation"
-                                                        value="<?= htmlspecialchars($appData['coment']) ?>" disabled>
+                                                        value="<?= htmlspecialchars($appData['coment']) ?>" autocomplete="off" disabled>
                                                 </div>
 
                                                 <!-- Kyc Status -->
@@ -2576,7 +2576,7 @@ MOBILE RESPONSIVE
                                                         <input type="text" class="form-control" disabled
                                                             name="kyccomment" id="kyccomment"
                                                             placeholder="Reason of Pending or Cancellation"
-                                                            value="<?= htmlspecialchars($appData['kyccomment']) ?>">
+                                                            value="<?= htmlspecialchars($appData['kyccomment']) ?>" autocomplete="off" >
                                                     </div>
 
                                                 </div>
@@ -2606,7 +2606,7 @@ MOBILE RESPONSIVE
                                                         <input type="text" class="form-control" disabled
                                                             name="documentscomment" id="documentscomment"
                                                             placeholder="Reason of Pending or Cancellation"
-                                                            value="<?= htmlspecialchars($appData['documentscomment']) ?>">
+                                                            value="<?= htmlspecialchars($appData['documentscomment']) ?>" autocomplete="off" >
                                                     </div>
 
                                                 </div>
@@ -2635,7 +2635,7 @@ MOBILE RESPONSIVE
                                                         <input type="text" class="form-control" disabled
                                                             name="bankcomment" id="bankcomment"
                                                             placeholder="Reason of Pending or Cancellation"
-                                                            value="<?= htmlspecialchars($appData['bankcomment']) ?>">
+                                                            value="<?= htmlspecialchars($appData['bankcomment']) ?>" autocomplete="off" >
                                                     </div>
 
                                                 </div>

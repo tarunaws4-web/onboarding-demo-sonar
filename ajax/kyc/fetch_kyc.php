@@ -64,12 +64,79 @@ $details = $action['details'] ?? [];
 $aadhaar = $details['aadhaar'] ?? [];
 $pan     = $details['pan'] ?? [];
 
+$plainPan = strtoupper(trim($pan['id_number'] ?? ''));
+$pan_hash = hash_hmac('sha256', $plainPan, $_ENV['AWS_KMS_KEY_ID']); 
+
 $rid = $action['execution_request_id'] ?? '';
 $encRid = enc($rid);
 
 
 if (!$aadhaar || !$pan) die("❌ Aadhaar/PAN missing");
 if (!$rid) die("❌ RID missing");
+
+// duplicate check
+/* 🚫 DUPLICATE CHECK */
+
+$checkQuery = "
+SELECT id FROM business_applications 
+WHERE 
+(
+    id = ? 
+    AND (
+        pan_hash=?
+        OR pannumberadn_hash = ?
+    )
+)
+OR
+(
+    id != ?
+    AND (
+        pan_hash = ? 
+        OR pannumber_hash = ? 
+        OR pannumberadn_hash = ?
+    )
+)
+";
+
+$checkStmt = $mysqli->prepare($checkQuery);
+
+$checkStmt->bind_param(
+    "sssssss",
+    $appId,
+    $pan_hash,
+    $pan_hash,
+    $appId,
+    $pan_hash,
+    $pan_hash,
+    $pan_hash
+);
+
+$checkStmt->execute();
+$checkStmt->store_result();
+
+if ($checkStmt->num_rows > 0) {
+    // error_log("Suspicious activity detected. Please contact support.");
+     error_log("Suspicious activity detected. AppID: " . $appId);
+
+    echo "
+    <html>
+    <head>
+        <title>Security Alert</title>
+        <script>
+            setTimeout(function() {
+                window.location.href = '../../merchants/merchant_logout.php';
+            }, 3000);
+        </script>
+    </head>
+    <body style='font-family: Arial; text-align:center; margin-top:50px;'>
+        <h2 style='color:red;'>⚠️ Security validation failed</h2>
+        <p>Redirecting to logout...</p>
+    </body>
+    </html>
+    ";
+    exit;
+    die("❌ Security validation failed");
+}
 
 /* =====================================================
    🔥 STEP 2: SAVE BASIC KYC (AUTH1 ONLY)
@@ -89,6 +156,7 @@ $stmt = $mysqli->prepare("UPDATE business_applications SET
     applicantname = ?, 
     aadhaarnumber = ?, 
     pannumber = ?,
+    pannumber_hash = ?,
     dob_auth1 = ?,
     gender_auth1 = ?,
     address_auth1 = ?,
@@ -103,11 +171,12 @@ $stmt = $mysqli->prepare("UPDATE business_applications SET
     kyc_updated_at = NOW()
 WHERE id = ?");
 
-$stmt->bind_param("sssssssssssss",
+$stmt->bind_param("ssssssssssssss",
     $fullname,
     $fullname,
     $aadhaar_no,
     $pan_no,
+    $pan_hash,
     $dob,
     $gender,
     $address,

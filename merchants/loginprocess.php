@@ -62,7 +62,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     /* 🔥 NORMALIZE EMAIL */
     $normalizedInput = strtolower($emailorphone);
-    $emailHash = hash('sha256', $normalizedInput);
+    $emailHash = hash_hmac('sha256', $normalizedInput, $_ENV['AWS_KMS_KEY_ID']);
 
     /* 🔍 FAST MATCH */
     $stmt = $mysqli->prepare("
