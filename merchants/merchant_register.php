@@ -92,10 +92,29 @@ unset($_SESSION['forgot_verified']);
     }
 
 
+    .auth-cover-left::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60%; /* 🔥 adjust kar sakte ho */
+
+    background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.85) 0%,
+        rgba(0, 0, 0, 0.6) 40%,
+        rgba(0, 0, 0, 0.2) 70%,
+        rgba(0, 0, 0, 0) 100%
+    );
+
+    z-index: 1;
+}
 
     .blr {
         background-color: rgba(254, 254, 254, 0.94) !important;
         backdrop-filter: blur(20px) !important;
+        z-index: 2;
 
     }
 
@@ -103,6 +122,7 @@ unset($_SESSION['forgot_verified']);
         /* background-color: rgba(22, 22, 22, 0.5) !important; */
         /* backdrop-filter: blur(20px) !important; */
         color: white;
+        z-index: 2;
 
     }
 
@@ -169,7 +189,10 @@ unset($_SESSION['forgot_verified']);
                     <div class="card shadow-none bg-transparent shadow-none rounded-0 mb-0 autth-img-cover-login ">
 
                         <div class="card-body d-flex p-3"
-                            style="flex-direction:row;justify-content:between;align-items:end;">
+                            style="flex-direction:row;justify-content:space-between;align-items:start; flex-direction:column;">
+                            <img src="../assets/images/imoneypaylogosquare.png"
+     style="margin-left:20px; width:30px; backdrop-filter:blur(20px);" class="mt-3">
+
 
 
                             <div class="blr1 p-4 rounded" style="width:560px;">
@@ -179,7 +202,8 @@ unset($_SESSION['forgot_verified']);
 
                                 <div class="mt-3 d-flex align-items-center flex-cols">
 
-                                    <div style="font-size:40px;font-weight:500; color:white">
+                                    <div style="font-size:45px;font-weight:500; line-height:1;
+                                    color:white">
                                         <!-- Join <span style="color:green;font-weight:700;font-size:26px;">8
                                                 Million+</span> -->
                                         Simplifying Payments for Modern Businesses

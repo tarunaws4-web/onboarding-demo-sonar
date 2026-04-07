@@ -35,14 +35,40 @@ unset($_SESSION['forgot_verified']);
 <link rel="icon" href="../assets/images/imoneypayfav.jpg" type="image/png" />
 <style>
 	.autth-img-cover-login {
-		background-image: url('../assets/images/thankyou3.jpg');
+		/* background-image: url('../assets/images/thankyou3.jpg'); */
 		background-size: cover;
 		background-position: center center;
 		background-repeat: no-repeat;
 		width: 100%;
 		height: 100%;
 		/* or set a fixed height like 400px if needed */
+		position: relative;
+		overflow: hidden;
 	}
+	.auth-cover-left{
+		position: relative;
+		overflow: hidden;
+		    z-index: 2;
+			min-height: 100vh;
+	}
+	.auth-cover-left::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60%; /* 🔥 adjust kar sakte ho */
+
+    background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.85) 0%,
+        rgba(0, 0, 0, 0.6) 40%,
+        rgba(0, 0, 0, 0.2) 70%,
+        rgba(0, 0, 0, 0) 100%
+    );
+
+    z-index: 1;
+}
 
 	.blr {
 		/* background-color: rgba(251, 251, 251, 0.97) !important; */
@@ -77,6 +103,10 @@ unset($_SESSION['forgot_verified']);
 		/* background-color: rgba(22, 22, 22, 0.5) !important; */
 		/* backdrop-filter: blur(20px) !important; */
 		color: white;
+		z-index: 2;
+		display: flex;
+		justify-content: space-between;
+		flex-direction: column;
 
 	}
 
@@ -95,6 +125,23 @@ unset($_SESSION['forgot_verified']);
 		transform: translateX(40px) scale(0.98);
 		animation: rightFadeIn 0.4s ease-out forwards;
 	}
+
+	.video-bg {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		z-index: 0;
+	}
+
+	.video-bg video {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
 
 	/* animation */
 	@keyframes rightFadeIn {
@@ -126,22 +173,26 @@ unset($_SESSION['forgot_verified']);
 
 					<div
 						class="col-12 col-xl-6 col-xxl-7 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
-
+						<!-- 🔥 VIDEO BACKGROUND -->
+					<div class="video-bg">
+							<video autoplay muted loop playsinline>
+								<source src="https://v1.pinimg.com/videos/iht/720p/eb/91/20/eb9120cd48ef56676b103ac2cc9233b9.mp4" type="video/mp4">
+							</video>
+						</div>
 						<div class="card shadow-none bg-transparent shadow-none rounded-0 mb-0 autth-img-cover-login ">
 
 							<div class="card-body d-flex p-3"
-								style="flex-direction:row;justify-content:between;align-items:end;">
+								style="flex-direction:row;justify-content:space-between;align-items:start; flex-direction:column;">
 
+								<img src="../assets/images/imoneypaylogosquare.png"
+     style="margin-left:20px; width:30px;" class="mt-3">
 
-								<div class="blr1 p-4 rounded" style="width:560px;">
-
-									<br>
-									<!-- <img src="../assets/images/imoneypaylogo.png"
-										style="height:28px;margin-right:10px;"> -->
+								<div class="blr1 p-4 rounded " style="width:560px; ">
+									
 
 									<div class="mt-3 d-flex align-items-center flex-cols">
 
-										<div style="font-size:40px;font-weight:500; color:white">
+										<div style="font-size:45px;font-weight:500; line-height:1; color:white">
 											<!-- Join <span style="color:green;font-weight:700;font-size:26px;">8
 												Million+</span> -->
 											Simplifying Payments for Modern Businesses
@@ -163,6 +214,7 @@ unset($_SESSION['forgot_verified']);
 					</div>
 					<div
 						class="col-12 col-xl-6 col-xxl-5 auth-cover-right align-items-center justify-content-center blr  ">
+
 						<div class="card rounded-0 m-3 shadow-none bg-transparent mb-0">
 							<div class="card-body p-sm-5 loginbody">
 								<div class="">
@@ -259,13 +311,14 @@ unset($_SESSION['forgot_verified']);
 	</div>
 </div>
 
+
 <script>
 	// login by ajaax
 	document.addEventListener("DOMContentLoaded", function () {
 
 		const btn = document.getElementById("loginBtn");
-			// 🔥 BUTTON LOADING START
-			let originalText = btn.innerHTML;
+		// 🔥 BUTTON LOADING START
+		let originalText = btn.innerHTML;
 
 		btn.addEventListener("click", function (e) {
 
@@ -285,7 +338,7 @@ unset($_SESSION['forgot_verified']);
 				return;
 			}
 
-		
+
 			btn.innerHTML = `Signing in <span class="spinner-border spinner-border-sm"></span>`;
 			btn.disabled = true;
 
@@ -324,27 +377,27 @@ unset($_SESSION['forgot_verified']);
 				.then(res => res.json())
 				.then(res => {
 
-				 // 🔥 RESET BUTTON
-            btn.innerHTML = originalText;
-            btn.disabled = false;
+					// 🔥 RESET BUTTON
+					btn.innerHTML = originalText;
+					btn.disabled = false;
 
 					if (res.status === "success") {
-						 // 🔥 SUCCESS FEEL
-                btn.innerHTML = "Welcome, you're signing...";
-                // btn.classList.remove("btn-primary");
-                // btn.classList.add("btn-success");
+						// 🔥 SUCCESS FEEL
+						btn.innerHTML = "Welcome, you're signing...";
+						// btn.classList.remove("btn-primary");
+						// btn.classList.add("btn-success");
 						window.location.href = res.redirect;
 					} else {
 						document.getElementById("loginError").innerText = res.message;
 					}
 				}).catch(() => {
 
-            // 🔥 ERROR CASE RESET
-            btn.innerHTML = originalText;
-            btn.disabled = false;
+					// 🔥 ERROR CASE RESET
+					btn.innerHTML = originalText;
+					btn.disabled = false;
 
-            document.getElementById("loginError").innerText = "Server error";
-        });
+					document.getElementById("loginError").innerText = "Server error";
+				});
 
 		}
 
