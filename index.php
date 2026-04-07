@@ -1,13 +1,12 @@
 <?php
 // echo "hello";
 include 'db.php';
-
 $kid = $_GET['kid'] ?? '';
 $kyc = $_SESSION['kyc'][$kid] ?? [];
 
 
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 include 'auth/kms/kms_config.php';
 session_start();
@@ -50,7 +49,6 @@ function decryptData($data)
     }
 }
 
-
 // descrypt array
 function decryptArray($data)
 {
@@ -80,7 +78,6 @@ function decryptArray($data)
 
     return $data;
 }
-
 /* 🔥 CLEAN OLD OTP SESSIONS */
 
 // email OTP
@@ -124,7 +121,6 @@ if (
     header("Location: merchants/merchant_login.php");
     exit();
 }
-
 /* =========================
    ✅ ROLE HANDLING
 ========================= */
@@ -138,7 +134,6 @@ if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin') {
 if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username'])) {
     $merchantname = $_SESSION['merchant_info']['username'];
 }
-
 /* =========================
    🔍 FETCH MERCHANT
 ========================= */
@@ -157,6 +152,7 @@ while ($row = mysqli_fetch_assoc($merResult)) {
     }
 }
 
+
 /* 🔥 USERNAME */
 $username = decryptData($_SESSION['merchant_info']['username']);
 // echo "user" . $username;
@@ -169,7 +165,6 @@ $_SESSION['merchant_info']['application_id'] = $application_id;
 /* =========================
    🚀 CREATE APPLICATION
 ========================= */
-
 if (empty($application_id) && ($_SESSION['merchant_info'] || $_SESSION['user'])) {
 
     $prefix = "IMONEY";
@@ -184,7 +179,8 @@ if (empty($application_id) && ($_SESSION['merchant_info'] || $_SESSION['user']))
     } while (mysqli_num_rows($check) > 0);
 
     $application_id = $uniqueID;
-
+    // echo $application_id;
+    
     /* 1️⃣ create application first */
     $res1 = mysqli_query($mysqli, "
 INSERT INTO business_applications (id,onboarding_step)
@@ -192,6 +188,7 @@ VALUES ('$application_id',0)
 ");
 
     if (!$res1) {
+
         die("APP INSERT ERROR: " . mysqli_error($mysqli));
     }
 
@@ -230,7 +227,6 @@ WHERE merchant_id='" . $merData['merchant_id'] . "'
 $merData = decryptArray($merData);
 
 $merchantusername = $merData['application_id'];
-
 /* =========================
    📄 FETCH APPLICATION
 ========================= */

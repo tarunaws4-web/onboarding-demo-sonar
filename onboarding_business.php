@@ -994,7 +994,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
         <label for="gstin" class="form-label">GSTIN</label>
         <input type="text" class="form-control" id="gstin" name="gstin" maxlength="15" placeholder="22ABCDE1234F1Z5"
             value="<?= $appData['gstin'] ?>"
-            oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,10)" onblur="saveGSTIN()">
+            oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,15)" onblur="saveGSTIN()">
         <div id="gstin-error" class="text-danger mt-1 d-none">
             Enter a valid 15-character GSTIN
         </div>
@@ -1074,7 +1074,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
         <label class="form-label">Date of Incorporation</label>
 
-        <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()" readonly>
+        <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()" readonly style="pointer-events: none;">
 
         <small class="text-muted">
 
