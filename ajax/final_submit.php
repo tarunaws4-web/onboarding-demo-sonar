@@ -18,7 +18,7 @@ function decryptData($encrypted)
 {
     if (!$encrypted) return '';
 
-    $key = $_ENV['KMS_KEY'];   // same key jo encrypt me use hua
+    $key = $_ENV['AWS_KMS_KEY'];   // same key jo encrypt me use hua
     $data = json_decode($encrypted, true);
 
     if (!$data || !isset($data['ciphertext'], $data['iv'])) {
@@ -197,3 +197,4 @@ include "send_onboarding_sms.php";
     ]);
 
 }
+?>
