@@ -14,6 +14,8 @@ $query = "
 SELECT 
     m.merchant_id,
     m.username,
+
+    m.application_id,
     m.email,
     m.phone,
 
@@ -72,6 +74,7 @@ $result = mysqli_query($mysqli, $query);
 <thead class="table-light">
 <tr>
     <th>ID</th>
+    <th>Application ID</th>
     <th>Name</th>
     <th>Email</th>
     <th>Phone</th>
@@ -112,6 +115,7 @@ if ($result && mysqli_num_rows($result) > 0) {
         echo "
         <tr>
             <td>{$row['merchant_id']}</td>
+            <td>{$row['application_id']}</td>
             <td>{$row['username']}</td>
             <td>{$row['email']}</td>
             <td>{$row['phone']}</td>
