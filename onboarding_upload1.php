@@ -400,7 +400,7 @@
 
         <h5 class="doc_title">Upload Address Proof</h5>
 
-        <label class="form-label">Rent Agreement / Lease / Property Tax</label>
+        <label class="form-label">Rent Agreement / Electricity Bill / Lease / Property Tax</label>
 
         <div class="docui-row">
 

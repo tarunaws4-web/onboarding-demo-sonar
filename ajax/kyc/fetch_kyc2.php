@@ -19,7 +19,93 @@ $appId = $_SESSION['merchant_info']['application_id'] ?? '';
 // exit;
 
 if (!$kid) die("❌ No request id");
-if (!$appId) die("❌ Application ID missing");
+if (!$appId) {
+    ?>
+    <!DOCTYPE html>
+    <html>
+
+    <head>
+        <title>Session Expired</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <style>
+            body {
+                margin: 0;
+                font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+                background: #f9fafb;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                text-align: center;
+            }
+
+            .card {
+                background: #fff;
+                padding: 30px 25px;
+                border-radius: 12px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+                max-width: 320px;
+                width: 100%;
+            }
+
+            .icon {
+                font-size: 40px;
+                margin-bottom: 10px;
+            }
+
+            h2 {
+                margin: 10px 0;
+                font-size: 20px;
+                color: #111827;
+            }
+
+            p {
+                font-size: 14px;
+                color: #6b7280;
+                margin-bottom: 20px;
+            }
+
+            .loader {
+                width: 30px;
+                height: 30px;
+                border: 3px solid #e5e7eb;
+                border-top: 3px solid #3b82f6;
+                border-radius: 50%;
+                margin: auto;
+                animation: spin 1s linear infinite;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+        </style>
+
+        <script>
+            setTimeout(() => {
+                window.location.href = "../merchants/merchant_login.php";
+            }, 2500);
+        </script>
+    </head>
+
+    <body>
+
+        <div class="card">
+            <div class="icon">⚠️</div>
+            <h2>Session Expired</h2>
+            <p>Redirecting to login...</p>
+
+            <div class="loader"></div>
+        </div>
+
+    </body>
+
+    </html>
+    <?php
+    exit;
+}
 
 /* 🔥 ENCRYPT FUNCTION */
 function enc($val){

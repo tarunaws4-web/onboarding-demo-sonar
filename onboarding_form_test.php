@@ -142,7 +142,7 @@
             </p>
             <div class="form-check ">
                 <input class="form-check-input" type="checkbox" value="" id="termsCheckbox"
-                    onchange="updateIcon(this, 'check1')" >
+                    onchange="updateIcon(this, 'check1')">
                 <label class="form-check-label" for="termsCheckbox">
                     I/We confirm that the information provided is true and accurate.
                 </label>
@@ -150,7 +150,7 @@
 
             <div class="form-check ">
                 <input class="form-check-input" type="checkbox" value="" id="privacyCheckbox"
-                    onchange="updateIcon(this, 'check2')" >
+                    onchange="updateIcon(this, 'check2')">
                 <label class="form-check-label" for="privacyCheckbox">
                     I/We authorize iMoney to verify the submitted information and
                     documents.
@@ -161,7 +161,7 @@
 
             <div class="form-check mb-3">
                 <input class="form-check-input" type="checkbox" value="" id="marketingCheckbox"
-                    onchange="updateIcon(this, 'check3')" >
+                    onchange="updateIcon(this, 'check3')">
                 <label class="form-check-label" for="marketingCheckbox">
                     I/We agree to comply with all applicable RBI, AML, and KYC
                     guidelines.
@@ -172,8 +172,13 @@
 
             <div class="col-12 col-lg-4 mb-3">
                 <label class="form-label fw-semibold">Place :</label>
-                <input type="text" class="form-control" placeholder="Enter your Place" name="placevalue"
-                     id="placefield" onclick="getLocation()" onchange="updatePlace(this)">
+                <input type="text" class="form-control" placeholder="Enter your Place" name="placevalue" id="placefield"
+                    onclick="getLocation()" onchange="updatePlace(this)">
+                <!-- 🔥 FETCH BUTTON -->
+                <button type="button" id="fetchPlaceBtn" class="fetch-btn" onclick="getLocation()">
+    📍 Fetch location
+</button>
+                <div id="locationMsg" class="mt-2 small text-danger d-none"></div>
             </div>
 
             <!-- box for error -->

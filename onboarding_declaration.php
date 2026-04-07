@@ -95,9 +95,17 @@
                     </p>
                 </div>
             </div>
-            <button class="btn btn-primary im-button mt-4" onclick="saveAnnexure(36,37);">
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-light im-skip mt-4" onclick="saveAnnexure(36,37);">
+            Skip
+        </button>
+                <button class="btn btn-primary im-button mt-4" onclick="saveAnnexure(36,37);">
                 Continue
             </button>
+            </div>
+
+            
         </div>
         <!-- 2 -->
         <div class="col-md-8 step-section" id="step37">
@@ -129,9 +137,16 @@
     maxlength="15"
     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
             </div>
-            <button class="btn btn-primary im-button" onclick="saveAnnexure(37,38);">
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-light im-skip mt-4" onclick="saveAnnexure(37,38);">
+            Skip
+        </button>
+                <button class="btn btn-primary im-button mt-4" onclick="saveAnnexure(37,38);">
                 Continue
             </button>
+            </div>
+            
         </div>
         <!-- 3 -->
         <div class="col-md-8 step-section " id="step38">
@@ -179,9 +194,16 @@
     maxlength="15"
    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
             </div>
-            <button class="btn btn-primary im-button" onclick="saveAnnexure(38,39);">
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-light im-skip mt-4" onclick="saveAnnexure(38,39);">
+            Skip
+        </button>
+        <button class="btn btn-primary im-button mt-4" onclick="saveAnnexure(38,39);">
                 Continue
             </button>
+        </div>
+            
         </div>
         <!-- Annexure B -->
 

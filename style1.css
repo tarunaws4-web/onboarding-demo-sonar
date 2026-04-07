@@ -3443,3 +3443,47 @@ html.dark-theme .text-danger {
     box-shadow: 
         0 6px 16px rgba(0,0,0,0.12);
 }
+
+
+.fetch-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(6px);
+    color: #111827;
+
+    transition: all 0.25s ease;
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+/* 🔥 HOVER EFFECT */
+.fetch-btn:hover {
+    background: rgba(59, 130, 246, 0.1); /* light blue */
+    border-color: #3b82f6;
+    color: #2563eb;
+
+    box-shadow:
+        0 0 8px rgba(59, 130, 246, 0.4),
+        0 0 20px rgba(59, 130, 246, 0.2);
+
+    backdrop-filter: blur(10px);
+}
+
+/* 🔥 CLICK */
+.fetch-btn:active {
+    transform: scale(0.96);
+}
+
+/* 🔥 DISABLED / LOADING */
+.fetch-btn.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.fetch-btn {
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}

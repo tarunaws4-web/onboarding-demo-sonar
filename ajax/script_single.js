@@ -1,4 +1,4 @@
-// Flow
+
 
 document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {
@@ -474,7 +474,7 @@ const flowMap = {
         // 18,
 
 
-       7, // add signatory 2
+        7, // add signatory 2
 
 
         /* SIGNATORY 2 */
@@ -653,7 +653,7 @@ const flowMap = {
         // 18,
 
 
-       7, // add signatory 2
+        7, // add signatory 2
 
 
         /* SIGNATORY 2 */
@@ -761,8 +761,8 @@ const stepFieldMap = {
 
     /* SIGNATORY 2 */
     40: ["fullnameadn"],
-    41: ["numberadn"],
-    43: ["personalemailadn"],
+    // 41: ["numberadn"],
+    // 43: ["personalemailadn"],
     // 45: ["kyc_status_auth2"],
     // 47: ["aadhaarnumberadn"],
 
@@ -1549,7 +1549,7 @@ async function saveAndNext(currentStep, nextStep) {
     let registeredEmail = document.getElementById("registered_email")?.value;
     let registeredMobile = document.getElementById("registered_mobile")?.value;
 
-     // 🔥 FIX 2: EMPTY FIELD BLOCK (VERY IMPORTANT)
+    // 🔥 FIX 2: EMPTY FIELD BLOCK (VERY IMPORTANT)
     if (!value) {
         let errorEl = document.getElementById(field + "-error");
         if (errorEl) {
@@ -1613,49 +1613,49 @@ async function saveAndNext(currentStep, nextStep) {
     }
     else if (currentStep == 41) {
 
-    let phone = document.getElementById("numberadn").value.trim();
-    let errorEl = document.getElementById("numberadn-error");
+        let phone = document.getElementById("numberadn").value.trim();
+        let errorEl = document.getElementById("numberadn-error");
 
-    // reset error
-    errorEl.classList.add("d-none");
+        // reset error
+        errorEl.classList.add("d-none");
 
-    // ✅ if empty → allowed
-    if (phone === "") {
-        // skip validation
-    } 
-    // ❌ if filled but not valid
-    else if (!/^[6-9][0-9]{9}$/.test(phone)) {
-        errorEl.classList.remove("d-none");
-        errorEl.innerText = "Enter valid 10-digit mobile number";
-        return; // STOP आगे नहीं जाएगा
+        // ✅ if empty → allowed
+        if (phone === "") {
+            // skip validation
+        }
+        // ❌ if filled but not valid
+        else if (!/^[6-9][0-9]{9}$/.test(phone)) {
+            errorEl.classList.remove("d-none");
+            errorEl.innerText = "Enter valid 10-digit mobile number";
+            return; // STOP आगे नहीं जाएगा
+        }
+
+        // ✅ valid hai to next step
     }
 
-    // ✅ valid hai to next step
-}
+    else if (currentStep == 43) {
 
-else if (currentStep == 43) {
+        let email = document.getElementById("personalemailadn").value.trim();
+        let errorEl = document.getElementById("personalemailadn-error");
 
-    let email = document.getElementById("personalemailadn").value.trim();
-    let errorEl = document.getElementById("personalemailadn-error");
+        // reset error
+        errorEl.classList.add("d-none");
 
-    // reset error
-    errorEl.classList.add("d-none");
+        // ✅ empty allowed
+        if (email === "") {
+            // skip
+        }
+        // ❌ invalid email
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            errorEl.classList.remove("d-none");
+            errorEl.innerText = "Please enter a valid email address";
+            return; // STOP
+        }
 
-    // ✅ empty allowed
-    if (email === "") {
-        // skip
-    } 
-    // ❌ invalid email
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        errorEl.classList.remove("d-none");
-        errorEl.innerText = "Please enter a valid email address";
-        return; // STOP
+        // ✅ valid → आगे बढ़ो
     }
 
-    // ✅ valid → आगे बढ़ो
-}
-
- // 🔥 FIX 3: BUTTON DOUBLE CLICK STOP
+    // 🔥 FIX 3: BUTTON DOUBLE CLICK STOP
     let btn = stepDiv.querySelector("button");
     if (btn) btn.disabled = true;
 
@@ -2357,17 +2357,17 @@ function selectEntity(btn, value, step) {
             }
 
         }).catch(() => {
-        alert("Something went wrong");
-    })
-    .finally(() => {
+            alert("Something went wrong");
+        })
+        .finally(() => {
 
-        // 🔥 LOADING END (restore button)
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-        btn.style.opacity = "1";
-        btn.style.cursor = "pointer";
+            // 🔥 LOADING END (restore button)
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            btn.style.opacity = "1";
+            btn.style.cursor = "pointer";
 
-    });
+        });
 
 }
 
@@ -4470,6 +4470,7 @@ function validateDocsByEntity(entity) {
         check("aoafile");
         check("bofile");
         check("rentfile");
+        check('annexurebfile');
 
     }
 
@@ -5682,20 +5683,32 @@ View Document
 // geolocation
 function getLocation() {
 
+
+
+    const btn = document.getElementById("fetchPlaceBtn");
     const placeInput = document.getElementById("placefield"); // input field
     const placeLabel = document.getElementById("placevalue"); // label/span
 
+    // 🔥 clear old msg
+    showLocationMsg("", "success");
+    document.getElementById("locationMsg").classList.add("d-none");
+
+    let originalText = btn.innerHTML;
+
+    btn.innerHTML = `Fetching <span class="spinner-border spinner-border-sm"></span>`;
+    btn.disabled = true;
+
     if (!navigator.geolocation) {
         placeInput.value = "Geolocation not supported";
-        if(placeLabel) placeLabel.innerText = "Geolocation not supported";
+        if (placeLabel) placeLabel.innerText = "Geolocation not supported";
         return;
     }
 
     placeInput.value = "Fetching location...";
-    if(placeLabel) placeLabel.innerText = "Fetching location...";
+    if (placeLabel) placeLabel.innerText = "Fetching location...";
 
     navigator.geolocation.getCurrentPosition(
-        async function(position) {
+        async function (position) {
 
             const lat = position.coords.latitude;
             const lon = position.coords.longitude;
@@ -5717,19 +5730,47 @@ function getLocation() {
 
                 // ✅ input me set
                 placeInput.value = fullPlace;
+                showLocationMsg("Location fetched successfully", "success");
 
                 // ✅ label me bhi set
                 placeLabel.innerHTML = fullPlace;
 
             } catch (err) {
                 placeInput.value = "Location fetch failed";
-                if(placeLabel) placeLabel.innerText = "Location fetch failed";
+                if (placeLabel) placeLabel.innerText = "Location fetch failed";
+                showLocationMsg(" Failed to fetch location");
             }
+            btn.innerHTML = originalText;
+            btn.disabled = false;
 
         },
-        function(error) {
+        function (error) {
             placeInput.value = "Permission denied";
-            if(placeLabel) placeLabel.innerText = "Permission denied";
+            if (placeLabel) placeLabel.innerText = "Permission denied";
+            placeInput.value = "";
+            if (placeLabel) placeLabel.innerText = "";
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            showLocationMsg(
+                " Permission denied. Please allow location from browser settings."
+            );
         }
     );
+}
+
+function showLocationMsg(msg, type = "error") {
+
+    let box = document.getElementById("locationMsg");
+
+    box.classList.remove("d-none");
+
+    box.className = "mt-2 small"; // reset
+
+    if (type === "error") {
+        box.classList.add("text-danger");
+    } else {
+        box.classList.add("text-success");
+    }
+
+    box.innerText = msg;
 }

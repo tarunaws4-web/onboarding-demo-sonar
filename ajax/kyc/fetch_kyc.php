@@ -18,11 +18,99 @@ $appId = $_SESSION['merchant_info']['application_id'] ?? '';
 // echo $appId;
 // exit;
 
-if (!$kid) die("❌ No request id");
-if (!$appId) die("❌ Application ID missing");
+if (!$kid)
+    die("❌ No request id");
+if (!$appId) {
+    ?>
+    <!DOCTYPE html>
+    <html>
+
+    <head>
+        <title>Session Expired</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <style>
+            body {
+                margin: 0;
+                font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+                background: #f9fafb;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                text-align: center;
+            }
+
+            .card {
+                background: #fff;
+                padding: 30px 25px;
+                border-radius: 12px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+                max-width: 320px;
+                width: 100%;
+            }
+
+            .icon {
+                font-size: 40px;
+                margin-bottom: 10px;
+            }
+
+            h2 {
+                margin: 10px 0;
+                font-size: 20px;
+                color: #111827;
+            }
+
+            p {
+                font-size: 14px;
+                color: #6b7280;
+                margin-bottom: 20px;
+            }
+
+            .loader {
+                width: 30px;
+                height: 30px;
+                border: 3px solid #e5e7eb;
+                border-top: 3px solid #3b82f6;
+                border-radius: 50%;
+                margin: auto;
+                animation: spin 1s linear infinite;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+        </style>
+
+        <script>
+            setTimeout(() => {
+                window.location.href = "../merchants/merchant_login.php";
+            }, 2500);
+        </script>
+    </head>
+
+    <body>
+
+        <div class="card">
+            <div class="icon">⚠️</div>
+            <h2>Session Expired</h2>
+            <p>Redirecting to login...</p>
+
+            <div class="loader"></div>
+        </div>
+
+    </body>
+
+    </html>
+    <?php
+    exit;
+}
 
 /* 🔥 ENCRYPT FUNCTION */
-function enc($val){
+function enc($val)
+{
     return $val ? encryptData($val) : null;
 }
 
@@ -41,16 +129,18 @@ curl_setopt_array($ch, [
 ]);
 
 $response = curl_exec($ch);
-if (curl_errno($ch)) die("❌ CURL Error: " . curl_error($ch));
+if (curl_errno($ch))
+    die("❌ CURL Error: " . curl_error($ch));
 curl_close($ch);
 
 $data = json_decode($response, true);
 
 
-if (!$data || !isset($data['status'])) die("❌ Invalid response");
+if (!$data || !isset($data['status']))
+    die("❌ Invalid response");
 
 $digioStatus = $data['status'] ?? 'unknown';
-$rawResponse = $response; 
+$rawResponse = $response;
 $encRawResponse = enc($rawResponse);
 // if ($data['status'] !== "approved") {
 //     echo "⏳ Processing...";
@@ -58,21 +148,23 @@ $encRawResponse = enc($rawResponse);
 // }
 
 /* 🔥 EXTRACT */
-$action  = $data['actions'][0] ?? [];
+$action = $data['actions'][0] ?? [];
 $details = $action['details'] ?? [];
 
 $aadhaar = $details['aadhaar'] ?? [];
-$pan     = $details['pan'] ?? [];
+$pan = $details['pan'] ?? [];
 
 $plainPan = strtoupper(trim($pan['id_number'] ?? ''));
-$pan_hash = hash_hmac('sha256', $plainPan, $_ENV['AWS_KMS_KEY_ID']); 
+$pan_hash = hash_hmac('sha256', $plainPan, $_ENV['AWS_KMS_KEY_ID']);
 
 $rid = $action['execution_request_id'] ?? '';
 $encRid = enc($rid);
 
 
-if (!$aadhaar || !$pan) die("❌ Aadhaar/PAN missing");
-if (!$rid) die("❌ RID missing");
+if (!$aadhaar || !$pan)
+    die("❌ Aadhaar/PAN missing");
+if (!$rid)
+    die("❌ RID missing");
 
 // duplicate check
 /* 🚫 DUPLICATE CHECK */
@@ -116,7 +208,7 @@ $checkStmt->store_result();
 
 if ($checkStmt->num_rows > 0) {
     // error_log("Suspicious activity detected. Please contact support.");
-     error_log("Suspicious activity detected. AppID: " . $appId);
+    error_log("Suspicious activity detected. AppID: " . $appId);
 
     echo "
     <html>
@@ -142,13 +234,13 @@ if ($checkStmt->num_rows > 0) {
    🔥 STEP 2: SAVE BASIC KYC (AUTH1 ONLY)
 ===================================================== */
 
-$fullname    = enc($aadhaar['name'] ?? '');
-$aadhaar_no  = enc($aadhaar['id_number'] ?? '');
-$pan_no      = enc($pan['id_number'] ?? '');
-$dob         = enc($aadhaar['dob'] ?? '');
+$fullname = enc($aadhaar['name'] ?? '');
+$aadhaar_no = enc($aadhaar['id_number'] ?? '');
+$pan_no = enc($pan['id_number'] ?? '');
+$dob = enc($aadhaar['dob'] ?? '');
 
-$gender      = enc($aadhaar['gender'] ?? '');
-$address     = enc($aadhaar['current_address'] ?? '');
+$gender = enc($aadhaar['gender'] ?? '');
+$address = enc($aadhaar['current_address'] ?? '');
 $father_name = enc($aadhaar['father_name'] ?? '');
 
 $stmt = $mysqli->prepare("UPDATE business_applications SET
@@ -171,7 +263,8 @@ $stmt = $mysqli->prepare("UPDATE business_applications SET
     kyc_updated_at = NOW()
 WHERE id = ?");
 
-$stmt->bind_param("ssssssssssssss",
+$stmt->bind_param(
+    "ssssssssssssss",
     $fullname,
     $fullname,
     $aadhaar_no,
@@ -215,12 +308,14 @@ if (strpos($imgResponse, '<?xml') === false) {
 /* 🔥 PARSE XML */
 $xml = simplexml_load_string($imgResponse);
 
-if (!$xml) die("❌ XML parse failed");
+if (!$xml)
+    die("❌ XML parse failed");
 
 /* 🔥 GET PHOTO */
 $photoBase64 = (string) $xml->CertificateData->KycRes->UidData->Pht;
 
-if (!$photoBase64) die("❌ Photo not found");
+if (!$photoBase64)
+    die("❌ Photo not found");
 
 /* 🔥 CONVERT IMAGE */
 $imageData = base64_decode($photoBase64);
@@ -268,5 +363,5 @@ mysqli_query($mysqli, "
 // echo $imageData;
 
 
-header("Location: ../../index.php?request_id=".$kid.'&kyc=success');
+header("Location: ../../index.php?request_id=" . $kid . '&kyc=success');
 exit;
