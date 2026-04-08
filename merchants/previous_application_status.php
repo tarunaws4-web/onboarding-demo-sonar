@@ -30,9 +30,9 @@ if ($onboardingStep < 5) {
 
 if ($application_id != '' && $status != "Cancelled" && $merchant_trash != "y") {
 
-$submitted = !empty($appData["submitted_at"]) 
-    ? date("d M Y, h:i A", strtotime($appData["submitted_at"])) 
-    : '-';
+    $submitted = !empty($appData["submitted_at"])
+        ? date("d M Y, h:i A", strtotime($appData["submitted_at"]))
+        : '-';
 
     echo '
 <div class="onboard-card">
@@ -55,8 +55,22 @@ Submitted on : ' . $submitted . '
 
     <div class="onboard-right">
         <div class="photo-wrapper">
-            <img src="' . $photograph . '" alt="Applicant">
-        </div>
+';
+
+    if (!empty($photograph)) {
+
+        echo '<img src="' . $photograph . '" alt="Applicant">';
+
+    } else {
+
+        echo '
+    <video autoplay muted loop playsinline style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
+        <source src="../assets/images/cat1.mp4" type="video/mp4">
+    </video>';
+    }
+
+    echo '
+</div>
         <div class="applicant-name">' . htmlspecialchars($appData["fullname"]) . '</div>
     </div>
 
@@ -65,8 +79,8 @@ Submitted on : ' . $submitted . '
 <div class="mt-3">
     <a target="_blank"
        href="' . (($appData["onboarding_step"] ?? 0) < 5
-    ? '../index.php?t=' . time()
-    : 'merchant_application.php?id=' . urlencode($id) . '&gstin=' . urlencode($gstin) . '&pan=' . urlencode($pan) . '&t=' . time()) . '"
+        ? '../index.php?t=' . time()
+        : 'merchant_application.php?id=' . urlencode($id) . '&gstin=' . urlencode($gstin) . '&pan=' . urlencode($pan) . '&t=' . time()) . '"
        class="btn-primary-modern">
        
        ' . (($appData["onboarding_step"] ?? 0) < 5 ? 'Complete Application' : 'View Application') . '

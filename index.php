@@ -777,8 +777,8 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
 
 
-    <script src="https://unpkg.com/three@0.154.0/build/three.min.js"></script>
-    <script src="https://unpkg.com/globe.gl"></script>
+<script src="https://unpkg.com/three@0.154.0/build/three.min.js"></script>
+<script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {

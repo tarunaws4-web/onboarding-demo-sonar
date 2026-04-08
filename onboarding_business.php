@@ -619,10 +619,18 @@
 
             <!-- ❌ NOT VERIFIED -->
 
-            <div class="kyc-hero">
+            <!-- <div class="kyc-hero">
                 <img src="assets/images/kyc2.png" alt="KYC" />
-            </div>
+            </div> -->
 
+            <div class="spline-container">
+                <iframe src="https://my.spline.design/jumpingrabbit-Vu1T7Zu4HrOLLU7VTmok4JVS/" frameborder="0">
+                </iframe>
+                <div class="spline-overlay-text">
+                   Let’s know you better
+                </div>
+            </div>
+            
             <div class="kyc-header">
                 <h2>Let’s verify KYC</h2>
                 <p>Please submit the following documents to verify your profile</p>

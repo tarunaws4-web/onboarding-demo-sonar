@@ -1,4 +1,12 @@
+// const container = document.getElementById("globeContainer")
 
+// if (!container) {
+//     console.error("Container not found ❌")
+//     return
+// }
+// else{
+//     console.log("found");
+// }
 
 document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {

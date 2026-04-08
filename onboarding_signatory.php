@@ -28,7 +28,7 @@
 <!-- mobile 41-->
 <div class="col-md-8 step-section " id="step41">
     <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(41)">← Back</span>
+        <!-- <span class="back-btn" onclick="goPrev(41)">← Back</span> -->
     </div>
     <h6 class="text-muted mb-3">Authorized Signatory 2</h6>
     <h2 class="rz-title">Add Mobile Number</h2>
@@ -41,9 +41,9 @@
         <span class="input-group-text bg-light text-muted" style="font-weight:500;">
             +91
         </span>
-        <input type="text" inputmode="numeric"
-    pattern="[0-9]*" class="form-control" name="numberadn" id="numberadn" placeholder="9876543210" maxlength="10"
-            onblur="validatePhone(this,'numberadn-error','numberadnvalue')" value="<?= $appData['numberadn'] ?>" oninput="this.value = this.value.replace(/[^0-9]/g,'')">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control" name="numberadn" id="numberadn"
+            placeholder="9876543210" maxlength="10" onblur="validatePhone(this,'numberadn-error','numberadnvalue')"
+            value="<?= $appData['numberadn'] ?>" oninput="this.value = this.value.replace(/[^0-9]/g,'')">
     </div>
     <div id="numberadn-error" class="text-danger small d-none">
         Enter valid 10-digit mobile number
@@ -180,9 +180,18 @@
         <?php if (!$isVerified2): ?>
 
             <!-- ❌ NOT VERIFIED -->
-
+            <!-- 
             <div class="kyc-hero">
+
                 <img src="assets/images/kyc2.png" alt="KYC" />
+
+            </div> -->
+            <div class="spline-container">
+                <iframe src="https://my.spline.design/jumpingrabbit-Vu1T7Zu4HrOLLU7VTmok4JVS/" frameborder="0">
+                </iframe>
+                <div class="spline-overlay-text">
+                   Let’s know you better
+                </div>
             </div>
 
             <div class="kyc-header">

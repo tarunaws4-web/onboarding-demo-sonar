@@ -191,7 +191,8 @@ unset($_SESSION['forgot_verified']);
                         <div class="card-body d-flex p-3"
                             style="flex-direction:row;justify-content:space-between;align-items:start; flex-direction:column;">
                             <img src="../assets/images/imoneypaylogosquare.png"
-     style="margin-left:20px; width:30px; backdrop-filter:blur(20px);" class="mt-3">
+     style="margin-left:20px; width:30px; box-shadow: 0 4px 10px rgba(1, 81, 116, 0.69); border-radius:6px;"
+     class="mt-3">
 
 
 
