@@ -1,5 +1,6 @@
 <!-- authorised signatory 2 -->
 
+<?php if ($fieldhide): ?>
 <!-- name 40 -->
 <div class="col-md-8 step-section " id="step40">
     <div class="mb-3">
@@ -25,6 +26,8 @@
         </button>
     </div>
 </div>
+<?php endif; ?>
+
 <!-- mobile 41-->
 <div class="col-md-8 step-section " id="step41">
     <div class="mb-3">
@@ -52,6 +55,8 @@
         Next
     </button>
 </div>
+
+<?php if ($fieldhide): ?>
 <!-- verify otp 42 -->
 <div class="col-md-8 step-section " id="step42">
     <div class="mb-3">
@@ -79,6 +84,8 @@
         Continue
     </button>
 </div>
+<?php endif; ?>
+
 <!-- Email  43-->
 <div class="col-md-8 step-section " id="step43">
     <div class="mb-3">
@@ -102,6 +109,8 @@
         Next
     </button>
 </div>
+
+<?php if ($fieldhide): ?>
 <!-- verify email otp 44 -->
 <div class="col-md-8 step-section" id="step44">
     <div class="mb-3">
@@ -129,6 +138,9 @@
         Continue
     </button>
 </div>
+<?php endif; ?>
+
+<?php if ($fieldhide): ?>
 <!-- pan 45 -->
 <div class="col-md-8 step-section " id="step99">
     <div class="mb-3">
@@ -153,6 +165,7 @@
         Continue
     </button>
 </div>
+<?php endif; ?>
 
 <!-- kyc flow 2-->
 <div class="col-md-8 step-section " id="step45">
@@ -216,9 +229,19 @@
 
             <!-- AADHAAR -->
             <div class="kyc-card aadhaar-card">
-                <div class="kyc-top">
-                    <span>Aadhaar Card</span>
+                <div class="kyc-top" style="display:flex;justify-content:space-between;align-items:center;">
+
+                    <span style="display:flex;align-items:center;gap:8px;">
+
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Aadhaar.svg/3840px-Aadhaar.svg.png"
+                            style="height:22px;">
+
+                        <span>Aadhaar Card</span>
+
+                    </span>
+
                     <span class="verified">✔ Digilocker Verified</span>
+
                 </div>
 
                 <div class="aadhaar-main" style="display:flex;gap:20px;">
@@ -252,9 +275,19 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             <!-- PAN -->
             <div class="kyc-card pan-card">
-                <div class="kyc-top">
-                    <span>PAN Card</span>
+                <div class="kyc-top" style="display:flex;justify-content:space-between;align-items:center;">
+
+                    <span style="display:flex;align-items:center;gap:8px;">
+
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Logo_of_Income_Tax_Department_India.png/250px-Logo_of_Income_Tax_Department_India.png"
+                            style="height:22px;">
+
+                        <span>PAN Card</span>
+
+                    </span>
+
                     <span class="verified">✔ Digilocker Verified</span>
+
                 </div>
 
                 <div class="pan-main">
@@ -306,7 +339,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
 </div>
 
-
+<?php if ($fieldhide): ?>
 <!-- pan verify 46 -->
 <div class="col-md-8 step-section " id="step46">
     <div class="mb-3">
@@ -393,12 +426,11 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
         Verify & Continue
     </button>
 </div>
+<?php endif; ?>
 
 
-
-
+<?php if ($fieldhide): ?>
 <!-- signatory 2 -->
-
 <!-- need to add skip button here -->
 <!-- pan file -->
 <div class="col-md-8 step-section " id="step49">
@@ -448,7 +480,10 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
         Continue
     </button>
 </div>
+<?php endif; ?>
 
+
+<?php if ($fieldhide): ?>
 <!-- aadhaar file 2 50-->
 <div class="col-md-8 step-section" id="step50">
     <div class="mb-3">
@@ -497,38 +532,11 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
         Continue
     </button>
 </div>
+<?php endif; ?>
 
-<!-- photo file auth 2 52-->
-<!-- <div class="col-md-8 step-section" id="step52">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(52)">← Back</span>
-    </div>
-    <h2 class="rz-title">Upload Your Photo</h2>
-    <p class="text-muted mb-4">
-        Upload a clear passport-size photo of Authorized Director 2.
-    </p>
-    <hr class="my-4">
-    <label class="form-label">Photo</label>
-    <div class="upload-box" id="photoadnUploadBox">
-        <input type="file" id="signatoryphotoadnfile" name="signatoryphotoadnfile" accept=".jpeg,.jpg,.png,.webp" hidden
-            onchange="previewAndUpload(this,'signatoryphotoadnfilepreview','signatoryphotoadnfile')">
-        <p class="upload-text">
-            Drag files here or
-            <span class="upload-link" onclick="document.getElementById('signatoryphotoadnfile').click()">
-                Upload
-            </span>
-        </p>
-    </div>
-    <div id="signatoryphotoadnfilepreview" class="file-preview">
-       
-    </div>
-    <div id="signatoryphotoadnMsg" class="text-danger small mt-2"></div>
-    <button class="btn btn-primary im-button" onclick="goNext(52)">
-        Continue
-    </button>
-</div> -->
-
-<div class="col-md-8 step-section active" id="step52">
+<?php if ($fieldhide): ?>
+<!-- upload photo & signature -->
+<div class="col-md-8 step-section " id="step52">
 
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(52)">← Back</span>
@@ -638,6 +646,38 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     </button>
 
 </div>
+<?php endif; ?>
+
+<?php if ($fieldhide): ?>
+<!-- photo file auth 2 52-->
+<!-- <div class="col-md-8 step-section" id="step52">
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(52)">← Back</span>
+    </div>
+    <h2 class="rz-title">Upload Your Photo</h2>
+    <p class="text-muted mb-4">
+        Upload a clear passport-size photo of Authorized Director 2.
+    </p>
+    <hr class="my-4">
+    <label class="form-label">Photo</label>
+    <div class="upload-box" id="photoadnUploadBox">
+        <input type="file" id="signatoryphotoadnfile" name="signatoryphotoadnfile" accept=".jpeg,.jpg,.png,.webp" hidden
+            onchange="previewAndUpload(this,'signatoryphotoadnfilepreview','signatoryphotoadnfile')">
+        <p class="upload-text">
+            Drag files here or
+            <span class="upload-link" onclick="document.getElementById('signatoryphotoadnfile').click()">
+                Upload
+            </span>
+        </p>
+    </div>
+    <div id="signatoryphotoadnfilepreview" class="file-preview">
+       
+    </div>
+    <div id="signatoryphotoadnMsg" class="text-danger small mt-2"></div>
+    <button class="btn btn-primary im-button" onclick="goNext(52)">
+        Continue
+    </button>
+</div> -->
 
 <!-- sign file auth 53 -->
 <!-- <div class="col-md-8 step-section " id="step53">
@@ -678,3 +718,5 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
         Continue
     </button>
 </div> -->
+
+<?php endif; ?>

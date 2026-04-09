@@ -162,6 +162,7 @@ document.addEventListener("DOMContentLoaded", function () {
     setTimeout(() => {
 
         let name = document.getElementById("fullname")?.value
+        let stepvalue = document.getElementById("entity").value;
         let stepInput = document.getElementById("saved_step")
 
         if (name) {
@@ -188,10 +189,10 @@ document.addEventListener("DOMContentLoaded", function () {
         else if (step === 4 && phoneVerified) {
             goNext(4);
         }
+        else if(stepvalue != '' && step === 8){
+            goNext(step);
+        }
         else {
-
-
-
             nextStepUI(step);
         }
 
@@ -871,7 +872,7 @@ async function goNext(currentStep) {
         return nextStepUI(9);
     }
 
-    
+
 
 
     let isOnline = await checkInternetStatus(false);
@@ -966,7 +967,7 @@ async function goNext(currentStep) {
         }
 
     }
-     if (step == 45) {
+    if (nextStep == 45) {
         if (isKycVerified2) {
             fireworksInBox2(); // 🔥 NOW WILL RUN
         }
@@ -1526,7 +1527,7 @@ function showKYCResult(data) {
 document.addEventListener("DOMContentLoaded", function () {
 
     toggleSignatoryStep();
-
+    // goNext(8);
 
 });
 
@@ -2383,9 +2384,20 @@ function selectEntity(btn, value, step) {
 
             if (data.status === "success") {
 
-                toggleSignatoryStep()
+                btn.innerHTML = "Reloading...";
 
-                goNext(step)
+                
+                setTimeout(() => {
+                    btn.innerHTML = "Reloading...";
+                    toggleSignatoryStep();
+                saveFlowStep(step);
+                    window.location.reload();
+                    // goNext(step);
+                    
+
+                }, 1200); // 1.2 sec delay
+
+                // goNext(step)
 
             } else {
                 alert(data.message)
@@ -2793,18 +2805,6 @@ const subCategoryMap = {
 
 };
 
-// function loadSubCategories() {
-//     let category = document.getElementById("businesscategory").value;
-//     let subSelect = document.getElementById("businesssubcategory");
-//     subSelect.innerHTML = '<option value="">Select Sub-Category</option>';
-//     if (!subCategoryMap[category]) return;
-//     subCategoryMap[category].forEach(sub => {
-//         let opt = document.createElement("option");
-//         opt.value = sub;
-//         opt.textContent = sub;
-//         subSelect.appendChild(opt);
-//     });
-// }
 
 document.addEventListener("DOMContentLoaded", function () {
     let cat = document.getElementById("businesscategory").value;
@@ -2813,19 +2813,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
-// function loadSubCategories() {
-//     let cat = document.getElementById("businesscategory").value;
-//     if (!cat) return;
-//     fetch("ajax/get_subcategories.php", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "category=" + cat })
-//         .then(res => res.text())
-//         .then(data => {
-//             let sub = document.getElementById("businesssubcategory");
-//             sub.innerHTML = '<option value="">Select Sub Category</option>' + data;
-//             document.getElementById("subcategory-wrapper").style.display = "block";
-//             let saved = "<?= $appData['businesssubcategory']?>";
-//             if (saved) sub.value = saved;
-//         });
-// }
 
 function loadSubCategories() {
 
@@ -3812,31 +3799,7 @@ document.querySelector(".otp-emailadn")?.addEventListener("paste", function (e) 
     }
 });
 
-// save pan & fetch
-// function savePanAdnAndNext() {
-//     let pan = document.getElementById("pannumberadn").value;
-//     let application_id = document.getElementById("application_id").value;
-//     fetch("ajax/fetch_pan_adn.php", {
-//         method: "POST",
-//         headers: {
-//             "Content-Type": "application/x-www-form-urlencoded"
-//         },
-//         body:
-//             "pan=" + pan +
-//             "&application_id=" + application_id
-//     })
-//         .then(res => res.json())
-//         .then(data => {
-//             if (data.status === "success") {
-//                 document.getElementById("preview_pan_adn_name").innerText = data.name;
-//                 document.getElementById("preview_pan_adn_number").innerText = pan;
-//                 // nextStepUI(46);
-//             } else {
-//                 alert(data.message);
-//             }
-//         });
 
-// }
 
 // send pan request for auth 2
 function verifyPanAdn() {
@@ -4166,7 +4129,6 @@ function updateSidebar(step) {
 function toggleSignatoryStep() {
 
     let value = document.getElementById("entity").value;
-
     let step = document.getElementById("signatoryStepauth");
 
     let skipBtn = document.querySelector(".skipBtn");

@@ -105,6 +105,7 @@ error_reporting(0);
 $adminname = '';
 $rolevalue = '';
 $username = '';
+$fieldhide = true;
 
 /* 🔥 DECRYPT SESSION EMAIL */
 $merchantuseremail = $_SESSION['merchant_info']['email'] ?? '';
@@ -818,7 +819,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
             const scene = world.scene()
 
-            const particleCount = 1800
+            const particleCount = 5800
             const geometry = new THREE.BufferGeometry()
             const positions = []
 
@@ -826,7 +827,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
                 const radius = 130 + Math.random() * 10   // globe size ke hisab se
 
-                const theta = Math.random() * Math.PI * 2
+                const theta = Math.random() * Math.PI * 20
                 const phi = Math.acos((Math.random() * 2) - 1)
 
                 const x = radius * Math.sin(phi) * Math.cos(theta)
@@ -852,7 +853,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
             // 🔥 ROTATION (smooth orbit feel)
             function animate() {
-                particles.rotation.y += 0.0007
+                particles.rotation.y += 0.0010
                 requestAnimationFrame(animate)
             }
 

@@ -9,10 +9,6 @@
         <!-- error box -->
         <div id="formErrors" class="error-box"></div>
 
-        <!-- <div class="col-12">
-            <button type="button" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3);" class="btn btn-primary"
-                onclick="confirmSaveBusiness()">Next</button>
-        </div> -->
     </div>
 </div>
 
@@ -27,11 +23,6 @@
     </div>
     <!-- error box -->
     <div id="formErrors2" class="error-box"></div>
-    <!-- <div class="d-flex gap-3">
-        <button type="button" class="btn btn-outline-secondary px-4" onclick="stepper3.previous()">Previous</button>
-        <button type="button" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3);" class="btn btn-primary"
-            onclick="confirmSaveSignatory()">Next</button>
-    </div> -->
 </div>
 
 
@@ -46,14 +37,6 @@
     <!-- error box -->
     <div id="formErrors4" class="error-box"></div>
 
-    <!-- <div class="col-12">
-            <div class="d-flex gap-3">
-                <button type="button" class="btn btn-outline-secondary px-4"
-                    onclick="stepper3.previous()">Previous</button>
-                <button type="button" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3);"
-                    class="btn btn-primary px-4" onclick="confirmSaveDocuments()">Next</button>
-            </div>
-        </div> -->
 </div>
 
 
@@ -68,12 +51,6 @@
 
     <!-- error box -->
     <div id="formErrors3" class="error-box"></div>
-    <!-- 
-    <div class="d-flex gap-3">
-        <button type="button" class="btn btn-outline-secondary px-4" onclick="stepper3.previous()">Previous</button>
-        <button type="button" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3);" class="btn btn-primary"
-            onclick="confirmSaveBank()">Next</button>
-    </div> -->
 </div>
 
 
@@ -87,14 +64,6 @@
     </div>
     <!-- Declarations -->
 
-    <!-- 
-    <div class="col-12">
-        <div class="d-flex gap-3">
-            <button type="button" class="btn btn-outline-secondary px-4" onclick="stepper3.previous()">Previous</button>
-            <button type="button" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3);"
-                class="btn btn-primary px-4" onclick="stepper3.next()">Next</button>
-        </div>
-    </div> -->
 
 </div>
 
@@ -125,12 +94,6 @@
 
         <!-- pdf html template -->
         <?php include('./onborading_sections/pdfpreview.php') ?>
-        <!-- bownload kyc form button -->
-        <!-- <div id="downloadSection" class="d-flex justify-content-center align-items-center" style="flex-direction: column;">
-                                            <p class="mb-2 mt-3"> File will be downloaded with your attached Documents * </p>
-                                            <button type="button" class="btn text-center btn-primary mb-4" style="box-shadow: 0 0.5rem 1rem rgba(13, 110, 253, 0.3); border-radius:30px;" onclick="downloadKYC()">Download KYC PDF</button>
-                                        </div> -->
-        <!-- //////////////// -->
 
 
         <!--  -->

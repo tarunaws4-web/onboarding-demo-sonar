@@ -1,3 +1,6 @@
+<script>
+    const entityFromPHP = <?= json_encode($appData['entity'] ?? '') ?>;
+</script>
 <!-- STEP 1 email-->
 <div class="col-md-8 step-section " id="step1">
 
@@ -471,7 +474,8 @@
                         + Add Signatory
                     </button>
 
-                    <button class="btn rounded-pill py-2 fw-semibold premium-btn-secondary skipBtn" onclick="skipSection()">
+                    <button class="btn rounded-pill py-2 fw-semibold premium-btn-secondary skipBtn"
+                        onclick="skipSection()">
                         Skip for now
                     </button>
 
@@ -485,36 +489,7 @@
 
 </div>
 
-<!-- step 8 select business type-->
-<!-- <div class="col-md-8 step-section active" id="step8">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(8)">← Back</span>
-    </div>
-    <h2 class="rz-title text-left">Select your Business Type</h2>
-    <p class="text-muted text-left mb-4">
-        Choose the category that best describes your business
-    </p>
-    <hr>
-  
-    <div class="business-grid">
-        <button class="biz-btn" data-value="Public Ltd." onclick="selectEntity(this,'Public Ltd.',8)">
-            Public Limited
-        </button>
-        <button class="biz-btn" data-value="Pvt. Ltd." onclick="selectEntity(this,'Pvt. Ltd.',8)">
-            Pvt Ltd.
-        </button>
-        <button class="biz-btn" data-value="Partnership" onclick="selectEntity(this,'Partnership',8)">
-            Partnership
-        </button>
-        <button class="biz-btn" data-value="LLP" onclick="selectEntity(this,'LLP',8)">
-            LLP
-        </button>
-        <button class="biz-btn" data-value="Proprietorship" onclick="selectEntity(this,'Proprietorship',8)">
-            Individual / Proprietorship
-        </button>
-    </div>
-</div> -->
-
+<!-- business category -->
 <div class="col-md-8 step-section active" id="step8">
 
     <div class="mb-3">
@@ -558,41 +533,46 @@
         </button>
 
     </div>
-    
+
 
 </div>
 
-<!-- business details -->
+
+<?php if ($fieldhide): ?>
+    <!-- business details -->
 <!-- signatory details personal 1-->
 
 <!-- personal 9 pan -->
-<div class="col-md-8 step-section " id="step555">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(4)">← Back</span>
-    </div>
-    <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
-    <h2 class="rz-title">Enter your Personal PAN Number</h2>
-    <p class="mb-4 text-muted">
-        We will use this PAN to verify your identity and fetch your business details.
-    </p>
-    <hr class="my-4">
-    <div class="col-md-12">
-        <label class="form-label">PAN Number</label>
-        <input type="text" class="form-control" name="pannumber" id="pannumber" maxlength="10" placeholder="ABCDE1234F"
-            value="<?= $appData['pannumber'] ?>" oninput="this.value=this.value.toUpperCase()">
-        <div class="text-danger mt-1 d-none" id="error-pannumber">
-            Invalid PAN format (e.g., AAAAA9999A)
+
+    <div class="col-md-8 step-section " id="step555">
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(4)">← Back</span>
         </div>
-        <div id="pannumber-error" class="text-danger small d-none"></div>
-        <div class="text-danger mt-1 d-none" id="error-pannumber"></div>
-        <small class="text-muted">
-            Only Individual PAN allowed
-        </small>
+        <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
+        <h2 class="rz-title">Enter your Personal PAN Number</h2>
+        <p class="mb-4 text-muted">
+            We will use this PAN to verify your identity and fetch your business details.
+        </p>
+        <hr class="my-4">
+        <div class="col-md-12">
+            <label class="form-label">PAN Number</label>
+            <input type="text" class="form-control" name="pannumber" id="pannumber" maxlength="10" placeholder="ABCDE1234F"
+                value="<?= $appData['pannumber'] ?>" oninput="this.value=this.value.toUpperCase()">
+            <div class="text-danger mt-1 d-none" id="error-pannumber">
+                Invalid PAN format (e.g., AAAAA9999A)
+            </div>
+            <div id="pannumber-error" class="text-danger small d-none"></div>
+            <div class="text-danger mt-1 d-none" id="error-pannumber"></div>
+            <small class="text-muted">
+                Only Individual PAN allowed
+            </small>
+        </div>
+        <button type="button" class="btn btn-primary im-button" onclick="savePanAndNext()">
+            Continue
+        </button>
     </div>
-    <button type="button" class="btn btn-primary im-button" onclick="savePanAndNext()">
-        Continue
-    </button>
-</div>
+
+<?php endif; ?>
 
 <!-- kyc flow -->
 <div class="col-md-8 step-section " id="step9">
@@ -629,7 +609,7 @@
                 <iframe src="https://my.spline.design/jumpingrabbit-Vu1T7Zu4HrOLLU7VTmok4JVS/" frameborder="0">
                 </iframe>
                 <div class="spline-overlay-text">
-                   Let’s know you better
+                    Let’s know you better
                 </div>
             </div>
 
@@ -654,9 +634,19 @@
 
             <!-- AADHAAR -->
             <div class="kyc-card aadhaar-card">
-                <div class="kyc-top">
-                    <span>Aadhaar Card</span>
+                <div class="kyc-top" style="display:flex;justify-content:space-between;align-items:center;">
+
+                    <span style="display:flex;align-items:center;gap:8px;">
+
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Aadhaar.svg/3840px-Aadhaar.svg.png"
+                            style="height:22px;">
+
+                        <span>Aadhaar Card</span>
+
+                    </span>
+
                     <span class="verified">✔ Digilocker Verified</span>
+
                 </div>
 
                 <div class="aadhaar-main" style="display:flex;gap:20px;">
@@ -690,9 +680,19 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             <!-- PAN -->
             <div class="kyc-card pan-card">
-                <div class="kyc-top">
-                    <span>PAN Card</span>
+                <div class="kyc-top" style="display:flex;justify-content:space-between;align-items:center;">
+
+                    <span style="display:flex;align-items:center;gap:8px;">
+
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Logo_of_Income_Tax_Department_India.png/250px-Logo_of_Income_Tax_Department_India.png"
+                            style="height:22px;">
+
+                        <span>PAN Card</span>
+
+                    </span>
+
                     <span class="verified">✔ Digilocker Verified</span>
+
                 </div>
 
                 <div class="pan-main">
@@ -743,106 +743,112 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 </div>
 
 
+<?php if ($fieldhide): ?>
+    <!-- step 10 pan verify -->
+    <div class="col-md-8 step-section" id="step10">
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(10)">← Back</span>
+        </div>
+        <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
+        <h2 class="rz-title">Review your Personal PAN Name</h2>
+        <p class="mb-4 text-muted">
+            Ensure your PAN details are correct
+        </p>
+        <hr class="my-4">
+        <!-- PAN Card Preview -->
+        <div class="pan-preview-card">
+            <div class="pan-header">
+                INCOME TAX DEPARTMENT
+                <span>GOVERNMENT OF INDIA</span>
+            </div>
+            <div class="pan-name" id="preview_pan_name">
+                <?= $appData['businessname'] ?>
+            </div>
+            <div class="pan-number">
+                Permanent Account Number
+                <br>
+                <strong id="preview_pan_number"></strong>
+            </div>
+        </div>
+        <div class="d-flex gap-3 " style="margin-top: 140px;">
+            <button class="btn btn-light border flex-fill" onclick="goPrev(9)">
+                Edit PAN
+            </button>
+            <button class="btn btn-primary flex-fill" onclick="confirmPANName()">
+                Yes, Confirm
+            </button>
+        </div>
+    </div>
+<?php endif; ?>
 
-<!-- step 10 pan verify -->
-<div class="col-md-8 step-section" id="step10">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(10)">← Back</span>
-    </div>
-    <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
-    <h2 class="rz-title">Review your Personal PAN Name</h2>
-    <p class="mb-4 text-muted">
-        Ensure your PAN details are correct
-    </p>
-    <hr class="my-4">
-    <!-- PAN Card Preview -->
-    <div class="pan-preview-card">
-        <div class="pan-header">
-            INCOME TAX DEPARTMENT
-            <span>GOVERNMENT OF INDIA</span>
-        </div>
-        <div class="pan-name" id="preview_pan_name">
-            <?= $appData['businessname'] ?>
-        </div>
-        <div class="pan-number">
-            Permanent Account Number
-            <br>
-            <strong id="preview_pan_number"></strong>
-        </div>
-    </div>
-    <div class="d-flex gap-3 " style="margin-top: 140px;">
-        <button class="btn btn-light border flex-fill" onclick="goPrev(9)">
-            Edit PAN
-        </button>
-        <button class="btn btn-primary flex-fill" onclick="confirmPANName()">
-            Yes, Confirm
-        </button>
-    </div>
-</div>
 
-<!-- aadhaar card 12-->
+<?php if ($fieldhide): ?>
+    <!-- aadhaar card 12-->
 <!-- STEP 11 -->
-
-<div class="col-md-8 step-section" id="step11">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(11)">← Back</span>
-    </div>
-    <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
-    <h2 class="rz-title">Enter your Aadhaar Number</h2>
-    <p class="mb-4 text-muted">
-        We will verify your Aadhaar number using OTP.
-    </p>
-    <hr class="my-4">
-    <div class="col-md-12">
-        <label class="form-label">Aadhaar Number</label>
-        <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control" name="aadhaarnumber"
-            id="aadhaarnumber" placeholder="Enter 12-digit Aadhaar number" maxlength="12"
-            value="<?= $appData['aadhaarnumber'] ?>" oninput="this.value=this.value.replace(/[^0-9]/g,'')"
-            onblur="validateAadhaar(this,'aadhaarnumber-error')">
-        <div id="aadhaarnumber-error" class="text-danger d-none">
-            Please enter a valid 12-digit Aadhaar number.
+    <div class="col-md-8 step-section" id="step11">
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(11)">← Back</span>
         </div>
+        <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
+        <h2 class="rz-title">Enter your Aadhaar Number</h2>
+        <p class="mb-4 text-muted">
+            We will verify your Aadhaar number using OTP.
+        </p>
+        <hr class="my-4">
+        <div class="col-md-12">
+            <label class="form-label">Aadhaar Number</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control" name="aadhaarnumber"
+                id="aadhaarnumber" placeholder="Enter 12-digit Aadhaar number" maxlength="12"
+                value="<?= $appData['aadhaarnumber'] ?>" oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+                onblur="validateAadhaar(this,'aadhaarnumber-error')">
+            <div id="aadhaarnumber-error" class="text-danger d-none">
+                Please enter a valid 12-digit Aadhaar number.
+            </div>
 
-        <div id="aadhaarnumber-error" class="text-danger small d-none"></div>
+            <div id="aadhaarnumber-error" class="text-danger small d-none"></div>
+        </div>
+        <button type="button" class="btn btn-primary im-button" onclick="saveAndNext(11,12)">
+            Continue
+        </button>
     </div>
-    <button type="button" class="btn btn-primary im-button" onclick="saveAndNext(11,12)">
-        Continue
-    </button>
-</div>
+<?php endif; ?>
 
-<!-- step 12 for otp verify -->
+
+<?php if ($fieldhide): ?>
+    <!-- step 12 for otp verify -->
 <!-- STEP 12 -->
+    <div class="col-md-8 step-section" id="step12">
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(12)">← Back</span>
+        </div>
+        <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
+        <h2 class="rz-title">Verify Aadhaar</h2>
+        <p class="mb-4 text-muted">
+            Enter the OTP sent to your Aadhaar registered mobile number.
+        </p>
+        <hr class="my-4">
+        <label class="form-label">Enter OTP</label>
+        <div class="otp-wrapper">
+            <input type="text" maxlength="1" class="otp-inputaadhaar">
+            <input type="text" maxlength="1" class="otp-inputaadhaar">
+            <input type="text" maxlength="1" class="otp-inputaadhaar">
+            <input type="text" maxlength="1" class="otp-inputaadhaar">
+            <input type="text" maxlength="1" class="otp-inputaadhaar">
+            <input type="text" maxlength="1" class="otp-inputaadhaar">
+        </div>
+        <div class="mt-2">
+            <a href="#" class="otp-aadhaarresend">Resend OTP</a>
+        </div>
+        <div id="aadhaar-otp-error" class="text-danger mt-2 d-none"></div>
+        <button type="button" class="btn btn-primary im-button" onclick="verifyAadhaarOTP()">
+            Verify & Continue
+        </button>
+    </div>
+<?php endif; ?>
 
-<div class="col-md-8 step-section" id="step12">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(12)">← Back</span>
-    </div>
-    <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
-    <h2 class="rz-title">Verify Aadhaar</h2>
-    <p class="mb-4 text-muted">
-        Enter the OTP sent to your Aadhaar registered mobile number.
-    </p>
-    <hr class="my-4">
-    <label class="form-label">Enter OTP</label>
-    <div class="otp-wrapper">
-        <input type="text" maxlength="1" class="otp-inputaadhaar">
-        <input type="text" maxlength="1" class="otp-inputaadhaar">
-        <input type="text" maxlength="1" class="otp-inputaadhaar">
-        <input type="text" maxlength="1" class="otp-inputaadhaar">
-        <input type="text" maxlength="1" class="otp-inputaadhaar">
-        <input type="text" maxlength="1" class="otp-inputaadhaar">
-    </div>
-    <div class="mt-2">
-        <a href="#" class="otp-aadhaarresend">Resend OTP</a>
-    </div>
-    <div id="aadhaar-otp-error" class="text-danger mt-2 d-none"></div>
-    <button type="button" class="btn btn-primary im-button" onclick="verifyAadhaarOTP()">
-        Verify & Continue
-    </button>
-</div>
-
-<!-- step 13 business-category  -->
-<!-- <div class="col-md-8 step-section" id="step13">
+<?php if ($fieldhide): ?>
+    <!-- step 13 business-category  -->
+    <!-- <div class="col-md-8 step-section" id="step13">
     <div class="mb-3"><span class="back-btn" onclick="goPrev(13)">← Back</span></div>
     <h2 class="rz-title">Select your Business Category</h2>
     <p class="text-muted mb-3">Choose the category that best describes your business.</p>
@@ -860,6 +866,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
     <button class="btn btn-primary im-button" onclick="saveBusinessCategory()">Continue</button>
 </div> -->
+<?php endif; ?>
 
 <div class="col-md-8 step-section" id="step13">
 
@@ -1084,7 +1091,8 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
         <label class="form-label">Date of Incorporation</label>
 
-        <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()" readonly style="pointer-events: none;">
+        <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()" readonly
+            style="pointer-events: none;">
 
         <small class="text-muted">
 
@@ -1350,100 +1358,80 @@ if (!empty($appData['pan_status'])) {
 </div>
 
 
-<!-- step23 DOI -->
-<!-- <div class="col-md-8 step-section" id="step23">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(23)">← Back</span>
-    </div>
-    <h2 class="rz-title">Date of Incorporation</h2>
-    <p class="text-muted mb-4">
-        Enter the official incorporation date of your business.
-    </p>
-    <hr class="my-4">
-    <div class="col-md-12">
-        <label class="form-label">Date of Incorporation</label>
-        <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()">
-        <small class="text-muted">
-            Preview: <span id="doiPreview">
-                <?= !empty($appData['doi']) ? date("d M Y", strtotime($appData['doi'])) : '' ?>
-            </span>
-        </small>
-    </div>
-    <button class="btn btn-primary im-button " onclick="saveAndNext(23,24)">
-        Continue
-    </button>
-</div> -->
 
-<!-- additional business information 54 -->
-<div class="col-md-8 step-section " id="step54">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(54)">← Back</span>
+<?php if ($fieldhide): ?>
+    <!-- additional business information 54 -->
+    <div class="col-md-8 step-section " id="step54">
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(54)">← Back</span>
+        </div>
+        <h2 class="rz-title">Additional Business Information</h2>
+        <p class="mb-4 text-muted">
+            Provide contact details for your business.
+        </p>
+        <hr class="my-4">
+        <label class="form-label">Business Contact Number</label>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control mb-3" id="businessnumber"
+            placeholder="9876543210" maxlength="10" value="<?= $appData['businessnumber'] ?>">
+        <label class="form-label">Alternate Contact Number</label>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control mb-3" id="alternnumber"
+            placeholder="9876543210" maxlength="10" value="<?= $appData['alternnumber'] ?>">
+        <label class="form-label">Support Email ID</label>
+        <input type="email" class="form-control" id="supportemail" placeholder="name@example.com"
+            value="<?= $appData['supportemail'] ?>">
+        <button type="button" class="btn btn-primary im-button" onclick="saveBusinessContact()">
+            Continue
+        </button>
     </div>
-    <h2 class="rz-title">Additional Business Information</h2>
-    <p class="mb-4 text-muted">
-        Provide contact details for your business.
-    </p>
-    <hr class="my-4">
-    <label class="form-label">Business Contact Number</label>
-    <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control mb-3" id="businessnumber"
-        placeholder="9876543210" maxlength="10" value="<?= $appData['businessnumber'] ?>">
-    <label class="form-label">Alternate Contact Number</label>
-    <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control mb-3" id="alternnumber"
-        placeholder="9876543210" maxlength="10" value="<?= $appData['alternnumber'] ?>">
-    <label class="form-label">Support Email ID</label>
-    <input type="email" class="form-control" id="supportemail" placeholder="name@example.com"
-        value="<?= $appData['supportemail'] ?>">
-    <button type="button" class="btn btn-primary im-button" onclick="saveBusinessContact()">
-        Continue
-    </button>
-</div>
+<?php endif; ?>
 
 
 <!-- files -->
 
-<!-- Business panfile -->
 
-<div class="col-md-8 step-section " id="step28">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(28)">← Back</span>
-    </div>
-    <h2 class="rz-title">Upload Business PAN</h2>
-    <p class="text-muted mb-4">
-        Upload the PAN card of your business for verification.
-    </p>
-    <hr class="my-4">
-    <label class="form-label">Business PAN Document</label>
-    <div class="upload-box">
-        <input type="file" id="businesspanfile" name="businesspanfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
-            onchange="previewAndUpload(this,'businesspanfilepreview','businesspanfile')">
-        <p class="upload-text">
-            Drag files here or
-            <span class="upload-link" onclick="document.getElementById('businesspanfile').click()">Upload</span>
+<?php if ($fieldhide): ?>
+    <!-- Business panfile -->
+    <div class="col-md-8 step-section " id="step28">
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(28)">← Back</span>
+        </div>
+        <h2 class="rz-title">Upload Business PAN</h2>
+        <p class="text-muted mb-4">
+            Upload the PAN card of your business for verification.
         </p>
+        <hr class="my-4">
+        <label class="form-label">Business PAN Document</label>
+        <div class="upload-box">
+            <input type="file" id="businesspanfile" name="businesspanfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
+                onchange="previewAndUpload(this,'businesspanfilepreview','businesspanfile')">
+            <p class="upload-text">
+                Drag files here or
+                <span class="upload-link" onclick="document.getElementById('businesspanfile').click()">Upload</span>
+            </p>
+        </div>
+        <div id="businesspanfilepreview" class="file-preview">
+            <?php
+            if (!empty($docData['businesspanfile'])) {
+                $ext = strtolower(pathinfo($docData['businesspanfile'], PATHINFO_EXTENSION));
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
+                    <img src="<?= $docData['businesspanfile'] ?>">
+                    <div><?= basename($docData['businesspanfile']) ?></div>
+                <?php } else { ?>
+                    <div>
+                        📄 <a href="<?= $docData['businesspanfile'] ?>" target="_blank">
+                            View Document
+                        </a>
+                    </div>
+                <?php }
+            }
+            ?>
+        </div>
+        <div id="BusinessPanMsg" class="text-danger small mt-2"></div>
+        <button class="btn btn-primary im-button" onclick="goNext(28)">
+            Continue
+        </button>
     </div>
-    <div id="businesspanfilepreview" class="file-preview">
-        <?php
-        if (!empty($docData['businesspanfile'])) {
-            $ext = strtolower(pathinfo($docData['businesspanfile'], PATHINFO_EXTENSION));
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
-                <img src="<?= $docData['businesspanfile'] ?>">
-                <div><?= basename($docData['businesspanfile']) ?></div>
-            <?php } else { ?>
-                <div>
-                    📄 <a href="<?= $docData['businesspanfile'] ?>" target="_blank">
-                        View Document
-                    </a>
-                </div>
-            <?php }
-        }
-        ?>
-    </div>
-    <div id="BusinessPanMsg" class="text-danger small mt-2"></div>
-    <button class="btn btn-primary im-button" onclick="goNext(28)">
-        Continue
-    </button>
-</div>
-
+<?php endif; ?>
 
 
 <!-- Gstin File -->
@@ -1492,114 +1480,126 @@ if (!empty($appData['pan_status'])) {
 </div>
 
 
-<!-- personal docs -->
 
-<!-- step 15 pan upload -->
-<div class="col-md-8 step-section" id="step15">
-    <div class="mb-3"><span class="back-btn" onclick="goPrev(15)">← Back</span></div>
-    <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
-    <h2 class="rz-title">Upload your PAN Card</h2>
-    <p class="text-muted mb-4">This document is required to verify your identity.</p>
-    <hr class="my-4">
-    <label class="form-label">PAN Card</label>
-    <div class="upload-box" id="panUploadBox">
-        <input type="file" id="personalpanfile" name="personalpanfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
-            onchange="previewAndUpload(this,'panpreview','personalpanfile')">
-        <p class="upload-text">
-            Drag files here or
-            <span class="upload-link" onclick="document.getElementById('personalpanfile').click()">Upload</span>
+
+<?php if ($fieldhide): ?>
+    <!-- personal docs -->
+    <!-- step 15 pan upload -->
+    <div class="col-md-8 step-section" id="step15">
+        <div class="mb-3"><span class="back-btn" onclick="goPrev(15)">← Back</span></div>
+        <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
+        <h2 class="rz-title">Upload your PAN Card</h2>
+        <p class="text-muted mb-4">This document is required to verify your identity.</p>
+        <hr class="my-4">
+        <label class="form-label">PAN Card</label>
+        <div class="upload-box" id="panUploadBox">
+            <input type="file" id="personalpanfile" name="personalpanfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
+                onchange="previewAndUpload(this,'panpreview','personalpanfile')">
+            <p class="upload-text">
+                Drag files here or
+                <span class="upload-link" onclick="document.getElementById('personalpanfile').click()">Upload</span>
+            </p>
+        </div>
+        <div id="panpreview" class="file-preview">
+            <?php if (!empty($docData['personalpanfile'])) {
+                $ext = strtolower(pathinfo($docData['personalpanfile'], PATHINFO_EXTENSION));
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
+                    <img src="<?= $docData['personalpanfile'] ?>">
+                    <div><?= basename($docData['personalpanfile']) ?></div>
+                <?php } else { ?>
+                    <div>📄 <a href="<?= $docData['personalpanfile'] ?>" target="_blank">View Document</a></div>
+                <?php }
+            } ?>
+        </div>
+        <div id="PanMsg" class="text-danger small mt-2"></div>
+        <button class="btn btn-primary im-button" onclick="goNext(15)">Continue</button>
+    </div>
+<?php endif; ?>
+
+
+<?php if ($fieldhide): ?>
+    <!-- step 14 aadhar upload -->
+    <div class="col-md-8 step-section" id="step14">
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(14)">← Back</span>
+        </div>
+        <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
+        <h2 class="rz-title">Upload your Aadhaar Card</h2>
+        <p class="text-muted mb-4">
+            This is a regulatory requirement. Your document will be securely stored.
         </p>
+        <hr class="my-4">
+        <label class="form-label">Aadhaar Card</label>
+        <div class="upload-box" id="aadhaarUploadBox">
+            <input type="file" id="aadhaarfile" name="aadhaarfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
+                onchange="previewAndUpload(this,'aadhaarpreview','aadhaarfile')">
+            <p class="upload-text">
+                Drag files here or
+                <span class="upload-link" onclick="document.getElementById('aadhaarfile').click()">Upload</span>
+            </p>
+        </div>
+        <div id="aadhaarpreview" class="file-preview">
+            <?php if (!empty($docData['aadhaarfile'])) {
+                $ext = strtolower(pathinfo($docData['aadhaarfile'], PATHINFO_EXTENSION));
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
+                    <img src="<?= $docData['aadhaarfile'] ?>">
+                    <div><?= basename($docData['aadhaarfile']) ?></div>
+                <?php } else { ?>
+                    <div>📄 <a href="<?= $docData['aadhaarfile'] ?>" target="_blank">View Document</a></div>
+                <?php }
+            } ?>
+        </div>
+        <div id="AadhaarMsg" class="text-danger small mt-2"></div>
+        <button class="btn btn-primary im-button mt-4" onclick="goNext(14)">
+            Continue
+        </button>
     </div>
-    <div id="panpreview" class="file-preview">
-        <?php if (!empty($docData['personalpanfile'])) {
-            $ext = strtolower(pathinfo($docData['personalpanfile'], PATHINFO_EXTENSION));
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
-                <img src="<?= $docData['personalpanfile'] ?>">
-                <div><?= basename($docData['personalpanfile']) ?></div>
-            <?php } else { ?>
-                <div>📄 <a href="<?= $docData['personalpanfile'] ?>" target="_blank">View Document</a></div>
-            <?php }
-        } ?>
-    </div>
-    <div id="PanMsg" class="text-danger small mt-2"></div>
-    <button class="btn btn-primary im-button" onclick="goNext(15)">Continue</button>
-</div>
+<?php endif; ?>
 
-<!-- step 14 aadhar upload -->
-<div class="col-md-8 step-section" id="step14">
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(14)">← Back</span>
-    </div>
-    <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
-    <h2 class="rz-title">Upload your Aadhaar Card</h2>
-    <p class="text-muted mb-4">
-        This is a regulatory requirement. Your document will be securely stored.
-    </p>
-    <hr class="my-4">
-    <label class="form-label">Aadhaar Card</label>
-    <div class="upload-box" id="aadhaarUploadBox">
-        <input type="file" id="aadhaarfile" name="aadhaarfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
-            onchange="previewAndUpload(this,'aadhaarpreview','aadhaarfile')">
-        <p class="upload-text">
-            Drag files here or
-            <span class="upload-link" onclick="document.getElementById('aadhaarfile').click()">Upload</span>
+
+<?php if ($fieldhide): ?>
+    <!-- step 16 address file -->
+    <div class="col-md-8 step-section" id="step16">
+        <div class="mb-3"><span class="back-btn" onclick="goPrev(16)">← Back</span></div>
+        <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
+        <h2 class="rz-title">Upload your Address Proof</h2>
+        <p class="text-muted mb-4">This document helps us verify your residential address.</p>
+        <hr class="my-4">
+        <label class="form-label fw-semibold">Address Proof</label>
+        <div class="upload-box">
+            <input type="file" id="addressfile" name="addressfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
+                onchange="previewAndUpload(this,'addressfilepreview','addressfile')">
+
+            <p class="upload-text">
+                Drag files here or
+                <span class="upload-link" onclick="document.getElementById('addressfile').click()">Upload</span>
+            </p>
+        </div>
+        <p style="color:red;font-size:13px;margin-top:10px">
+            (Aadhaar Card / Electricity Bill / Telephone Bill / Gas Connection / Water Bill / Voter ID) — Not older
+            than 3 months
         </p>
+        <div id="addressfilepreview" class="file-preview">
+            <?php if (!empty($docData['addressfile'])) {
+                $ext = strtolower(pathinfo($docData['addressfile'], PATHINFO_EXTENSION));
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
+                    <img src="<?= $docData['addressfile'] ?>">
+                    <div><?= basename($docData['addressfile']) ?></div>
+                <?php } else { ?>
+                    <div>📄 <a href="<?= $docData['addressfile'] ?>" target="_blank">View Document</a></div>
+                <?php }
+            } ?>
+        </div>
+        <div id="AddressMsg" class="text-danger small mt-2"></div>
+        <button class="btn btn-primary im-button" onclick="goNext(16)">Continue</button>
     </div>
-    <div id="aadhaarpreview" class="file-preview">
-        <?php if (!empty($docData['aadhaarfile'])) {
-            $ext = strtolower(pathinfo($docData['aadhaarfile'], PATHINFO_EXTENSION));
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
-                <img src="<?= $docData['aadhaarfile'] ?>">
-                <div><?= basename($docData['aadhaarfile']) ?></div>
-            <?php } else { ?>
-                <div>📄 <a href="<?= $docData['aadhaarfile'] ?>" target="_blank">View Document</a></div>
-            <?php }
-        } ?>
-    </div>
-    <div id="AadhaarMsg" class="text-danger small mt-2"></div>
-    <button class="btn btn-primary im-button mt-4" onclick="goNext(14)">
-        Continue
-    </button>
-</div>
+<?php endif; ?>
 
-<!-- step 16 address file -->
-<div class="col-md-8 step-section" id="step16">
-    <div class="mb-3"><span class="back-btn" onclick="goPrev(16)">← Back</span></div>
-    <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
-    <h2 class="rz-title">Upload your Address Proof</h2>
-    <p class="text-muted mb-4">This document helps us verify your residential address.</p>
-    <hr class="my-4">
-    <label class="form-label fw-semibold">Address Proof</label>
-    <div class="upload-box">
-        <input type="file" id="addressfile" name="addressfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
-            onchange="previewAndUpload(this,'addressfilepreview','addressfile')">
 
-        <p class="upload-text">
-            Drag files here or
-            <span class="upload-link" onclick="document.getElementById('addressfile').click()">Upload</span>
-        </p>
-    </div>
-    <p style="color:red;font-size:13px;margin-top:10px">
-        (Aadhaar Card / Electricity Bill / Telephone Bill / Gas Connection / Water Bill / Voter ID) — Not older
-        than 3 months
-    </p>
-    <div id="addressfilepreview" class="file-preview">
-        <?php if (!empty($docData['addressfile'])) {
-            $ext = strtolower(pathinfo($docData['addressfile'], PATHINFO_EXTENSION));
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
-                <img src="<?= $docData['addressfile'] ?>">
-                <div><?= basename($docData['addressfile']) ?></div>
-            <?php } else { ?>
-                <div>📄 <a href="<?= $docData['addressfile'] ?>" target="_blank">View Document</a></div>
-            <?php }
-        } ?>
-    </div>
-    <div id="AddressMsg" class="text-danger small mt-2"></div>
-    <button class="btn btn-primary im-button" onclick="goNext(16)">Continue</button>
-</div>
+<?php if ($fieldhide): ?>
 
-<!-- step 17 for photograph -->
-<!-- <div class="col-md-8 step-section " id="step17">
+    <!-- step 17 for photograph -->
+    <!-- <div class="col-md-8 step-section " id="step17">
     <div class="mb-3"><span class="back-btn" onclick="goPrev(17)">← Back</span></div>
     <h2 class="rz-title">Upload Your Photograph</h2>
     <p class="text-muted mb-4">Please upload a clear photo for identity verification.</p>
@@ -1628,8 +1628,8 @@ if (!empty($appData['pan_status'])) {
     <button class="btn btn-primary im-button" onclick="goNext(17)">Continue</button>
 </div> -->
 
-<!-- step 18 for signature -->
-<!-- <div class="col-md-8 step-section " id="step18">
+    <!-- step 18 for signature -->
+    <!-- <div class="col-md-8 step-section " id="step18">
     <div class="mb-3"><span class="back-btn" onclick="goPrev(18)">← Back</span></div>
     <h2 class="rz-title">Upload Your Signature</h2>
     <p class="text-muted mb-4">Please upload your clear signature for verification.</p>
@@ -1660,115 +1660,117 @@ if (!empty($appData['pan_status'])) {
     <button class="btn btn-primary im-button" onclick="goNext(18)">Continue</button>
 </div> -->
 
-<!-- step 17 photograph + signature -->
+
 <!-- STEP 17 : PHOTO + SIGNATURE -->
-<div class="col-md-8 step-section" id="step17">
 
-    <div class="mb-3">
-        <span class="back-btn" onclick="goPrev(17)">← Back</span>
-    </div>
-    <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
+    <div class="col-md-8 step-section" id="step17">
 
-    <h2 class="rz-title">Upload Photo & Signature</h2>
+        <div class="mb-3">
+            <span class="back-btn" onclick="goPrev(17)">← Back</span>
+        </div>
+        <h6 class="text-muted mb-3">Authorized Signatory 1</h6>
 
-    <p class="text-muted mb-4">
-        Please upload your photograph and signature for identity verification.
-    </p>
+        <h2 class="rz-title">Upload Photo & Signature</h2>
 
-    <hr class="my-4">
+        <p class="text-muted mb-4">
+            Please upload your photograph and signature for identity verification.
+        </p>
 
-    <div class="row">
+        <hr class="my-4">
 
-        <!-- PHOTO -->
-        <div class="col-md-6">
+        <div class="row">
 
-            <label class="form-label fw-semibold">Your Photograph</label>
+            <!-- PHOTO -->
+            <div class="col-md-6">
 
-            <div class="upload-box">
+                <label class="form-label fw-semibold">Your Photograph</label>
 
-                <input type="file" id="photograph" name="photograph" accept=".jpeg,.jpg,.png,.webp" hidden
-                    onchange="previewAndUpload(this,'photographpreview','photograph')">
+                <div class="upload-box">
 
-                <p class="upload-text">
-                    Drag files here or
-                    <span class="upload-link" onclick="document.getElementById('photograph').click()">
-                        Upload
-                    </span>
-                </p>
+                    <input type="file" id="photograph" name="photograph" accept=".jpeg,.jpg,.png,.webp" hidden
+                        onchange="previewAndUpload(this,'photographpreview','photograph')">
 
-            </div>
+                    <p class="upload-text">
+                        Drag files here or
+                        <span class="upload-link" onclick="document.getElementById('photograph').click()">
+                            Upload
+                        </span>
+                    </p>
+
+                </div>
 
 
-            <div id="photographpreview" class="file-preview">
+                <div id="photographpreview" class="file-preview">
 
-                <?php if (!empty($docData['photograph'])) { ?>
+                    <?php if (!empty($docData['photograph'])) { ?>
 
-                    <div class="file-item">
+                        <div class="file-item">
 
-                        <img src="<?= $docData['photograph'] ?>">
+                            <img src="<?= $docData['photograph'] ?>">
 
-                        <div class="file-item-name">
-                            <?= basename($docData['photograph']) ?>
+                            <div class="file-item-name">
+                                <?= basename($docData['photograph']) ?>
+                            </div>
+
                         </div>
 
-                    </div>
+                    <?php } ?>
 
-                <?php } ?>
+                </div>
+
+                <div id="PhotoMsg" class="text-danger small mt-2"></div>
 
             </div>
 
-            <div id="PhotoMsg" class="text-danger small mt-2"></div>
+
+            <!-- SIGNATURE -->
+            <div class="col-md-6">
+
+                <label class="form-label fw-semibold">Your Signature</label>
+
+                <div class="upload-box">
+
+                    <input type="file" id="signatorysignfile" name="signatorysignfile" accept=".jpeg,.jpg,.png,.webp" hidden
+                        onchange="previewAndUpload(this,'signatorysignfilepreview','signatorysignfile')">
+
+                    <p class="upload-text">
+                        Drag files here or
+                        <span class="upload-link" onclick="document.getElementById('signatorysignfile').click()">
+                            Upload
+                        </span>
+                    </p>
+
+                </div>
+
+
+                <div id="signatorysignfilepreview" class="file-preview">
+
+                    <?php if (!empty($docData['signatorysignfile'])) { ?>
+
+                        <div class="file-item">
+
+                            <img src="<?= $docData['signatorysignfile'] ?>">
+
+                            <div class="file-item-name">
+                                <?= basename($docData['signatorysignfile']) ?>
+                            </div>
+
+                        </div>
+
+                    <?php } ?>
+
+                </div>
+
+                <div id="signatorysignMsg" class="text-danger small mt-2"></div>
+
+            </div>
 
         </div>
 
 
-        <!-- SIGNATURE -->
-        <div class="col-md-6">
-
-            <label class="form-label fw-semibold">Your Signature</label>
-
-            <div class="upload-box">
-
-                <input type="file" id="signatorysignfile" name="signatorysignfile" accept=".jpeg,.jpg,.png,.webp" hidden
-                    onchange="previewAndUpload(this,'signatorysignfilepreview','signatorysignfile')">
-
-                <p class="upload-text">
-                    Drag files here or
-                    <span class="upload-link" onclick="document.getElementById('signatorysignfile').click()">
-                        Upload
-                    </span>
-                </p>
-
-            </div>
-
-
-            <div id="signatorysignfilepreview" class="file-preview">
-
-                <?php if (!empty($docData['signatorysignfile'])) { ?>
-
-                    <div class="file-item">
-
-                        <img src="<?= $docData['signatorysignfile'] ?>">
-
-                        <div class="file-item-name">
-                            <?= basename($docData['signatorysignfile']) ?>
-                        </div>
-
-                    </div>
-
-                <?php } ?>
-
-            </div>
-
-            <div id="signatorysignMsg" class="text-danger small mt-2"></div>
-
-        </div>
+        <button class="btn btn-primary im-button mt-4" onclick="goNext(17)">
+            Continue
+        </button>
 
     </div>
-
-
-    <button class="btn btn-primary im-button mt-4" onclick="goNext(17)">
-        Continue
-    </button>
-
-</div>
+<?php endif; ?>
