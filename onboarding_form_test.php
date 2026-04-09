@@ -170,16 +170,26 @@
 
             <!-- 3 -->
 
-            <div class="col-12 col-lg-4 mb-3">
+            <!-- <div style="position: relative;">
+                <div class="spline-mini">
+                    <iframe src="https://my.spline.design/circleparticle-Afs3nE1izw0UzSMyPPOuku3v/" frameborder="0">
+                    </iframe>
+                </div>
+            </div> -->
+
+            <div class="col-12 col-lg-4 mb-3" style="position: relative;">
                 <label class="form-label fw-semibold">Place :</label>
                 <input type="text" class="form-control" placeholder="Enter your Place" name="placevalue" id="placefield"
                     onclick="getLocation()" onchange="updatePlace(this)">
                 <!-- 🔥 FETCH BUTTON -->
                 <button type="button" id="fetchPlaceBtn" class="fetch-btn" onclick="getLocation()">
-    📍 Fetch location
-</button>
+                    📍 Fetch location
+                </button>
                 <div id="locationMsg" class="mt-2 small text-danger d-none"></div>
+
+
             </div>
+
 
             <!-- box for error -->
             <div class="row">

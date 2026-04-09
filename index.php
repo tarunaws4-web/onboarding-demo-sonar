@@ -180,7 +180,7 @@ if (empty($application_id) && ($_SESSION['merchant_info'] || $_SESSION['user']))
 
     $application_id = $uniqueID;
     // echo $application_id;
-    
+
     /* 1️⃣ create application first */
     $res1 = mysqli_query($mysqli, "
 INSERT INTO business_applications (id,onboarding_step)
@@ -711,11 +711,14 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                         </div>
                     </div>
 
-
                     <!-- animation -->
                     <div class="sidebar-globe">
                         <div id="globeContainer"></div>
+
                     </div>
+
+                    <!--  -->
+
 
 
                 </div>
@@ -748,6 +751,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
 
 
+
     <!-- declaration validation -->
 
     <script>
@@ -777,8 +781,8 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
 
 
-<script src="https://unpkg.com/three@0.154.0/build/three.min.js"></script>
-<script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
+    <script src="https://unpkg.com/three@0.154.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
@@ -857,9 +861,109 @@ $phone_verified = $appData['phone_verified'] ?? 0;
         })
     </script>
 
+    <!-- confetti animation js -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
+    
+
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <!-- stepper -->
+      <script>
+        let isKycVerified = <?= $isVerified ? 'true' : 'false' ?>;
+        let isKycVerified2 = <?= $isVerified2 ? 'true' : 'false' ?>;
+    </script>
     <script src="ajax/script_single.js?v=<?php echo time(); ?>"></script>
+   
+
+    <script>
+
+        console.log("KYC1:", isKycVerified);
+        console.log("KYC2:", isKycVerified2);
+
+
+        // STEP 1
+        // if (isKycVerified) {
+
+        //     if (!localStorage.getItem("kyc_fire_done")) {
+
+        //         setTimeout(() => {
+        //             fireworksInBox();
+        //         }, 300);
+
+        //         localStorage.setItem("kyc_fire_done", "yes");
+        //     }
+        // }
+
+        
+        function fireworksInBox() {
+
+            const container = document.getElementById("kyc-fireworks");
+
+            if (!container) {
+                console.error("kyc-fireworks not found ❌");
+                return;
+            }
+
+            const rect = container.getBoundingClientRect();
+
+            runConfetti(rect);
+        }
+
+        function fireworksInBox2() {
+            console.log("go1");
+
+            const container = document.getElementById("kyc-fireworks2");
+
+            if (!container) {
+                console.error("kyc-fireworks2 not found ❌");
+                return;
+            }
+
+            const rect = container.getBoundingClientRect();
+
+            runConfetti(rect);
+        }
+
+
+        // 🔥 common function (best practice)
+        function runConfetti(rect) {
+
+            // 🔥 fallback if hidden
+            if (!rect || rect.width === 0 || rect.height === 0) {
+
+                console.warn("⚠️ container hidden → using center");
+
+                confetti({
+                    particleCount: 120,
+                    spread: 100,
+                    origin: { x: 0.5, y: 0.6 }
+                });
+
+                return;
+            }
+
+            const duration = 2000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+
+                confetti({
+                    particleCount: 30,
+                    spread: 100,
+                    startVelocity: 40,
+                    origin: {
+                        x: Math.random(),   // 🔥 FIXED
+                        y: Math.random() * 0.6
+                    }
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+
+            })();
+        }
+    </script>
 
     <!-- //////// -->
 
@@ -949,7 +1053,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     <!--app JS-->
 
     <!-- date ui library -->
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
 
     <script>
         /* =============================
@@ -1252,8 +1356,13 @@ SIDEBAR
 
     <script src="./ajax/script.js"></script>
 
-    <!-- confetti animation js -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+
+    <!-- //////////// -->
+
+
+    <!-- firework congratualtions -->
+
 
     <script>
         function celebrateSuccess() {

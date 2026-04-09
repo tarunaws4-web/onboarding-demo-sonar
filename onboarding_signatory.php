@@ -169,6 +169,7 @@
     </p>
 
     <hr class="my-4">
+    <div id="kyc-fireworks2"></div>
 
     <?php
     $isVerified2 = ($appData['kyc_status_auth2'] ?? '') === 'verified';
@@ -190,7 +191,7 @@
                 <iframe src="https://my.spline.design/jumpingrabbit-Vu1T7Zu4HrOLLU7VTmok4JVS/" frameborder="0">
                 </iframe>
                 <div class="spline-overlay-text">
-                   Let’s know you better
+                    Let’s know you better
                 </div>
             </div>
 

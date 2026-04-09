@@ -45,10 +45,8 @@ window.addEventListener("load", function () {
     let checkbox1 = document.getElementById("sameAsRegistered")
 
     if (emailInput.value === registeredEmail && emailInput.value !== "") {
-
         checkbox1.checked = true
         emailInput.setAttribute("readonly", true)
-
     }
 
     let phoneInput = document.getElementById("number")
@@ -56,7 +54,6 @@ window.addEventListener("load", function () {
     let checkbox = document.getElementById("sameAsRegisteredMobile")
 
     if (phoneInput && phoneInput.value === registeredMobile && phoneInput.value !== "") {
-
         checkbox.checked = true
         phoneInput.setAttribute("readonly", true)
     }
@@ -68,6 +65,11 @@ let phoneVerified = Number(document.getElementById("phone_verified")?.value);
 
 console.log(emailVerified); // 1
 console.log(phoneVerified); // 1
+
+
+
+// /////////
+
 
 // //////////////////
 
@@ -145,11 +147,6 @@ function checkInternetStatus(showUI = false) {
 }
 
 
-
-
-
-
-
 /* ================================
 ENTITY BASED FLOW MAP
 ================================ */
@@ -192,6 +189,9 @@ document.addEventListener("DOMContentLoaded", function () {
             goNext(4);
         }
         else {
+
+
+
             nextStepUI(step);
         }
 
@@ -871,6 +871,8 @@ async function goNext(currentStep) {
         return nextStepUI(9);
     }
 
+    
+
 
     let isOnline = await checkInternetStatus(false);
 
@@ -957,7 +959,18 @@ async function goNext(currentStep) {
 
     }
 
+    if (nextStep == 9) {
+        if (isKycVerified) {
+            // console.log("go");
+            fireworksInBox(); // 🔥 NOW WILL RUN
+        }
 
+    }
+     if (step == 45) {
+        if (isKycVerified2) {
+            fireworksInBox2(); // 🔥 NOW WILL RUN
+        }
+    }
 
     // 🔥 SPECIAL STEP
     if (nextStep == 55) {
@@ -1945,6 +1958,20 @@ function nextStepUI(step, updateProg = true) {
     }
     if (step == 48) {
         sendAadhaarAdnOtp();
+    }
+
+    if (step == 45) {
+        if (isKycVerified2) {
+            fireworksInBox2(); // 🔥 NOW WILL RUN
+        }
+
+    }
+
+    if (step == 9) {
+        if (isKycVerified) {
+            fireworksInBox(); // 🔥 NOW WILL RUN
+        }
+
     }
 
     currentStep = step;   // ⭐ ye line important hai

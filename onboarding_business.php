@@ -558,6 +558,7 @@
         </button>
 
     </div>
+    
 
 </div>
 
@@ -607,6 +608,7 @@
     </p>
 
     <hr class="my-4">
+    <div id="kyc-fireworks"></div>
 
     <?php
     $isVerified = ($appData['kyc_status_auth1'] ?? '') === 'verified';
@@ -630,7 +632,7 @@
                    Let’s know you better
                 </div>
             </div>
-            
+
             <div class="kyc-header">
                 <h2>Let’s verify KYC</h2>
                 <p>Please submit the following documents to verify your profile</p>
