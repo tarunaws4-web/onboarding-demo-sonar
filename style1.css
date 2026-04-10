@@ -3614,3 +3614,49 @@ display: flex;
     pointer-events: none; /* click block na ho */
     z-index: 5;
 }
+
+.upload-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f7f9fc;
+    padding: 10px 14px;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    margin-top: 10px;
+}
+
+.upload-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.upload-spinner {
+    width: 22px;
+    height: 22px;
+    border: 3px solid #e0e0e0;
+    border-top: 3px solid #4CAF50;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}
+
+.upload-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #333;
+}
+
+.upload-status {
+    font-size: 12px;
+    color: #888;
+}
+
+.upload-right {
+    font-weight: 600;
+    color: #555;
+}

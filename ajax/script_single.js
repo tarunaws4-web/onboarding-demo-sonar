@@ -189,7 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
         else if (step === 4 && phoneVerified) {
             goNext(4);
         }
-        else if(stepvalue != '' && step === 8){
+        else if (stepvalue != '' && step === 8) {
             goNext(step);
         }
         else {
@@ -2386,14 +2386,14 @@ function selectEntity(btn, value, step) {
 
                 btn.innerHTML = "Reloading...";
 
-                
+
                 setTimeout(() => {
                     btn.innerHTML = "Reloading...";
                     toggleSignatoryStep();
-                saveFlowStep(step);
+                    saveFlowStep(step);
                     window.location.reload();
                     // goNext(step);
-                    
+
 
                 }, 1200); // 1.2 sec delay
 
@@ -3357,7 +3357,33 @@ async function previewAndUpload(input, previewId, field) {
     let preview = document.getElementById(previewId);
 
     // 🔥 show loading instead of local preview
-    preview.innerHTML = `<div>Uploading...</div>`;
+    preview.innerHTML = `<div class="upload-card">
+    <div class="upload-left">
+        <div class="upload-spinner"></div>
+        <div class="upload-info">
+            <div class="upload-title">${file.name.split('.').slice(0, -1).join('.').substring(0, 3)}...${file.name.split('.').pop()}</div>
+            <div class="upload-status">Uploading...</div>
+        </div>
+    </div>
+    <div class="upload-right">
+        <span class="upload-percent">0%</span>
+    </div>
+</div>`;
+
+let percentEl = preview.querySelector(".upload-percent");
+
+let progress = 0;
+
+let interval = setInterval(() => {
+    progress += Math.random() * 15;
+
+    if (progress >= 90) {
+        progress = 90;
+        clearInterval(interval);
+    }
+
+    percentEl.innerText = Math.floor(progress) + "%";
+}, 200);
 
     let id = document.getElementById("application_id").value;
 
@@ -5073,7 +5099,7 @@ function lockGSTUI() {
             </div>
         `;
 
-        if(box2){
+        if (box2) {
             box2.innerHTML = ` <div class="gst-verified-card text-center p-4">
 
                 <div class="verified-icon mb-3">✔</div>
@@ -5095,8 +5121,8 @@ function lockGSTUI() {
             </div>`;
         }
 
-        if(box3){
-            box3.innerHTML= `<div class="gst-verified-card text-center p-4">
+        if (box3) {
+            box3.innerHTML = `<div class="gst-verified-card text-center p-4">
 
                 <div class="verified-icon mb-3">✔</div>
 
