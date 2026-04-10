@@ -29,7 +29,7 @@ $db   = $_ENV['DB_BASE'] ?? '';
 // connection
 
 // $mysqli = new mysqli("localhost", "root", "", "onboarding");
-
+// 
 $mysqli = new mysqli($host, $user, $pass, $db);
 
 // error check

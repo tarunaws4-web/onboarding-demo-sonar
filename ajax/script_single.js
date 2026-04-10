@@ -5042,6 +5042,8 @@ function lockGSTUI() {
 
     let gstEl = document.getElementById("gstin");
     let box = document.getElementById("gstin_box");
+    let box2 = document.getElementById("confirm_box");
+    let box3 = document.getElementById("gst_upload_box");
 
     let gst = gstEl ? gstEl.value : '';
 
@@ -5049,7 +5051,6 @@ function lockGSTUI() {
     let maskedGST = gst ? gst.substring(0, 10) + "*****" : "***************";
 
     if (box) {
-
         box.innerHTML = `
             <div class="gst-verified-card text-center p-4">
 
@@ -5071,6 +5072,50 @@ function lockGSTUI() {
 
             </div>
         `;
+
+        if(box2){
+            box2.innerHTML = ` <div class="gst-verified-card text-center p-4">
+
+                <div class="verified-icon mb-3">✔</div>
+
+                <h4 class="mb-2">GST Verified</h4>
+
+                <div class="gst-number-box mb-2">
+                    ${maskedGST}
+                </div>
+
+                <p class="text-muted small mb-4">
+                    You are verified and locked. You can't edit this.
+                </p>
+
+                <button class="btn btn-primary w-100" onclick="goNext(22)">
+                    Continue
+                </button>
+
+            </div>`;
+        }
+
+        if(box3){
+            box3.innerHTML= `<div class="gst-verified-card text-center p-4">
+
+                <div class="verified-icon mb-3">✔</div>
+
+                <h4 class="mb-2">GST Verified</h4>
+
+                <div class="gst-number-box mb-2">
+                    ${maskedGST}
+                </div>
+
+                <p class="text-muted small mb-4">
+                    You are verified and locked. You can't edit this.
+                </p>
+
+                <button class="btn btn-primary w-100" onclick="goNext(26)">
+                    Continue
+                </button>
+
+            </div>`;
+        }
 
     } else {
         // 🔥 fallback → direct next

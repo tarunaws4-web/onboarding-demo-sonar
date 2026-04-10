@@ -105,7 +105,7 @@ error_reporting(0);
 $adminname = '';
 $rolevalue = '';
 $username = '';
-$fieldhide = true;
+$fieldhide = false;
 
 /* 🔥 DECRYPT SESSION EMAIL */
 $merchantuseremail = $_SESSION['merchant_info']['email'] ?? '';

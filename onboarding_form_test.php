@@ -18,9 +18,11 @@
 <div id="test-vl-2" class="bs-stepper-pane fade  p-5 boxinside" style="border-radius:6px" role="tabpanel"
     aria-labelledby="stepper3trigger2">
 
+<?php if (($appData['entity'] ?? '') !== 'Proprietorship') { ?>
     <div class="row g-3">
         <?php require_once('onboarding_signatory.php'); ?>
     </div>
+<?php } ?>
     <!-- error box -->
     <div id="formErrors2" class="error-box"></div>
 </div>
