@@ -17,7 +17,7 @@ session_start();
 header('Content-Type: application/json');
 
 // $email = strtolower(trim($_POST['email'] ?? ''));
-$email = "suraj4028pandey@gmail.com";
+$email = $_POST['email'] ?? '';
 // echo $email;
 $application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 

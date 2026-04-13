@@ -998,15 +998,16 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
 <!-- Step 21 GST Details -->
 <div class="col-md-8 step-section " id="step21">
+
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(21)">← Back</span>
+    </div>
+    <h2 class="rz-title">Enter your GSTIN Number</h2>
+    <p class="text-muted mb-4">
+        We will use this GSTIN to fetch your business details.
+    </p>
+    <hr class="my-4">
     <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
-        <div class="mb-3">
-            <span class="back-btn" onclick="goPrev(21)">← Back</span>
-        </div>
-        <h2 class="rz-title">Enter your GSTIN Number</h2>
-        <p class="text-muted mb-4">
-            We will use this GSTIN to fetch your business details.
-        </p>
-        <hr class="my-4">
 
         <div id="gstin_box">
             <label for="gstin" class="form-label">GSTIN</label>
@@ -1032,15 +1033,29 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 Continue
             </button>
         </div>
+    <?php } else { ?>
+        <div
+            style="background:#ecfdf5; border:1px solid #bbf7d0; padding:10px 14px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+            <input type="text" hidden class="form-control" id="gstin" name="gstin" maxlength="15"
+                placeholder="22ABCDE1234F1Z5" value="<?= $appData['gstin'] ?>"
+                oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,15)" onblur="saveGSTIN()">
+            <div style="font-size:13px; color:#065f46;">
+                GSTIN: <strong id="verifiedGST"><?= $appData['gstin'] ?></strong>
+                <span style="margin-left:8px;">✅ You're verified</span>
+            </div>
+
+        </div>
+
+        <button id="gstBtn" class="btn btn-primary im-button mt-4" onclick="goNext(21)">
+            Continue
+        </button>
     <?php } ?>
 </div>
 
 <!-- step22 Company/Business Name -->
 <div class="col-md-8 step-section " id="step22">
 
-    <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
-
-        <div class="mb-3">
+ <div class="mb-3">
             <span class="back-btn" onclick="goPrev(22)">← Back</span>
         </div>
 
@@ -1051,6 +1066,9 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
         </p>
 
         <hr class="my-4">
+
+    <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
+
         <div id="confirm_box">
 
 
@@ -1127,6 +1145,26 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
             </div>
 
         </div>
+    <?php } else { ?>
+
+        <div
+            style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px 14px; border-radius:8px; font-size:13px; color:#065f46; margin-top:10px;">
+
+            <div><strong>Company:</strong> <?= $appData['businessname'] ?></div>
+            <div><strong>GST Status:</strong>
+                <?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?></div>
+            <div><strong>Nature of Business:</strong>
+                <?= !empty($appData['nob']) ? htmlspecialchars($appData['nob']) : 'Not Defined' ?></div>
+
+            <div style="margin-top:6px;">
+                ✅ Verified &nbsp; • &nbsp; 🔒 Editing Disabled
+            </div>
+
+        </div>
+        <button class="btn btn-primary im-button mt-4" style="background: #0163ad;" onclick="goNext(22)">
+            Continue
+        </button>
+
     <?php } ?>
 
 </div>
@@ -1437,9 +1475,7 @@ if (!empty($appData['pan_status'])) {
 <!-- Gstin File -->
 
 <div class="col-md-8 step-section " id="step26">
-    <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
-
-        <div class="mb-3">
+     <div class="mb-3">
             <span class="back-btn" onclick="goPrev(26)">← Back</span>
         </div>
         <h2 class="rz-title">Upload GSTIN Certificate</h2>
@@ -1447,6 +1483,7 @@ if (!empty($appData['pan_status'])) {
             Upload your GST registration certificate issued by the GST department.
         </p>
         <hr class="my-4">
+    <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
 
         <div id="gst_upload_box">
 
@@ -1484,7 +1521,9 @@ if (!empty($appData['pan_status'])) {
             </button>
 
         </div>
-    <?php } ?>
+    <?php }  ?>
+
+
 </div>
 
 

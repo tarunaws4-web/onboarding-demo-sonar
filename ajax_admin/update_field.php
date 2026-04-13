@@ -1,0 +1,75 @@
+<?php
+
+include '../db.php';
+include '../auth/kms/kms_config.php';
+include '../auth/kms/kms_helper.php';
+session_start();
+
+header('Content-Type: application/json');
+
+/* 🔐 ENCRYPT FUNCTION */
+// function encryptData($data) {
+//     if ($data === null || $data === '') return $data;
+
+//     $key = hash('sha256', SECRET_KEY);
+//     $iv = substr(hash('sha256', SECRET_IV), 0, 16);
+
+//     return base64_encode(openssl_encrypt($data, "AES-256-CBC", $key, 0, $iv));
+// }
+
+/* 🔐 INPUT VALIDATION */
+if (!isset($_POST['application_id'])) {
+    echo json_encode(["status" => "error", "message" => "Missing ID"]);
+    exit;
+}
+
+$id = $_SESSION['admin_update_id'] ?? '';
+$field = $_POST['field'];
+$value = $_POST['value'];
+
+/* 🔐 ALLOWED FIELDS */
+$allowed = [
+
+    "businessname","entity","doi","nob","businesscategory","businesssubcategory",
+    "gstin","pan","registeredbsuiness","operatingaddress","url","applicantname",
+
+    "businessnumber","alternnumber","supportemail",
+
+    "fullname","designation","number","personalemail","aadhaarnumber","pannumber",
+
+    "fullnameadn","designationadn","numberadn","personalemailadn","aadhaarnumberadn","pannumberadn",
+
+    "accountname","bankname","branchname","accountnumber","ifsccode","accounttype","status",
+
+    "totalvolume","numberofusers","sixmonthprojectionamount","sixmonthprojectionuser",
+    "numoftransactions","disbursedamount","mintransaction","maxtransaction","thresholdlimit"
+];
+
+/* ❌ INVALID FIELD */
+if (!in_array($field, $allowed)) {
+    echo json_encode(["status" => "error", "message" => "Invalid field"]);
+    exit;
+}
+
+/* 🔥 ALL FIELDS ENCRYPT */
+$value = encryptData($value);
+
+/* 💾 UPDATE */
+$sql = "UPDATE business_applications SET $field=? WHERE id=?";
+$stmt = $mysqli->prepare($sql);
+$stmt->bind_param("ss", $value, $id);
+
+if ($stmt->execute()) {
+    echo json_encode([
+        "status" => "success",
+        "message" => "All data encrypted 🔐"
+    ]);
+} else {
+    echo json_encode([
+        "status" => "error",
+        "message" => $stmt->error
+    ]);
+}
+
+$stmt->close();
+$mysqli->close(); 

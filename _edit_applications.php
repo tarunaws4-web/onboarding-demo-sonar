@@ -2015,6 +2015,7 @@ $docData = $docResult ? mysqli_fetch_assoc($docResult) : [];
                                                 <button type="submit" class="btn btn-success px-4" id="updateform" style="box-shadow: 0 0.5rem 1rem rgba(13, 253, 137, 0.62);">Update Application</button>
                                             </div>
                                         </div>
+                                        
                                     </div>
                                 </div>
                             </div>

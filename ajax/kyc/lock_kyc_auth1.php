@@ -3,7 +3,7 @@ include '../../db.php';
 
 header('Content-Type: application/json');
 
-$appId = $_POST['application_id'] ?? '';
+$appId = $_SESSION['merchant_info']['application_id'] ?? '';
 
 if (!$appId) {
     echo json_encode([

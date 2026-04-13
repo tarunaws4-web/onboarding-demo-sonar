@@ -8,6 +8,7 @@
 //     console.log("found");
 // }
 
+
 document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {
         e.preventDefault();
@@ -19,8 +20,6 @@ let kycData = {};
 let entityInput = document.getElementById("entity");
 
 window.addEventListener("load", function () {
-
-
 
 
     setTimeout(function () {
@@ -65,6 +64,7 @@ let phoneVerified = Number(document.getElementById("phone_verified")?.value);
 
 console.log(emailVerified); // 1
 console.log(phoneVerified); // 1
+let gstVerifiedCache = null;
 
 
 
@@ -145,7 +145,6 @@ function checkInternetStatus(showUI = false) {
             return false;
         });
 }
-
 
 /* ================================
 ENTITY BASED FLOW MAP
@@ -265,6 +264,7 @@ window.addEventListener("DOMContentLoaded", function () {
 
 });
 
+
 function startInternetMonitor() {
 
     // ❌ duplicate interval stop
@@ -275,6 +275,7 @@ function startInternetMonitor() {
         checkInternetStatus(false); // ✅ silent check
     }, 5000);
 }
+
 
 const flowMap = {
 
@@ -1722,7 +1723,7 @@ async function saveAndNext(currentStep, nextStep) {
 
 // check gst verification
 
-let gstVerifiedCache = null;
+
 
 async function getGSTVerified(application_id) {
 
@@ -1942,9 +1943,9 @@ function nextStepUI(step, updateProg = true) {
         fetchPanName();
     }
 
-    if (step == 22) {
-        fetchGSTInfo();
-    }
+    // if (step == 22) {
+    //     fetchGSTInfo();
+    // }
 
     if (step == 42) {
         sendAuth2Otp();

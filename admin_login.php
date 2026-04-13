@@ -2,7 +2,7 @@
 session_start();
 
 $isMerchant = isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username']);
-$isAdmin    = isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin';
+$isAdmin    = isset($_SESSION['user']);
 
 // ✅ Merchant login
 if ($isMerchant) {

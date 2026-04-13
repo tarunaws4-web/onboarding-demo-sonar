@@ -415,7 +415,7 @@ if (isset($_SESSION['user'])) {
 										<?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin') { ?>
 											<td>
 												<div class="d-flex order-actions">
-													<a href="edit_applications.php?id=<?= $id ?>&gstin=<?= $gstin ?>&pan=<?= $pan ?>"
+													<a href="update_application.php?id=<?= $id ?>"
 														target="_blank">
 														<i class='bx bxs-edit'></i> edit
 													</a>

@@ -112,6 +112,11 @@ $merchantuseremail = $_SESSION['merchant_info']['email'] ?? '';
 // echo $merchantemail;
 $merchantuseremail = decryptData($merchantuseremail);
 // echo "merchemail" . $merchantuseremail;
+if (isset($_SESSION['user'])) {
+    header("Location: admin");
+    exit;
+}
+
 
 if (
         // ❌ merchant login nahi hai
@@ -120,7 +125,7 @@ if (
     && (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin')
 ) {
     header("Location: merchants/merchant_login.php");
-    exit();
+    exit;
 }
 /* =========================
    ✅ ROLE HANDLING
@@ -166,7 +171,7 @@ $_SESSION['merchant_info']['application_id'] = $application_id;
 /* =========================
    🚀 CREATE APPLICATION
 ========================= */
-if (empty($application_id) && ($_SESSION['merchant_info'] || $_SESSION['user'])) {
+if (empty($application_id) && ($_SESSION['merchant_info'])) {
 
     $prefix = "IMONEY";
 
@@ -865,16 +870,16 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     <!-- confetti animation js -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
-    
+
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <!-- stepper -->
-      <script>
+    <script>
         let isKycVerified = <?= $isVerified ? 'true' : 'false' ?>;
         let isKycVerified2 = <?= $isVerified2 ? 'true' : 'false' ?>;
     </script>
     <script src="ajax/script_single.js?v=<?php echo time(); ?>"></script>
-   
+
 
     <script>
 
@@ -895,7 +900,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
         //     }
         // }
 
-        
+
         function fireworksInBox() {
 
             const container = document.getElementById("kyc-fireworks");

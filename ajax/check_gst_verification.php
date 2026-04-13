@@ -3,6 +3,8 @@
 // ini_set('display_errors', 0);
 // error_reporting(E_ALL);
 
+session_start();
+
 header('Content-Type: application/json');
 
 /* =========================
@@ -57,7 +59,7 @@ function decryptValue($data)
 /* =========================
    📥 INPUT
 ========================= */
-$application_id = $_POST['application_id'] ?? '';
+$application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 
 if (empty($application_id)) {
     echo json_encode(["verified" => false]);
