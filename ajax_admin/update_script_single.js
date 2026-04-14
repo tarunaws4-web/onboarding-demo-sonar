@@ -1942,9 +1942,9 @@ function nextStepUI(step, updateProg = true) {
         fetchPanName();
     }
 
-    if (step == 22) {
-        fetchGSTInfo();
-    }
+    // if (step == 22) {
+    //     fetchGSTInfo();
+    // }
 
     if (step == 42) {
         sendAuth2Otp();
@@ -2992,8 +2992,8 @@ async function verifyphoneOTP() {
 
 // gstchange
 
-function changegstin(){
-     let application_id = document.getElementById("application_id").value
+function changegstin() {
+    let application_id = document.getElementById("application_id").value
     let btn = document.getElementById("updategstbtn")
 
     // let pan = document.getElementById("pan").value
@@ -3012,13 +3012,13 @@ function changegstin(){
             if (data.status == "success") {
                 btn.innerHTML = "Reloading...";
 
-               location.reload();
+                location.reload();
 
                 if (stepBox) {
 
                 } else {
                     // 🔥 fallback → direct continue
-                console.log("something went wrong in pan update!!!");
+                    console.log("something went wrong in pan update!!!");
 
                 }
 
@@ -3416,20 +3416,20 @@ async function previewAndUpload(input, previewId, field) {
     </div>
 </div>`;
 
-let percentEl = preview.querySelector(".upload-percent");
+    let percentEl = preview.querySelector(".upload-percent");
 
-let progress = 0;
+    let progress = 0;
 
-let interval = setInterval(() => {
-    progress += Math.random() * 15;
+    let interval = setInterval(() => {
+        progress += Math.random() * 15;
 
-    if (progress >= 90) {
-        progress = 90;
-        clearInterval(interval);
-    }
+        if (progress >= 90) {
+            progress = 90;
+            clearInterval(interval);
+        }
 
-    percentEl.innerText = Math.floor(progress) + "%";
-}, 200);
+        percentEl.innerText = Math.floor(progress) + "%";
+    }, 200);
 
     let id = document.getElementById("application_id").value;
 
@@ -4685,8 +4685,8 @@ function verifyBusinessPAN() {
     let panEl = document.getElementById("pan");
     let errorBox = document.getElementById("error-businesspan");
     let btn = document.querySelector("#step27 button");
-
     let pan = panEl.value.trim().toUpperCase();
+    document.getElementById("panPreviewText").innerText = pan;
 
     errorBox.classList.add("d-none");
     errorBox.innerText = "";
@@ -4741,6 +4741,7 @@ function verifyBusinessPAN() {
         <span class="spinner-border spinner-border-sm me-2"></span>
         Verifying PAN...
     `;
+    document.getElementById("panLoaderOverlay").style.display = "flex";
 
     let applicationId = document.getElementById("application_id").value;
 
@@ -4767,6 +4768,7 @@ function verifyBusinessPAN() {
         <span class=""></span>
         Continue
     `;
+                document.getElementById("panLoaderOverlay").style.display = "none";
 
                 setTimeout(() => {
                     nextStepUI(57);
@@ -4777,7 +4779,7 @@ function verifyBusinessPAN() {
                 }, 500);
 
             } else {
-
+                document.getElementById("panLoaderOverlay").style.display = "none";
                 errorBox.innerText = data.message || "PAN verification failed";
                 errorBox.classList.remove("d-none");
 
@@ -4787,7 +4789,7 @@ function verifyBusinessPAN() {
 
         })
         .catch(() => {
-
+            document.getElementById("panLoaderOverlay").style.display = "none";
             errorBox.innerText = "Server error. Try again.";
             errorBox.classList.remove("d-none");
 
@@ -4883,13 +4885,13 @@ function changePan() {
             if (data.status == "success") {
                 btn.innerHTML = "Reloading...";
 
-               location.reload();
+                location.reload();
 
                 if (stepBox) {
 
                 } else {
                     // 🔥 fallback → direct continue
-                console.log("something went wrong in pan update!!!");
+                    console.log("something went wrong in pan update!!!");
 
                 }
 
@@ -5932,4 +5934,65 @@ function showLocationMsg(msg, type = "error") {
     }
 
     box.innerText = msg;
+}
+
+// ///////////
+
+function updateApplicationStatus() {
+
+    const btn = document.getElementById("updateform");
+
+    const data = {
+        status: document.querySelector("[name='status']").value,
+        coment: document.getElementById("coment").value,
+
+        kycverification: document.querySelector("[name='kycverification']").value,
+        kyccomment: document.getElementById("kyccomment").value,
+
+        documentsverification: document.querySelector("[name='documentsverification']").value,
+        documentscomment: document.getElementById("documentscomment").value,
+
+        bankverification: document.querySelector("[name='bankverification']").value,
+        bankcomment: document.getElementById("bankcomment").value
+    };
+
+    // 🔥 basic validation
+    if (!data.status) {
+        alert("Please select Application Status");
+        return;
+    }
+
+    btn.disabled = true;
+    btn.classList.add("btn-loading");
+    btn.innerText = "Updating";
+
+    fetch("ajax_admin/update_status.php", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    })
+        .then(response => response.json())
+        .then(res => {
+
+            if (res.success) {
+                btn.classList.remove("btn-loading");
+                btn.classList.add("btn-success-animate");
+                btn.innerText = "Application Updated ";
+            } else {
+                btn.innerText = "Failed ❌";
+            }
+
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerText = "Update Application";
+            }, 2000);
+        })
+        .catch(err => {
+            console.error(err);
+            alert("Server Error");
+            btn.disabled = false;
+            btn.innerText = "Update Application";
+        });
 }

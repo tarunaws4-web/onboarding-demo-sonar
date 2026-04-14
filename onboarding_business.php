@@ -1285,6 +1285,25 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 </small>
             </div>
 
+            <div id="panLoaderOverlay">
+                <div class="pan-loader-box">
+
+                    <div class="pan-card">
+                        <div class="pan-title">Verifying PAN</div>
+                        <div class="pan-number" id="panPreviewText">ABCDE1234F</div>
+                    </div>
+
+                    <div class="loader-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <p class="loader-text">Checking government records...</p>
+
+                </div>
+            </div>
+
             <button class="btn btn-primary im-button mt-3" onclick="verifyBusinessPAN()">
                 Continue
             </button>

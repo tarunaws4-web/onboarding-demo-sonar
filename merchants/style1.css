@@ -168,3 +168,9 @@ margin-bottom:4px;
     background: linear-gradient(135deg, #f8fbff, #f3f6ff);
 }
 
+.readonly-card {
+    background: rgba(255,255,255,0.6);
+    backdrop-filter: blur(8px);
+    border-radius: 10px;
+    padding: 12px;
+}

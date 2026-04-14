@@ -4642,6 +4642,7 @@ function verifyBusinessPAN() {
     let btn = document.querySelector("#step27 button");
 
     let pan = panEl.value.trim().toUpperCase();
+    document.getElementById("panPreviewText").innerText = pan;
 
     errorBox.classList.add("d-none");
     errorBox.innerText = "";
@@ -4696,7 +4697,7 @@ function verifyBusinessPAN() {
         <span class="spinner-border spinner-border-sm me-2"></span>
         Verifying PAN...
     `;
-
+document.getElementById("panLoaderOverlay").style.display = "flex";
     let applicationId = document.getElementById("application_id").value;
 
     fetch("ajax/fetch_business_pan.php", {
@@ -4722,6 +4723,7 @@ function verifyBusinessPAN() {
         <span class=""></span>
         Continue
     `;
+    document.getElementById("panLoaderOverlay").style.display = "none";
 
                 setTimeout(() => {
                     nextStepUI(57);
@@ -4732,7 +4734,7 @@ function verifyBusinessPAN() {
                 }, 500);
 
             } else {
-
+document.getElementById("panLoaderOverlay").style.display = "none";
                 errorBox.innerText = data.message || "PAN verification failed";
                 errorBox.classList.remove("d-none");
 
@@ -4742,7 +4744,7 @@ function verifyBusinessPAN() {
 
         })
         .catch(() => {
-
+document.getElementById("panLoaderOverlay").style.display = "none";
             errorBox.innerText = "Server error. Try again.";
             errorBox.classList.remove("d-none");
 

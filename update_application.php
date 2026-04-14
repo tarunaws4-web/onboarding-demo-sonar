@@ -7,6 +7,31 @@ session_start();
 $kid = $_GET['kid'] ?? '';
 $kyc = $_SESSION['kyc'][$kid] ?? [];
 
+$updateid = $_GET['id'] ?? '';
+$isBlocked = false;
+// unset($_SESSION['admin_update_id']);
+
+
+
+if (!isset($_SESSION['admin_update_id'])) {
+    // ✅ first time
+    $_SESSION['admin_update_id'] = $updateid;
+
+} else {
+
+    // ❌ already set hai → check karo
+    if ($_SESSION['admin_update_id'] != $updateid) {
+
+        echo "<script>
+            alert('⚠️ Please close earlier tab first');
+        </script>";
+
+        exit;
+    }
+}
+
+
+// unset($_SESSION['admin_update_id']);
 
 if (isset($_SESSION['merchant_info'])) {
     header("Location: logout.php");
@@ -18,27 +43,37 @@ $rolevalue = '';
 $username = '';
 $fieldhide = false;
 
-unset($_SESSION['admin_update_id']);
 
-$updateid = $_GET['id'] ?? '';
+
 
 if (empty($updateid)) {
+    unset($_SESSION['admin_update_id']);
     die("Invalid Application ID");
+    
 }
 
-if(!isset($_SESSION['user']) ){
+if (!isset($_SESSION['user'])) {
+    unset($_SESSION['admin_update_id']);
     header("Location: logout.php");
     exit;
 }
 
 if ($_SESSION['user']['role'] !== 'admin') {
+    unset($_SESSION['admin_update_id']);
     header("Location: logout.php");
     exit;
 }
 
+
+
+
 $adminname = $_SESSION['user']['username'];
 $application_id = $updateid;
 $_SESSION['admin_update_id'] = $application_id;
+
+
+
+
 
 // echo $_SESSION['admin_update_id'] ;
 
@@ -156,6 +191,7 @@ LIMIT 1
 $merData = mysqli_fetch_assoc($query);
 
 if (!$merData) {
+    unset($_SESSION['admin_update_id']);
     die("No data found");
 }
 
@@ -327,6 +363,14 @@ $phone_verified = $appData['phone_verified'] ?? 0;
             display: none;
         }
 
+        #myForm{
+             background-image: url('assets/images/flower2.png') !important;
+    background-size: cover !important;
+    background-position:  center center !important;
+     filter: ; /* 1 = normal, 1.5 = more color, 2 = very high */
+
+        }
+
         @media (max-width:1008px) {
 
 
@@ -379,6 +423,8 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 height: 100vh !important;
                 /* background-position: center right; */
                 background-position: right -45px center;
+                
+
             }
 
             .top-actions {
@@ -513,6 +559,28 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 </head>
 
 <body>
+
+    <!-- blocked screen -->
+    <div id="tabBlocker" style="
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.85);
+z-index:999999;
+color:white;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+font-size:18px;
+">
+
+        <h3>⚠️ Another tab is active</h3>
+        <p>Please close previous tab or wait...</p>
+
+    </div>
     <!-- splash screen -->
     <div id="splashScreen">
 
@@ -689,6 +757,45 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     </form>
 
 
+    <!-- session blocked -->
+
+    <script>
+        let isBlocked = <?= $isBlocked ? 'true' : 'false' ?>;
+        let currentId = "<?= $updateid ?>";
+    </script>
+
+    <script>
+        const blocker = document.getElementById("tabBlocker");
+
+        function checkSessionLock() {
+
+            fetch("ajax_admin/check_lock.php")
+                .then(res => res.json())
+                .then(data => {
+
+                    if (data.lock_id && data.lock_id !== currentId) {
+                        // ❌ blocked
+                        blocker.style.display = "flex";
+                    } else {
+                        // ✅ allowed
+                        blocker.style.display = "none";
+                    }
+
+                });
+
+        }
+
+        // 🔁 run every 1 second
+        setInterval(checkSessionLock, 1000);
+    </script>
+
+    <!-- window cut -->
+
+    <script>
+        window.addEventListener("beforeunload", function () {
+            navigator.sendBeacon("ajax_admin/clear_application_session.php");
+        });
+    </script>
     <!-- declaration validation -->
 
     <script>

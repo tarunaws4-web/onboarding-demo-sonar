@@ -386,6 +386,29 @@ if ($application_id != '') {
             padding: 30px 50px 0px 50px;
         }
 
+        .section3 {
+            position: sticky;
+            top: 0;
+
+            max-height: 100vh;
+            /* full viewport height */
+            overflow-y: auto;
+            /* inner scroll */
+            overflow-x: hidden;
+
+            /* padding-right: 10px; */
+            /* scrollbar space */
+        }
+
+        /* optional smooth scroll feel */
+        .section3::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .section3::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 10px;
+        }
 
 
         /* RESPONSIVE */
@@ -666,9 +689,9 @@ if ($application_id != '') {
 =============================== */
         @media (max-width: 991px) {
 
-        body{
-            overflow: scroll;
-        }
+            body {
+                overflow: scroll;
+            }
 
             /* LEFT SECTION HIDE / STACK */
             .section2 {

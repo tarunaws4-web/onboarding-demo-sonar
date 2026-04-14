@@ -1037,8 +1037,8 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     <?php } else { ?>
         <div
             style="background:#ecfdf5; border:1px solid #bbf7d0; padding:10px 14px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
-<input type="text" hidden class="form-control" id="gstin" name="gstin" maxlength="15" placeholder="22ABCDE1234F1Z5"
-                value="<?= $appData['gstin'] ?>"
+            <input type="text" hidden class="form-control" id="gstin" name="gstin" maxlength="15"
+                placeholder="22ABCDE1234F1Z5" value="<?= $appData['gstin'] ?>"
                 oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,15)" onblur="saveGSTIN()">
             <div style="font-size:13px; color:#065f46;">
                 GSTIN: <strong id="verifiedGST"><?= $appData['gstin'] ?></strong>
@@ -1047,114 +1047,110 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
         </div>
 
-         <div class="mt-3" style="font-size:13px; color:#6b7280; text-align:center;">
-                Want to change GST number?
-                <span onclick="changegstin()" id="updategstbtn" style="color:#2563eb; cursor:pointer; font-weight:500;">
-                    Click Here
-                </span>
-            </div>
+        <div class="mt-3" style="font-size:13px; color:#6b7280; text-align:center;">
+            Want to change GST number?
+            <span onclick="changegstin()" id="updategstbtn" style="color:#2563eb; cursor:pointer; font-weight:500;">
+                Click Here
+            </span>
+        </div>
 
         <button id="gstBtn" class="btn btn-primary im-button mt-4" onclick="goNext(21)">
-                Continue
-            </button>
+            Continue
+        </button>
     <?php } ?>
 
 </div>
 
 <!-- step22 Company/Business Name -->
 <div class="col-md-8 step-section " id="step22">
- <div class="mb-3">
-            <span class="back-btn" onclick="goPrev(22)">← Back</span>
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(22)">← Back</span>
+    </div>
+
+    <h2 class="rz-title">Verify Business Details</h2>
+
+    <p class="text-muted mb-4">
+        We fetched your business details from GSTIN. Please review and update if required.
+    </p>
+
+    <hr class="my-4">
+
+
+    <div id="confirm_box">
+
+
+        <!-- Business Name -->
+
+        <div class="col-md-12 mb-3">
+
+            <label class="form-label">Company Name</label>
+
+            <input type="text" class="form-control" id="businessname" value="<?= $appData['businessname'] ?>"
+                placeholder="Company Name">
         </div>
 
-        <h2 class="rz-title">Verify Business Details</h2>
+        <!-- GST STATUS -->
 
-        <p class="text-muted mb-4">
-            We fetched your business details from GSTIN. Please review and update if required.
-        </p>
+        <div class="col-md-12 mb-3">
 
-        <hr class="my-4">
+            <label class="form-label">GST Status</label>
 
-    <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
+            <input type="text" class="form-control" id="gststatus" maxlength="20"
+                value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>">
 
-       
-        <div id="confirm_box">
+        </div>
 
+        <!-- GST STATUS -->
 
-            <!-- Business Name -->
+        <div class="col-md-12 mb-3">
 
-            <div class="col-md-12 mb-3">
+            <label class="form-label">Nature of Business</label>
 
-                <label class="form-label">Company Name</label>
+            <input type="text" class="form-control" id="nob" maxlength="20"
+                value="<?= !empty($appData['nob']) ? htmlspecialchars($appData['nob']) : 'Not Defined' ?>">
 
-                <input type="text" class="form-control" id="businessname" value="<?= $appData['businessname'] ?>"
-                    placeholder="Company Name" readonly>
+        </div>
+
+        <!-- DATE OF INCORPORATION -->
+
+        <div class="col-md-12 mb-3">
+
+            <label class="form-label">Date of Incorporation</label>
+
+            <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()">
+
+            <small class="text-muted">
+
+                Preview :
+                <span id="doiPreview">
+
+                    <?= !empty($appData['doi']) ? date("d M Y", strtotime($appData['doi'])) : '' ?>
+
+                </span>
+
+            </small>
+
+        </div>
+
+        <div>
+
+            <div class="mt-2 text-danger small">
+                Once you continue, you won't be able to edit your GST number.*
             </div>
 
-            <!-- GST STATUS -->
-
-            <div class="col-md-12 mb-3">
-
-                <label class="form-label">GST Status</label>
-
-                <input type="text" class="form-control" id="gststatus" maxlength="20"
-                    value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>"
-                    readonly>
-
-            </div>
-
-            <!-- GST STATUS -->
-
-            <div class="col-md-12 mb-3">
-
-                <label class="form-label">Nature of Business</label>
-
-                <input type="text" class="form-control" id="nob" maxlength="20"
-                    value="<?= !empty($appData['nob']) ? htmlspecialchars($appData['nob']) : 'Not Defined' ?>" readonly>
-
-            </div>
-
-            <!-- DATE OF INCORPORATION -->
-
-            <div class="col-md-12 mb-3">
-
-                <label class="form-label">Date of Incorporation</label>
-
-                <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()"
-                    readonly style="pointer-events: none;">
-
-                <small class="text-muted">
-
-                    Preview :
-                    <span id="doiPreview">
-
-                        <?= !empty($appData['doi']) ? date("d M Y", strtotime($appData['doi'])) : '' ?>
-
-                    </span>
-
-                </small>
-
-            </div>
-
-            <div>
-
-                <div class="mt-2 text-danger small">
-                    Once you continue, you won't be able to edit your GST number.*
-                </div>
-
-                <div class="d-flex gap-2">
-                    <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
-                        Not You?
-                    </button>
-                    <button class="btn btn-primary im-skip" style="background: #0163ad;" onclick="saveBusinessDetails()">
-                        Continue
-                    </button>
-                </div>
-
+            <div class="d-flex gap-2">
+                <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
+                    Upload GST
+                </button>
+                <button class="btn btn-primary im-skip" style="background: #;" onclick="saveBusinessDetails()">
+                    Continue
+                </button>
             </div>
 
         </div>
-    <?php } ?>
+
+    </div>
+    <?php ?>
 
 </div>
 
@@ -1278,6 +1274,25 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <small class="text-muted">
                     Allowed: Company (C), Firm/LLP (F), Trust (T), HUF (H)
                 </small>
+            </div>
+
+            <div id="panLoaderOverlay">
+                <div class="pan-loader-box">
+
+                    <div class="pan-card">
+                        <div class="pan-title">Verifying PAN</div>
+                        <div class="pan-number" id="panPreviewText">ABCDE1234F</div>
+                    </div>
+
+                    <div class="loader-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <p class="loader-text">Checking government records...</p>
+
+                </div>
             </div>
 
             <button class="btn btn-primary im-button mt-3" onclick="verifyBusinessPAN()">
@@ -1470,54 +1485,52 @@ if (!empty($appData['pan_status'])) {
 <!-- Gstin File -->
 
 <div class="col-md-8 step-section " id="step26">
-    <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(26)">← Back</span>
+    </div>
+    <h2 class="rz-title">Upload GSTIN Certificate</h2>
+    <p class="text-muted mb-4">
+        Upload your GST registration certificate issued by the GST department.
+    </p>
+    <hr class="my-4">
 
-        <div class="mb-3">
-            <span class="back-btn" onclick="goPrev(26)">← Back</span>
+    <div id="gst_upload_box">
+
+        <label class="form-label">GSTIN Certificate</label>
+        <div class="upload-box">
+            <input type="file" id="gstinfile" name="gstinfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
+                onchange="previewAndUpload(this,'gstinfilepreview','gstinfile')">
+
+            <p class="upload-text">
+                Drag files here or
+                <span class="upload-link" onclick="document.getElementById('gstinfile').click()">Upload</span>
+            </p>
         </div>
-        <h2 class="rz-title">Upload GSTIN Certificate</h2>
-        <p class="text-muted mb-4">
-            Upload your GST registration certificate issued by the GST department.
-        </p>
-        <hr class="my-4">
-
-        <div id="gst_upload_box">
-
-            <label class="form-label">GSTIN Certificate</label>
-            <div class="upload-box">
-                <input type="file" id="gstinfile" name="gstinfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
-                    onchange="previewAndUpload(this,'gstinfilepreview','gstinfile')">
-
-                <p class="upload-text">
-                    Drag files here or
-                    <span class="upload-link" onclick="document.getElementById('gstinfile').click()">Upload</span>
-                </p>
-            </div>
-            <div id="gstinfilepreview" class="file-preview">
-                <?php
-                if (!empty($docData['gstinfile'])) {
-                    $ext = strtolower(pathinfo($docData['gstinfile'], PATHINFO_EXTENSION));
-                    if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
-                        <img src="<?= $docData['gstinfile'] ?>">
-                        <div><?= basename($docData['gstinfile']) ?></div>
-                    <?php } else { ?>
-                        <div>
-                            📄
-                            <a href="<?= $docData['gstinfile'] ?>" target="_blank">
-                                View Document
-                            </a>
-                        </div>
-                    <?php }
-                }
-                ?>
-            </div>
-            <div id="GstinMsg" class="text-danger small mt-2"></div>
-            <button class="btn btn-primary im-button" onclick="goNext(26)">
-                Continue
-            </button>
-
+        <div id="gstinfilepreview" class="file-preview">
+            <?php
+            if (!empty($docData['gstinfile'])) {
+                $ext = strtolower(pathinfo($docData['gstinfile'], PATHINFO_EXTENSION));
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
+                    <img src="<?= $docData['gstinfile'] ?>">
+                    <div><?= basename($docData['gstinfile']) ?></div>
+                <?php } else { ?>
+                    <div>
+                        📄
+                        <a href="<?= $docData['gstinfile'] ?>" target="_blank">
+                            View Document
+                        </a>
+                    </div>
+                <?php }
+            }
+            ?>
         </div>
-    <?php } ?>
+        <div id="GstinMsg" class="text-danger small mt-2"></div>
+        <button class="btn btn-primary im-button" onclick="goNext(26)">
+            Continue
+        </button>
+
+    </div>
+
 </div>
 
 

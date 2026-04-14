@@ -148,6 +148,8 @@
                         <label class="form-label">Appplication Status</label>
                         <select class="form-select" name="status" onblur="setPreviewValue(this, 'statusvalue')">
                             <option value="" disabled>-- please select -- </option>
+                            <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed
+                            </option>
                             <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review
                             </option>
                             <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified
@@ -168,7 +170,7 @@
 
                 </div>
                 <!-- Kyc Status -->
-                <div class="row g-3 mt-2">
+                <div class="row g-3 ">
                     <p class=" text-muted">
                         Kindly update merchant's KYC status.*
                     </p>
@@ -178,6 +180,8 @@
                         <select class="form-select" name="kycverification"
                             onblur="setPreviewValue(this, 'statusvalue')">
                             <option value="" disabled>-- please select -- </option>
+                            <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed
+                            </option>
                             <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review
                             </option>
                             <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified
@@ -199,7 +203,7 @@
                 </div>
 
                 <!-- Documents Status -->
-                <div class="row g-3 mt-2">
+                <div class="row g-3">
                     <p class=" text-muted">
                         Kindly update merchant's Documents status.*
                     </p>
@@ -209,6 +213,8 @@
                         <select class="form-select" name="documentsverification"
                             onblur="setPreviewValue(this, 'statusvalue')">
                             <option value="" disabled>-- please select -- </option>
+                            <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed
+                            </option>
                             <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review
                             </option>
                             <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified
@@ -229,7 +235,7 @@
 
                 </div>
                 <!-- Bank Status -->
-                <div class="row g-3 mt-4">
+                <div class="row g-3 ">
                     <p class=" text-muted">
                         Kindly update merchant's bank account Status.*
                     </p>
@@ -239,6 +245,8 @@
                         <select class="form-select" name="bankverification"
                             onblur="setPreviewValue(this, 'statusvalue')">
                             <option value="" disabled>-- please select -- </option>
+                            <option value="Not Completed" <?= $selectedEntity3 === 'Not Completed' ? 'selected' : '' ?>>Not Completed
+                            </option>
                             <option value="In Review" <?= $selectedEntity3 === 'In Review' ? 'selected' : '' ?>>In Review
                             </option>
                             <option value="Verified" <?= $selectedEntity3 === 'Verified' ? 'selected' : '' ?>>Verified
@@ -266,7 +274,7 @@
                         <!-- <button type="button" class="btn btn-outline-secondary px-4"
                         onclick="stepper3.previous()">Previous</button> -->
                         <button type="submit" class="btn btn-success px-4" id="updateform"
-                            style="box-shadow: 0 0.5rem 1rem rgba(13, 253, 137, 0.62);">Update Application</button>
+                           onclick="updateApplicationStatus()" style="box-shadow: 0 0.5rem 1rem rgba(13, 253, 137, 0.62);">Update Application</button>
                     </div>
                 </div>
 
