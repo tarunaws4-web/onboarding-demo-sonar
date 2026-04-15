@@ -1137,7 +1137,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                     <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
                         Not You?
                     </button>
-                    <button class="btn btn-primary im-skip" style="background: #0163ad;" onclick="saveBusinessDetails()">
+                    <button class="btn btn-primary im-skip"  onclick="saveBusinessDetails()">
                         Continue
                     </button>
                 </div>

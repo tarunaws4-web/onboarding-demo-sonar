@@ -62,8 +62,8 @@ window.addEventListener("load", function () {
 let emailVerified = Number(document.getElementById("email_verified")?.value);
 let phoneVerified = Number(document.getElementById("phone_verified")?.value);
 
-console.log(emailVerified); // 1
-console.log(phoneVerified); // 1
+// console.log(emailVerified); // 1
+// console.log(phoneVerified); // 1
 let gstVerifiedCache = null;
 
 
@@ -174,7 +174,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!step) return
 
-        console.log("Resume step:", step)
+        // console.log("Resume step:", step)
 
         updateSidebar(step)
 
@@ -914,7 +914,7 @@ async function goNext(currentStep) {
     // 🔥 expected next step
     let expectedStep = flow[index + 1];
 
-    console.log(nextStep);
+    // console.log(nextStep);
 
     // 🔥 check on expected step ALSO
     // 🔥 SIMPLE DIRECT LOGIC (ONLY THIS)
@@ -978,7 +978,7 @@ async function goNext(currentStep) {
     if (nextStep == 55) {
         showToast("Generating preview...");
         setTimeout(() => {
-            loadKycPreview();
+            // loadKycPreview();
             successToast("Preview ready");
         }, 800);
     }
@@ -1093,7 +1093,7 @@ async function startKYC() {
 
         let text = await res.text();
 
-        console.log("🔥 RAW:", text);
+        // console.log("🔥 RAW:", text);
 
         let data = JSON.parse(text);
 
@@ -1151,7 +1151,7 @@ async function startKYCadn() {
 
         let text = await res.text();
 
-        console.log("🔥 RAW:", text);
+        // console.log("🔥 RAW:", text);
 
         let data = JSON.parse(text);
 
@@ -1236,7 +1236,7 @@ function handleKYCReturn() {
 
     if (!status) return;
 
-    console.log("KYC RETURN:", status, kycId);
+    // console.log("KYC RETURN:", status, kycId);
 
     if (status === "success") {
 
@@ -1750,7 +1750,7 @@ async function getGSTVerified(application_id) {
 // validate links
 function validateLink(input, errorId) {
 
-    console.log("validateLink running...");
+    // console.log("validateLink running...");
 
     let errorBox = document.getElementById(errorId);
 
@@ -1819,7 +1819,7 @@ function validateLink(input, errorId) {
 // -------------
 
 function sendEmailOtp(email) {
-    console.log("hhhhhhkjkk");
+    // console.log("hhhhhhkjkk");
 
     let errorDiv = document.getElementById("email-otp-error")
 
@@ -2423,7 +2423,7 @@ function selectEntity(btn, value, step) {
 document.addEventListener("DOMContentLoaded", function () {
     localStorage.removeItem("entity");
     let savedEntity = localStorage.getItem("entity")
-    console.log(savedEntity);
+    // console.log(savedEntity);
     if (savedEntity) {
         let entityInput = document.getElementById("entity")
         if (entityInput) {
@@ -3176,7 +3176,7 @@ async function sendPhoneOtp(phone) {
         })
 
         let text = await res.text()
-        console.log("PHONE RAW:", text)
+        // console.log("PHONE RAW:", text)
 
         let data = JSON.parse(text)
 
@@ -3631,7 +3631,7 @@ function saveAnnexure(step, nextStep) {
     let stepDiv = document.getElementById("step" + step);
 
     if (!stepDiv) {
-        console.log("Step not found:", step);
+        // console.log("Step not found:", step);
         return;
     }
 
@@ -3653,7 +3653,7 @@ function saveAnnexure(step, nextStep) {
         .then(res => res.text())
         .then(data => {
 
-            console.log("SERVER RESPONSE:", data);
+            // console.log("SERVER RESPONSE:", data);
 
             let json;
 
@@ -4319,7 +4319,8 @@ function openSection(section) {
     /* FINAL */
     else if (section === "finalsubmission") {
         targetStep = flow.find(step => step >= 55 && step <= 56)
-        loadKycPreview();
+        // loadKycPreview();
+        // console.log("opened");
     }
 
 
@@ -4407,7 +4408,7 @@ function validateAllStepsDB() {
     let flow = flowMap[entity];
     let errors = [];
 
-    console.log("🚀 ENTITY:", entity);
+    // console.log("🚀 ENTITY:", entity);
 
     flow.forEach(step => {
 
@@ -4505,7 +4506,7 @@ function validateDocsByEntity(entity) {
 // Final Submission
 async function submitFinal() {
 
-    console.log("🔥 Submit clicked");
+    // console.log("🔥 Submit clicked");
 
     let btn = document.getElementById("finalSubmitBtn");
     let errorBox = document.getElementById("submitErrorBox");
@@ -4902,8 +4903,8 @@ function saveFlowStep(step) {
 
     let application_id = document.getElementById("application_id").value
 
-    console.log("Saving Step:", step)
-    console.log("Application:", application_id)
+    // console.log("Saving Step:", step)
+    // console.log("Application:", application_id)
 
     fetch("ajax/save_flow_step.php", {
 
@@ -4919,7 +4920,7 @@ function saveFlowStep(step) {
     })
         .then(res => res.json())
         .then(data => {
-            console.log("Response:", data)
+            // console.log("Response:", data)
         })
 
 }
@@ -4960,7 +4961,7 @@ function saveGSTIN() {
         .then(res => res.json())
         .then(data => {
 
-            console.log(data);
+            // console.log(data);
 
             if (data.status === "success") {
 
@@ -5049,7 +5050,7 @@ function saveBusinessDetails() {
         .then(res => res.json())
         .then(data => {
 
-            console.log("raw RESPONSE:", data);
+            // console.log("raw RESPONSE:", data);
             if (data.status === "success") {
 
                 lockGSTUI();
@@ -5519,7 +5520,7 @@ async function loadKycPreview() {
         // ⭐ IMPORTANT (merge safe)
         kycData = { ...kycData, ...data };
 
-        console.log("FINAL DATA:", kycData);
+        // console.log("FINAL DATA:", kycData);
 
         /* ================= DATE ================= */
         let doi = data.doi;
@@ -5682,7 +5683,7 @@ async function loadKycPreview() {
 
     } catch (err) {
 
-        console.error("❌ loadKycPreview error:", err);
+        // console.error("❌ loadKycPreview error:", err);
         return false;
 
     }

@@ -1142,7 +1142,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
                     Upload GST
                 </button>
-                <button class="btn btn-primary im-skip" style="background: #;" onclick="saveBusinessDetails()">
+                <button class="btn btn-primary im-skip"  onclick="saveBusinessDetails()">
                     Continue
                 </button>
             </div>

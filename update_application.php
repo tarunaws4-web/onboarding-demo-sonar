@@ -364,10 +364,9 @@ $phone_verified = $appData['phone_verified'] ?? 0;
         }
 
         #myForm{
-             background-image: url('assets/images/flower2.png') !important;
+             background-image: url('assets/images/lotus.png') !important;
     background-size: cover !important;
     background-position:  center center !important;
-     filter: ; /* 1 = normal, 1.5 = more color, 2 = very high */
 
         }
 

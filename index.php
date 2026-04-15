@@ -365,7 +365,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png" />
     <link href="assets/plugins/simplebar/css/simplebar.css" rel="stylesheet" />
-    <link href="assets/plugins/perfect-scrollbar/css/perfect-scrollbar.css" rel="stylesheet" />
+    <!-- <link href="assets/plugins/perfect-scrollbar/css/perfect-scrollbar.css" rel="stylesheet" /> -->
     <link href="assets/plugins/metismenu/css/metisMenu.min.css" rel="stylesheet" />
     <link href="assets/plugins/bs-stepper/css/bs-stepper.css" rel="stylesheet" />
     <!-- <link href="assets/css/pace.min.css" rel="stylesheet" />
@@ -757,6 +757,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
 
 
+    <!-- <script src="script.js"></script> -->
 
     <!-- declaration validation -->
 
@@ -883,8 +884,8 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
     <script>
 
-        console.log("KYC1:", isKycVerified);
-        console.log("KYC2:", isKycVerified2);
+        // console.log("KYC1:", isKycVerified);
+        // console.log("KYC2:", isKycVerified2);
 
 
         // STEP 1
@@ -1031,9 +1032,9 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
     <script src="assets/js/bootstrap.bundle.min.js"></script>
     <script src="assets/js/jquery.min.js"></script>
-    <script src="assets/plugins/simplebar/js/simplebar.min.js"></script>
+    <!-- <script src="assets/plugins/simplebar/js/simplebar.min.js"></script> -->
     <script src="assets/plugins/metismenu/js/metisMenu.min.js"></script>
-    <script src="assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js"></script>
+    <!-- <script src="assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js"></script> -->
     <script src="assets/plugins/bs-stepper/js/bs-stepper.min.js"></script>
     <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script> -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -1047,10 +1048,10 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
     <script src="assets/js/bootstrap.bundle.min.js"></script>
     <!--plugins-->
-    <script src="assets/js/jquery.min.js"></script>
+    <!-- <script src="assets/js/jquery.min.js"></script> -->
     <script src="assets/plugins/simplebar/js/simplebar.min.js"></script>
     <script src="assets/plugins/metismenu/js/metisMenu.min.js"></script>
-    <script src="assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js"></script>
+    <!-- <script src="assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js"></script> -->
     <script src="assets/plugins/vectormap/jquery-jvectormap-2.0.2.min.js"></script>
     <script src="assets/plugins/vectormap/jquery-jvectormap-world-mill-en.js"></script>
     <script src="assets/plugins/chartjs/js/chart.js"></script>
@@ -1083,23 +1084,23 @@ SIDEBAR
 
 
 
-    <script src="assets/js/app.js?kk=sdfefdd"></script>
+    <!-- <script src="assets/js/app.js?kk=sdfefdd"></script> -->
 
     <script>
-        $(function () {
-            $(".dark-mode").on("click", function () {
+        // $(function () {
+        //     $(".dark-mode").on("click", function () {
 
-                if ($(".dark-mode-icon i").attr("class") == 'bx bx-sun') {
-                    $(".dark-mode-icon i").attr("class", "bx bx-moon");
-                    $("html").attr("class", "light-theme")
-                } else {
-                    $(".dark-mode-icon i").attr("class", "bx bx-sun");
-                    $("html").attr("class", "dark-theme")
-                }
+        //         if ($(".dark-mode-icon i").attr("class") == 'bx bx-sun') {
+        //             $(".dark-mode-icon i").attr("class", "bx bx-moon");
+        //             $("html").attr("class", "light-theme")
+        //         } else {
+        //             $(".dark-mode-icon i").attr("class", "bx bx-sun");
+        //             $("html").attr("class", "dark-theme")
+        //         }
 
-            })
+        //     })
 
-        });
+        // });
     </script>
 
 

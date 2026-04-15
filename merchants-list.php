@@ -95,7 +95,9 @@ function autoDecryptRow($row)
 		'businessname',
 		'fullname',
 		'gstin',
-		'pan'
+		'pan',
+		'status',
+		'coment'
 	];
 
 	foreach ($row as $key => $val) {
@@ -285,7 +287,7 @@ if (isset($_SESSION['user'])) {
 				</div>
 				<div class="ms-auto">
 					<div class="btn-group">
-						<button type="button" class="btn btn-primary"><a href="index.php" style="color:white"
+						<button type="button" class="btn btn-primary"><a href="#" style="color:white"
 								target="_blank">Add New Merchant</a></button>
 
 
