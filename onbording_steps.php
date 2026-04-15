@@ -17,7 +17,7 @@
             onclick="openSection('signatory')">
             <div class="bs-stepper-circle"><i class='bx bx-user fs-4'></i></div>
             <div>
-                <h5 class="mb-0 steper-title">Authorized Signatory</h5>
+                <h5 class="mb-0 steper-title">Authorized Signatory 2</h5>
                 <p class="mb-0 steper-sub-title">Add signatory details</p>
             </div>
         </div>
