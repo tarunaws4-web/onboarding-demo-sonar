@@ -174,8 +174,8 @@ unset($_SESSION['forgot_verified']);
 
                                 <label class="form-label mt-3">Email Address</label>
                                 <input type="text" class="form-control" id="email"
-                                    placeholder="jhon@example.com or 9876543210">
-                                <div id="email-error" class="text-danger mt-2 small d-none">
+                                    placeholder="jhon@example.com or 9876543210" autocomplete="off">
+                                <div id="email-error" class="text-danger  mt-2 small d-none">
                                     Please enter a valid email address
                                 </div>
                             </div>
@@ -249,7 +249,7 @@ unset($_SESSION['forgot_verified']);
                             <label for="inputChoosePassword" class="form-label">Password</label>
                             <div class="input-group" id="show_hide_password">
                                 <input type="password" class="form-control border-end-0" name="password" id="password"
-                                    placeholder="Enter Password" required>
+                                    placeholder="Enter Password" required autocomplete="off">
                                 <a href="javascript:;" class="input-group-text bg-transparent"><i
                                         class='bx bx-hide'></i></a>
                             </div>
@@ -278,7 +278,7 @@ unset($_SESSION['forgot_verified']);
                             <label for="inputChoosePassword" class="form-label">Confirm Password</label>
                             <div class="input-group" id="show_hide_password2">
                                 <input type="password" class="form-control border-end-0" name="password"
-                                    id="confirmPassword" placeholder="Enter Password" required>
+                                    id="confirmPassword" placeholder="Enter Password" required autocomplete="off">
                                 <a href="javascript:;" class="input-group-text bg-transparent"><i class='bx bx-hide'
                                         id="confirmeye"></i></a>
                             </div>

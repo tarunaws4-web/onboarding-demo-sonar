@@ -377,9 +377,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 display: block;
             }
 
-            .main-body {
-                /* padding: 10px; */
-            }
+           
 
             .business-grid {
                 gap: 10px;
@@ -430,11 +428,6 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 display: none;
             }
 
-            #bankcircle {
-                /* width: 44px !important;
-     height: 44px !important; */
-
-            }
 
             .sidebar {
                 position: fixed;
