@@ -3,6 +3,7 @@
 
 // error_reporting(E_ALL);
 // ini_set('display_errors', 1);
+session_start();
 
 include "../db.php";
 
@@ -37,7 +38,6 @@ function decryptData($encrypted)
     );
 }
 
-session_start();
 
 header('Content-Type: application/json');
 

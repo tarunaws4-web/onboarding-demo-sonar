@@ -24,6 +24,9 @@
 
     $entity = $appData['entity'] ?? '';
 
+// echo $entity;
+
+
     $allowedDocs = [];
 
     if ($entity === "Proprietorship") {
@@ -80,6 +83,7 @@
                 <div id="coifilepreview" class="docui-preview">
 
                     <?php
+
 
                     if (!empty($docData['coifile'])) {
 

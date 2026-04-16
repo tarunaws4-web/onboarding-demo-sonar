@@ -5247,7 +5247,7 @@ function loadEntityDocuments() {
 
     }
 
-    else if (entity === "LLP" || entity === "Pvt. Ltd.") {
+    else if (entity === "LLP" || entity === "Pvt. Ltd."  || entity === "Public Ltd." ) {
 
         docs.br = true;
         docs.coi = true;
