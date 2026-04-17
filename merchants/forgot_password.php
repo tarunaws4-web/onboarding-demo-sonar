@@ -59,9 +59,29 @@ unset($_SESSION['forgot_verified']);
         /* or set a fixed height like 400px if needed */
     }
 
+    .auth-cover-left::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60%; /* 🔥 adjust kar sakte ho */
+
+    background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.85) 0%,
+        rgba(0, 0, 0, 0.6) 40%,
+        rgba(0, 0, 0, 0.2) 70%,
+        rgba(0, 0, 0, 0) 100%
+    );
+
+    z-index: 1;
+}
+
     .blr {
         background-color: rgba(254, 254, 254, 0.94) !important;
         backdrop-filter: blur(20px) !important;
+        z-index: 2;
 
     }
 
@@ -69,6 +89,7 @@ unset($_SESSION['forgot_verified']);
         /* background-color: rgba(22, 22, 22, 0.5) !important; */
         /* backdrop-filter: blur(20px) !important; */
         color: white;
+        z-index: 2;
 
     }
 

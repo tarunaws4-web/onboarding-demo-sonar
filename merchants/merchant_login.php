@@ -35,7 +35,7 @@ unset($_SESSION['forgot_verified']);
 <link rel="icon" href="../assets/images/imoneypayfav.jpg" type="image/png" />
 <style>
 	.autth-img-cover-login {
-		/* background-image: url('../assets/images/thankyou3.jpg'); */
+		background-image: url('../assets/images/thankyou3.jpg');
 		background-size: cover;
 		background-position: center center;
 		background-repeat: no-repeat;

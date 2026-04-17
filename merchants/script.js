@@ -910,6 +910,10 @@ function forgotEmailOtp() {
 
 function verifyforgotEmailOtp() {
 
+
+    let pass = document.getElementById("password")
+    pass.value = '';
+
     let otp = ""
     document.querySelectorAll(".otp-input").forEach(i => {
         otp += i.value
@@ -988,6 +992,7 @@ function resendForgotOtp() {
 
             if (data.status === "success") {
 
+                timer.innerText = "OTP Sent | Next try after 1 min"
                 startForgotOtpTimer()
 
             } else {
