@@ -13,7 +13,34 @@ document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {
         e.preventDefault();
     }
+
+
+   document.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+    });
+
+    document.addEventListener("keydown", function (e) {
+
+        if (e.key === "F12") {
+            e.preventDefault();
+        }
+
+        if (e.ctrlKey && e.shiftKey && e.key === "I") {
+            e.preventDefault();
+        }
+
+        if (e.ctrlKey && e.key === "u") {
+            e.preventDefault();
+        }
+
+        if (e.ctrlKey && e.shiftKey && e.key === "C") {
+            e.preventDefault();
+        }
+
+    });
+
 });
+
 
 let kycData = {};
 
@@ -24,9 +51,7 @@ window.addEventListener("load", function () {
 
     setTimeout(function () {
         loadKycPreview();
-
         document.getElementById("splashScreen").style.opacity = "0"
-
         setTimeout(() => {
             document.getElementById("splashScreen").style.display = "none"
         }, 400)

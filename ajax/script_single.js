@@ -9,11 +9,28 @@
 // }
 
 
+// disable right click
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+// disable keys
 document.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") {
-        e.preventDefault();
-    }
+
+  if (e.key === "F12") e.preventDefault();
+
+  if (e.ctrlKey && e.shiftKey && ["I", "C", "J"].includes(e.key)) {
+    e.preventDefault();
+  }
+
+  if (e.ctrlKey && ["u", "U"].includes(e.key)) {
+    e.preventDefault();
+  }
+
 });
+
+// 🔁 force reapply (every 2 sec)
+setInterval(() => {
+  document.oncontextmenu = () => false;
+}, 2000);
 
 let kycData = {};
 
@@ -3371,20 +3388,20 @@ async function previewAndUpload(input, previewId, field) {
     </div>
 </div>`;
 
-let percentEl = preview.querySelector(".upload-percent");
+    let percentEl = preview.querySelector(".upload-percent");
 
-let progress = 0;
+    let progress = 0;
 
-let interval = setInterval(() => {
-    progress += Math.random() * 15;
+    let interval = setInterval(() => {
+        progress += Math.random() * 15;
 
-    if (progress >= 90) {
-        progress = 90;
-        clearInterval(interval);
-    }
+        if (progress >= 90) {
+            progress = 90;
+            clearInterval(interval);
+        }
 
-    percentEl.innerText = Math.floor(progress) + "%";
-}, 200);
+        percentEl.innerText = Math.floor(progress) + "%";
+    }, 200);
 
     let id = document.getElementById("application_id").value;
 
@@ -4698,7 +4715,7 @@ function verifyBusinessPAN() {
         <span class="spinner-border spinner-border-sm me-2"></span>
         Verifying PAN...
     `;
-document.getElementById("panLoaderOverlay").style.display = "flex";
+    document.getElementById("panLoaderOverlay").style.display = "flex";
     let applicationId = document.getElementById("application_id").value;
 
     fetch("ajax/fetch_business_pan.php", {
@@ -4724,7 +4741,7 @@ document.getElementById("panLoaderOverlay").style.display = "flex";
         <span class=""></span>
         Continue
     `;
-    document.getElementById("panLoaderOverlay").style.display = "none";
+                document.getElementById("panLoaderOverlay").style.display = "none";
 
                 setTimeout(() => {
                     nextStepUI(57);
@@ -4735,7 +4752,7 @@ document.getElementById("panLoaderOverlay").style.display = "flex";
                 }, 500);
 
             } else {
-document.getElementById("panLoaderOverlay").style.display = "none";
+                document.getElementById("panLoaderOverlay").style.display = "none";
                 errorBox.innerText = data.message || "PAN verification failed";
                 errorBox.classList.remove("d-none");
 
@@ -4745,7 +4762,7 @@ document.getElementById("panLoaderOverlay").style.display = "none";
 
         })
         .catch(() => {
-document.getElementById("panLoaderOverlay").style.display = "none";
+            document.getElementById("panLoaderOverlay").style.display = "none";
             errorBox.innerText = "Server error. Try again.";
             errorBox.classList.remove("d-none");
 
@@ -4799,7 +4816,7 @@ function confirmBusinessPAN() {
         </div>
     `;
                     goNext(57);
-
+location.reload();
                 } else {
                     // 🔥 fallback → direct continue
                     goNext(57);
@@ -5247,7 +5264,7 @@ function loadEntityDocuments() {
 
     }
 
-    else if (entity === "LLP" || entity === "Pvt. Ltd."  || entity === "Public Ltd." ) {
+    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Public Ltd.") {
 
         docs.br = true;
         docs.coi = true;

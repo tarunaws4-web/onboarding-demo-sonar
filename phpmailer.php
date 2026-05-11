@@ -42,5 +42,4 @@ $mail = new PHPMailer(true);
     //Content
     $mail->isHTML(true);                                  //Set email format to HTML
 
-
 ?>

@@ -1,3 +1,37 @@
+
+document.addEventListener("DOMContentLoaded", function () {
+
+     // ❌ Right click block
+    document.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+    });
+
+    // ❌ F12 block
+    document.addEventListener("keydown", function (e) {
+
+        if (e.key === "F12") {
+            e.preventDefault();
+        }
+
+        // ❌ Ctrl+Shift+I
+        if (e.ctrlKey && e.shiftKey && e.key === "I") {
+            e.preventDefault();
+        }
+
+        // ❌ Ctrl+U (view source)
+        if (e.ctrlKey && e.key === "u") {
+            e.preventDefault();
+        }
+
+        // ❌ Ctrl+Shift+C (inspect element)
+        if (e.ctrlKey && e.shiftKey && e.key === "C") {
+            e.preventDefault();
+        }
+
+    });
+
+});
+
 function showStep(stepNumber) {
 
     // sab steps hide karo
@@ -386,7 +420,7 @@ function startPhoneTimer() {
 
 function sendEmailOtp() {
 
-    
+
     let name = document.getElementById("applicantname").value.trim()
     let email = document.getElementById("email").value.trim()
 
@@ -948,6 +982,9 @@ function resendForgotOtp() {
     let resendBtn = document.getElementById("resendBtn")
     let timer = document.getElementById("otpTimer")
 
+
+    let time = 60
+
     let input = document.getElementById("email").value.trim()
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -992,8 +1029,11 @@ function resendForgotOtp() {
 
             if (data.status === "success") {
 
-                timer.innerText = "OTP Sent | Next try after 1 min"
-                startForgotOtpTimer()
+                timer.innerText = "OTP Sent";
+
+                setTimeout(() => {
+                    startForgotOtpTimer();
+                }, 300); // 👈 important
 
             } else {
 
@@ -1012,18 +1052,23 @@ function resendForgotOtp() {
 // otp timer
 
 function startForgotOtpTimer() {
+    let forgotOtpTimer = null
+
+    // console.log("entered");
 
     let resendBtn = document.getElementById("resendBtn")
     let timer = document.getElementById("otpTimer")
 
     let time = 60
 
-    // clear previous timer
+    timer.classList.remove("d-none")  // 👈 IMPORTANT
+
+    // purana timer band karo
     if (forgotOtpTimer) {
         clearInterval(forgotOtpTimer)
     }
 
-    timer.innerText = "Resend in " + time + "s"
+    timer.innerText = "Resend in 60s" // 👈 yaha start hoga
 
     forgotOtpTimer = setInterval(() => {
 
@@ -1044,7 +1089,6 @@ function startForgotOtpTimer() {
         }
 
     }, 1000)
-
 }
 
 

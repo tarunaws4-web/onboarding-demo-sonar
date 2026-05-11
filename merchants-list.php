@@ -79,7 +79,6 @@ function safe($val)
 		$valueCache[$val] = $final;
 
 		return $final;
-
 	} catch (Exception $e) {
 		return '';
 	}
@@ -267,6 +266,14 @@ if (isset($_SESSION['user'])) {
 		text-overflow: ellipsis;
 		display: block;
 	}
+
+	.comment-cell {
+		max-width: 220px;
+		/* 👈 fix width */
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
 </style>
 
 <div class="wrapper autth-img-cover-login">
@@ -376,7 +383,7 @@ if (isset($_SESSION['user'])) {
 									} elseif ($status == 'Not Completed') {
 										$badgeClass = 'badge bg-secondary';
 									}
-									?>
+								?>
 
 									<tr>
 										<td>#<?= $id ?></td>
@@ -433,7 +440,7 @@ if (isset($_SESSION['user'])) {
 											<td>-</td>
 										<?php } ?>
 
-										<td><?= $coment ?></td>
+										<td class="comment-cell"><?= $coment ?></td>
 									</tr>
 
 								<?php } ?>
@@ -476,7 +483,7 @@ if (isset($_SESSION['user'])) {
 
 	<!-- Search Filter Script -->
 	<script>
-		document.getElementById('searchInput').addEventListener('keyup', function () {
+		document.getElementById('searchInput').addEventListener('keyup', function() {
 			const filter = this.value.toUpperCase();
 			const rows = document.querySelectorAll('tbody tr');
 

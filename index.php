@@ -46,7 +46,6 @@ function decryptData($data)
         );
 
         return $decrypted !== false ? $decrypted : $data;
-
     } catch (Exception $e) {
         return $data; // 🔥 fail safe
     }
@@ -73,7 +72,6 @@ function decryptArray($data)
             $final = $second ?: $first;
 
             $data[$key] = $final ?? '';
-
         } else {
             $data[$key] = $value;
         }
@@ -122,7 +120,7 @@ if (isset($_SESSION['user'])) {
 
 
 if (
-        // ❌ merchant login nahi hai
+    // ❌ merchant login nahi hai
     (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['username']))
     // ❌ aur admin bhi nahi hai
     && (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin')
@@ -184,7 +182,6 @@ if (empty($application_id) && ($_SESSION['merchant_info'])) {
         $uniqueID = $prefix . $randomNumber;
 
         $check = mysqli_query($mysqli, "SELECT id FROM business_applications WHERE id='$uniqueID'");
-
     } while (mysqli_num_rows($check) > 0);
 
     $application_id = $uniqueID;
@@ -225,7 +222,6 @@ WHERE merchant_id='" . $merData['merchant_id'] . "'
     if (!$res3) {
         die("UPDATE ERROR: " . mysqli_error($mysqli));
     }
-
 } else {
     header("merchants/merchant_logout.php");
 }
@@ -761,6 +757,40 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
 
     <!-- <script src="script.js"></script> -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            // ❌ Right click block
+            document.addEventListener("contextmenu", function(e) {
+                e.preventDefault();
+            });
+
+            // ❌ F12 block
+            document.addEventListener("keydown", function(e) {
+
+                if (e.key === "F12") {
+                    e.preventDefault();
+                }
+
+                // ❌ Ctrl+Shift+I
+                if (e.ctrlKey && e.shiftKey && e.key === "I") {
+                    e.preventDefault();
+                }
+
+                // ❌ Ctrl+U (view source)
+                if (e.ctrlKey && e.key === "u") {
+                    e.preventDefault();
+                }
+
+                // ❌ Ctrl+Shift+C (inspect element)
+                if (e.ctrlKey && e.shiftKey && e.key === "C") {
+                    e.preventDefault();
+                }
+
+            });
+
+        });
+    </script>
 
     <!-- declaration validation -->
 
@@ -776,8 +806,11 @@ $phone_verified = $appData['phone_verified'] ?? 0;
         }
     </script>
 
-    <script>document.body.classList.toggle("dark-theme")</script>
-    <script>$(".dark-mode").on("click", function () {
+    <script>
+        document.body.classList.toggle("dark-theme")
+    </script>
+    <script>
+        $(".dark-mode").on("click", function() {
 
             if ($(".dark-mode-icon i").attr("class") == 'bx bx-sun') {
                 $(".dark-mode-icon i").attr("class", "bx bx-moon");
@@ -787,7 +820,8 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 $("html").attr("class", "dark-theme")
             }
 
-        })</script>
+        })
+    </script>
 
 
 
@@ -795,7 +829,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
+        document.addEventListener("DOMContentLoaded", function() {
 
             const container = document.getElementById("globeContainer")
 
@@ -818,7 +852,9 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
             /* camera zoom fix */
 
-            world.pointOfView({ altitude: 2.2 })
+            world.pointOfView({
+                altitude: 2.2
+            })
 
 
 
@@ -834,7 +870,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
             for (let i = 0; i < particleCount; i++) {
 
-                const radius = 130 + Math.random() * 10   // globe size ke hisab se
+                const radius = 130 + Math.random() * 10 // globe size ke hisab se
 
                 const theta = Math.random() * Math.PI * 20
                 const phi = Math.acos((Math.random() * 2) - 1)
@@ -886,7 +922,6 @@ $phone_verified = $appData['phone_verified'] ?? 0;
 
 
     <script>
-
         // console.log("KYC1:", isKycVerified);
         // console.log("KYC2:", isKycVerified2);
 
@@ -946,7 +981,10 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                 confetti({
                     particleCount: 120,
                     spread: 100,
-                    origin: { x: 0.5, y: 0.6 }
+                    origin: {
+                        x: 0.5,
+                        y: 0.6
+                    }
                 });
 
                 return;
@@ -962,7 +1000,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
                     spread: 100,
                     startVelocity: 40,
                     origin: {
-                        x: Math.random(),   // 🔥 FIXED
+                        x: Math.random(), // 🔥 FIXED
                         y: Math.random() * 0.6
                     }
                 });
@@ -981,7 +1019,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
         const searchInput = document.getElementById("searchInput");
         const merchants = document.querySelectorAll(".merchant-item");
 
-        searchInput.addEventListener("input", function () {
+        searchInput.addEventListener("input", function() {
 
             const value = this.value.toLowerCase().trim();
 
@@ -996,7 +1034,6 @@ $phone_verified = $appData['phone_verified'] ?? 0;
             });
 
         });
-
     </script>
 
     <!-- ///////////////// -->
@@ -1004,7 +1041,7 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     <script>
         document.querySelectorAll(".merchant-item").forEach(item => {
 
-            item.addEventListener("click", function () {
+            item.addEventListener("click", function() {
 
                 /* sabka active remove */
                 document.querySelectorAll(".merchant-item").forEach(i => {
@@ -1074,12 +1111,12 @@ SIDEBAR
         const hamburger = document.getElementById("hamburger");
         const overlay = document.getElementById("overlay");
 
-        hamburger.addEventListener("click", function () {
+        hamburger.addEventListener("click", function() {
             sidebar.classList.toggle("sidebar-open");
             overlay.classList.toggle("active");
         });
 
-        overlay.addEventListener("click", function () {
+        overlay.addEventListener("click", function() {
             sidebar.classList.remove("sidebar-open");
             overlay.classList.remove("active");
         });
@@ -1112,7 +1149,7 @@ SIDEBAR
 
     <!-- timestamp for pdf -->
     <script>
-        window.onload = function () {
+        window.onload = function() {
             const now = new Date();
             const formatted = now.toLocaleString('en-IN', {
                 dateStyle: 'medium',
@@ -1153,7 +1190,6 @@ SIDEBAR
                 target.textContent = value;
             }
         }
-
     </script>
 
     <!-- check box code -->
@@ -1176,7 +1212,7 @@ SIDEBAR
 
 
     <script>
-        form.addEventListener('submit', function (e) {
+        form.addEventListener('submit', function(e) {
             e.preventDefault(); // ❌ This blocks it always!
             // if (!form.checkValidity()) {
             //     pos3_warning_noti();
@@ -1327,18 +1363,17 @@ SIDEBAR
     <!-- //////////////  image validation-->
 
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
+        document.addEventListener("DOMContentLoaded", function() {
             window.stepper3 = new Stepper(document.querySelector("#stepper3"), {
                 linear: false,
                 animation: true
             });
         });
-
     </script>
 
 
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
+        document.addEventListener("DOMContentLoaded", function() {
             const toggleBtn = document.getElementById("customToggleBtn");
             const menu = document.getElementById("customNavbar");
 
@@ -1358,7 +1393,7 @@ SIDEBAR
     </script>
 
     <script>
-        document.getElementById('myForm').addEventListener('submit', function (e) {
+        document.getElementById('myForm').addEventListener('submit', function(e) {
             e.preventDefault();
         });
     </script>
@@ -1385,14 +1420,18 @@ SIDEBAR
                     particleCount: 5,
                     angle: 60,
                     spread: 55,
-                    origin: { x: 0 }
+                    origin: {
+                        x: 0
+                    }
                 });
 
                 confetti({
                     particleCount: 5,
                     angle: 120,
                     spread: 55,
-                    origin: { x: 1 }
+                    origin: {
+                        x: 1
+                    }
                 });
 
                 if (Date.now() < end) {
@@ -1407,7 +1446,8 @@ SIDEBAR
         // window.addEventListener("load", function(){
         //     celebrateSuccess(); })
 
-        //     </script>
+        //     
+    </script>
 
 
 </body>
