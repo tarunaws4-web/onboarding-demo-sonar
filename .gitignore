@@ -22,7 +22,7 @@ vendor
 .env
 .env
 db.php
-
+kotak/
 
 # Virtual environment
 

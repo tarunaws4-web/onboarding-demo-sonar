@@ -1133,7 +1133,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                     Once you continue, you won't be able to edit your GST number.*
                 </div>
 
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 mt-4">
                     <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
                         Not You?
                     </button>
