@@ -15,21 +15,21 @@ document.addEventListener("contextmenu", e => e.preventDefault());
 // disable keys
 document.addEventListener("keydown", function (e) {
 
-  if (e.key === "F12") e.preventDefault();
+    if (e.key === "F12") e.preventDefault();
 
-  if (e.ctrlKey && e.shiftKey && ["I", "C", "J"].includes(e.key)) {
-    e.preventDefault();
-  }
+    if (e.ctrlKey && e.shiftKey && ["I", "C", "J"].includes(e.key)) {
+        e.preventDefault();
+    }
 
-  if (e.ctrlKey && ["u", "U"].includes(e.key)) {
-    e.preventDefault();
-  }
+    if (e.ctrlKey && ["u", "U"].includes(e.key)) {
+        e.preventDefault();
+    }
 
 });
 
 // 🔁 force reapply (every 2 sec)
 setInterval(() => {
-  document.oncontextmenu = () => false;
+    document.oncontextmenu = () => false;
 }, 2000);
 
 let kycData = {};
@@ -3550,6 +3550,9 @@ function fetchIFSC(input) {
             /* clear error */
             document.getElementById("ifscerror").innerText = "";
             document.getElementById("ifscsuccess").innerText = "Bank detected";
+            setTimeout(() => {
+                document.getElementById("ifscsuccess").innerText = "";
+            }, 3000);
             /* auto save */
             saveField(document.getElementById("ifsccode"));
             saveField(bank);
@@ -4816,7 +4819,7 @@ function confirmBusinessPAN() {
         </div>
     `;
                     goNext(57);
-location.reload();
+                    location.reload();
                 } else {
                     // 🔥 fallback → direct continue
                     goNext(57);
