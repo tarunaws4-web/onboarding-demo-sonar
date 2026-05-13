@@ -975,11 +975,10 @@ if ($application_id != '') {
 
                     </div> -->
 
-                        <div class="card application p-3  ">
+                        <div class="card application p-3">
                             <?php include 'previous_application_status.php' ?>
                         </div>
-                    </div>
-
+                    </div> 
                 </div>
 
                 <div class="row">

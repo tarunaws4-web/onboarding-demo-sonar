@@ -42,7 +42,23 @@ ORDER BY m.merchant_id DESC
 $result = mysqli_query($mysqli, $query);
 ?>
 
+
 <?php include 'template/header.php'; ?>
+
+
+<style>
+/* 🔥 Location column — short width + ellipsis + hover tooltip */
+.loc-cell {
+    display: inline-block;
+    max-width: 220px;
+    white-space: nowrap;
+    overflow: scroll;
+    /* text-overflow: ellipsis; */
+    vertical-align: middle;
+    cursor: help;
+}
+th.loc-head { width: 220px; }
+</style>
 
 <div class="wrapper">
 <?php include 'template/sidebar-header.php'; ?>
@@ -80,7 +96,7 @@ $result = mysqli_query($mysqli, $query);
     <th>Phone</th>
     <th>Device</th>
     <th>Browser</th>
-    <th>Location</th>
+    <th class="loc-head">Location</th>
     <th>IP</th>
     <th>Status</th>
     <th>Last Activity</th>
@@ -121,7 +137,7 @@ if ($result && mysqli_num_rows($result) > 0) {
             <td>{$row['phone']}</td>
             <td>{$row['device']}</td>
             <td>{$row['browser']}</td>
-            <td>{$row['location']}</td>
+            <td><span class='loc-cell' title='" . htmlspecialchars($row['location'] ?? '', ENT_QUOTES) . "'>" . htmlspecialchars($row['location'] ?? '-', ENT_QUOTES) . "</span></td>
             <td>{$row['ip_address']}</td>
             <td>{$badge}</td>
             <td>{$last}</td>

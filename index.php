@@ -755,6 +755,26 @@ $phone_verified = $appData['phone_verified'] ?? 0;
     </form>
 
 
+    <!-- sub category -->
+     <script>
+(function () {
+    function restoreCategoryAndSub() {
+        var catEl = document.getElementById("businesscategory");
+        if (!catEl) return;
+        var saved = catEl.getAttribute("data-saved") || "";
+        if (saved && catEl.value !== saved) catEl.value = saved;
+        if (catEl.value && typeof loadSubCategories === "function") {
+            loadSubCategories();
+        }
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", restoreCategoryAndSub);
+    } else {
+        restoreCategoryAndSub();
+    }
+    setTimeout(restoreCategoryAndSub, 500);
+})();
+</script>
 
     <!-- <script src="script.js"></script> -->
     <script>

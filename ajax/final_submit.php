@@ -152,9 +152,7 @@ if ($personalPhone !== '') {
             exit;
 
         }
-
     }
-
 }
 
 /* 🔐 ONLY THIS FIELD ENCRYPT */
@@ -173,7 +171,6 @@ SET
     bankverification = 'In Review',
     kycverification = 'In Review',
     status = 'In Review'
-
 WHERE id = '$id'
 ");
 
@@ -197,4 +194,6 @@ include "send_onboarding_sms.php";
     ]);
 
 }
+
 ?>
+

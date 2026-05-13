@@ -1,11 +1,21 @@
 <?php
 include '../db.php';
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
+
 session_start();
 
-if(isset($_SESSION['session_token'])){
+echo $_SESSION['merchant_info']['merchant_id'];
 
-    $stmt = $mysqli->prepare("UPDATE user_sessions SET status='logged_out' WHERE session_token=?");
-    $stmt->bind_param("s", $_SESSION['session_token']);
+// exit;
+
+if(isset($_SESSION['merchant_info']['merchant_id'])){
+
+
+
+    $stmt = $mysqli->prepare("UPDATE user_sessions SET status='logged_out' WHERE merchant_id=?");
+    $stmt->bind_param("s", $_SESSION['merchant_info']['merchant_id']);
     $stmt->execute();
     $stmt->close();
 }

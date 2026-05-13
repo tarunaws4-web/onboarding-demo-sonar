@@ -8,6 +8,38 @@
 //     console.log("found");
 // }
 
+const businessMap = {
+    "Automotive": [
+        "Auto Repair Shops", "Auto Paint Shops", "Auto Parts", "Car Dealerships", "Car Washes", "Cycle Stores", "Electric Vehicle Charging", "Fuel Stations", "Motorcycle Shops", "Tire Stores"
+    ],
+    "Bill Payments": [
+        "Cable, Satellite Bill Payments", "Internet Services", "Phone Bills", "Wallet Loading - B2B Bill payment"
+    ],
+    "Digital Goods": [
+        "Software Applications", "Gaming Applications", "Subscription Entertainment"
+    ],
+    "Ecommerce/Retail": [
+        "Clothing Stores", "Furniture Stores", "Jewelry Stores", "Bookstores", "Electronics Stores", "Toy Stores", "Stationery Stores", "Gift Shops"
+    ],
+    "Education": [
+        "Affiliated Schools", "Colleges & Universities"
+    ],
+    "Financial Services": [
+        "Banks/NBFC", "Insurance Services", "Forex", "P2P Lending", "Stock broking/Mutual Funds"
+    ],
+    "Gaming": [
+        "Real Money Gaming- Skill-based Gaming"
+    ],
+    "Healthcare & Medical": [
+        "Hospitals", "Pharmacies", "Medical Labs", "Dental Services", "Eye Care"
+    ],
+    "Restaurants & Dining": [
+        "Bars & Pubs", "Casual Dining", "Catering", "Fast Food"
+    ],
+    "Travel": [
+        "Airlines", "Car Rentals", "Travel Agencies", "Cruises"
+    ]
+};
 
 // disable right click
 document.addEventListener("contextmenu", e => e.preventDefault());
@@ -2834,6 +2866,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function loadSubCategories() {
 
+    if (typeof businessMap === 'undefined') {
+        console.warn("businessMap not ready yet");
+        return;
+    }
+
     let category = document.getElementById("businesscategory").value
     let sub = document.getElementById("businesssubcategory")
     let savedInput = document.getElementById("saved_subcategory")
@@ -2889,6 +2926,49 @@ function loadSubCategories() {
 
 // resend otp
 
+function validateAndSaveCategory() {
+
+    let cat = document.getElementById("businesscategory").value.trim();
+    let sub = document.getElementById("businesssubcategory").value.trim();
+
+    let catErr = document.getElementById("businesscategory-error");
+    let subErr = document.getElementById("businesssubcategory-error");
+
+    let valid = true;
+
+    // category check
+    if (!cat) {
+        catErr.innerText = "Please select Business Category";
+        catErr.classList.remove("d-none");
+        valid = false;
+    } else {
+        catErr.classList.add("d-none");
+    }
+
+    // subcategory check
+    if (!sub) {
+        subErr.innerText = "Please select Business Sub Category";
+        subErr.classList.remove("d-none");
+        valid = false;
+    } else {
+        subErr.classList.add("d-none");
+    }
+
+    if (!valid) return;
+
+    // 🔥 BUTTON LOADING
+    let btn = event.target;
+    let originalText = btn.innerHTML;
+
+   
+   
+    // ✅ continue
+    saveCategoryAndPlatform();
+    btn.disabled = false;
+    
+
+    btn.innerHTML = 'Continue';
+}
 
 
 function resendEmailOtp() {
@@ -3256,38 +3336,6 @@ function savePlatformLinks() {
 }
 
 
-const businessMap = {
-    "Automotive": [
-        "Auto Repair Shops", "Auto Paint Shops", "Auto Parts", "Car Dealerships", "Car Washes", "Cycle Stores", "Electric Vehicle Charging", "Fuel Stations", "Motorcycle Shops", "Tire Stores"
-    ],
-    "Bill Payments": [
-        "Cable, Satellite Bill Payments", "Internet Services", "Phone Bills", "Wallet Loading - B2B Bill payment"
-    ],
-    "Digital Goods": [
-        "Software Applications", "Gaming Applications", "Subscription Entertainment"
-    ],
-    "Ecommerce/Retail": [
-        "Clothing Stores", "Furniture Stores", "Jewelry Stores", "Bookstores", "Electronics Stores", "Toy Stores", "Stationery Stores", "Gift Shops"
-    ],
-    "Education": [
-        "Affiliated Schools", "Colleges & Universities"
-    ],
-    "Financial Services": [
-        "Banks/NBFC", "Insurance Services", "Forex", "P2P Lending", "Stock broking/Mutual Funds"
-    ],
-    "Gaming": [
-        "Real Money Gaming- Skill-based Gaming"
-    ],
-    "Healthcare & Medical": [
-        "Hospitals", "Pharmacies", "Medical Labs", "Dental Services", "Eye Care"
-    ],
-    "Restaurants & Dining": [
-        "Bars & Pubs", "Casual Dining", "Catering", "Fast Food"
-    ],
-    "Travel": [
-        "Airlines", "Car Rentals", "Travel Agencies", "Cruises"
-    ]
-};
 
 function renderCategories() {
     let box = document.getElementById("category-list");
@@ -4610,7 +4658,7 @@ async function submitFinal() {
         if (data.status === "success") {
 
             console.log("submitted");
-            btn.innerHTML = "✅ Submitted";
+            btn.innerHTML = "Submitted";
             goNext(55);
             celebrateSuccess();
 
@@ -4779,6 +4827,7 @@ function confirmBusinessPAN() {
 
     let application_id = document.getElementById("application_id").value
     let pan = document.getElementById("pan").value
+    let confirmbtn = document.getElementById("confirmbtn");
 
     fetch("ajax/save_business_pan.php", {
         method: "POST",
@@ -4789,6 +4838,8 @@ function confirmBusinessPAN() {
     })
         .then(res => res.json())
         .then(data => {
+
+            confirmbtn.innerText = "Saving...";
 
             if (data.status == "success") {
 

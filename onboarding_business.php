@@ -887,7 +887,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
 
 
-    <select class="form-control mb-3" id="businesscategory" onchange="loadSubCategories()">
+    <select class="form-control mb-3" id="businesscategory" onchange="loadSubCategories()" data-saved="<?= htmlspecialchars($appData['businesscategory'] ?? '', ENT_QUOTES) ?>">
 
         <option value="">Select Category</option>
 
@@ -934,11 +934,11 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     </select>
 
 
-    <input type="hidden" id="saved_subcategory" value="<?= $appData['businesssubcategory'] ?>">
+    <input type="hidden" id="saved_subcategory" value="<?= htmlspecialchars($appData['businesssubcategory'] ?? '') ?>">
 
     <!-- SUB CATEGORY -->
 
-    <div id="subcategory-wrapper" style="display:none">
+    <div id="subcategory-wrapper" style="">
 
         <label class="form-label">Business Sub Category</label>
 
@@ -990,7 +990,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
     <div id="businesssubcategory-error" class="text-danger small d-none"></div>
 
-    <button class="btn btn-primary im-button mt-4" onclick="saveCategoryAndPlatform()">
+    <button class="btn btn-primary im-button mt-4" onclick="validateAndSaveCategory()">
         Continue
     </button>
 
@@ -1404,7 +1404,7 @@ if (!empty($appData['pan_status'])) {
                 Edit PAN
             </button>
 
-            <button class="btn btn-primary flex-fill" onclick="confirmBusinessPAN()">
+            <button class="btn btn-primary flex-fill " id="confirmbtn" onclick="confirmBusinessPAN()">
                 Yes, Confirm
             </button>
 
