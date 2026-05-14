@@ -295,7 +295,7 @@ if (isset($_SESSION['user'])) {
 				<div class="ms-auto">
 					<div class="btn-group">
 						<button type="button" class="btn btn-primary"><a href="#" style="color:white"
-								target="_blank">Add New Merchant</a></button>
+								target="">Add New Merchant</a></button>
 
 
 					</div>

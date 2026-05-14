@@ -56,7 +56,7 @@
                         </div>
                     </div>
 
-                    <p class="text-danger small mt-2">
+                    <p class="text-primary small mt-2">
                         (Rough / ballpark numbers for reference)
                     </p>
 
@@ -90,7 +90,7 @@
     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
                         </div>
                     </div>
-                    <p class="text-danger small mt-2">
+                    <p class="text-primary small mt-2">
                         (Rough / ballpark numbers for reference)
                     </p>
                 </div>
@@ -178,7 +178,7 @@
     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
                     </div>
                 </div>
-                <p class="text-danger small mt-2">(rough / ballpark numbers for reference)</p>
+                <p class="text-primary small mt-2">(rough / ballpark numbers for reference)</p>
             </div>
 
             <!-- 6 Threshold limit -->

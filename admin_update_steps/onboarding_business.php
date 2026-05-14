@@ -887,7 +887,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
 
 
-    <select class="form-control mb-3" id="businesscategory" onchange="loadSubCategories()">
+    <select class="form-control mb-3" id="businesscategory" onchange="loadSubCategories()" data-saved="<?= htmlspecialchars($appData['businesscategory'] ?? '', ENT_QUOTES) ?>">
 
         <option value="">Select Category</option>
 

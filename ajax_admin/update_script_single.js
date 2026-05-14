@@ -8,6 +8,38 @@
 //     console.log("found");
 // }
 
+const businessMap = {
+    "Automotive": [
+        "Auto Repair Shops", "Auto Paint Shops", "Auto Parts", "Car Dealerships", "Car Washes", "Cycle Stores", "Electric Vehicle Charging", "Fuel Stations", "Motorcycle Shops", "Tire Stores"
+    ],
+    "Bill Payments": [
+        "Cable, Satellite Bill Payments", "Internet Services", "Phone Bills", "Wallet Loading - B2B Bill payment"
+    ],
+    "Digital Goods": [
+        "Software Applications", "Gaming Applications", "Subscription Entertainment"
+    ],
+    "Ecommerce/Retail": [
+        "Clothing Stores", "Furniture Stores", "Jewelry Stores", "Bookstores", "Electronics Stores", "Toy Stores", "Stationery Stores", "Gift Shops"
+    ],
+    "Education": [
+        "Affiliated Schools", "Colleges & Universities"
+    ],
+    "Financial Services": [
+        "Banks/NBFC", "Insurance Services", "Forex", "P2P Lending", "Stock broking/Mutual Funds"
+    ],
+    "Gaming": [
+        "Real Money Gaming- Skill-based Gaming"
+    ],
+    "Healthcare & Medical": [
+        "Hospitals", "Pharmacies", "Medical Labs", "Dental Services", "Eye Care"
+    ],
+    "Restaurants & Dining": [
+        "Bars & Pubs", "Casual Dining", "Catering", "Fast Food"
+    ],
+    "Travel": [
+        "Airlines", "Car Rentals", "Travel Agencies", "Cruises"
+    ]
+};
 
 document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {
@@ -2841,6 +2873,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function loadSubCategories() {
 
+     if (typeof businessMap === 'undefined') {
+        console.warn("businessMap not ready yet");
+        return;
+    }
+
     let category = document.getElementById("businesscategory").value
     let sub = document.getElementById("businesssubcategory")
     let savedInput = document.getElementById("saved_subcategory")
@@ -3309,38 +3346,6 @@ function savePlatformLinks() {
 }
 
 
-const businessMap = {
-    "Automotive": [
-        "Auto Repair Shops", "Auto Paint Shops", "Auto Parts", "Car Dealerships", "Car Washes", "Cycle Stores", "Electric Vehicle Charging", "Fuel Stations", "Motorcycle Shops", "Tire Stores"
-    ],
-    "Bill Payments": [
-        "Cable, Satellite Bill Payments", "Internet Services", "Phone Bills", "Wallet Loading - B2B Bill payment"
-    ],
-    "Digital Goods": [
-        "Software Applications", "Gaming Applications", "Subscription Entertainment"
-    ],
-    "Ecommerce/Retail": [
-        "Clothing Stores", "Furniture Stores", "Jewelry Stores", "Bookstores", "Electronics Stores", "Toy Stores", "Stationery Stores", "Gift Shops"
-    ],
-    "Education": [
-        "Affiliated Schools", "Colleges & Universities"
-    ],
-    "Financial Services": [
-        "Banks/NBFC", "Insurance Services", "Forex", "P2P Lending", "Stock broking/Mutual Funds"
-    ],
-    "Gaming": [
-        "Real Money Gaming- Skill-based Gaming"
-    ],
-    "Healthcare & Medical": [
-        "Hospitals", "Pharmacies", "Medical Labs", "Dental Services", "Eye Care"
-    ],
-    "Restaurants & Dining": [
-        "Bars & Pubs", "Casual Dining", "Catering", "Fast Food"
-    ],
-    "Travel": [
-        "Airlines", "Car Rentals", "Travel Agencies", "Cruises"
-    ]
-};
 
 function renderCategories() {
     let box = document.getElementById("category-list");
@@ -5282,6 +5287,8 @@ function saveCategoryAndPlatform() {
     let appurl2 = document.getElementById("appurl2").value
     let otherurl = document.getElementById("otherurl").value
 
+ // 🔥 BUTTON LOADING
+    let btn = event.target;
 
     fetch("ajax_admin/save_category_platform.php", {
 
@@ -5307,6 +5314,15 @@ function saveCategoryAndPlatform() {
         .then(data => {
 
             if (data.status === "success") {
+                btn.innerHTML = `
+    <span class="spinner-border spinner-border-sm me-2"></span>
+    Saving...
+`;
+
+setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = `Continue`;
+}, 3000);
                 goNext(13)
 
             } else {
