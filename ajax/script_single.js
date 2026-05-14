@@ -2964,10 +2964,17 @@ function validateAndSaveCategory() {
    
     // ✅ continue
     saveCategoryAndPlatform();
-    btn.disabled = false;
-    
+    btn.disabled = true;
 
-    btn.innerHTML = 'Continue';
+btn.innerHTML = `
+    <span class="spinner-border spinner-border-sm me-2"></span>
+    Saving...
+`;
+
+setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = `Continue`;
+}, 3000);
 }
 
 
