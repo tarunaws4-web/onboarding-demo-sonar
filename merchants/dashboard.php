@@ -914,7 +914,7 @@ if ($application_id != '') {
                 <div class="glass-card" style="z-index: 4;">
 
                     <div class="welcome-text">
-                        Welcome,
+                        <span style="color: white !important;">Welcome,</span>
                         <span class="user-name"><?php echo $username ?></span>
                     </div>
 

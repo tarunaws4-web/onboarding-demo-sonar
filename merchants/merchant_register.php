@@ -350,7 +350,7 @@ unset($_SESSION['forgot_verified']);
                             <div id="number-error" class="text-danger small d-none"></div>
                             <button type="button" style="box-shadow:0 0.5rem 1rem rgba(13,110,253,.3); width:100%;"
                                 class="btn btn-primary imz-button" onclick="sendPhoneOtp()">
-                                send phone code
+                                Send phone code
                             </button>
                         </div>
 
@@ -360,7 +360,7 @@ unset($_SESSION['forgot_verified']);
                                 <span class="back-btn" onclick="goPrev(4)">← Back</span>
                             </div>
 
-                            <h2 class="rzs-title">Verify you Phone number</h2>
+                            <h2 class="rzs-title">Verify Your Phone Number</h2>
                             <label class="form-label mt-2">Enter OTP</label>
                             <div class="otp-wrapper4">
                                 <input type="text" inputmode="numeric"
@@ -395,7 +395,7 @@ unset($_SESSION['forgot_verified']);
                             <label for="inputChoosePassword" class="form-label">Password</label>
                             <div class="input-group" id="show_hide_password">
                                 <input type="password" class="form-control border-end-0" name="password"
-                                    id="inputChoosePassword" placeholder="Enter Password" required>
+                                    id="inputChoosePassword" placeholder="Enter Password" autocomplete="off" required>
                                 <a href="javascript:;" class="input-group-text bg-transparent"><i
                                         class='bx bx-hide'></i></a>
                             </div>

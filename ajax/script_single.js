@@ -4876,6 +4876,8 @@ function confirmBusinessPAN() {
 
         </div>
     `;
+
+    confirmbtn.innerHTML = "Saving...";
                     goNext(57);
                     location.reload();
                 } else {

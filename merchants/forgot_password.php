@@ -223,7 +223,7 @@ unset($_SESSION['forgot_verified']);
                                 <span class="back-btn" onclick="goPrev(2)">← Back</span>
                             </div>
 
-                            <h2 class="rzs-title">Verify your Email Details</h2>
+                            <h2 class="rzs-title">Verify Your Email Details</h2>
                             <label class="form-label mt-2">Enter OTP</label>
                             <div class="otp-wrapper">
                                 <input type="text" inputmode="numeric"
