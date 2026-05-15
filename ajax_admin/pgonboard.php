@@ -208,23 +208,7 @@ if (!$data) {
 }
 
 $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
-/* 🐛 TEMP DEBUG */
-if (isset($_GET['debug_pdf'])) {
-    $stmt = $mysqli->prepare("SELECT app_file FROM business_documents WHERE application_id = ?");
-    $stmt->bind_param("s", $data['application_id']);
-    $stmt->execute();
-    $r = $stmt->get_result()->fetch_assoc();
 
-    echo "<pre>";
-    echo "=== Application ID: " . $data['application_id'] . " ===\n\n";
-    echo "RAW row exists? " . ($r ? 'YES' : 'NO') . "\n";
-    echo "RAW app_file length: " . strlen($r['app_file'] ?? '') . "\n";
-    echo "RAW first 200 chars: " . substr($r['app_file'] ?? 'NULL', 0, 200) . "\n\n";
-
-    echo "=== After decrypt ===\n";
-    var_dump($data['app_file']);
-    exit;
-}
 
 ?>
 <!DOCTYPE html>
