@@ -280,9 +280,17 @@ $docData = decryptArray($docData);
 $fileData = [];
 
 foreach ($docData as $key => $value) {
-    if (!empty($value)) {
-        $fileData[$key] = getSignedUrl($value) ?: $value;
-    }
+
+    /* skip non-string ya empty */
+    if (!is_string($value) || empty($value)) continue;
+
+    /* sirf URL wale values rakho (jo http se start ho) */
+    if (stripos($value, 'http') !== 0) continue;
+
+    /* PG agreement PDF skip (KYC me merge nahi karna) */
+    if ($key === 'app_file') continue;
+
+    $fileData[$key] = getSignedUrl($value) ?: $value;
 }
 
 /* =========================
