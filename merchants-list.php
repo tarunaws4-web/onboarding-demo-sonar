@@ -352,7 +352,8 @@ if (isset($_SESSION['user'])) {
 									<th>Status</th>
 									<th>Date</th>
 									<th>View Details</th>
-									<th>View Gst Return</th>
+									<th>Gst Return</th>
+									<th>PG Onboard</th>
 									<th>Actions</th>
 									<th>Comment</th>
 								</tr>
@@ -417,7 +418,13 @@ if (isset($_SESSION['user'])) {
 										<td>
 											<a href="ajax/view_gst_returns.php?gstin=<?= $gstin ?>&application_id=<?= $id ?>"
 												target="_blank" class="btn btn-primary btn-sm radius-30 px-4">
-												View Gst Returns
+												Gst Returns
+											</a>
+										</td>
+										<td>
+											<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
+												target="_blank" class="btn btn-primary btn-sm radius-30 px-4">
+												Push to PG
 											</a>
 										</td>
 

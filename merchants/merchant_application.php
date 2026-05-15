@@ -3017,7 +3017,7 @@ MOBILE RESPONSIVE
         //     document.body.removeChild(link);
         // }
 
-        async function downloadKYC() {
+        async function downloadKYC(mode = 'download') {
             console.log("🚀 Download started");
 
             function startDownloadLoading() {
@@ -3200,18 +3200,51 @@ MOBILE RESPONSIVE
             // ⬇️ DOWNLOAD FINAL PDF
             // ================================
             const finalBytes = await finalPdf.save();
+            const blob       = new Blob([finalBytes], { type: 'application/pdf' });
+            const pdfName    = `${cleanName}-KYC-Onboarding.pdf`;
 
-            const blob = new Blob([finalBytes], { type: 'application/pdf' });
-            const url = URL.createObjectURL(blob);
+            /* 🔥 UPLOAD MODE (called from pgonboard iframe) */
+            if (mode === 'upload') {
+                try {
+                    const fd = new FormData();
+                    fd.append('pdf', blob, applicationid + '_application.pdf');
+                    fd.append('application_id', applicationid);
 
+                    const res  = await fetch('../ajax_admin/upload_kyc_pdf.php', {
+                        method: 'POST',
+                        body:   fd
+                    });
+                    const data = await res.json();
+
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({
+                            type:    'kyc_pdf_uploaded',
+                            status:  data.status,
+                            url:     data.url || '',
+                            message: data.message || ''
+                        }, '*');
+                    }
+
+                    console.log("✅ UPLOADED:", data);
+                    return data;
+
+                } catch (e) {
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({
+                            type:    'kyc_pdf_uploaded',
+                            status:  'error',
+                            message: 'Upload failed'
+                        }, '*');
+                    }
+                    return;
+                }
+            }
+
+            /* 🔥 DOWNLOAD MODE (default — original behaviour) */
+            const url  = URL.createObjectURL(blob);
             const link = document.createElement('a');
-
-            const now = new Date();
-            const date = now.toISOString().slice(0, 10); // YYYY-MM-DD
-
-            link.download = `PA-Merchant-Onboarding-${applicationid}-${date}.pdf`;
-            link.href = url;
-            link.download = `${cleanName}-KYC-Onboarding.pdf`;
+            link.href     = url;
+            link.download = pdfName;
 
             document.body.appendChild(link);
             link.click();
@@ -3219,6 +3252,14 @@ MOBILE RESPONSIVE
 
             console.log("✅ DONE");
         }
+
+        /* 🔥 AUTO-TRIGGER when loaded with ?auto_pdf_upload=1 (from pgonboard iframe) */
+        window.addEventListener('load', () => {
+            const p = new URLSearchParams(window.location.search);
+            if (p.get('auto_pdf_upload') === '1') {
+                setTimeout(() => downloadKYC('upload'), 1800);
+            }
+        });
 
 
 

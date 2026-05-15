@@ -1,0 +1,1040 @@
+<?php
+session_start();
+include "../db.php";
+include '../auth/kms/kms_config.php';
+
+/* ============================================================
+   🔐 ADMIN CHECK
+============================================================ */
+if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
+    http_response_code(403);
+    echo "Access Denied";
+    exit;
+}
+
+/* ============================================================
+   🔓 KMS DECRYPT
+============================================================ */
+function decryptData($data)
+{
+    if (empty($data)) return $data;
+    global $kmsClient;
+
+    try {
+        $decoded = json_decode(base64_decode($data), true);
+
+        if (is_array($decoded) && isset($decoded['key'])) {
+
+            $result = $kmsClient->decrypt([
+                'CiphertextBlob' => base64_decode($decoded['key'])
+            ]);
+
+            $plainKey = $result['Plaintext'];
+
+            $decrypted = openssl_decrypt(
+                base64_decode($decoded['ciphertext']),
+                'aes-256-gcm',
+                $plainKey,
+                OPENSSL_RAW_DATA,
+                base64_decode($decoded['iv']),
+                base64_decode($decoded['tag'])
+            );
+
+            if ($decrypted !== false) return $decrypted;
+        }
+    } catch (\Throwable $e) {
+        error_log("DECRYPT ERROR: " . $e->getMessage());
+    }
+
+    return $data;
+}
+
+/* ============================================================
+   📦 FETCH + DECRYPT (only required fields)
+============================================================ */
+function getMerchantData($mysqli, $id)
+{
+
+    $stmt = $mysqli->prepare("SELECT * FROM business_applications WHERE id = ? LIMIT 1");
+    $stmt->bind_param("s", $id);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+
+    if (!$row) return null;
+
+    /* 🔥 SIRF YE FIELDS DECRYPT HONGE — baki skip */
+    $fieldsToDecrypt = [
+        'businessname',
+        'fullname',
+        'applicantname',
+        'entity',
+        'gstin',
+        'pan',
+        'pannumber',
+        'aadhaarnumber',
+        'personalemail',
+        'number',
+        'businessnumber',
+        'supportemail',
+        'registeredbsuiness',
+        'operatingaddress',
+        'accountname',
+        'accountnumber',
+        'ifsccode',
+        'bankname',
+        'branchname',
+        'accounttype',
+        'url'
+    ];
+
+    $data = ['application_id' => $row['id']];
+
+    foreach ($fieldsToDecrypt as $f) {
+        $data[$f] = isset($row[$f]) ? decryptData($row[$f]) : '';
+    }
+
+    return $data;
+}
+
+/* ============================================================
+   🚀 PUSH HANDLER (AJAX POST)
+============================================================ */
+if (isset($_POST['action']) && $_POST['action'] === 'push') {
+
+    header('Content-Type: application/json');
+
+    $id = $_POST['id'] ?? '';
+    if (!$id) {
+        echo json_encode(['status' => 'error', 'message' => 'Missing ID']);
+        exit;
+    }
+
+    $payload = getMerchantData($mysqli, $id);
+    if (!$payload) {
+        echo json_encode(['status' => 'error', 'message' => 'Merchant not found']);
+        exit;
+    }
+
+    /* 🔥 KYC PDF URL (S3) — iframe se aata hai */
+    $pdfUrl = trim($_POST['pdf_url'] ?? '');
+
+    if (!$pdfUrl || !filter_var($pdfUrl, FILTER_VALIDATE_URL)) {
+        echo json_encode(['status' => 'error', 'message' => 'KYC PDF URL missing']);
+        exit;
+    }
+
+    $payload['agreement_pdf'] = $pdfUrl;
+
+    /* 🔥 ⚠️ YAHAN APNA PG URL DAAL DENA */
+    $pgUrl = 'https://xyz.com/api/onboard';
+
+    $curl = curl_init();
+    curl_setopt_array($curl, [
+        CURLOPT_URL            => $pgUrl,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode($payload),
+        CURLOPT_HTTPHEADER     => [
+            'Content-Type: application/json',
+            'Accept: application/json'
+            // 'Authorization: Bearer YOUR_TOKEN'
+        ],
+        CURLOPT_TIMEOUT => 30
+    ]);
+
+    $response = curl_exec($curl);
+    $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $curlErr  = curl_error($curl);
+    curl_close($curl);
+
+    if ($curlErr) {
+        echo json_encode(['status' => 'error', 'message' => 'Connection failed: ' . $curlErr]);
+        exit;
+    }
+
+    if ($httpCode >= 200 && $httpCode < 300) {
+        echo json_encode([
+            'status'  => 'success',
+            'message' => 'Merchant + PDF pushed to PG successfully',
+            'pg'      => json_decode($response, true)
+        ]);
+    } else {
+        echo json_encode([
+            'status'  => 'error',
+            'message' => 'PG returned ' . $httpCode,
+            'pg'      => $response
+        ]);
+    }
+    exit;
+}
+
+/* ============================================================
+   🌐 GET — render page
+============================================================ */
+$id = $_GET['id'] ?? '';
+if (!$id) {
+    echo "Invalid request — application ID missing";
+    exit;
+}
+
+$data = getMerchantData($mysqli, $id);
+if (!$data) {
+    echo "Merchant not found";
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>PG Onboarding — <?= htmlspecialchars($data['businessname'] ?: $data['application_id']) ?></title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    <script
+        src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.14/dist/dotlottie-wc.js"
+        type="module"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        html,
+        body {
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        body {
+            background: #f5f7fa;
+            color: #0e1726;
+        }
+
+        /* ============ SHELL ============ */
+        .shell {
+            height: 100vh;
+            display: grid;
+            grid-template-columns: 0.78fr 1fr;
+        }
+
+        /* ============ LEFT (FIXED) ============ */
+        .left {
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+            padding: 40px 38px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #0a1929;
+        }
+
+        .left::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url('../assets/images/parrot.jpg');
+            background-size: cover;
+            background-position: center;
+            /* opacity:.55; */
+        }
+
+        .left::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(10, 25, 41, 0.12) 0%, rgba(0, 5, 10, 0.24) 50%);
+        }
+
+        .left>* {
+            position: relative;
+            z-index: 2;
+        }
+
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -.3px;
+        }
+
+        .brand .dot {
+            color: #3b82f6;
+        }
+
+        /* Glass welcome card */
+        .welcome-card {
+            background: rgba(15, 23, 42, .45);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, .08);
+            border-radius: 22px;
+            padding: 24px 26px;
+        }
+
+        .w-tag {
+            font-size: 13px;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+        }
+
+        .w-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #60a5fa;
+            margin-bottom: 14px;
+        }
+
+        .w-title {
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 10px;
+        }
+
+        .w-sub {
+            font-size: 13px;
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+
+        /* ============ RIGHT (SCROLL) ============ */
+        .right {
+            overflow-y: auto;
+            background: #f8fafc;
+            padding: 32px 40px;
+        }
+
+        .right::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .right::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .right::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .right::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* TOP ROW */
+        .top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .top-row h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #0e1726;
+        }
+
+        .top-row .app-id {
+            color: #2563eb;
+            font-weight: 800;
+        }
+
+        .profile-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            border: 1px solid #eef2f7;
+            border-radius: 100px;
+            padding: 5px 16px 5px 5px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+        }
+
+        .profile-chip .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .profile-chip .meta {
+            font-size: 11px;
+            line-height: 1.3;
+        }
+
+        .profile-chip .meta div:first-child {
+            color: #94a3b8;
+        }
+
+        .profile-chip .meta div:last-child {
+            font-weight: 600;
+            color: #0e1726;
+            font-size: 12px;
+        }
+
+        /* APPLICATION CARD */
+        .app-card {
+            background: #fff;
+            border: 1px solid #eef2f7;
+            border-radius: 20px;
+            padding: 24px 26px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, .04);
+            margin-bottom: 18px;
+        }
+
+        .app-card .small-label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+
+        .app-card h2 {
+            font-size: 26px;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 6px;
+        }
+
+        .app-card .meta-line {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 14px;
+        }
+
+        .status-pill {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* PUSH BUTTON — blue glowing */
+        .push-btn {
+            width: 100%;
+            padding: 15px 24px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .25s ease;
+            margin-bottom: 22px;
+            box-shadow:
+                0 0 0 1px rgba(59, 130, 246, .30),
+                0 12px 24px rgba(59, 130, 246, .40),
+                0 24px 48px rgba(59, 130, 246, .22);
+        }
+
+        .push-btn:hover {
+            transform: translateY(-2px);
+            box-shadow:
+                0 0 0 1px rgba(59, 130, 246, .45),
+                0 18px 32px rgba(59, 130, 246, .50),
+                0 30px 60px rgba(59, 130, 246, .32);
+        }
+
+        .push-btn:disabled {
+            background: #cbd5e1;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* SECTION HEAD */
+        .section-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 18px 0 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .section-head::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(to right, #e2e8f0, transparent);
+        }
+
+        /* INFO GRID */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .info-grid.full {
+            grid-template-columns: 1fr;
+        }
+
+        .info-item {
+            background: #fff;
+            border: 1px solid #eef2f7;
+            border-radius: 12px;
+            padding: 12px 14px;
+            transition: .2s ease;
+        }
+
+        .info-item:hover {
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .03);
+        }
+
+        .info-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0e1726;
+            word-break: break-word;
+        }
+
+        .info-value.empty {
+            color: #cbd5e1;
+            font-style: italic;
+            font-weight: 400;
+        }
+
+        /* OVERLAY */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, .6);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: flex;
+        }
+
+        .overlay-card {
+            background: #fff;
+            padding: 32px 44px;
+            border-radius: 22px;
+            text-align: center;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, .25);
+            /* min-width:280px; */
+        }
+
+        /* .overlay-card { width:140px; height:140px; margin:0 auto; } */
+        .ovl-text {
+            margin-top: 4px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #0e1726;
+        }
+
+        .ovl-sub {
+            margin-top: 4px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            padding: 14px 20px;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .15);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            min-width: 280px;
+            z-index: 1000;
+            animation: slideIn .3s ease;
+        }
+
+        .toast.show {
+            display: flex;
+        }
+
+        .toast.success {
+            border-left: 4px solid #10b981;
+        }
+
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+
+        .toast-icon {
+            font-size: 20px;
+        }
+
+        .toast-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: #0e1726;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .shell {
+                grid-template-columns: 1fr;
+            }
+
+            .left {
+                display: none;
+            }
+        }
+
+
+        /* ============ TECH BLOOM ANIMATION ============ */
+        .tech-bloom {
+            --c1: #3b82f6;
+            --c2: #60a5fa;
+            --c3: #1d4ed8;
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto;
+        }
+
+        /* breathing aura background */
+        .tech-bloom .aura {
+            position: absolute;
+            inset: -20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, transparent 60%);
+            animation: tb-aura 2.5s ease-in-out infinite;
+        }
+
+        /* slow orbiting dashed ring */
+        .tech-bloom .ring {
+            position: absolute;
+            inset: 22px;
+            border: 1px dashed rgba(59, 130, 246, 0.35);
+            border-radius: 50%;
+            animation: tb-spin 14s linear infinite;
+        }
+
+        /* petals container — slowly rotates as a wheel */
+        .tech-bloom .petals {
+            position: absolute;
+            inset: 0;
+            animation: tb-spin 8s linear infinite;
+        }
+
+        /* each petal/leaf */
+        .tech-bloom .petals span {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            width: 10px;
+            height: 44px;
+            margin-left: -5px;
+            background: linear-gradient(180deg, transparent 0%, var(--c2) 40%, var(--c1) 100%);
+            border-radius: 100% 100% 8% 8% / 90% 90% 30% 30%;
+            transform-origin: 50% 100%;
+            transform: rotate(calc(var(--i) * 45deg));
+            filter: blur(0.4px);
+            animation: tb-petal 2s ease-in-out infinite;
+            animation-delay: calc(var(--i) * 0.1s);
+        }
+
+        /* glowing core */
+        .tech-bloom .core {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 22px;
+            height: 22px;
+            background: radial-gradient(circle, #fff 0%, var(--c2) 55%, var(--c3) 100%);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow:
+                0 0 22px rgba(59, 130, 246, .85),
+                0 0 50px rgba(59, 130, 246, .5),
+                0 0 80px rgba(59, 130, 246, .25);
+            animation: tb-core 1.5s ease-in-out infinite;
+        }
+
+        @keyframes tb-spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes tb-petal {
+
+            0%,
+            100% {
+                opacity: 0.3;
+                transform: rotate(calc(var(--i) * 45deg)) scaleY(0.85);
+            }
+
+            50% {
+                opacity: 1;
+                transform: rotate(calc(var(--i) * 45deg)) scaleY(1.1);
+            }
+        }
+
+        @keyframes tb-aura {
+
+            0%,
+            100% {
+                opacity: 0.6;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes tb-core {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                box-shadow: 0 0 22px rgba(59, 130, 246, .75), 0 0 50px rgba(59, 130, 246, .4);
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+                box-shadow: 0 0 35px rgba(59, 130, 246, 1), 0 0 70px rgba(59, 130, 246, .65), 0 0 100px rgba(59, 130, 246, .3);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="shell">
+
+        <!-- ============ LEFT FIXED ============ -->
+        <div class="left">
+
+            <div class="brand">iMoney<span class="dot">PG</span></div>
+
+            <div class="welcome-card">
+                <div class="w-tag">Welcome,</div>
+                <div class="w-name">PG Admin</div>
+                <div class="w-title">Seamless<br>Onboarding</div>
+                <div class="w-sub">
+                    Encrypted merchant data, decrypted on-the-fly and pushed to the payment gateway —
+                    fast, secure, traceable.
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ============ RIGHT SCROLLABLE ============ -->
+        <div class="right">
+
+            <!-- top row -->
+            <div class="top-row">
+                <h1>Your Application: <span class="app-id">#<?= htmlspecialchars($data['application_id']) ?></span></h1>
+                <div class="profile-chip">
+                    <div class="avatar">A</div>
+                    <div class="meta">
+                        <div>Hello</div>
+                        <div>Admin</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- application card -->
+            <div class="app-card">
+                <div class="small-label">Application ID · #<?= htmlspecialchars($data['application_id']) ?></div>
+                <h2><?= htmlspecialchars($data['businessname'] ?: 'Unnamed Business') ?></h2>
+                <div class="meta-line">
+                    GSTIN: <?= htmlspecialchars($data['gstin'] ?: '—') ?>
+                    &nbsp;·&nbsp;
+                    Entity: <?= htmlspecialchars($data['entity'] ?: '—') ?>
+                </div>
+                <span class="status-pill">Ready to push to PG</span>
+            </div>
+
+            <!-- push button -->
+            <button id="pushBtn" class="push-btn" onclick="pushToPG()">
+                Push to Payment Gateway →
+            </button>
+
+            <!-- ===== BUSINESS INFO ===== -->
+            <div class="section-head">Business Info</div>
+
+            <?php
+            $rows = [
+                ['Business Name',  $data['businessname']],
+                ['Entity Type',    $data['entity']],
+                ['Applicant',      $data['applicantname'] ?: $data['fullname']],
+                ['Business PAN',   $data['pan']],
+                ['GSTIN',          $data['gstin']],
+                ['Personal PAN',   $data['pannumber']],
+            ];
+            ?>
+            <div class="info-grid">
+                <?php foreach ($rows as $r): ?>
+                    <div class="info-item">
+                        <div class="info-label"><?= htmlspecialchars($r[0]) ?></div>
+                        <div class="info-value <?= $r[1] ? '' : 'empty' ?>">
+                            <?= $r[1] ? htmlspecialchars($r[1]) : '— not provided —' ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <!-- ===== CONTACT ===== -->
+            <div class="section-head">Contact</div>
+            <div class="info-grid">
+                <?php
+                $contact = [
+                    ['Email',           $data['personalemail']],
+                    ['Mobile',          $data['number']],
+                    ['Business Number', $data['businessnumber']],
+                    ['Support Email',   $data['supportemail']],
+                ];
+                foreach ($contact as $r): ?>
+                    <div class="info-item">
+                        <div class="info-label"><?= htmlspecialchars($r[0]) ?></div>
+                        <div class="info-value <?= $r[1] ? '' : 'empty' ?>">
+                            <?= $r[1] ? htmlspecialchars($r[1]) : '— not provided —' ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <!-- ===== ADDRESS ===== -->
+            <div class="section-head">Address</div>
+            <div class="info-grid full">
+                <div class="info-item">
+                    <div class="info-label">Registered Address</div>
+                    <div class="info-value <?= $data['registeredbsuiness'] ? '' : 'empty' ?>">
+                        <?= $data['registeredbsuiness'] ? htmlspecialchars($data['registeredbsuiness']) : '— not provided —' ?>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Operating Address</div>
+                    <div class="info-value <?= $data['operatingaddress'] ? '' : 'empty' ?>">
+                        <?= $data['operatingaddress'] ? htmlspecialchars($data['operatingaddress']) : '— not provided —' ?>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== BANK ===== -->
+            <div class="section-head">Bank Details</div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Account Holder</div>
+                    <div class="info-value <?= $data['accountname'] ? '' : 'empty' ?>">
+                        <?= $data['accountname'] ?: '— not provided —' ?>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Account Number</div>
+                    <div class="info-value <?= $data['accountnumber'] ? '' : 'empty' ?>">
+                        <?= $data['accountnumber'] ?: '— not provided —' ?>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">IFSC</div>
+                    <div class="info-value <?= $data['ifsccode'] ? '' : 'empty' ?>">
+                        <?= $data['ifsccode'] ?: '— not provided —' ?>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Bank · Branch</div>
+                    <div class="info-value">
+                        <?= htmlspecialchars(($data['bankname'] ?: '—') . ' · ' . ($data['branchname'] ?: '—')) ?>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- LOADING OVERLAY -->
+    <div class="overlay" id="overlay">
+        <div class="overlay-card">
+            <dotlottie-wc
+                src="https://lottie.host/56bf4654-8dde-45da-b66b-790bb8e024ec/2inlJWX8eV.lottie"
+                style="width: 300px;height: 300px"
+                autoplay
+                loop></dotlottie-wc>
+
+            <!-- <div class="tech-bloom">
+    <div class="aura"></div>
+    <div class="ring"></div>
+    <div class="petals">
+        <span style="--i:0"></span>
+        <span style="--i:1"></span>
+        <span style="--i:2"></span>
+        <span style="--i:3"></span>
+        <span style="--i:4"></span>
+        <span style="--i:5"></span>
+        <span style="--i:6"></span>
+        <span style="--i:7"></span>
+    </div>
+    <div class="core"></div>
+</div> -->
+            <div class="ovl-text">Pushing merchant to PG...</div>
+            <div class="ovl-sub">This usually takes a few seconds</div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast">
+        <div class="toast-icon" id="toastIcon">✅</div>
+        <div class="toast-text" id="toastText"></div>
+    </div>
+
+
+    <script>
+        async function pushToPG() {
+
+            const btn = document.getElementById('pushBtn');
+            const overlay = document.getElementById('overlay');
+            const ovlText = document.querySelector('.ovl-text');
+            const ovlSub = document.querySelector('.ovl-sub');
+
+            btn.disabled = true;
+            btn.innerText = 'Generating PDF...';
+            overlay.classList.add('show');
+            ovlText.innerText = 'Generating KYC PDF...';
+            ovlSub.innerText = 'Merging documents · saving to S3';
+
+            const appId = <?= json_encode($data['application_id']) ?>;
+
+            try {
+                /* 🔥 STEP 1: hidden iframe me PDF generate + S3 upload */
+                const pdfUrl = await generateAndUploadPdf(appId);
+
+                if (!pdfUrl) {
+                    overlay.classList.remove('show');
+                    showToast('error', '⚠️', 'PDF generation failed');
+                    btn.disabled = false;
+                    btn.innerText = 'Push to Payment Gateway →';
+                    return;
+                }
+
+                /* 🔥 STEP 2: merchant data + PDF URL push to PG */
+                ovlText.innerText = 'Pushing to PG...';
+                ovlSub.innerText = 'Sending merchant data + agreement PDF';
+                btn.innerText = 'Pushing...';
+
+                const fd = new FormData();
+                fd.append('action', 'push');
+                fd.append('id', appId);
+                fd.append('pdf_url', pdfUrl);
+
+                const res = await fetch(location.pathname, {
+                    method: 'POST',
+                    body: fd
+                });
+                const json = await res.json();
+
+                overlay.classList.remove('show');
+
+                if (json.status === 'success') {
+                    showToast('success', '✅', json.message || 'Pushed successfully');
+                } else {
+                    showToast('error', '⚠️', json.message || 'Push failed');
+                }
+
+            } catch (err) {
+                overlay.classList.remove('show');
+                showToast('error', '⚠️', 'Something went wrong');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Push to Payment Gateway →';
+            }
+        }
+
+        /* 🔥 hidden iframe → merchant_application.php → S3 upload → postMessage */
+        function generateAndUploadPdf(appId) {
+
+            return new Promise((resolve) => {
+
+                const iframe = document.createElement('iframe');
+                iframe.style.position = 'absolute';
+                iframe.style.width = '1200px';
+                iframe.style.height = '1px';
+                iframe.style.left = '-9999px';
+                iframe.style.opacity = '0';
+                iframe.src = '../merchants/merchant_application.php?id=' +
+                    encodeURIComponent(appId) + '&auto_pdf_upload=1';
+
+                /* 90s safety timeout */
+                const timeout = setTimeout(() => {
+                    window.removeEventListener('message', handler);
+                    iframe.remove();
+                    resolve(null);
+                }, 90000);
+
+                function handler(ev) {
+                    const m = ev.data || {};
+                    if (m.type !== 'kyc_pdf_uploaded') return;
+
+                    clearTimeout(timeout);
+                    window.removeEventListener('message', handler);
+                    iframe.remove();
+
+                    if (m.status === 'success' && m.url) {
+                        resolve(m.url);
+                    } else {
+                        resolve(null);
+                    }
+                }
+
+                window.addEventListener('message', handler);
+                document.body.appendChild(iframe);
+            });
+        }
+
+        function showToast(type, icon, text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastIcon').innerText = icon;
+            document.getElementById('toastText').innerText = text;
+            toast.className = 'toast show ' + type;
+            setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+    </script>
+
+</body>
+
+</html>

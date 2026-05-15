@@ -3,7 +3,7 @@
 $t = time();
 $photograph = getSignedUrl($docData['photograph']);
 $statusBadge = "warning";
-$statusText = htmlspecialchars($appData["status"]);
+$statusText = htmlspecialchars($appData['status']);
 
 $onboardingStep = $appData['onboarding_step'] ?? 0;
 
@@ -23,7 +23,6 @@ if ($onboardingStep < 5) {
         $statusBadge = "info";
     elseif ($status == "Rejected" || $status == "Cancelled")
         $statusBadge = "danger";
-
 }
 
 // $onboardingStep = $appData['onboarding_step'] ?? 0;

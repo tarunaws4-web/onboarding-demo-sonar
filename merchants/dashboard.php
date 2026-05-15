@@ -961,6 +961,7 @@ if ($application_id != '') {
                         </div>
 
                         <div class="progress-bar">
+                            
                             <div class="progress-fill" style="width: <?= $progress ?>%"></div>
                         </div>
 

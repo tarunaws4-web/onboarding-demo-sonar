@@ -1134,10 +1134,10 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 </div>
 
                 <div class="d-flex gap-2 mt-4">
-                    <button class="btn btn-light im-skip" onclick="nextStepUI(26)">
+                    <button class="btn btn-light im-skip mt-4" onclick="nextStepUI(26)">
                         Not You?
                     </button>
-                    <button class="btn btn-primary im-skip"  onclick="saveBusinessDetails()">
+                    <button class="btn btn-primary im-skip mt-4"  onclick="saveBusinessDetails()">
                         Continue
                     </button>
                 </div>
