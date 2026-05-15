@@ -94,7 +94,30 @@ function getMerchantData($mysqli, $id)
         $data[$f] = isset($row[$f]) ? decryptData($row[$f]) : '';
     }
 
+
     return $data;
+}
+
+/* ============================================================
+   📄 FETCH KYC PDF URL from business_documents
+============================================================ */
+function getAgreementPdfUrl($mysqli, $application_id)
+{
+
+    $stmt = $mysqli->prepare("SELECT app_file FROM business_documents WHERE application_id = ? LIMIT 1");
+    $stmt->bind_param("s", $application_id);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+
+    if (!$row || empty($row['app_file'])) return '';
+
+    /* 🔓 decrypt KMS */
+    $url = decryptData($row['app_file']);
+
+    /* agar decrypt fail ho ya empty ho → blank */
+    if (!is_string($url) || stripos($url, 'http') !== 0) return '';
+
+    return $url;
 }
 
 /* ============================================================
@@ -124,7 +147,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
         exit;
     }
 
-    $payload['agreement_pdf'] = $pdfUrl;
+    $payload['app_file'] = $pdfUrl;
 
     /* 🔥 ⚠️ YAHAN APNA PG URL DAAL DENA */
     $pgUrl = 'https://xyz.com/api/onboard';
@@ -183,14 +206,34 @@ if (!$data) {
     echo "Merchant not found";
     exit;
 }
+
+$data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
+/* 🐛 TEMP DEBUG */
+if (isset($_GET['debug_pdf'])) {
+    $stmt = $mysqli->prepare("SELECT app_file FROM business_documents WHERE application_id = ?");
+    $stmt->bind_param("s", $data['application_id']);
+    $stmt->execute();
+    $r = $stmt->get_result()->fetch_assoc();
+
+    echo "<pre>";
+    echo "=== Application ID: " . $data['application_id'] . " ===\n\n";
+    echo "RAW row exists? " . ($r ? 'YES' : 'NO') . "\n";
+    echo "RAW app_file length: " . strlen($r['app_file'] ?? '') . "\n";
+    echo "RAW first 200 chars: " . substr($r['app_file'] ?? 'NULL', 0, 200) . "\n\n";
+
+    echo "=== After decrypt ===\n";
+    var_dump($data['app_file']);
+    exit;
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png"/>
-	<!--plugins-->
+    <link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png" />
+    <!--plugins-->
     <title>PG Onboarding — <?= htmlspecialchars($data['businessname'] ?: $data['application_id']) ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
@@ -887,6 +930,22 @@ if (!$data) {
                     </div>
                 </div>
             </div>
+            <div class="section-head">Agreement PDF</div>
+            <div class="info-grid full">
+                <div class="info-item">
+                    <div class="info-label">KYC Agreement PDF (S3)</div>
+                    <div class="info-value <?= $data['app_file'] ? '' : 'empty' ?>" id="agreementPdfRow">
+                        <?php if ($data['app_file']): ?>
+                            <a href="<?= htmlspecialchars($data['app_file']) ?>" target="_blank"
+                                style="color:#2563eb;text-decoration:none;word-break:break-all;">
+                                📄 <?= htmlspecialchars($data['app_file']) ?>
+                            </a>
+                        <?php else: ?>
+                            — not generated yet —
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
 
         </div>
     </div>
@@ -974,6 +1033,19 @@ if (!$data) {
                 overlay.classList.remove('show');
 
                 if (json.status === 'success') {
+
+                    /* 🔥 live update agreement PDF row */
+                    if (pdfUrl) {
+                        const row = document.getElementById('agreementPdfRow');
+                        if (row) {
+                            row.classList.remove('empty');
+                            row.innerHTML = `<a href="${pdfUrl}" target="_blank"
+                style="color:#2563eb;text-decoration:none;word-break:break-all;">
+                📄 ${pdfUrl}
+            </a>`;
+                        }
+                    }
+
                     showToast('success', '✅', json.message || 'Pushed successfully');
                 } else {
                     showToast('error', '⚠️', json.message || 'Push failed');
