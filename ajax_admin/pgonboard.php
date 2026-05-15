@@ -2,15 +2,25 @@
 session_start();
 include "../db.php";
 include '../auth/kms/kms_config.php';
+/* 🐛 TEMP DEBUG — remove later */
+/* 🐛 DEEP DEBUG */
+echo "STEP 1 — Reached admin check<br>";
+echo "Method: " . $_SERVER['REQUEST_METHOD'] . "<br>";
+echo "Session ID: " . session_id() . "<br>";
+echo "user set? " . (isset($_SESSION['user']) ? 'YES' : 'NO') . "<br>";
+echo "role value: '" . ($_SESSION['user']['role'] ?? 'NOTSET') . "'<br>";
+echo "role length: " . strlen($_SESSION['user']['role'] ?? '') . "<br>";
+echo "role === 'admin'? " . ($_SESSION['user']['role'] === 'admin' ? 'TRUE' : 'FALSE') . "<br>";
 
-/* ============================================================
-   🔐 ADMIN CHECK
-============================================================ */
 if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
+    echo "<br>❌ ACCESS DENIED triggered here<br>";
     http_response_code(403);
     echo "Access Denied";
     exit;
 }
+
+echo "✅ ADMIN check PASSED<br>";
+// exit; ← isse hata bhi sakte ho dekho kahan tak chalta hai
 
 /* ============================================================
    🔓 KMS DECRYPT
