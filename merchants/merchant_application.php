@@ -7,7 +7,7 @@ include '../auth/kms/kms_config.php';
 
 use Aws\S3\S3Client;
 
-$token = $_SESSION['session_token'];
+$token = $_SESSION['session_token'] ?? '';
 
 if (
     (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['username']))
