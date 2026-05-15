@@ -114,7 +114,7 @@ $merchantuseremail = $_SESSION['merchant_info']['email'] ?? '';
 $merchantuseremail = decryptData($merchantuseremail);
 // echo "merchemail" . $merchantuseremail;
 if (isset($_SESSION['user'])) {
-    header("Location: admin");
+    header("Location: merchants-list.php");
     exit;
 }
 
