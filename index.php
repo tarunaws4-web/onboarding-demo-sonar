@@ -260,12 +260,18 @@ if ($application_id != '') {
 if ($application_id) {
 
     $q = mysqli_query($mysqli, "
-SELECT onboarding_step 
-FROM business_applications 
-WHERE id='$application_id'
-");
+        SELECT onboarding_step 
+        FROM business_applications 
+        WHERE id='$application_id'
+    ");
 
     $row = mysqli_fetch_assoc($q);
+
+    /* 🔥 onboarding complete (step 5) → dashboard pe bhej do */
+    if ((int)($row['onboarding_step'] ?? 0) === 5) {
+        header("Location: merchants/dashboard.php");
+        exit;
+    }
 }
 
 $flowStep = $appData['flow_step'] ?? 1;
