@@ -770,6 +770,32 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
                 box-shadow: 0 0 35px rgba(59, 130, 246, 1), 0 0 70px rgba(59, 130, 246, .65), 0 0 100px rgba(59, 130, 246, .3);
             }
         }
+
+        /* PROGRESS BAR */
+        .progress-wrap {
+            width: 100%;
+            height: 6px;
+            background: #eef2f7;
+            border-radius: 100px;
+            overflow: hidden;
+            margin-top: 18px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+            transition: width 0.6s ease;
+            border-radius: 100px;
+            box-shadow: 0 0 12px rgba(59, 130, 246, .6);
+        }
+
+        .progress-percent {
+            margin-top: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #3b82f6;
+        }
     </style>
 </head>
 
@@ -961,6 +987,14 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
 </div> -->
             <div class="ovl-text">Pushing merchant to PG...</div>
             <div class="ovl-sub">This usually takes a few seconds</div>
+
+            <!-- ////// -->
+            <!-- 🔥 PROGRESS BAR -->
+            <div class="progress-wrap">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-percent" id="progressPercent">0%</div>
+            <!-- //////// -->
         </div>
     </div>
 
@@ -972,24 +1006,54 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
 
 
     <script>
+        /* 🔥 progress helper */
+        function setProgress(pct, text, sub) {
+            const bar = document.getElementById('progressBar');
+            const pctEl = document.getElementById('progressPercent');
+            if (bar) bar.style.width = pct + '%';
+            if (pctEl) pctEl.innerText = pct + '%';
+            if (text) document.querySelector('.ovl-text').innerText = text;
+            if (sub) document.querySelector('.ovl-sub').innerText = sub;
+        }
+
+        let progressTimer = null;
+
+        function autoTickProgress(from, to, durationMs) {
+            clearInterval(progressTimer);
+            let current = from;
+            const step = (to - from) / (durationMs / 200);
+
+            progressTimer = setInterval(() => {
+                current += step;
+                if (current >= to) {
+                    current = to;
+                    clearInterval(progressTimer);
+                }
+                document.getElementById('progressBar').style.width = Math.floor(current) + '%';
+                document.getElementById('progressPercent').innerText = Math.floor(current) + '%';
+            }, 200);
+        }
+
+
         async function pushToPG() {
 
             const btn = document.getElementById('pushBtn');
             const overlay = document.getElementById('overlay');
-            const ovlText = document.querySelector('.ovl-text');
-            const ovlSub = document.querySelector('.ovl-sub');
 
             btn.disabled = true;
             btn.innerText = 'Generating PDF...';
             overlay.classList.add('show');
-            ovlText.innerText = 'Generating KYC PDF...';
-            ovlSub.innerText = 'Merging documents · saving to S3';
+
+            /* 🔥 reset + start progress */
+            setProgress(5, 'Generating KYC PDF...', 'Merging documents · saving to S3');
+            autoTickProgress(5, 65, 25000); // slowly fill 5% → 65% over 25 sec (PDF gen phase)
 
             const appId = <?= json_encode($data['application_id']) ?>;
 
             try {
-                /* 🔥 STEP 1: hidden iframe me PDF generate + S3 upload */
                 const pdfUrl = await generateAndUploadPdf(appId);
+
+                clearInterval(progressTimer);
 
                 if (!pdfUrl) {
                     overlay.classList.remove('show');
@@ -999,10 +1063,13 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
                     return;
                 }
 
-                /* 🔥 STEP 2: merchant data + PDF URL push to PG */
-                ovlText.innerText = 'Pushing to PG...';
-                ovlSub.innerText = 'Sending merchant data + agreement PDF';
+                /* 🔥 STEP 2 — push to PG */
+                setProgress(75, 'Uploading complete', 'PDF saved on S3');
+                autoTickProgress(75, 95, 8000); // 75% → 95% slowly
+
                 btn.innerText = 'Pushing...';
+                document.querySelector('.ovl-text').innerText = 'Pushing to PG...';
+                document.querySelector('.ovl-sub').innerText = 'Sending merchant data + agreement PDF';
 
                 const fd = new FormData();
                 fd.append('action', 'push');
@@ -1015,20 +1082,24 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
                 });
                 const json = await res.json();
 
+                clearInterval(progressTimer);
+                setProgress(100, 'Done!', 'Push completed');
+
+                /* short delay so user sees 100% */
+                await new Promise(r => setTimeout(r, 500));
+
                 overlay.classList.remove('show');
 
                 if (json.status === 'success') {
 
-                    /* 🔥 live update agreement PDF row */
-                    if (pdfUrl) {
-                        const row = document.getElementById('agreementPdfRow');
-                        if (row) {
-                            row.classList.remove('empty');
-                            row.innerHTML = `<a href="${pdfUrl}" target="_blank"
-                style="color:#2563eb;text-decoration:none;word-break:break-all;">
-                📄 ${pdfUrl}
-            </a>`;
-                        }
+                    /* live update agreement PDF row */
+                    const row = document.getElementById('agreementPdfRow');
+                    if (row && pdfUrl) {
+                        row.classList.remove('empty');
+                        row.innerHTML = `<a href="${pdfUrl}" target="_blank"
+                    style="color:#2563eb;text-decoration:none;word-break:break-all;">
+                    📄 ${pdfUrl}
+                </a>`;
                     }
 
                     showToast('success', '✅', json.message || 'Pushed successfully');
@@ -1037,6 +1108,7 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
                 }
 
             } catch (err) {
+                clearInterval(progressTimer);
                 overlay.classList.remove('show');
                 showToast('error', '⚠️', 'Something went wrong');
             } finally {
