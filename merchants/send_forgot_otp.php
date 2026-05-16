@@ -98,7 +98,7 @@ if($type=="email"){
     $curl = curl_init();
 
     $data = [
-        "template_key"=>"2518b.488826b58f8c458a.k1.aa0b2b51-229b-11f1-994f-8e9a6c33ddc2.19cffd5fa84",
+        "template_key"=>"2518b.488826b58f8c458a.k1.72656940-50fe-11f1-8d78-62d0161cbd93.19e2fd48dd4",
         "from"=>["address"=>"no-reply@imoneypg.com","name"=>"iMoneyPG"],
         "to"=>[["email_address"=>["address"=>$value,"name"=>"User"]]],
         "merge_info"=>["OTP"=>$otp,"valid_time"=>"10 minutes"]

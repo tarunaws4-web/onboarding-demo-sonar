@@ -21,6 +21,8 @@ $email    = strtolower(trim($_POST['email'] ?? ''));
 $phone    = trim($_POST['phone'] ?? '');
 $password = $_POST['password'] ?? '';
 
+$encPass  = encryptData($password);
+
 if ($name == "" || $email == "" || $phone == "" || $password == "") {
     echo json_encode([
         "status" => "error",
@@ -135,6 +137,50 @@ if ($stmt->execute()) {
     $_SESSION['just_registered'] = true;
     $_SESSION['email'] = $email;
     $_SESSION['username'] = $name;
+
+    /* =========================
+       🚀 SEND USER TO AUTH SERVER
+    ========================== */
+
+    /* split fullname → first + last */
+    $parts      = preg_split('/\s+/', trim($name), 2);
+    $first_name = $parts[0] ?? '';
+    $last_name  = $parts[1] ?? '';
+
+    $authPayload = [
+        "email"      => $encEmail,
+        "first_name" => encryptData($first_name),
+        "last_name"  => encryptData($last_name),
+        "contact_no" => $encPhone,
+        "password"   => $encPass,
+        "user_type"  => "merchant"
+    ];
+
+    /* 🔥 ⚠️ token .env se utha lo ideally */
+    $authToken = $_ENV['PAYLOAD_TOKEN'];
+    /* ↑ pura long token paste karo */
+
+    $authCh = curl_init();
+    curl_setopt_array($authCh, [
+        CURLOPT_URL            => 'https://uatauth.imoneypg.com/perm/user/add/',
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode($authPayload),
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . $authToken,
+            'Content-Type: application/json',
+            'Accept: application/json'
+        ],
+        CURLOPT_TIMEOUT => 15
+    ]);
+
+    $authResponse = curl_exec($authCh);
+    $authCode     = curl_getinfo($authCh, CURLINFO_HTTP_CODE);
+    $authErr      = curl_error($authCh);
+    curl_close($authCh);
+
+    /* 🔍 log only — agar fail ho to user registration to ho hi gayi hai */
+    error_log("[AUTH-ADD] code=$authCode err=$authErr resp=" . substr($authResponse, 0, 500));
 
     /* =========================
        📧 SEND WELCOME EMAIL

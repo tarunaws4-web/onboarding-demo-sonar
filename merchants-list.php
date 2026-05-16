@@ -423,7 +423,7 @@ if (isset($_SESSION['user'])) {
 										</td>
 										<td>
 											<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
-												target="_blank" class="btn btn-primary btn-sm radius-30 px-4">
+												target="_blank" class="btn btn-success shadow btn-sm radius-30 px-4">
 												Push to PG
 											</a>
 										</td>
