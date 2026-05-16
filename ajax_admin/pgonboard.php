@@ -9,6 +9,7 @@ if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
     echo "<br>❌ ACCESS DENIED triggered here<br>";
     http_response_code(403);
     echo "Access Denied";
+    header("location: ../logout.php");
     exit;
 }
 // exit; ← isse hata bhi sakte ho dekho kahan tak chalta hai
