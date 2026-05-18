@@ -6,6 +6,7 @@
     border-radius: 20px;
     padding: 18px;
     display: flex;
+    flex-direction:row; 
     align-items: center;
     gap: 15px;
     border: 1px solid #ececec;

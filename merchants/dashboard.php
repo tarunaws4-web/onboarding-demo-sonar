@@ -299,7 +299,7 @@ if ($application_id != '') {
 
 
         .section2 {
-            background-image: url('../assets/images/leopard2.jpg');
+            background-image: url('../assets/images/eagle.png');
             background-size: cover;
             background-position: center center;
             background-repeat: no-repeat;
@@ -445,7 +445,7 @@ if ($application_id != '') {
         /* ===== VERIFICATION CARDS ===== */
         .section4 {
             display: flex;
-            flex-direction: column !important;
+            flex-direction: row !important;
         }
 
         .verification-card {
@@ -563,7 +563,7 @@ if ($application_id != '') {
             display: block;
             font-size: 25px !important;
             font-weight: 600 !important;
-            color: #007bff;
+            color: #f6d3a9;
 
             /* soft premium glow */
             text-shadow: 0 2px 12px rgba(255, 255, 255, 0.08) !important;
@@ -592,6 +592,7 @@ if ($application_id != '') {
             object-fit: cover;
             transform: translate(-50%, -50%);
             z-index: 0;
+            display:none;
         }
 
         .overlay {
@@ -874,6 +875,7 @@ if ($application_id != '') {
         /* video safe */
         video {
             max-width: 100%;
+            
         }
 
         /* cards smooth */
@@ -908,7 +910,7 @@ if ($application_id != '') {
 
                 <div class="">
                     <img src="../assets/images/imoneypaylogo.png"
-                        style="height:28px; margin-right:10px; filter: brightness(0) invert(1);">
+                        style="height:28px; margin-right:10px; ">
                 </div>
 
                 <div class="glass-card" style="z-index: 4;">

@@ -690,6 +690,8 @@ body.dark-mode .logo-img {
     font-weight: 500;
     transition: .2s ease;
     box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+    width: 100%;
+    text-align: center;
 }
 
 .btn-primary-modern:hover {

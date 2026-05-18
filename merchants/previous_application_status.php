@@ -17,7 +17,7 @@ if ($onboardingStep < 5) {
 
 } else {
 
-    if ($status == "Approved")
+    if ($status == "Approved" || $status == "Verified" )
         $statusBadge = "success";
     elseif ($status == "Pending")
         $statusBadge = "info";

@@ -962,25 +962,33 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     </p>
 
 
-    <label class="form-label">Website</label>
+    <label class="form-label">Website 
+        <span style="font-size:12px;color:#888;font-weight:400;">(Optional)</span>
+    </label>
     <input type="text" class="form-control mb-3" id="url" placeholder="https://example.com"
         value="<?= $appData['url'] ?>" oninput="validateLink(this,'url_error')">
     <div class="text-danger small " id="url_error"></div>
 
 
-    <label class="form-label">Android App URL</label>
+    <label class="form-label">Android App URL
+        <span style="font-size:12px;color:#888;font-weight:400;">(Optional)</span>
+    </label>
     <input type="text" class="form-control mb-3" id="appurl1" placeholder="https://play.google.com/store/apps/..."
         value="<?= $appData['appurl1'] ?? '' ?>" oninput="validateLink(this,'appurl1_error')">
     <div class="text-danger small d-none" id="appurl1_error"></div>
 
 
-    <label class="form-label">iOS App URL</label>
+    <label class="form-label">iOS App URL
+        <span style="font-size:12px;color:#888;font-weight:400;">(Optional)</span>
+    </label>
     <input type="text" class="form-control mb-3" id="appurl2" placeholder="https://apps.apple.com/..."
         value="<?= $appData['appurl2'] ?? '' ?>" oninput="validateLink(this,'appurl2_error')">
     <div class="text-danger small d-none" id="appurl2_error"></div>
 
 
-    <label class="form-label">Other Link (Instagram / WhatsApp / etc)</label>
+    <label class="form-label">Other Link (Instagram / WhatsApp / etc)
+        <span style="font-size:12px;color:#888;font-weight:400;">(Optional)</span>
+    </label>
     <input type="text" class="form-control" id="otherurl" placeholder="https://..."
         value="<?= $appData['otherurl'] ?? '' ?>" oninput="validateLink(this,'otherurl_error')">
     <div class="text-danger small d-none" id="otherurl_error"></div>
