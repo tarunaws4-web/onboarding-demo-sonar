@@ -1,460 +1,632 @@
 <?php include 'header.php'; ?>
-<!--wrapper-->
 
 <?php
-
-
-
 session_start();
 
 if (isset($_SESSION['user']) && !empty($_SESSION['user']['email'])) {
-
-	// ✅ ADMIN LOGIN
-	header("Location: ../merchants-list.php");
-	exit;
-
+    header("Location: ../merchants-list.php");
+    exit;
 } elseif (isset($_SESSION['merchant_info']) || isset($_SESSION['merchant_info']['username'])) {
-	// Redirect to registration page
-	header("Location: dashboard.php");
-	exit();
-
+    header("Location: dashboard.php");
+    exit();
 }
-
-session_start();
 
 /* CLEAN SESSION */
 unset($_SESSION['otp']);
 unset($_SESSION['phone_otp']);
 unset($_SESSION['otp_data']);
-
 unset($_SESSION['forgot_otp_data']);
 unset($_SESSION['forgot_verified']);
-
 ?>
 
 <link rel="icon" href="../assets/images/imoneypayfav.jpg" type="image/png" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+
 <style>
-	.autth-img-cover-login {
-		background-image: url('../assets/images/thankyou3.jpg');
-		background-size: cover;
-		background-position: center center;
-		background-repeat: no-repeat;
-		width: 100%;
-		height: 100%;
-		/* or set a fixed height like 400px if needed */
-		position: relative;
-		overflow: hidden;
-	}
-	.auth-cover-left{
-		position: relative;
-		overflow: hidden;
-		    z-index: 2;
-			min-height: 100vh;
-	}
-	.auth-cover-left::after {
-    content: "";
+* { box-sizing: border-box; }
+html, body {
+    height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: #0e1726;
+}
+
+/* ============ SHELL ============ */
+.login-shell {
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 0.85fr;
+    background: #f5f7fa;
+}
+
+/* ============ LEFT (BRAND PANEL) ============ */
+.login-left {
+    position: relative;
+    overflow: hidden;
+    background-image: url('../assets/images/thankyou3.jpg');
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    padding: 50px 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+/* soft gradient — image visible top, dark fade at bottom for text readability */
+.login-left::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg,
+        rgba(0,0,0,0.10) 0%,
+        rgba(0,0,0,0.30) 40%,
+        rgba(10,25,41,0.85) 100%);
+    z-index: 1;
+}
+.login-left > * { position: relative; z-index: 2; }
+
+.brand-row {
+    display: flex; align-items: center; gap: 12px;
+    animation: fadeDown 0.6s ease;
+}
+.brand-row img {
+    height: 38px;
+    background: rgba(255,255,255,.08);
+    padding: 6px 8px;
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+}
+.brand-row .brand-text {
+    font-size: 18px; font-weight: 700; letter-spacing: -0.3px;
+}
+
+.left-content {
+    animation: fadeUp 0.7s ease 0.1s both;
+}
+.left-tagline {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    letter-spacing: -1px;
+}
+.left-tagline .accent {
+    background: linear-gradient(135deg, #60a5fa, #c084fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.left-sub {
+    font-size: 15px;
+    color: #cbd5e1;
+    line-height: 1.6;
+    max-width: 480px;
+    margin-bottom: 28px;
+}
+
+.feat-pills {
+    display: flex; flex-wrap: wrap; gap: 10px;
+}
+.feat-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px;
+    background: rgba(255,255,255,.08);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #fff;
+}
+.feat-pill i { color: #60a5fa; font-size: 14px; }
+
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 32px;
+    animation: fadeUp 0.7s ease 0.3s both;
+}
+.stat-card {
+    background: rgba(255,255,255,.06);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 16px;
+    padding: 14px 16px;
+}
+.stat-num {
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #fff, #60a5fa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.stat-label {
+    font-size: 11px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-top: 2px;
+}
+
+.left-footer {
+    font-size: 12px;
+    color: #94a3b8;
+    animation: fadeUp 0.7s ease 0.5s both;
+}
+
+/* ============ RIGHT (FORM PANEL) ============ */
+.login-right {
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    position: relative;
+    overflow-y: auto;
+}
+.login-right::before {
+    content: '';
     position: absolute;
-    bottom: 0;
-    left: 0;
+    top: -100px; right: -100px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(59,130,246,.15) 0%, transparent 70%);
+    border-radius: 50%;
+}
+
+.form-container {
     width: 100%;
-    height: 60%; /* 🔥 adjust kar sakte ho */
-
-    background: linear-gradient(
-        to top,
-        rgba(0, 0, 0, 0.85) 0%,
-        rgba(0, 0, 0, 0.6) 40%,
-        rgba(0, 0, 0, 0.2) 70%,
-        rgba(0, 0, 0, 0) 100%
-    );
-
+    max-width: 420px;
+    animation: fadeUp 0.5s ease 0.2s both;
+    position: relative;
     z-index: 1;
 }
 
-	.blr {
-		/* background-color: rgba(251, 251, 251, 0.97) !important; */
-		background: linear-gradient(135deg, #f8fbfffc, #f3f6ff);
-		backdrop-filter: blur(10px) !important;
+.mobile-brand {
+    display: none;
+    margin-bottom: 24px;
+}
+.mobile-brand img { height: 38px; }
 
-	}
+.form-header { margin-bottom: 32px; }
+.form-header .tag {
+    display: inline-block;
+    font-size: 12px;
+    color: #94a3b8;
+    font-weight: 500;
+    margin-bottom: 8px;
+}
+.form-header h1 {
+    font-size: 30px;
+    font-weight: 800;
+    color: #0e1726;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    margin: 0 0 6px;
+}
+.form-header p {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0;
+}
 
-	.login-box {
-		width: 100%;
-		max-width: 380px;
-	}
+.field {
+    margin-bottom: 18px;
+}
+.field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 8px;
+    letter-spacing: 0.2px;
+}
+.input-wrap {
+    position: relative;
+}
+.input-wrap i.left-icon {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 18px;
+    transition: 0.2s;
+}
+.input-wrap input {
+    width: 100%;
+    padding: 13px 14px 13px 44px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #f8fafc;
+    color: #0e1726;
+    transition: 0.2s;
+}
+.input-wrap input::placeholder { color: #94a3b8; }
+.input-wrap input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(59,130,246,.10);
+}
+.input-wrap input:focus + .clear-icon,
+.input-wrap input:focus ~ .left-icon { color: #3b82f6; }
 
-	.login-title {
-		font-size: 28px;
-		font-weight: 600;
-	}
+.toggle-pass {
+    position: absolute;
+    top: 50%; right: 14px;
+    transform: translateY(-50%);
+    background: none; border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    font-size: 18px;
+    padding: 4px;
+}
+.toggle-pass:hover { color: #3b82f6; }
 
-	.form-control {
-		height: 46px;
-		border-radius: 8px;
-	}
+.field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.forgot-link {
+    font-size: 12px;
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+}
+.forgot-link:hover { text-decoration: underline; }
 
-	.btn-primary {
-		height: 46px;
-		border-radius: 8px;
-		background: linear-gradient(to right, #2b2f3a, #1c1f26);
-		border: none;
-	}
+.error-box {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-left: 3px solid #ef4444;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: none;
+    animation: shake 0.35s ease;
+}
+.error-box.show { display: block; }
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-5px); }
+    40%     { transform: translateX(5px); }
+    60%     { transform: translateX(-3px); }
+    80%     { transform: translateX(3px); }
+}
 
-	.blr1 {
-		/* background-color: rgba(22, 22, 22, 0.5) !important; */
-		/* backdrop-filter: blur(20px) !important; */
-		color: white;
-		z-index: 2;
-		display: flex;
-		justify-content: space-between;
-		flex-direction: column;
+.btn-signin {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 10px 24px rgba(59,130,246,.32);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+.btn-signin:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(59,130,246,.45);
+}
+.btn-signin:active { transform: translateY(0); }
+.btn-signin:disabled {
+    background: #cbd5e1;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+.btn-signin i {
+    transition: transform 0.25s;
+    font-size: 18px;
+}
+.btn-signin:hover:not(:disabled) i { transform: translateX(4px); }
 
-	}
+.spinner-inline {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
-	.card {
-		text-align: left !important;
-	}
+.policy {
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: center;
+    margin-top: 14px;
+    line-height: 1.5;
+}
+.policy a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+}
+.policy a:hover { text-decoration: underline; }
 
-	.login-title {
-		font-size: 50px;
-		line-height: 1;
-	}
+.divider {
+    margin: 22px 0 16px;
+    text-align: center;
+    position: relative;
+    color: #94a3b8;
+    font-size: 12px;
+}
+.divider::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 1px;
+    background: #e2e8f0;
+}
+.divider span {
+    background: #fff;
+    padding: 0 14px;
+    position: relative;
+}
 
-	/* 🔥 RIGHT PANEL ENTRY ANIMATION */
-	.loginbody {
-		opacity: 0;
-		transform: translateX(40px) scale(0.98);
-		animation: rightFadeIn 0.4s ease-out forwards;
-	}
+.signup-line {
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+}
+.signup-line a {
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: none;
+}
+.signup-line a:hover { text-decoration: underline; }
 
-	.video-bg {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
-		overflow: hidden;
-		z-index: 0;
-	}
+/* ============ ANIMATIONS ============ */
+@keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
 
-	.video-bg video {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-
-	/* animation */
-	@keyframes rightFadeIn {
-		to {
-			opacity: 1;
-			transform: translateX(0) scale(1);
-		}
-	}
-
-	@media screen and (max-width: 500px) {
-		.login-title {
-			font-size: 28px !important;
-		}
-
-		.blr {
-			background-color: rgba(251, 251, 251, 0.94) !important;
-			backdrop-filter: blur(0px) !important;
-
-		}
-	}
+/* ============ MOBILE ============ */
+@media (max-width: 900px) {
+    html, body { overflow: auto; }
+    .login-shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+    .login-left { display: none; }
+    .login-right { padding: 30px 20px; min-height: 100vh; }
+    .mobile-brand { display: flex; align-items: center; gap: 10px; }
+    .mobile-brand img { height: 30px; }
+    .mobile-brand .brand-text { font-weight: 700; color: #0e1726; }
+}
 </style>
 
-<div class="autth-img-cover-login">
+<div class="login-shell">
 
-	<div class="wrapper">
-		<div class="section-authentication-cover ">
-			<div class="">
-				<div class="row g-0 autth-img-cover-login">
+    <!-- ============ LEFT (BRAND) ============ -->
+    <div class="login-left">
 
-					<div
-						class="col-12 col-xl-6 col-xxl-7 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
-						<!-- 🔥 VIDEO BACKGROUND -->
-					<div class="video-bg">
-							<video autoplay muted loop playsinline>
-								<source src="https://v1.pinimg.com/videos/iht/720p/eb/91/20/eb9120cd48ef56676b103ac2cc9233b9.mp4" type="video/mp4">
-							</video>
-						</div>
-						<div class="card shadow-none bg-transparent shadow-none rounded-0 mb-0 autth-img-cover-login ">
+        <div class="brand-row">
+            <img src="../assets/images/imoneypaylogosquare.png" alt="iMoneyPG">
+            <span class="brand-text">iMoneyPG</span>
+        </div>
 
-							<div class="card-body d-flex p-3"
-								style="flex-direction:row;justify-content:space-between;align-items:start; flex-direction:column;">
+        <div class="left-content">
+            <h2 class="left-tagline">
+                Simplifying<br>
+                Payments for<br>
+                <span class="accent">Modern Businesses.</span>
+            </h2>
+            <p class="left-sub">
+                Accept payments seamlessly, manage compliance, and onboard merchants — all from one secure platform built for scale.
+            </p>
 
-								<img src="../assets/images/imoneypaylogosquare.png"
-     style="margin-left:20px; width:30px; box-shadow: 0 4px 10px rgba(1, 81, 116, 0.69); border-radius:6px;"
-     class="mt-3">
+            <div class="feat-pills">
+                <span class="feat-pill"><i class='bx bxs-check-circle'></i> 100+ Payment Methods</span>
+                <span class="feat-pill"><i class='bx bxs-check-circle'></i> Easy Integration</span>
+                <span class="feat-pill"><i class='bx bxs-check-circle'></i> Powerful Dashboard</span>
+            </div>
 
-								<div class="blr1 p-4 rounded " style="width:560px; ">
-									
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-num">8M+</div>
+                    <div class="stat-label">Merchants</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">99.9%</div>
+                    <div class="stat-label">Uptime</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">256-bit</div>
+                    <div class="stat-label">Encryption</div>
+                </div>
+            </div>
+        </div>
 
-									<div class="mt-3 d-flex align-items-center flex-cols">
+        <div class="left-footer">
+            © <?= date('Y') ?> iMoneyPG · All rights reserved
+        </div>
 
-										<div style="font-size:45px;font-weight:500; line-height:1; color:white">
-											<!-- Join <span style="color:green;font-weight:700;font-size:26px;">8
-												Million+</span> -->
-											Simplifying Payments for Modern Businesses
-										</div>
-									</div>
+    </div>
 
-									<div class="mt-3 text-gray" style="font-size:14px;">
-										<span>✔ 100+ Payment Methods</span>
-										&nbsp;&nbsp;|&nbsp;&nbsp;
-										<span>✔ Easy Integration</span>
-										&nbsp;&nbsp;|&nbsp;&nbsp;
-										<span>✔ Powerful Dashboard</span>
-									</div>
+    <!-- ============ RIGHT (FORM) ============ -->
+    <div class="login-right">
 
-								</div>
+        <div class="form-container">
 
-							</div>
-						</div>
-					</div>
-					<div
-						class="col-12 col-xl-6 col-xxl-5 auth-cover-right align-items-center justify-content-center blr  ">
+            <div class="mobile-brand">
+                <img src="../assets/images/imoneypayfav.jpg" alt="iMoneyPG">
+                <span class="brand-text">iMoneyPG</span>
+            </div>
 
-						<div class="card rounded-0 m-3 shadow-none bg-transparent mb-0">
-							<div class="card-body p-sm-5 loginbody">
-								<div class="">
-									<div class="mb-3 text-left">
-										<img src="../assets/images/imoneypaylogo.png" width="120" alt="">
-									</div>
-									<div class="text-left mb-4">
-										<h5 class="mb-4" style="font-size:14px; color:gray; font-weight:100;">Welcome to
-											iMoneyPG</h5>
-										<p class="mb-0 login-title" style="font-weight:500;">Get
-											started with your email or phone number</p>
-									</div>
-									<hr class="my-4">
-									<div class="form-body">
-										<form class="row g-3" method="" id="loginForm">
-											<div class="col-12">
-												<!-- <label for="inputEmailAddress" class="form-label">Email or
-													Number</label> -->
-												<input type="text" class="form-control" name="emailorphone"
-													id="inputEmailAddress" placeholder="jhon@example.com or 9876543210"
-													autocomplete="off" required>
-											</div>
+            <div class="form-header">
+                <span class="tag">Welcome back</span>
+                <h1>Sign in to your account</h1>
+                <p>Get started with your email or phone number</p>
+            </div>
 
-											<div class="col-12">
-												<label for="inputChoosePassword" class="form-label">Password</label>
-												<div class="input-group" id="show_hide_password">
-													<input type="password" class="form-control border-end-0"
-														name="password" id="inputChoosePassword"
-														placeholder="Enter Password" autocomplete="off" required>
-													<a href="javascript:;" class="input-group-text bg-transparent"><i
-															class="bx bx-hide"></i></a><br>
+            <div id="loginError" class="error-box"></div>
 
-												</div>
-												<div id="loginError"
-													style="color:red; font-size:13px; margin-top:10px;"></div>
-												<div id="signup-erro" class="text-primary small mt-2"
-													style="width: 100%;"><a href="forgot_password.php"
-														style="text-align: right;">Forgot Password</a></div>
+            <form id="loginForm" autocomplete="off">
 
-											</div>
+                <div class="field">
+                    <label for="inputEmailAddress">Email or Phone Number</label>
+                    <div class="input-wrap">
+                        <i class='bx bx-user left-icon'></i>
+                        <input type="text" id="inputEmailAddress" name="emailorphone"
+                               placeholder="you@example.com or 9876543210" required>
+                    </div>
+                </div>
 
+                <div class="field">
+                    <div class="field-row">
+                        <label for="inputChoosePassword">Password</label>
+                        <a href="forgot_password.php" class="forgot-link">Forgot password?</a>
+                    </div>
+                    <div class="input-wrap" id="show_hide_password">
+                        <i class='bx bx-lock-alt left-icon'></i>
+                        <input type="password" id="inputChoosePassword" name="password"
+                               placeholder="Enter your password" required>
+                        <button type="button" class="toggle-pass" aria-label="Show password">
+                            <i class='bx bx-hide'></i>
+                        </button>
+                    </div>
+                </div>
 
-											<div class="col-12">
-												<div class="d-grid">
-													<button type="buttom" id="loginBtn" class="btn btn-primary">
-														Sign in
-													</button>
-												</div>
-												<div class="policy-text">
-													By continuing, you agree to our
-													<a href="#">Privacy Policy</a> and
-													<a href="#">Terms of Use</a>.
-												</div>
+                <button type="submit" id="loginBtn" class="btn-signin">
+                    Sign in <i class='bx bx-right-arrow-alt'></i>
+                </button>
 
-												<style>
-													.policy-text {
-														font-size: 13px;
-														color: #6b7280;
-														margin-top: 12px;
-														text-align: center;
-													}
+                <div class="policy">
+                    By continuing, you agree to our
+                    <a href="https://www.imoneypay.in/privacy-policy" target="_blank">Privacy Policy</a> and
+                    <a href="https://www.imoneypay.in/terms-conditions" target="_blank">Terms of Use</a>.
+                </div>
 
-													.policy-text a {
-														color: #2563eb;
-														text-decoration: none;
-														font-weight: 500;
-													}
+                <div class="divider"><span>OR</span></div>
 
-													.policy-text a:hover {
-														text-decoration: underline;
-													}
-												</style>
+                <div class="signup-line">
+                    Don't have an account? <a href="merchant_register.php">Create one</a>
+                </div>
 
+            </form>
 
-												<div class="col-12 mt-3">
-													<div class="text-center">
-														<p class="mb-0">Don't have an account yet?
-															<a href="merchant_register.php">Sign up here</a>
-														</p>
-													</div>
-												</div>
+        </div>
 
-										</form>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-
-				</div>
-				<!--end row-->
-			</div>
-		</div>
-	</div>
+    </div>
 </div>
 
 
 <script>
-	// login by ajaax
-	document.addEventListener("DOMContentLoaded", function () {
+/* ============ LOGIN AJAX (same backend, same IDs) ============ */
+document.addEventListener("DOMContentLoaded", function () {
 
-		const btn = document.getElementById("loginBtn");
-		// 🔥 BUTTON LOADING START
-		let originalText = btn.innerHTML;
+    const form     = document.getElementById("loginForm");
+    const btn      = document.getElementById("loginBtn");
+    const errorDiv = document.getElementById("loginError");
+    const originalText = btn.innerHTML;
 
-		btn.addEventListener("click", function (e) {
+    function showError(msg) {
+        errorDiv.innerText = msg;
+        errorDiv.classList.remove('show');
+        void errorDiv.offsetWidth;  /* reflow → restart shake */
+        errorDiv.classList.add('show');
+    }
 
-			e.preventDefault();
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (btn.disabled) return;
 
-			// 🔥 prevent double click
-			if (btn.disabled) return;
+        const email    = document.getElementById("inputEmailAddress").value.trim();
+        const password = document.getElementById("inputChoosePassword").value;
 
-			let email = document.getElementById("inputEmailAddress").value;
-			let password = document.getElementById("inputChoosePassword").value;
-			let errorDiv = document.getElementById("loginError");
+        errorDiv.classList.remove('show');
 
-			errorDiv.innerText = "";
+        if (!email || !password) {
+            showError("Please enter email/phone and password");
+            return;
+        }
 
-			if (!email || !password) {
-				errorDiv.innerText = "Please enter email/phone and password";
-				return;
-			}
+        btn.innerHTML = `<span class="spinner-inline"></span> Signing in...`;
+        btn.disabled = true;
 
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                pos => sendLogin(email, password, pos.coords.latitude, pos.coords.longitude),
+                ()  => sendLogin(email, password, '', '')
+            );
+        } else {
+            sendLogin(email, password, '', '');
+        }
+    });
 
-			btn.innerHTML = `Signing in <span class="spinner-border spinner-border-sm"></span>`;
-			btn.disabled = true;
+    function sendLogin(email, password, lat, lng) {
 
-			// 🔥 GET GPS LOCATION
-			if (navigator.geolocation) {
+        fetch("loginprocess.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body:
+                "emailorphone=" + encodeURIComponent(email) +
+                "&password="    + encodeURIComponent(password) +
+                "&lat=" + lat +
+                "&lng=" + lng
+        })
+        .then(res => res.json())
+        .then(res => {
 
-				navigator.geolocation.getCurrentPosition(function (pos) {
-
-					sendLogin(email, password, pos.coords.latitude, pos.coords.longitude);
-
-				}, function () {
-
-					// ❌ user denied
-					sendLogin(email, password, '', '');
-				});
-
-			} else {
-				sendLogin(email, password, '', '');
-			}
-
-		});
-
-		function sendLogin(email, password, lat, lng) {
-
-			fetch("loginprocess.php", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/x-www-form-urlencoded"
-				},
-				body:
-					"emailorphone=" + encodeURIComponent(email) +
-					"&password=" + encodeURIComponent(password) +
-					"&lat=" + lat +
-					"&lng=" + lng
-			})
-				.then(res => res.json())
-				.then(res => {
-
-					// 🔥 RESET BUTTON
-					btn.innerHTML = originalText;
-					btn.disabled = false;
-
-					if (res.status === "success") {
-						// 🔥 SUCCESS FEEL
-						btn.innerHTML = "Welcome, you're signing...";
-						// btn.classList.remove("btn-primary");
-						// btn.classList.add("btn-success");
-						window.location.href = res.redirect;
-					} else {
-						document.getElementById("loginError").innerText = res.message;
-					}
-				}).catch(() => {
-
-					// 🔥 ERROR CASE RESET
-					btn.innerHTML = originalText;
-					btn.disabled = false;
-
-					document.getElementById("loginError").innerText = "Server error";
-				});
-
-		}
-
-	});
-
-</script>
-
-
-
-
-
-<script>
-	document.addEventListener("DOMContentLoaded", function () {
-		const togglePassword = document.querySelector("#show_hide_password a");
-		const passwordInput = document.querySelector("#show_hide_password input");
-		const icon = document.querySelector("#show_hide_password i");
-
-		togglePassword.addEventListener("click", function (e) {
-			e.preventDefault();
-			if (passwordInput.type === "password") {
-				passwordInput.type = "text";
-				icon.classList.remove("bx-hide");
-				icon.classList.add("bx-show");
-			} else {
-				passwordInput.type = "password";
-				icon.classList.remove("bx-show");
-				icon.classList.add("bx-hide");
-			}
-		});
-	});
-
-	 document.addEventListener("DOMContentLoaded", function() {
-
-            document.addEventListener("contextmenu", function(e) {
-                e.preventDefault();
-            });
-            document.addEventListener("keydown", function(e) {
-
-                if (e.key === "F12") {
-                    e.preventDefault();
-                }
-
-                if (e.ctrlKey && e.shiftKey && e.key === "I") {
-                    e.preventDefault();
-                }
-
-                if (e.ctrlKey && e.key === "u") {
-                    e.preventDefault();
-                }
-
-                if (e.ctrlKey && e.shiftKey && e.key === "C") {
-                    e.preventDefault();
-                }
-
-            });
-
+            if (res.status === "success") {
+                btn.innerHTML = `<i class='bx bx-check'></i> Success! Redirecting...`;
+                setTimeout(() => { window.location.href = res.redirect; }, 400);
+            } else {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                showError(res.message || "Login failed");
+            }
+        })
+        .catch(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            showError("Server error. Please try again.");
         });
+    }
 
+    /* ============ SHOW/HIDE PASSWORD ============ */
+    const toggleBtn   = document.querySelector("#show_hide_password .toggle-pass");
+    const passInput   = document.querySelector("#show_hide_password input");
+    const toggleIcon  = toggleBtn.querySelector("i");
+
+    toggleBtn.addEventListener("click", function () {
+        if (passInput.type === "password") {
+            passInput.type = "text";
+            toggleIcon.classList.remove("bx-hide");
+            toggleIcon.classList.add("bx-show");
+        } else {
+            passInput.type = "password";
+            toggleIcon.classList.remove("bx-show");
+            toggleIcon.classList.add("bx-hide");
+        }
+    });
+
+    /* ============ DEVTOOLS BLOCK (existing behaviour) ============ */
+    document.addEventListener("contextmenu", e => e.preventDefault());
+    document.addEventListener("keydown", e => {
+        if (e.key === "F12") e.preventDefault();
+        if (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "C" || e.key === "J")) e.preventDefault();
+        if (e.ctrlKey && (e.key === "u" || e.key === "U")) e.preventDefault();
+    });
+});
 </script>

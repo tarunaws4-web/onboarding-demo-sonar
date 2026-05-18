@@ -17,15 +17,21 @@ header('Content-Type: application/json');
 //     return base64_encode(openssl_encrypt($data, "AES-256-CBC", $key, 0, $iv));
 // }
 
+/* 🔐 SESSION CHECK */
+if (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['application_id'])) {
+    echo json_encode(["status" => "error", "message" => "Unauthorized"]);
+    exit;
+}
+
 /* 🔐 INPUT VALIDATION */
 if (!isset($_POST['application_id'])) {
     echo json_encode(["status" => "error", "message" => "Missing ID"]);
     exit;
 }
 
-$id = $_SESSION['merchant_info']['application_id'];
-$field = $_POST['field'];
-$value = $_POST['value'];
+$id    = $_SESSION['merchant_info']['application_id'];   /* trusted from session */
+$field = $_POST['field'] ?? '';
+$value = $_POST['value'] ?? '';
 
 /* 🔐 ALLOWED FIELDS */
 $allowed = [
@@ -39,7 +45,7 @@ $allowed = [
 
     "fullnameadn","designationadn","numberadn","personalemailadn","aadhaarnumberadn","pannumberadn",
 
-    "accountname","bankname","branchname","accountnumber","ifsccode","accounttype","status",
+    "accountname","bankname","branchname","accountnumber","ifsccode","accounttype",
 
     "totalvolume","numberofusers","sixmonthprojectionamount","sixmonthprojectionuser",
     "numoftransactions","disbursedamount","mintransaction","maxtransaction","thresholdlimit"
@@ -54,8 +60,8 @@ if (!in_array($field, $allowed)) {
 /* 🔥 ALL FIELDS ENCRYPT */
 $value = encryptData($value);
 
-/* 💾 UPDATE */
-$sql = "UPDATE business_applications SET $field=? WHERE id=?";
+/* 💾 UPDATE — $field already whitelisted above */
+$sql  = "UPDATE business_applications SET `$field`=? WHERE id=?";
 $stmt = $mysqli->prepare($sql);
 $stmt->bind_param("ss", $value, $id);
 

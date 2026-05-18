@@ -44,7 +44,7 @@ if(
         "status"=>"error",
         "message"=>"Please complete verification first"
     ]);
-    // exit;
+    exit;   /* 🔥 SECURITY: do NOT allow registration without verified email + phone */
 }
 
 /* 🔥 MATCH CHECK (ANTI TAMPERING) */

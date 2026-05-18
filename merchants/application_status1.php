@@ -16,7 +16,8 @@
 .app-status-grid {
     display: flex;
     gap: 15px;
-    flex-wrap: wrap;
+    /* flex-wrap: wrap; */
+    flex-direction: column;
 }
 
 /* CARD */

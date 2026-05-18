@@ -3,26 +3,11 @@
 include '../db.php';
 session_start();
 
-/* 🔥 NEW ADD */
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
+include '../audit/audit_helper.php';
 
 header('Content-Type: application/json');
-
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
-
-/* ❌ OLD ENCRYPT FUNCTION REMOVED */
-/*
-function encryptData($data) {
-    if ($data === null || $data === '') return $data;
-
-    $key = hash('sha256', SECRET_KEY);
-    $iv = substr(hash('sha256', SECRET_IV), 0, 16);
-
-    return base64_encode(openssl_encrypt($data, "AES-256-CBC", $key, 0, $iv));
-}
-*/
 
 
 if (!isset($_SESSION['admin_update_id'])) {
@@ -30,7 +15,8 @@ if (!isset($_SESSION['admin_update_id'])) {
     exit;
 }
 
-$id = $_SESSION['admin_update_id'] ?? '';
+$id          = $_SESSION['admin_update_id'] ?? '';
+$admin_email = $_SESSION['user']['email']   ?? 'unknown';
 
 $allowed = [
     "totalvolume",
@@ -44,23 +30,22 @@ $allowed = [
     "thresholdlimit"
 ];
 
-$fields = [];
-$params = [];
-$types = "";
+$fields = [];   /* "col=?"  */
+$params = [];   /* values   */
+$types  = "";
+$newMap = [];   /* col => newEncrypted (for audit) */
 
 foreach ($_POST as $key => $value) {
 
-    if (in_array($key, $allowed)) {
+    if (!in_array($key, $allowed, true)) continue;
 
-        /* 🔐 ENCRYPT EACH FIELD (KMS) */
-        $value = encryptData($value);
+    /* 🔐 encrypt each */
+    $encValue = encryptData($value);
 
-        $fields[] = "$key=?";
-        $params[] = $value;
-        $types .= "s";
-
-    }
-
+    $fields[]      = "`$key`=?";
+    $params[]      = $encValue;
+    $types        .= "s";
+    $newMap[$key]  = $encValue;
 }
 
 if (empty($fields)) {
@@ -68,8 +53,10 @@ if (empty($fields)) {
     exit;
 }
 
-$sql = "UPDATE business_applications SET " . implode(",", $fields) . " WHERE id=?";
+/* 📌 AUDIT — fetch old values BEFORE update */
+$oldValues = getOldRowValues($mysqli, 'business_applications', 'id', $id, array_keys($newMap));
 
+$sql  = "UPDATE business_applications SET " . implode(",", $fields) . " WHERE id=?";
 $stmt = $mysqli->prepare($sql);
 
 if (!$stmt) {
@@ -77,21 +64,22 @@ if (!$stmt) {
     exit;
 }
 
-/* add id at end */
 $params[] = $id;
-$types .= "s";
+$types   .= "s";
 
 $stmt->bind_param($types, ...$params);
 
 if ($stmt->execute()) {
+
+    /* 🔥 LOG changed fields */
+    logRowChanges($mysqli, 'business_applications', $id, $oldValues, $newMap, $admin_email);
 
     echo json_encode(["status" => "success"]);
 
 } else {
 
     echo json_encode([
-        "status" => "error",
+        "status"  => "error",
         "message" => $stmt->error
     ]);
-
 }

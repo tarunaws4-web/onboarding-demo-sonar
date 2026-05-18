@@ -580,6 +580,146 @@ $phone_verified = $appData['phone_verified'] ?? 0;
         .profile-menu {
             z-index: 999999999 !important;
         }
+
+
+        /* ====================================================
+           🔥 ONBOARDING UI POLISH — animations + smooth feel
+        ==================================================== */
+
+        /* Smooth step transition when active */
+        .step-section {
+            display: none;
+        }
+        .step-section.active {
+            display: block;
+            animation: stepFadeIn 0.45s cubic-bezier(.4,0,.2,1);
+        }
+        @keyframes stepFadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Form input focus polish */
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 4px rgba(59,130,246,.10) !important;
+            transition: 0.2s ease;
+        }
+
+        /* Button hover bounce */
+        .im-button,
+        .btn-primary {
+            transition: 0.25s cubic-bezier(.4,0,.2,1) !important;
+            position: relative;
+            overflow: hidden;
+        }
+        .im-button:hover:not(:disabled),
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 30px rgba(13,110,253,.35) !important;
+        }
+        .im-button:active,
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Inline error shake */
+        .text-danger:not(.d-none) {
+            animation: errorShake 0.35s ease;
+        }
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            20%      { transform: translateX(-5px); }
+            40%      { transform: translateX(5px); }
+            60%      { transform: translateX(-3px); }
+            80%      { transform: translateX(3px); }
+        }
+
+        /* Stepper sidebar — active step glow */
+        .bs-stepper .step.active .bs-stepper-circle {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
+            box-shadow: 0 0 0 4px rgba(59,130,246,.15);
+            transform: scale(1.05);
+            transition: 0.3s ease;
+        }
+
+        /* OTP input animation */
+        .otp-input,
+        .otp-phoneinput,
+        .otp-inputaadhaar,
+        .otp-emailadn,
+        .otp-aadhaaradn,
+        .otp-auth2 {
+            transition: 0.2s ease !important;
+        }
+        .otp-input:focus,
+        .otp-phoneinput:focus,
+        .otp-inputaadhaar:focus,
+        .otp-emailadn:focus,
+        .otp-aadhaaradn:focus,
+        .otp-auth2:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59,130,246,.20);
+        }
+
+        /* File upload zone hover */
+        .upload-card,
+        input[type="file"] + label {
+            transition: 0.25s;
+        }
+
+        /* Progress bar smooth */
+        #stepProgressBar {
+            transition: width 0.5s cubic-bezier(.4,0,.2,1), background 0.3s;
+        }
+
+        /* Verified pill pulse */
+        .text-success {
+            animation: greenGlow 2s ease-in-out infinite;
+        }
+        @keyframes greenGlow {
+            0%, 100% { text-shadow: 0 0 0 rgba(16,185,129,0); }
+            50%      { text-shadow: 0 0 8px rgba(16,185,129,.4); }
+        }
+
+        /* Toast smooth */
+        #kycToast {
+            transition: 0.4s cubic-bezier(.4,0,.2,1);
+        }
+
+        /* Save/Continue button when disabled (during submit) */
+        button:disabled {
+            opacity: 0.65;
+            cursor: not-allowed !important;
+        }
+
+        /* Card hover lift on biz-card */
+        .biz-card {
+            transition: 0.3s cubic-bezier(.4,0,.2,1) !important;
+            cursor: pointer;
+        }
+        .biz-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(59,130,246,.18) !important;
+        }
+        .biz-card.active {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.15), 0 10px 24px rgba(59,130,246,.20) !important;
+        }
+
+        /* Sidebar item hover */
+        .step-trigger {
+            transition: 0.25s ease;
+        }
+        .step-trigger:hover {
+            background: rgba(59,130,246,.05);
+        }
+
+        /* Smooth scroll for scroll box */
+        #scrollBox {
+            scroll-behavior: smooth;
+        }
     </style>
 
 </head>

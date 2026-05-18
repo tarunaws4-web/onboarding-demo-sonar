@@ -29,26 +29,34 @@ if ($onboardingStep < 5) {
 
 if ($application_id != '' && $status != "Cancelled" && $merchant_trash != "y") {
 
-    $submitted = !empty($appData["submitted_at"])
+    $hasSubmitted = !empty($appData["submitted_at"]) && $appData["submitted_at"] !== '0000-00-00 00:00:00';
+    $submitted    = $hasSubmitted
         ? date("d M Y, h:i A", strtotime($appData["submitted_at"]))
-        : '-';
+        : '';
+
+    $businessName = !empty($appData["businessname"]) ? htmlspecialchars($appData["businessname"]) : 'Unnamed Business';
+    $gstinDisplay = !empty($appData["gstin"]) ? htmlspecialchars($appData["gstin"]) : '— not provided —';
 
     echo '
 <div class="onboard-card">
 
     <div class="onboard-left">
         <div class="onboard-meta">
-            <span class="app-id">Application ID: <b>#' . $application_id . '</b></span>
+            <span class="app-id">Application ID: <b>#' . htmlspecialchars($application_id) . '</b></span>
         </div>
 
-        <h3 class="business-name" style="max-width:350px">' . htmlspecialchars($appData["businessname"]) . '</h3>
-        <p class="gstin">GSTIN: ' . htmlspecialchars($appData["gstin"]) . '</p>
+        <h3 class="business-name" style="max-width:350px">' . $businessName . '</h3>
+        <p class="gstin">GSTIN: ' . $gstinDisplay . '</p>
 
-        <div class="onboard-footer">
-           <small>
-Submitted on : ' . $submitted . '
-</small><br>
-            <span class="status-badge ' . $statusBadge . '">' . $statusText . '</span>
+        <div class="onboard-footer">';
+
+    if ($hasSubmitted) {
+        echo '<small style="color:#64748b;display:block;margin-bottom:6px">
+                <i class="bx bx-time-five" style="vertical-align:middle"></i> Submitted on ' . $submitted . '
+              </small>';
+    }
+
+    echo '  <span class="status-badge ' . $statusBadge . '">' . $statusText . '</span>
         </div>
     </div>
 
@@ -62,10 +70,20 @@ Submitted on : ' . $submitted . '
 
     } else {
 
+        /* 🔥 clean initial-based placeholder (no more cat video) */
+        $initial = !empty($appData["fullname"])
+            ? strtoupper(substr(trim($appData["fullname"]), 0, 1))
+            : (!empty($appData["businessname"]) ? strtoupper(substr(trim($appData["businessname"]), 0, 1)) : '?');
+
         echo '
-    <video autoplay muted loop playsinline style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
-        <source src="../assets/images/cat1.mp4" type="video/mp4">
-    </video>';
+    <div style="
+        width:100%; height:100%;
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        display:grid; place-items:center;
+        color:#fff; font-size:32px; font-weight:700;
+        letter-spacing:-1px;
+        box-shadow: inset 0 0 30px rgba(255,255,255,.15);
+    ">' . htmlspecialchars($initial) . '</div>';
     }
 
     echo '

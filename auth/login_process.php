@@ -92,6 +92,16 @@ while ($row = mysqli_fetch_assoc($result)) {
             exit;
         }
 
+        /* 🔥 SECURITY — prevent session fixation */
+        session_regenerate_id(true);
+
+        /* 🔥 clean residue from previous merchant session in same browser */
+        unset($_SESSION['merchant_info']);
+        unset($_SESSION['session_token']);
+        unset($_SESSION['email_verified']);
+        unset($_SESSION['phone_verified']);
+        unset($_SESSION['otp_data']);
+
         /* 🔐 SET SESSION (DECRYPTED) */
         $_SESSION['user'] = [
             'id' => $row['id'],

@@ -888,6 +888,327 @@ if ($application_id != '') {
         .btn {
             min-height: 44px;
         }
+
+
+        /* ====================================================
+           🔥 UI POLISH — ANIMATIONS + SMOOTH FEEL
+        ==================================================== */
+
+        /* Page fade in on load */
+        body {
+            opacity: 0;
+            animation: pageIn 0.5s ease forwards;
+        }
+        @keyframes pageIn {
+            to { opacity: 1; }
+        }
+
+        /* Stagger fade-up for main sections */
+        .section2,
+        .section3 .profile-info,
+        .section3 .application,
+        .section3 .row .app-status,
+        .section3 .row .col-md-6:last-child {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 0.7s ease forwards;
+        }
+        .section2                            { animation-delay: 0.1s; }
+        .section3 .profile-info              { animation-delay: 0.2s; }
+        .section3 .application               { animation-delay: 0.3s; }
+        .section3 .row .app-status           { animation-delay: 0.4s; }
+        .section3 .row .col-md-6:last-child  { animation-delay: 0.5s; }
+
+        @keyframes fadeUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Glass card breathing on hover */
+        .glass-card {
+            transition: 0.4s ease;
+        }
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        /* App status cards — better color coding + hover */
+        .app-card {
+            cursor: default;
+            transition: 0.3s cubic-bezier(.4,0,.2,1);
+            position: relative;
+            overflow: hidden;
+        }
+        .app-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        /* Status color polish */
+        .app-card.success {
+            background: linear-gradient(135deg, #f0fdf4, #ffffff);
+            border-color: #bbf7d0;
+        }
+        .app-card.success .app-icon {
+            background: rgba(34, 197, 94, 0.12);
+        }
+
+        .app-card.warning {
+            background: linear-gradient(135deg, #fffbeb, #ffffff);
+            border-color: #fde68a;
+        }
+        .app-card.warning .app-icon {
+            background: rgba(245, 158, 11, 0.12);
+        }
+
+        .app-card.info {
+            background: linear-gradient(135deg, #eff6ff, #ffffff);
+            border-color: #bfdbfe;
+        }
+        .app-card.info .app-icon {
+            background: rgba(59, 130, 246, 0.12);
+        }
+
+        /* Pulsing dot for "Under Review" — visual cue */
+        .app-card.warning .app-icon i::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #f59e0b;
+            border-radius: 50%;
+            top: 8px;
+            right: 8px;
+            animation: pulseDot 1.8s ease-in-out infinite;
+            box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+        }
+        @keyframes pulseDot {
+            0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+            70%  { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+
+        /* Verification card spin icon for under review */
+        .verification-card.warning .verification-icon i {
+            animation: gentleSpin 4s linear infinite;
+        }
+        @keyframes gentleSpin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+
+        /* Notification items — slide in stagger */
+        .notification-item {
+            opacity: 0;
+            transform: translateX(-15px);
+            animation: slideRight 0.5s ease forwards;
+            padding: 10px 12px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border-left: 3px solid #cbd5e1;
+            transition: 0.2s;
+        }
+        .notification-item:hover {
+            background: #f1f5f9;
+            transform: translateX(2px);
+        }
+        .notification-item:nth-child(1) { animation-delay: 0.55s; border-left-color: #2563eb; }
+        .notification-item:nth-child(2) { animation-delay: 0.65s; border-left-color: #f59e0b; }
+        .notification-item:nth-child(3) { animation-delay: 0.75s; border-left-color: #10b981; }
+        .notification-item:nth-child(4) { animation-delay: 0.85s; border-left-color: #8b5cf6; }
+        @keyframes slideRight {
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Notification icons colored */
+        .notification-item i {
+            font-size: 18px;
+            margin-right: 4px;
+        }
+        .notification-item:nth-child(1) i { color: #2563eb; }
+        .notification-item:nth-child(2) i { color: #f59e0b; }
+        .notification-item:nth-child(3) i { color: #10b981; }
+        .notification-item:nth-child(4) i { color: #8b5cf6; }
+
+        /* Notification empty — softer */
+        .notification-empty {
+            background: linear-gradient(135deg, #f0fdf4, #ffffff);
+            border-radius: 16px;
+            border: 1px dashed #bbf7d0;
+        }
+        .notification-empty i {
+            animation: bounceIn 0.7s ease;
+        }
+        @keyframes bounceIn {
+            0%   { transform: scale(0); opacity: 0; }
+            60%  { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        /* Onboarding card (Application card) */
+        .onboard-card {
+            background: #fff;
+            border-radius: 22px;
+            padding: 22px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            border: 1px solid #eef2f7;
+            box-shadow: 0 4px 20px rgba(15,23,42,.04);
+            transition: 0.3s;
+        }
+        .onboard-card:hover {
+            box-shadow: 0 12px 30px rgba(15,23,42,.06);
+            transform: translateY(-2px);
+        }
+
+        .onboard-left { flex: 1; }
+        .onboard-right .photo-wrapper {
+            width: 84px;
+            height: 84px;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 3px solid #fff;
+            box-shadow: 0 6px 18px rgba(0,0,0,.08);
+        }
+        .onboard-right .photo-wrapper img,
+        .onboard-right .photo-wrapper video {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        .onboard-right .applicant-name {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: #0e1726;
+            margin-top: 8px;
+        }
+
+        .business-name {
+            font-size: 22px;
+            font-weight: 800;
+            color: #0e1726;
+            margin: 6px 0;
+            line-height: 1.2;
+        }
+        .app-id, .gstin {
+            font-size: 12px;
+            color: #64748b;
+            display: block;
+        }
+        .gstin { margin-bottom: 10px; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-badge.warning { background: #fef3c7; color: #92400e; }
+        .status-badge.success { background: #dcfce7; color: #15803d; }
+        .status-badge.info    { background: #dbeafe; color: #1d4ed8; }
+        .status-badge.danger  { background: #fee2e2; color: #b91c1c; }
+
+        /* Primary button modern */
+        .btn-primary-modern {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 26px;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: #fff;
+            border-radius: 14px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            transition: 0.25s;
+            box-shadow: 0 8px 20px rgba(59,130,246,.30);
+        }
+        .btn-primary-modern:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(59,130,246,.45);
+            color: #fff;
+        }
+        .btn-primary-modern i {
+            transition: transform 0.25s;
+        }
+        .btn-primary-modern:hover i {
+            transform: translateX(4px);
+        }
+
+        /* Onboard empty state */
+        .onboard-empty {
+            text-align: center;
+            padding: 40px 24px;
+            background: linear-gradient(135deg, #f8fafc, #ffffff);
+            border-radius: 22px;
+            border: 1px dashed #cbd5e1;
+        }
+        .onboard-empty i {
+            font-size: 48px;
+            color: #94a3b8;
+            margin-bottom: 12px;
+            display: block;
+        }
+        .onboard-empty.danger i { color: #ef4444; }
+        .onboard-empty h5 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0e1726;
+            margin-bottom: 6px;
+        }
+        .onboard-empty p {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 18px;
+        }
+
+        /* Card title icon */
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0e1726;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title i {
+            color: #3b82f6;
+            font-size: 20px;
+        }
+
+        /* Smooth scrollbar */
+        * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
+
+        /* ====================================================
+           🔥 Z-INDEX FIX — profile dropdown over application
+        ==================================================== */
+        .section3 .profile-info {
+            position: relative;
+            z-index: 9999;
+        }
+        .section3 .profile-info .header-profile,
+        .section3 .profile-info .dropdown {
+            position: relative;
+            z-index: 9999;
+        }
+        .profile-menu,
+        .dropdown-menu.profile-menu {
+            z-index: 99999 !important;
+            position: absolute !important;
+        }
+
+        /* application card ko peeche rakho */
+        .section3 .application,
+        .section3 .row .col-12,
+        .onboard-card {
+            position: relative;
+            z-index: 1;
+        }
     </style>
 
 </head>

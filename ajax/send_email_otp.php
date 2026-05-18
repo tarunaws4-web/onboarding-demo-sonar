@@ -185,10 +185,12 @@ if(isset($result['data'][0]['code']) && $result['data'][0]['code'] == "EM_104"){
 
 }else{
 
+    /* 🔥 SECURITY: don't leak Zepto API response to client */
+    error_log("Email OTP send failed: " . json_encode($result));
+
     echo json_encode([
         "status"=>"error",
-        "message"=>"Failed to send OTP",
-        "debug"=>$result   // remove in production
+        "message"=>"Failed to send OTP"
     ]);
 
 }

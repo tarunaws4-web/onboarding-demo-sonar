@@ -29,8 +29,10 @@ unset($_SESSION['email_token']);
 
 /* =========================
    🔐 EMAIL HASH CHECK
+   🔥 SECURITY FIX: $emailHash was undefined → duplicate check broken.
+   Use HMAC with KMS Key ID (same as registration.php) for consistency.
 ========================= */
-// $emailHash = hash('sha256', $email);
+$emailHash = hash_hmac('sha256', $email, $_ENV['AWS_KMS_KEY_ID'] ?? 'fallback-secret');
 
 $stmt = $mysqli->prepare("SELECT merchant_id FROM merchant_info WHERE email_hash=?");
 $stmt->bind_param("s", $emailHash);

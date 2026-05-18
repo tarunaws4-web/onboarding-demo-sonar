@@ -2,57 +2,52 @@
 
 include "../db.php";
 session_start();
-/* 🔥 ADD THIS */
+
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
+include '../audit/audit_helper.php';
 
 header('Content-Type: application/json');
 
-/* ❌ REMOVE OLD FUNCTION */
-/*
-function encryptData($data) {
-    if ($data === null || $data === '') return $data;
 
-    $key = hash('sha256', SECRET_KEY);
-    $iv = substr(hash('sha256', SECRET_IV), 0, 16);
-
-    return base64_encode(openssl_encrypt($data, "AES-256-CBC", $key, 0, $iv));
-}
-*/
-
-if (!isset($_SESSION['admin_update_id'] )) {
+if (!isset($_SESSION['admin_update_id'])) {
     echo json_encode(["status" => "error"]);
     exit;
 }
 
-$id = $_SESSION['admin_update_id'] ?? '';
+$id          = $_SESSION['admin_update_id'] ?? '';
+$admin_email = $_SESSION['user']['email']   ?? 'unknown';
 
 $reg = $_POST['registeredbsuiness'] ?? "";
-$op = $_POST['operatingaddress'] ?? "";
+$op  = $_POST['operatingaddress']   ?? "";
 
-/* 🔐 ENCRYPT (KMS) */
-$reg = encryptData($reg);
-$op = encryptData($op);
+/* 🔐 encrypt */
+$encReg = encryptData($reg);
+$encOp  = encryptData($op);
 
-/* 🔥 PREPARED STATEMENT (SAFE) */
+$newFields = [
+    'registeredbsuiness' => $encReg,
+    'operatingaddress'   => $encOp,
+];
+
+/* 📌 AUDIT — fetch old values */
+$oldValues = getOldRowValues($mysqli, 'business_applications', 'id', $id, array_keys($newFields));
+
 $stmt = $mysqli->prepare("
-UPDATE business_applications
-SET registeredbsuiness=?, operatingaddress=?
-WHERE id=?
+    UPDATE business_applications
+    SET registeredbsuiness=?, operatingaddress=?
+    WHERE id=?
 ");
 
-$stmt->bind_param("sss", $reg, $op, $id);
+$stmt->bind_param("sss", $encReg, $encOp, $id);
 
 if ($stmt->execute()) {
 
-    echo json_encode([
-        "status" => "success"
-    ]);
+    /* 🔥 LOG */
+    logRowChanges($mysqli, 'business_applications', $id, $oldValues, $newFields, $admin_email);
+
+    echo json_encode(["status" => "success"]);
 
 } else {
-
-    echo json_encode([
-        "status" => "error"
-    ]);
-
+    echo json_encode(["status" => "error"]);
 }

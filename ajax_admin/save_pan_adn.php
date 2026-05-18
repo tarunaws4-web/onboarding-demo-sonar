@@ -3,25 +3,26 @@
 include '../db.php';
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
+include '../audit/audit_helper.php';
 
 session_start();
 
 header('Content-Type: application/json');
 
-/* 🔥 DEBUG (temporary) */
-// ini_set('display_errors', 1);
-// error_reporting(E_ALL);
 
-
-$pan = $_POST['pan'] ?? '';
+$pan            = $_POST['pan'] ?? '';
 $application_id = $_SESSION['admin_update_id'] ?? '';
+$admin_email    = $_SESSION['user']['email']   ?? 'unknown';
 
 try {
 
-    /* 🔐 SAFE ENCRYPT */
-    if (!empty($pan) && function_exists('encryptValue')) {
-        $pan = encryptValue($pan);
+    /* 🔐 encrypt */
+    if (!empty($pan) && function_exists('encryptData')) {
+        $pan = encryptData($pan);
     }
+
+    /* 📌 AUDIT — fetch old value BEFORE update */
+    $oldValues = getOldRowValues($mysqli, 'business_applications', 'id', $application_id, ['pannumberadn']);
 
     $stmt = $mysqli->prepare("UPDATE business_applications SET pannumberadn=? WHERE id=?");
 
@@ -33,9 +34,17 @@ try {
 
     if ($stmt->execute()) {
 
-        echo json_encode([
-            "status" => "success"
-        ]);
+        /* 🔥 LOG */
+        logRowChanges(
+            $mysqli,
+            'business_applications',
+            $application_id,
+            $oldValues,
+            ['pannumberadn' => $pan],
+            $admin_email
+        );
+
+        echo json_encode(["status" => "success"]);
 
     } else {
 
@@ -45,7 +54,7 @@ try {
 } catch (Throwable $e) {
 
     echo json_encode([
-        "status" => "error",
+        "status"  => "error",
         "message" => $e->getMessage()
     ]);
 }

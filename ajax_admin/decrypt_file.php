@@ -1,33 +1,52 @@
 <?php
 
+session_start();
+
 header('Content-Type: application/json');
 include '../db.php';
-
-/* 🔥 NEW ADD */
 include '../auth/kms/kms_config.php';
 
+/* 🔐 ADMIN-ONLY CHECK */
+if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
+    http_response_code(401);
+    echo json_encode([
+        "status"  => "error",
+        "message" => "Unauthorized"
+    ]);
+    exit;
+}
+
+/* 📥 INPUT */
 if (!isset($_POST['value'])) {
     echo json_encode([
-        "status" => "error",
+        "status"  => "error",
         "message" => "No value provided"
     ]);
     exit;
 }
 
-$encrypted = $_POST['value'];
+$encrypted = (string)$_POST['value'];
 
-/* 🔐 KMS DECRYPT FUNCTION */
-function decryptFile($data) {
+/* 🔒 SIZE LIMIT */
+if (strlen($encrypted) > 8192) {
+    echo json_encode([
+        "status"  => "error",
+        "message" => "Payload too large"
+    ]);
+    exit;
+}
 
+/* 🔐 KMS DECRYPT */
+function decryptFile($data)
+{
     global $kmsClient;
 
     if (empty($data)) return $data;
 
     $decoded = json_decode(base64_decode($data), true);
 
-    // ❌ KMS format nahi hai
     if (!is_array($decoded) || !isset($decoded['key'])) {
-        return $data; // 🔥 IMPORTANT (old data safe)
+        return $data;
     }
 
     try {
@@ -51,11 +70,11 @@ function decryptFile($data) {
     }
 }
 
-/* 🔥 already URL hai to return same */
+/* already URL → return as-is */
 if (strpos($encrypted, 'http') === 0) {
     echo json_encode([
         "status" => "success",
-        "url" => $encrypted
+        "url"    => $encrypted
     ]);
     exit;
 }
@@ -64,13 +83,22 @@ $decrypted = decryptFile($encrypted);
 
 if (!$decrypted) {
     echo json_encode([
-        "status" => "error",
+        "status"  => "error",
         "message" => "Decryption failed"
+    ]);
+    exit;
+}
+
+/* only URLs allowed */
+if (stripos($decrypted, 'http') !== 0) {
+    echo json_encode([
+        "status"  => "error",
+        "message" => "Invalid decrypted format"
     ]);
     exit;
 }
 
 echo json_encode([
     "status" => "success",
-    "url" => $decrypted
+    "url"    => $decrypted
 ]);

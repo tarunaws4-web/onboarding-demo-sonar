@@ -1,70 +1,58 @@
 <?php
 
 include '../db.php';
-
-/* 🔥 NEW ADD */
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
+include '../audit/audit_helper.php';
 
 session_start();
 
 header('Content-Type: application/json');
 
-/* ❌ OLD ENCRYPT FUNCTION REMOVED */
-/*
-function encryptData($data) {
-    if ($data === null || $data === '') return $data;
 
-    $key = hash('sha256', SECRET_KEY);
-    $iv = substr(hash('sha256', SECRET_IV), 0, 16);
-
-    return base64_encode(openssl_encrypt($data, "AES-256-CBC", $key, 0, $iv));
-}
-*/
-
-$id = $_SESSION['admin_update_id'] ?? '';
+$id          = $_SESSION['admin_update_id'] ?? '';
+$admin_email = $_SESSION['user']['email']   ?? 'unknown';
 
 $businessnumber = $_POST['businessnumber'] ?? null;
-$alternnumber   = $_POST['alternnumber'] ?? null;
-$supportemail   = $_POST['supportemail'] ?? null;
+$alternnumber   = $_POST['alternnumber']   ?? null;
+$supportemail   = $_POST['supportemail']   ?? null;
 
-/* 🔐 ENCRYPT (KMS) */
-$businessnumber = encryptData($businessnumber);
-$alternnumber   = encryptData($alternnumber);
-$supportemail   = encryptData($supportemail);
+/* 🔐 encrypt */
+$encBN = encryptData($businessnumber);
+$encAN = encryptData($alternnumber);
+$encSE = encryptData($supportemail);
+
+$newFields = [
+    'businessnumber' => $encBN,
+    'alternnumber'   => $encAN,
+    'supportemail'   => $encSE,
+];
+
+/* 📌 AUDIT — fetch old values */
+$oldValues = getOldRowValues($mysqli, 'business_applications', 'id', $id, array_keys($newFields));
 
 $stmt = $mysqli->prepare("
-
-UPDATE business_applications
-
-SET
-businessnumber=?,
-alternnumber=?,
-supportemail=?
-
-WHERE id=?
-
+    UPDATE business_applications
+    SET
+        businessnumber=?,
+        alternnumber=?,
+        supportemail=?
+    WHERE id=?
 ");
 
-$stmt->bind_param(
-    "ssss",
-    $businessnumber,
-    $alternnumber,
-    $supportemail,
-    $id
-);
+$stmt->bind_param("ssss", $encBN, $encAN, $encSE, $id);
 
 if ($stmt->execute()) {
 
-    echo json_encode([
-        "status" => "success"
-    ]);
+    /* 🔥 LOG */
+    logRowChanges($mysqli, 'business_applications', $id, $oldValues, $newFields, $admin_email);
+
+    echo json_encode(["status" => "success"]);
 
 } else {
 
     echo json_encode([
-        "status" => "error",
+        "status"  => "error",
         "message" => $stmt->error
     ]);
-
 }

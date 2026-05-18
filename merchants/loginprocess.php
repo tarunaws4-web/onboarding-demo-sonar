@@ -286,6 +286,19 @@ if (!$stmt2->execute()) {
 $stmt2->close();
    
 
+    /* 🔥 SECURITY — prevent session fixation: rotate session ID after successful login */
+    session_regenerate_id(true);
+
+    /* 🔥 clean any residue from previous login (e.g. admin session in same browser) */
+    unset($_SESSION['user']);
+    unset($_SESSION['email_verified']);
+    unset($_SESSION['phone_verified']);
+    unset($_SESSION['verified_email']);
+    unset($_SESSION['phone_for']);
+    unset($_SESSION['otp_data']);
+    unset($_SESSION['forgot_otp_data']);
+    unset($_SESSION['forgot_verified']);
+
     /* 🔥 SAVE TOKEN */
     $_SESSION['session_token'] = $sessionToken;
 

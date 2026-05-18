@@ -1,206 +1,561 @@
-<?php include 'template/header.php'; 
+<?php include 'template/header.php';
 session_start();
 
 $isMerchant = isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username']);
 $isAdmin    = isset($_SESSION['user']);
 
-// ✅ Merchant login
 if ($isMerchant) {
     header("Location: merchants/dashboard.php");
     exit();
 }
-
-// ✅ Admin login
 if ($isAdmin) {
     header("Location: merchants-list.php");
     exit();
 }
-
-// ❌ No login
-// header("Location: /merchants/merchant_login.php");
-
-
 ?>
 
+<link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
 
-<!--wrapper-->
 
- <link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png" />
-<style> 
-.autth-img-cover-login {
+<style>
+* { box-sizing: border-box; }
+html, body {
+    height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: #0e1726;
+}
+
+/* ============ SHELL ============ */
+.admin-shell {
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 0.85fr 1fr;
+    background: #f5f7fa;
+}
+
+/* ============ LEFT (FORM PANEL) ============ */
+.admin-left {
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    position: relative;
+    overflow-y: auto;
+}
+.admin-left::before {
+    content: '';
+    position: absolute;
+    top: -120px; left: -120px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(59,130,246,.12) 0%, transparent 70%);
+    border-radius: 50%;
+}
+
+.admin-form-container {
+    width: 100%;
+    max-width: 420px;
+    animation: fadeUp 0.5s ease 0.15s both;
+    position: relative;
+    z-index: 1;
+}
+
+.admin-mobile-brand {
+    display: none;
+    margin-bottom: 24px;
+}
+.admin-mobile-brand img { height: 38px; }
+
+.admin-form-header { margin-bottom: 32px; }
+.admin-form-header .badge-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #1d4ed8;
+    background: #dbeafe;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 12px;
+}
+.admin-form-header h1 {
+    font-size: 30px;
+    font-weight: 800;
+    color: #0e1726;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    margin: 0 0 6px;
+}
+.admin-form-header p {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0;
+}
+
+.field {
+    margin-bottom: 18px;
+}
+.field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 8px;
+    letter-spacing: 0.2px;
+}
+.input-wrap {
+    position: relative;
+}
+.input-wrap i.left-icon {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 18px;
+    transition: 0.2s;
+}
+.input-wrap input {
+    width: 100%;
+    padding: 13px 14px 13px 44px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #f8fafc;
+    color: #0e1726;
+    transition: 0.2s;
+}
+.input-wrap input::placeholder { color: #94a3b8; }
+.input-wrap input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(59,130,246,.10);
+}
+
+.toggle-pass {
+    position: absolute;
+    top: 50%; right: 14px;
+    transform: translateY(-50%);
+    background: none; border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    font-size: 18px;
+    padding: 4px;
+}
+.toggle-pass:hover { color: #3b82f6; }
+
+.error-box {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-left: 3px solid #ef4444;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: none;
+    animation: shake 0.35s ease;
+}
+.error-box.show { display: block; }
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-5px); }
+    40%     { transform: translateX(5px); }
+    60%     { transform: translateX(-3px); }
+    80%     { transform: translateX(3px); }
+}
+
+.btn-signin {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 10px 24px rgba(15,23,42,.32);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+.btn-signin:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(15,23,42,.45);
+}
+.btn-signin:active { transform: translateY(0); }
+.btn-signin:disabled {
+    background: #cbd5e1;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+.btn-signin i {
+    transition: transform 0.25s;
+    font-size: 18px;
+}
+.btn-signin:hover:not(:disabled) i { transform: translateX(4px); }
+
+.spinner-inline {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.signup-line {
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #f1f5f9;
+}
+.signup-line a {
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: none;
+}
+.signup-line a:hover { text-decoration: underline; }
+
+/* ============ RIGHT (BRAND PANEL) ============ */
+.admin-right {
+    position: relative;
+    overflow: hidden;
     background-image: url('./assets/images/sales2.jpg');
     background-size: cover;
-    background-position: right center;
-    background-repeat: no-repeat;
-    width: 100%;
-     height: 100%;/* or set a fixed height like 400px if needed */
+    background-position: center;
+    color: #fff;
+    padding: 50px 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+/* soft gradient — image visible top, dark fade at bottom for text readability */
+.admin-right::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg,
+        rgba(0,0,0,0.10) 0%,
+        rgba(0,0,0,0.25) 40%,
+        rgba(15,23,42,0.80) 100%);
+    z-index: 1;
+}
+.admin-right > * { position: relative; z-index: 2; }
+
+.brand-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: fadeDown 0.6s ease;
+}
+.brand-top .brand-logo {
+    display: flex; align-items: center; gap: 12px;
+}
+.brand-top img {
+    height: 38px;
+    background: rgba(255,255,255,.1);
+    padding: 6px 8px;
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+}
+.brand-top .admin-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,.10);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.15);
+}
+.brand-top .admin-pill i { color: #60a5fa; }
+
+.admin-content {
+    animation: fadeUp 0.7s ease 0.2s both;
+}
+.admin-content h2 {
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 0 0 16px;
+    letter-spacing: -1px;
+}
+.admin-content h2 .glow {
+    background: linear-gradient(135deg, #60a5fa, #c084fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.admin-content p {
+    font-size: 15px;
+    color: #cbd5e1;
+    line-height: 1.6;
+    max-width: 480px;
+    margin-bottom: 28px;
 }
 
-.blr{
-	background-color:rgba(254, 254, 254, 0.94) !important;
-	backdrop-filter: blur(20px) !important;
-
+.feature-list {
+    display: flex; flex-direction: column; gap: 12px;
+}
+.feat-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,.06);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 14px;
+    transition: 0.3s;
+}
+.feat-row:hover {
+    background: rgba(255,255,255,.10);
+    transform: translateX(4px);
+}
+.feat-row .feat-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(59,130,246,.20);
+    display: grid; place-items: center;
+    color: #60a5fa;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+.feat-row .feat-text strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 2px;
+}
+.feat-row .feat-text span {
+    font-size: 12px;
+    color: #94a3b8;
 }
 
-.blr1 {
-		background-color: rgba(254, 254, 254, 0.57) !important;
-		backdrop-filter: blur(20px) !important;
+.admin-footer {
+    font-size: 12px;
+    color: #94a3b8;
+    animation: fadeUp 0.7s ease 0.5s both;
+}
 
-	}
+/* ============ ANIMATIONS ============ */
+@keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
 
-	.login-box {
-		width: 100%;
-		max-width: 380px;
-	}
-
-	.login-title {
-		font-size: 28px;
-		font-weight: 600;
-	}
-
-	.form-control {
-		height: 46px;
-		border-radius: 8px;
-	}
-
-	.btn-primary {
-		height: 46px;
-		border-radius: 8px;
-		background: linear-gradient(to right, #2b2f3a, #1c1f26);
-		border: none;
-	}
-
-
+/* ============ MOBILE ============ */
+@media (max-width: 900px) {
+    html, body { overflow: auto; }
+    .admin-shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+    .admin-right { display: none; }
+    .admin-left { padding: 30px 20px; min-height: 100vh; }
+    .admin-mobile-brand { display: flex; align-items: center; gap: 10px; }
+    .admin-mobile-brand img { height: 30px; }
+    .admin-mobile-brand .brand-text { font-weight: 700; color: #0e1726; }
+}
 </style>
 
-<div class="autth-img-cover-login">
-	
-<div class="wrapper">
-	<div class="section-authentication-cover ">
-		<div class="">
-			<div class="row g-0 autth-img-cover-login">
+<div class="admin-shell">
 
-				<div class="col-12 col-xl-6 col-xxl-7 auth-cover-left align-items-center justify-content-center d-none d-xl-flex">
-					<div class="card shadow-none bg-transparent shadow-none rounded-0 mb-0 autth-img-cover-login ">
-						<div class="card-body d-flex p-3 " style="flex-direction: row;  justify-content: start; align-items:end;">
-							<!-- <img src="assets/images/login-images/register-cover.svg" class="img-fluid auth-img-cover-login" width="550" alt="" /> -->
-							 <div class="blr1 p-3 rounded" style="height: auto; width:600px">
-								<button class="btn blr border rounded-pill shadow" > View Your Application Status</button>
-								<p class="mt-2">iMoneyPG is your trusted partner for streamlined vendor payouts and HRMS solutions. Manage payments, compliance, and onboarding in one place.</p>
-							 </div>
-						</div>
-					</div>
-				</div>
-				<div class="col-12 col-xl-6 col-xxl-5 auth-cover-right align-items-center justify-content-center blr  ">
-					<div class="card rounded-0 m-3 shadow-none bg-transparent mb-0">
-						<div class="card-body p-sm-5">
-							<div class="">
-								<div class="mb-3 text-center">
-									<img src="./assets/images/imoneypaylogo.png" width="120" alt="">
-								</div>
-								<div class="text-center mb-4">
-									<h5 class="">iMoneyPG Admin</h5>
-									<p class="mb-0">Please log in to your account</p>
-								</div>
-								<div class="form-body">
-									<form class="row g-3" action="auth/login_process.php" method="POST" id="loginForm">
-										<div class="col-12">
-											<label for="inputEmailAddress" class="form-label">Email</label>
-											<input type="email" class="form-control" name="email" id="inputEmailAddress" placeholder="jhon@example.com" required>
-										</div>
+    <!-- ============ LEFT (FORM) ============ -->
+    <div class="admin-left">
 
-										<div class="col-12">
-											<label for="inputChoosePassword" class="form-label">Password</label>
-											<div class="input-group" id="show_hide_password">
-												<input type="password" class="form-control border-end-0" name="password" id="inputChoosePassword" placeholder="Enter Password" required>
-												<a href="javascript:;" class="input-group-text bg-transparent"><i class="bx bx-hide"></i></a>
-											</div>
-										</div>
+        <div class="admin-form-container">
 
+            <div class="admin-mobile-brand">
+                <img src="./assets/images/imoneypayfav.jpg" alt="iMoneyPG">
+                <span class="brand-text">iMoneyPG Admin</span>
+            </div>
 
-										<div class="col-12">
-											<div class="d-grid">
-												<button type="submit" class="btn btn-primary">Sign in</button>
-											</div>
-										</div>
+            <div class="admin-form-header">
+                <span class="badge-tag">
+                    <i class='bx bxs-shield-alt-2'></i> ADMIN PORTAL
+                </span>
+                <h1>Welcome back, Admin</h1>
+                <p>Sign in to manage merchant onboarding & operations</p>
+            </div>
 
-										<div class="col-12">
-											<div class="text-center">
-												<p class="mb-0">Don't have an account yet? <a href="admin_register.php">Sign up here</a></p>
-											</div>
-										</div>
-									</form>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
+            <div id="loginError" class="error-box"></div>
 
-			</div>
-			<!--end row-->
-		</div>
-	</div>
+            <form id="loginForm" autocomplete="off">
+
+                <div class="field">
+                    <label for="inputEmailAddress">Email Address</label>
+                    <div class="input-wrap">
+                        <i class='bx bx-envelope left-icon'></i>
+                        <input type="email" id="inputEmailAddress" name="email"
+                               placeholder="admin@imoneypg.com" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="inputChoosePassword">Password</label>
+                    <div class="input-wrap" id="show_hide_password">
+                        <i class='bx bx-lock left-icon'></i>
+                        <input type="password" id="inputChoosePassword" name="password"
+                               placeholder="Enter your password" required>
+                        <button type="button" class="toggle-pass" aria-label="Show password">
+                            <i class='bx bx-hide'></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="loginBtn" class="btn-signin">
+                    Sign in <i class='bx bx-right-arrow-alt'></i>
+                </button>
+
+                <div class="signup-line">
+                    Don't have an admin account? <a href="admin_register.php">Sign up here</a>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- ============ RIGHT (BRAND) ============ -->
+    <div class="admin-right">
+
+        <div class="brand-top">
+            <div class="brand-logo">
+                <img src="./assets/images/imoneypaylogosquare.png" alt="iMoneyPG">
+                <span style="font-size:18px; font-weight:700;">iMoneyPG</span>
+            </div>
+            <span class="admin-pill">
+                <i class='bx bxs-lock'></i> Secured Console
+            </span>
+        </div>
+
+        <div class="admin-content">
+            <h2>Manage everything from <span class="glow">one place.</span></h2>
+            <p>
+                Approve KYC applications, monitor merchant activity, push to payment gateways,
+                and stay on top of compliance — all in a unified admin console.
+            </p>
+
+            <div class="feature-list">
+                <div class="feat-row">
+                    <div class="feat-icon"><i class='bx bx-user-check'></i></div>
+                    <div class="feat-text">
+                        <strong>KYC & Approvals</strong>
+                        <span>Review merchant onboarding & verify documents</span>
+                    </div>
+                </div>
+                <div class="feat-row">
+                    <div class="feat-icon"><i class='bx bx-line-chart'></i></div>
+                    <div class="feat-text">
+                        <strong>Real-time Insights</strong>
+                        <span>Track applications, status changes & activity</span>
+                    </div>
+                </div>
+                <div class="feat-row">
+                    <div class="feat-icon"><i class='bx bx-history'></i></div>
+                    <div class="feat-text">
+                        <strong>Full Audit Trail</strong>
+                        <span>Every change tracked with admin + timestamp</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-footer">
+            © <?= date('Y') ?> iMoneyPG · Internal Admin Console
+        </div>
+
+    </div>
 </div>
-</div>
-
-<script>
-document.getElementById("loginForm").addEventListener("submit", function(e){
-    e.preventDefault();
-
-    let formData = new FormData(this);
-
-    fetch("auth/login_process.php", {
-        method: "POST",
-        body: formData
-    })
-    .then(res => res.json())
-    .then(data => {
-
-        if(data.status === "success"){
-            window.location.href = data.redirect;
-        } else {
-            alert(data.message);
-        }
-
-    })
-    .catch(err => {
-        console.error("Login Error:", err);
-        alert("Server error");
-    });
-});
-</script>
-
-
-	<script>
-		document.getElementById('searchInput').addEventListener('keyup', function() {
-			const filter = this.value.toUpperCase();
-			const rows = document.querySelectorAll('tbody tr');
-
-			rows.forEach(row => {
-				const text = row.textContent || row.innerText;
-				row.style.display = text.toUpperCase().includes(filter) ? '' : 'none';
-			});
-		});
-	</script>
-
 
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const togglePassword = document.querySelector("#show_hide_password a");
-    const passwordInput = document.querySelector("#show_hide_password input");
-    const icon = document.querySelector("#show_hide_password i");
 
-    togglePassword.addEventListener("click", function (e) {
+    const form     = document.getElementById("loginForm");
+    const btn      = document.getElementById("loginBtn");
+    const errorDiv = document.getElementById("loginError");
+    const originalText = btn.innerHTML;
+
+    function showError(msg) {
+        errorDiv.innerText = msg;
+        errorDiv.classList.remove('show');
+        void errorDiv.offsetWidth;
+        errorDiv.classList.add('show');
+    }
+
+    form.addEventListener("submit", function (e) {
         e.preventDefault();
-        if (passwordInput.type === "password") {
-            passwordInput.type = "text";
-            icon.classList.remove("bx-hide");
-            icon.classList.add("bx-show");
+        if (btn.disabled) return;
+
+        errorDiv.classList.remove('show');
+
+        const email    = document.getElementById("inputEmailAddress").value.trim();
+        const password = document.getElementById("inputChoosePassword").value;
+
+        if (!email || !password) {
+            showError("Please enter email and password");
+            return;
+        }
+
+        btn.innerHTML = `<span class="spinner-inline"></span> Signing in...`;
+        btn.disabled = true;
+
+        const formData = new FormData(form);
+
+        fetch("auth/login_process.php", {
+            method: "POST",
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "success") {
+                btn.innerHTML = `<i class='bx bx-check'></i> Success! Redirecting...`;
+                setTimeout(() => { window.location.href = data.redirect; }, 400);
+            } else {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                showError(data.message || "Login failed");
+            }
+        })
+        .catch(err => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            showError("Server error. Please try again.");
+        });
+    });
+
+    /* ============ SHOW/HIDE PASSWORD ============ */
+    const toggleBtn  = document.querySelector("#show_hide_password .toggle-pass");
+    const passInput  = document.querySelector("#show_hide_password input");
+    const toggleIcon = toggleBtn.querySelector("i");
+
+    toggleBtn.addEventListener("click", function () {
+        if (passInput.type === "password") {
+            passInput.type = "text";
+            toggleIcon.classList.remove("bx-hide");
+            toggleIcon.classList.add("bx-show");
         } else {
-            passwordInput.type = "password";
-            icon.classList.remove("bx-show");
-            icon.classList.add("bx-hide");
+            passInput.type = "password";
+            toggleIcon.classList.remove("bx-show");
+            toggleIcon.classList.add("bx-hide");
         }
     });
 });

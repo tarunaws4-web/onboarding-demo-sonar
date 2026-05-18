@@ -1,12 +1,12 @@
 <?php
 
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
 session_start();
 
 header('Content-Type: application/json');
 
 include '../db.php';
+include '../auth/kms/kms_config.php';
+include '../audit/audit_helper.php';
 
 require __DIR__ . '/../aws/aws-autoloader.php';
 include '../auth/aws_config.php';
@@ -21,70 +21,87 @@ if (!isset($_SESSION['admin_update_id'])) {
 }
 
 $application_id = $_SESSION['admin_update_id'];
+$admin_email    = $_SESSION['user']['email'] ?? 'unknown';
 
 $uploadedFiles = [];
 
+/* 🔥 allowed file column whitelist (only valid column names — protects against second-order SQLi) */
+$allowedDocCols = [
+    'aadhaarfile','personalpanfile','photograph','addressfile','signatorysignfile',
+    'coifile','moafile','aoafile','brfile','udyamfile',
+    'gstinfile','businesspanfile','bofile','rentfile','annexurebfile',
+    'cancelledchequefile',
+    'aadhaaradnfile','personalpanadnfile','signatoryphotoadnfile','addressadnfile','signatorysignadnfile'
+];
 
 foreach ($_FILES as $field => $file) {
 
-    if ($file['error'] == 0) {
+    if ($file['error'] !== 0) continue;
+    if (!in_array($field, $allowedDocCols, true)) continue;
 
-        $originalName = basename($file['name']);
-        $ext = pathinfo($originalName, PATHINFO_EXTENSION);
+    $originalName = basename($file['name']);
+    $ext          = pathinfo($originalName, PATHINFO_EXTENSION);
+    $fileName     = $application_id . "_" . $field . "." . $ext;
+    $tmpPath      = $file['tmp_name'];
 
-        $fileName = $application_id . "_" . $field . "." . $ext;
+    try {
+        $result = $s3->putObject([
+            'Bucket'               => $bucket,
+            'Key'                  => "imoneypg-uat/" . $fileName,
+            'SourceFile'           => $tmpPath,
+            'ACL'                  => 'public-read',
+            'ContentType'          => mime_content_type($tmpPath),
+            'ServerSideEncryption' => 'AES256'
+        ]);
 
-        $tmpPath = $file['tmp_name'];
+        $uploadedFiles[$field] = $result['ObjectURL'];
 
-        try {
+    } catch (AwsException $e) {
 
-            $result = $s3->putObject([
-                'Bucket' => $bucket,
-                'Key' => "imoneypg-uat/" . $fileName,
-                'SourceFile' => $tmpPath,
-                'ACL' => 'public-read',
-                'ContentType' => mime_content_type($tmpPath),
-                'ServerSideEncryption' => 'AES256'
-            ]);
-
-            $uploadedFiles[$field] = $result['ObjectURL'];
-
-        } catch (AwsException $e) {
-
-            echo json_encode([
-                "status" => "error",
-                "message" => $e->getMessage()
-            ]);
-            exit;
-
-        }
-
+        echo json_encode([
+            "status"  => "error",
+            "message" => $e->getMessage()
+        ]);
+        exit;
     }
-
 }
 
 
 if (!empty($uploadedFiles)) {
 
-    $set = [];
+    /* 📌 AUDIT — fetch old doc URLs BEFORE update */
+    $oldDocs = getOldRowValues($mysqli, 'business_documents', 'application_id', $application_id, array_keys($uploadedFiles));
 
-    foreach ($uploadedFiles as $column => $url) {
-
-        $set[] = "$column='" . $url . "'";
-
+    /* 🔥 use prepared statement to avoid SQL injection on URL values */
+    $setParts = [];
+    $params   = [];
+    $types    = '';
+    foreach ($uploadedFiles as $col => $url) {
+        $setParts[] = "`$col`=?";
+        $params[]   = $url;
+        $types     .= 's';
     }
+    $params[] = $application_id;
+    $types   .= 's';
 
-    $sql = "UPDATE business_documents SET " . implode(",", $set) . " WHERE application_id='$application_id'";
+    $sql  = "UPDATE business_documents SET " . implode(",", $setParts) . " WHERE application_id=?";
+    $stmt = $mysqli->prepare($sql);
 
-    mysqli_query($mysqli, $sql);
+    if ($stmt) {
+        $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+        $stmt->close();
 
+        /* 🔥 LOG doc changes */
+        logRowChanges($mysqli, 'business_documents', $application_id, $oldDocs, $uploadedFiles, $admin_email);
+    }
 }
 
 
 mysqli_query($mysqli, "
-UPDATE business_applications
-SET onboarding_step=4
-WHERE id='$application_id'
+    UPDATE business_applications
+    SET onboarding_step=4
+    WHERE id='" . mysqli_real_escape_string($mysqli, $application_id) . "'
 ");
 
 
