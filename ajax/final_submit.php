@@ -31,11 +31,63 @@ function decryptData($encrypted)
 
     return openssl_decrypt(
         $ciphertext,
-        'AES-256-CBC',
+        'AES-256-GCM',
         $key,
         OPENSSL_RAW_DATA,
         $iv
     );
+}
+
+/* ============================================================
+   🔐 ENCRYPT COMPLETE PAYLOAD — AWS KMS + AES-256-GCM
+============================================================ */
+function encryptFullPayload($payload)
+{
+    global $kmsClient, $KMS_KEY_ID;
+
+    if (empty($payload) || !is_array($payload)) {
+        return '';
+    }
+
+    /* payload -> json */
+    $jsonPayload = json_encode(
+        $payload,
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+    );
+
+    if (!$jsonPayload) return '';
+
+    /* generate AES key from AWS KMS */
+    $result = $kmsClient->generateDataKey([
+        'KeyId'   => $KMS_KEY_ID,
+        'KeySpec' => 'AES_256'
+    ]);
+
+    $plainKey     = $result['Plaintext'];
+    $encryptedKey = $result['CiphertextBlob'];
+
+    /* AES GCM */
+    $iv  = random_bytes(12);
+    $tag = '';
+
+    $ciphertext = openssl_encrypt(
+        $jsonPayload,
+        'aes-256-gcm',
+        $plainKey,
+        OPENSSL_RAW_DATA,
+        $iv,
+        $tag
+    );
+
+    if ($ciphertext === false) return '';
+
+    /* final encrypted blob */
+    return base64_encode(json_encode([
+        'ciphertext' => base64_encode($ciphertext),
+        'iv'         => base64_encode($iv),
+        'tag'        => base64_encode($tag),
+        'key'        => base64_encode($encryptedKey)
+    ]));
 }
 
 
@@ -180,6 +232,63 @@ include "send_onboarding_sms.php";
 
  // 🔥 YE MISSING THA
     sendOnboardingSMS($phone, $name);
+
+    /* ============================================================
+       🚀 SEND FULL APPLICATION TO AUTH SERVER (KMS encrypted)
+    ============================================================ */
+    try {
+
+        /* fetch full application row */
+        $fullRow = mysqli_fetch_assoc(mysqli_query(
+            $mysqli,
+            "SELECT * FROM business_applications WHERE id = '$id'"
+        )) ?: [];
+
+        /* build payload */
+        $appPayload = [
+            "application_id" => $id,
+            "submitted_at"   => date('Y-m-d H:i:s'),
+            "application"    => "merchant_onboarding",
+            "data"           => $fullRow
+        ];
+
+        /* encrypt full payload via KMS */
+        $encryptedPayload = encryptFullPayload($appPayload);
+
+        if ($encryptedPayload) {
+
+            $apiBody = [
+                "data" => $encryptedPayload
+            ];
+
+            $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
+
+            $pushCh = curl_init();
+            curl_setopt_array($pushCh, [
+                CURLOPT_URL            => 'https://uatauth.imoneypg.com/perm/application/add/',
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => json_encode($apiBody),
+                CURLOPT_HTTPHEADER     => [
+                    'Authorization: Bearer ' . $authToken,
+                    'Content-Type: application/json',
+                    'Accept: application/json'
+                ],
+                CURLOPT_TIMEOUT        => 20
+            ]);
+
+            $pushResp = curl_exec($pushCh);
+            $pushCode = curl_getinfo($pushCh, CURLINFO_HTTP_CODE);
+            $pushErr  = curl_error($pushCh);
+            curl_close($pushCh);
+
+            /* log only — fail ho to bhi user ka submit success hi rahe */
+            error_log("[APP-PUSH] id=$id code=$pushCode err=$pushErr resp=" . substr($pushResp, 0, 500));
+        }
+
+    } catch (\Throwable $e) {
+        error_log("[APP-PUSH] exception: " . $e->getMessage());
+    }
 
     echo json_encode([
         "status"=>"success",

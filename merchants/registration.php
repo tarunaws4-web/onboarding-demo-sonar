@@ -152,55 +152,81 @@ if ($stmt->execute()) {
         $last_name = $first_name;
     }
 
-    /* =========================
-       🔐 AES-256-GCM ENCRYPT PAYLOAD
-       (same concept as push_to_pg.php)
-    ========================= */
-    if (!function_exists('encryptPayloadGCM')) {
-        function encryptPayloadGCM($payload, $secretKey)
+    /* ============================================================
+       🔐 ENCRYPT FULL PAYLOAD — AWS KMS + AES-256-GCM
+       (same method as push_to_pg2.php reference)
+    ============================================================ */
+    if (!function_exists('encryptFullPayload')) {
+        function encryptFullPayload($payload)
         {
-            // Python: key = hashlib.sha256(secret.encode()).digest()
-            $key = hash('sha256', $secretKey, true);
+            global $kmsClient, $KMS_KEY_ID;
 
-            // Python: nonce = os.urandom(12)
-            $nonce = random_bytes(12);
+            if (empty($payload) || !is_array($payload)) {
+                return '';
+            }
 
-            $plainText = json_encode($payload);
+            /* full payload -> json */
+            $jsonPayload = json_encode(
+                $payload,
+                JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+            );
 
+            /* generate AES key from AWS KMS */
+            $result = $kmsClient->generateDataKey([
+                'KeyId'   => $KMS_KEY_ID,
+                'KeySpec' => 'AES_256'
+            ]);
+
+            $plainKey     = $result['Plaintext'];
+            $encryptedKey = $result['CiphertextBlob'];
+
+            /* AES GCM */
+            $iv  = random_bytes(12);
             $tag = '';
-            $cipherText = openssl_encrypt(
-                $plainText,
+
+            $ciphertext = openssl_encrypt(
+                $jsonPayload,
                 'aes-256-gcm',
-                $key,
+                $plainKey,
                 OPENSSL_RAW_DATA,
-                $nonce,
+                $iv,
                 $tag
             );
 
-            // Python format: nonce + encrypted_data + tag
-            $blob = $nonce . $cipherText . $tag;
+            if ($ciphertext === false) {
+                return '';
+            }
 
-            return base64_encode($blob);
+            /* final encrypted blob */
+            return base64_encode(json_encode([
+                'ciphertext' => base64_encode($ciphertext),
+                'iv'         => base64_encode($iv),
+                'tag'        => base64_encode($tag),
+                'key'        => base64_encode($encryptedKey)
+            ]));
         }
     }
 
-    /* original (plain) payload — exactly like push_to_pg.php */
+    /* original (plain) payload */
     $authPayload = [
-        "email"      => $email,
-        "first_name" => $first_name,
-        "last_name"  => $last_name,
-        "contact_no" => $phone,
-        "password"   => $password,
-        "user_type"  => "merchant"
+        "email"        => $email,
+        "first_name"   => $first_name,
+        "last_name"    => $last_name,
+        "contact_no"   => $phone,
+        "password"     => $password,
+        "user_type"    => "merchant",
+
+        /* extra */
+        "created_at"   => date('Y-m-d H:i:s'),
+        "application"  => "merchant_auth"
     ];
 
-    /* encrypt with SECRET_KEY */
-    $secretKey     = $_ENV['SECRET_KEY'] ?? '';
-    $encryptedData = encryptPayloadGCM($authPayload, $secretKey);
+    /* encrypt with AWS KMS */
+    $encryptedPayload = encryptFullPayload($authPayload);
 
     /* final API body */
     $apiBody = [
-        "encrypted_data" => $encryptedData
+        "data" => $encryptedPayload
     ];
 
     /* 🔥 ⚠️ token .env se utha lo ideally */

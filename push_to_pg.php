@@ -7,61 +7,66 @@ error_reporting(E_ALL);
 session_start();
 
 require_once 'db.php';
-require __DIR__ . '/vendor/autoload.php';
 
-use Dotenv\Dotenv;
+include 'auth/kms/kms_config.php';
+include 'auth/kms/kms_helper.php';
 
-/* =========================
-   LOAD ENV
-========================= */
-
-$dotenv = Dotenv::createImmutable(__DIR__);
-$dotenv->load();
-
-/* =========================
-   AES-256-GCM ENCRYPTION
-========================= */
-
-function encryptPayload($payload, $secretKey)
+/* ============================================================
+   🔐 ENCRYPT COMPLETE PAYLOAD
+   SAME AWS KMS METHOD
+============================================================ */
+function encryptFullPayload($payload)
 {
-    // Python:
-    // key = hashlib.sha256(secret.encode()).digest()
+    global $kmsClient, $KMS_KEY_ID;
 
-    $key = hash('sha256', $secretKey, true);
+    if (empty($payload) || !is_array($payload)) {
+        return '';
+    }
 
-    // Python:
-    // nonce = os.urandom(12)
+    /* full payload -> json */
+    $jsonPayload = json_encode(
+        $payload,
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+    );
 
-    $nonce = random_bytes(12);
+    /* generate AES key from AWS KMS */
+    $result = $kmsClient->generateDataKey([
+        'KeyId'   => $KMS_KEY_ID,
+        'KeySpec' => 'AES_256'
+    ]);
 
-    // Convert payload to JSON
-    $plainText = json_encode($payload);
+    $plainKey     = $result['Plaintext'];
+    $encryptedKey = $result['CiphertextBlob'];
 
-    // AESGCM Encryption
+    /* AES GCM */
+    $iv  = random_bytes(12);
     $tag = '';
 
-    $cipherText = openssl_encrypt(
-        $plainText,
+    $ciphertext = openssl_encrypt(
+        $jsonPayload,
         'aes-256-gcm',
-        $key,
+        $plainKey,
         OPENSSL_RAW_DATA,
-        $nonce,
+        $iv,
         $tag
     );
 
-    // Python format:
-    // nonce + encrypted_data + tag
+    if ($ciphertext === false) {
+        return '';
+    }
 
-    $blob = $nonce . $cipherText . $tag;
-
-    // base64 encode final blob
-    return base64_encode($blob);
+    /* final encrypted blob */
+    return base64_encode(json_encode([
+        'ciphertext' => base64_encode($ciphertext),
+        'iv'         => base64_encode($iv),
+        'tag'        => base64_encode($tag),
+        'key'        => base64_encode($encryptedKey)
+    ]));
 }
 
-/* =========================
+/* ============================================================
    AJAX HANDLER
-========================= */
-
+============================================================ */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
 
     header('Content-Type: application/json');
@@ -81,61 +86,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
         exit;
     }
 
-    /* =========================
-       SPLIT FULL NAME
-    ========================= */
+    /* ============================================================
+       SPLIT NAME
+    ============================================================= */
 
     $parts = preg_split('/\s+/', $name, 2);
 
     $first_name = $parts[0] ?? '';
     $last_name  = $parts[1] ?? '';
 
-    /* =========================
+    /* ============================================================
        ORIGINAL PAYLOAD
-    ========================= */
+    ============================================================= */
 
     $payload = [
 
-        "email"       => $email,
-        "first_name"  => $first_name,
-        "last_name"   => $last_name,
-        "contact_no"  => $phone,
-        "password"    => $password,
-        "user_type"   => "merchant"
+        "email"        => $email,
+        "first_name"   => $first_name,
+        "last_name"    => $last_name,
+        "contact_no"   => $phone,
+        "password"     => $password,
+        "user_type"    => "merchant",
+
+        /* extra */
+        "created_at"   => date('Y-m-d H:i:s'),
+        "application"  => "merchant_auth"
 
     ];
 
-    /* =========================
-       ENCRYPT DATA
-    ========================= */
+    /* ============================================================
+       🔐 ENCRYPT FULL PAYLOAD
+    ============================================================= */
 
-    $secretKey = $_ENV['SECRET_KEY'];
+    $encryptedPayload = encryptFullPayload($payload);
 
-    $encryptedData = encryptPayload($payload, $secretKey);
+    if (!$encryptedPayload) {
 
-    /* =========================
-       FINAL API BODY
-    ========================= */
+        echo json_encode([
+            'status'  => 'error',
+            'message' => 'Encryption failed'
+        ]);
+
+        exit;
+    }
+
+    /* ============================================================
+       FINAL BODY
+    ============================================================= */
 
     $apiBody = [
-        "encrypted_data" => $encryptedData
+        "data" => $encryptedPayload
     ];
 
-    /* =========================
-       AUTH TOKEN
-    ========================= */
+    /* ============================================================
+       TOKEN
+    ============================================================= */
 
     $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
 
-    /* =========================
-       CURL API CALL
-    ========================= */
+    /* ============================================================
+       CURL HIT
+    ============================================================= */
 
-    $ch = curl_init();
+    $curl = curl_init();
 
-    curl_setopt_array($ch, [
+    curl_setopt_array($curl, [
 
-        CURLOPT_URL => 'http://127.0.0.1:8000/perm/user/add/',
+        CURLOPT_URL => '',
 
         CURLOPT_RETURNTRANSFER => true,
 
@@ -151,21 +168,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
 
         ],
 
-        CURLOPT_TIMEOUT => 20
+        CURLOPT_TIMEOUT => 30,
+
+        /* DEBUG */
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_HEADER => false,
+
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_SSL_VERIFYHOST => false
 
     ]);
 
-    $rawResponse = curl_exec($ch);
+    $rawResponse = curl_exec($curl);
 
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 
-    $curlError = curl_error($ch);
+    $redirectUrl = curl_getinfo($curl, CURLINFO_REDIRECT_URL);
 
-    curl_close($ch);
+    $curlError = curl_error($curl);
 
-    /* =========================
-       RETURN JSON
-    ========================= */
+    curl_close($curl);
+
+    /* ============================================================
+       RETURN
+    ============================================================= */
 
     echo json_encode([
 
@@ -177,9 +203,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
 
         'curl_error' => $curlError,
 
+        'redirect_url' => $redirectUrl,
+
         'original_payload' => $payload,
 
-        'encrypted_data' => $encryptedData,
+        'encrypted_payload' => $encryptedPayload,
 
         'request_body' => $apiBody,
 
@@ -201,7 +229,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Merchant Auth Encryption</title>
+<title>KMS Full Payload Encryption</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
@@ -222,7 +250,7 @@ body{
 }
 
 .wrap{
-    max-width:1000px;
+    max-width:1100px;
     margin:auto;
 }
 
@@ -239,7 +267,7 @@ body{
 }
 
 h1{
-    font-size:26px;
+    font-size:28px;
     font-weight:800;
     margin-bottom:8px;
 }
@@ -382,14 +410,12 @@ h1{
 
 <div class="wrap">
 
-    <!-- FORM -->
-
     <div class="card">
 
-        <h1>🔐 Merchant Auth Encryption</h1>
+        <h1>🔐 KMS Full Payload Encryption</h1>
 
         <div class="sub">
-            AES-256-GCM encrypted merchant registration request
+            Complete payload encrypted using AWS KMS + AES-256-GCM
         </div>
 
         <div class="error-box" id="errorBox"></div>
@@ -432,19 +458,15 @@ h1{
 
     </div>
 
-    <!-- ENCRYPTED -->
-
     <div class="card hidden" id="encryptedCard">
 
         <div class="section-title">
-            🔐 Encrypted Data
+            🔐 Encrypted Payload
         </div>
 
         <div class="code" id="encryptedBlock"></div>
 
     </div>
-
-    <!-- RESPONSE -->
 
     <div class="card hidden" id="responseCard">
 
@@ -484,34 +506,37 @@ document.getElementById('merchantForm').addEventListener('submit', async functio
         fd.append('ajax', '1');
 
         const response = await fetch(location.pathname, {
+
             method:'POST',
             body:fd
+
         });
 
         const json = await response.json();
 
-        /* encrypted block */
+        document.getElementById('encryptedCard')
+            .classList.remove('hidden');
 
-        document.getElementById('encryptedCard').classList.remove('hidden');
+        document.getElementById('encryptedBlock')
+            .innerText = json.encrypted_payload;
 
-        document.getElementById('encryptedBlock').innerText =
-            json.encrypted_data;
+        document.getElementById('responseCard')
+            .classList.remove('hidden');
 
-        /* response */
-
-        document.getElementById('responseCard').classList.remove('hidden');
-
-        const ok = json.http_code >= 200 && json.http_code < 300;
+        const ok = json.http_code >= 200
+            && json.http_code < 300;
 
         const badge = document.getElementById('statusBadge');
 
         badge.className = 'badge ' + (ok ? 'success' : 'error');
 
-        badge.innerText = json.http_code + (ok ? ' OK' : ' FAIL');
+        badge.innerText = json.http_code +
+            (ok ? ' OK' : ' FAIL');
 
         const block = document.getElementById('responseBlock');
 
-        block.className = 'code ' + (ok ? 'success' : 'error');
+        block.className = 'code ' +
+            (ok ? 'success' : 'error');
 
         block.innerText = JSON.stringify(json, null, 2);
 
