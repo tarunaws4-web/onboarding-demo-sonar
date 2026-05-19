@@ -299,7 +299,8 @@ if ($application_id != '') {
 
 
         .section2 {
-            background-image: url('../assets/images/eagle.png');
+            /* background-image: url('../assets/images/tig.jpg'); */
+            background-image: url('https://i.pinimg.com/736x/77/10/7a/77107a432e56921cbf5ae4192edc52dd.jpg');
             background-size: cover;
             background-position: center center;
             background-repeat: no-repeat;
@@ -1231,7 +1232,7 @@ if ($application_id != '') {
 
                 <div class="">
                     <img src="../assets/images/imoneypaylogo.png"
-                        style="height:28px; margin-right:10px; ">
+                        style="height:28px; margin-right:10px; filter: brightness(0) invert(1);">
                 </div>
 
                 <div class="glass-card" style="z-index: 4;">
