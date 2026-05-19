@@ -151,7 +151,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
     $payload['app_file'] = $pdfUrl;
 
     /* 🔥 ⚠️ YAHAN APNA PG URL DAAL DENA */
-    $pgUrl = 'http://localhost/uat-onboarding/dec_to_pg.php';
+    $pgUrl = 'https://uatonboarding.imoneypg.com/dec_to_pg.php';
 
     $curl = curl_init();
     curl_setopt_array($curl, [
