@@ -16,7 +16,7 @@ include '../auth/kms/kms_helper.php';
 /* =========================
    🔐 INPUT
 ========================= */
-$name     = $_POST['name'] ?? '';
+$name     = trim($_POST['name'] ?? '');
 $email    = strtolower(trim($_POST['email'] ?? ''));
 $phone    = trim($_POST['phone'] ?? '');
 $password = $_POST['password'] ?? '';
@@ -147,13 +147,60 @@ if ($stmt->execute()) {
     $first_name = $parts[0] ?? '';
     $last_name  = $parts[1] ?? '';
 
+    /* 🔥 agar last name blank ho to first name hi last name me bhej do */
+    if ($last_name === '') {
+        $last_name = $first_name;
+    }
+
+    /* =========================
+       🔐 AES-256-GCM ENCRYPT PAYLOAD
+       (same concept as push_to_pg.php)
+    ========================= */
+    if (!function_exists('encryptPayloadGCM')) {
+        function encryptPayloadGCM($payload, $secretKey)
+        {
+            // Python: key = hashlib.sha256(secret.encode()).digest()
+            $key = hash('sha256', $secretKey, true);
+
+            // Python: nonce = os.urandom(12)
+            $nonce = random_bytes(12);
+
+            $plainText = json_encode($payload);
+
+            $tag = '';
+            $cipherText = openssl_encrypt(
+                $plainText,
+                'aes-256-gcm',
+                $key,
+                OPENSSL_RAW_DATA,
+                $nonce,
+                $tag
+            );
+
+            // Python format: nonce + encrypted_data + tag
+            $blob = $nonce . $cipherText . $tag;
+
+            return base64_encode($blob);
+        }
+    }
+
+    /* original (plain) payload — exactly like push_to_pg.php */
     $authPayload = [
-        "email"      => $encEmail,
-        "first_name" => encryptData($first_name),
-        "last_name"  => encryptData($last_name),
-        "contact_no" => $encPhone,
-        "password"   => $encPass,
+        "email"      => $email,
+        "first_name" => $first_name,
+        "last_name"  => $last_name,
+        "contact_no" => $phone,
+        "password"   => $password,
         "user_type"  => "merchant"
+    ];
+
+    /* encrypt with SECRET_KEY */
+    $secretKey     = $_ENV['SECRET_KEY'] ?? '';
+    $encryptedData = encryptPayloadGCM($authPayload, $secretKey);
+
+    /* final API body */
+    $apiBody = [
+        "encrypted_data" => $encryptedData
     ];
 
     /* 🔥 ⚠️ token .env se utha lo ideally */
@@ -165,7 +212,7 @@ if ($stmt->execute()) {
         CURLOPT_URL            => 'https://uatauth.imoneypg.com/perm/user/add/',
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => json_encode($authPayload),
+        CURLOPT_POSTFIELDS     => json_encode($apiBody),
         CURLOPT_HTTPHEADER     => [
             'Authorization: Bearer ' . $authToken,
             'Content-Type: application/json',

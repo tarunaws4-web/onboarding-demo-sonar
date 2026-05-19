@@ -246,75 +246,432 @@ if ($application_id != '') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
-    <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <!-- loader-->
-    <!-- <link href="../assets/css/pace.min.css" rel="stylesheet" />
-    <script src="../assets/js/pace.min.js"></script> -->
     <!-- Bootstrap CSS -->
     <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="../assets/css/bootstrap-extended.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&amp;display=swap" rel="stylesheet">
     <link href="../assets/css/app.css" rel="stylesheet">
     <link href="../assets/css/icons.css" rel="stylesheet">
-    <!-- Theme Style CSS -->
     <link rel="stylesheet" href="../assets/css/dark-theme.css" />
     <link rel="stylesheet" href="../assets/css/semi-dark.css" />
     <link rel="stylesheet" href="../assets/css/header-colors.css" />
-
     <link rel="stylesheet" href="style.css?v=<?php echo time(); ?>">
-
-    <!-- <link rel="stylesheet" href="style.css"> -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <style>
-        /* *{
-            margin: 0px !important;
-            padding: 0px !important;
-        } */
+        :root {
+            --bg: #f4f6fb;
+            --ink: #0b1220;
+            --ink-soft: #475569;
+            --muted: #64748b;
+            --line: #e6eaf2;
+            --brand: #3b82f6;
+            --brand-dark: #1d4ed8;
+            --dark-bg: #0b1220;
+            --dark-bg-2: #111a2e;
+            --dark-card: rgba(255, 255, 255, 0.06);
+            --dark-border: rgba(255, 255, 255, 0.10);
+        }
+
+        * { box-sizing: border-box; }
+
         body {
-            background-color: #fafafc;
-            font-family: 'Segoe UI', sans-serif;
-            color: #2b1d14;
-            height: 100%;
-            margin: 0px;
-            padding: 0px;
+            background-color: var(--bg);
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            color: var(--ink);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container-fluid.section1 {
-            padding-bottom: 0 !important;
+        /* ===============================
+           🌑 DARK HEADER (navbar + welcome + stats)
+        =============================== */
+        .dark-header {
+            background: linear-gradient(135deg, #0b1220 0%, #15203a 60%, #1e2a4a 100%);
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            border-radius: 0 0 22px 22px;
+            margin: 12px 12px 0;
         }
-
-        .section1 {
-            /* padding: 80px 0; */
-            min-height: 100vh !important;
-            display: flex;
-
-        }
-
-        .section1 .row {
-            height: 100%;
-            align-items: stretch;
-        }
-
-
-        .section2 {
-            /* background-image: url('../assets/images/tig.jpg'); */
+        .dark-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
             background-image: url('https://i.pinimg.com/736x/77/10/7a/77107a432e56921cbf5ae4192edc52dd.jpg');
             background-size: cover;
-            background-position: center center;
-            background-repeat: no-repeat;
-            /* width: 100%; */
-            height: 100%;
-            min-height: 100vh;
-            padding: 20px;
+            background-position: center;
+            opacity: 0.12;
+        }
+        .dark-header::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(11,18,32,0.85), rgba(30,42,74,0.7));
+        }
+        .dh-inner {
+            position: relative;
+            z-index: 2;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 14px 22px 18px;
+        }
+
+        /* TOP ROW (logo + nav + profile) */
+        .topbar-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .brand img {
+            height: 22px;
+            filter: brightness(0) invert(1);
+        }
+        .topnav { display: flex; gap: 2px; }
+        .topnav a {
+            color: #cbd5e1;
+            font-size: 12.5px;
+            font-weight: 500;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 7px;
+            transition: .2s;
+        }
+        .topnav a:hover { color: #fff; background: rgba(255,255,255,0.06); }
+        .topnav a.active { color: #fff; background: rgba(255,255,255,0.10); }
+
+        /* WELCOME STRIP */
+        .welcome-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 0 12px;
+        }
+        .welcome-left { min-width: 0; }
+        .welcome-eyebrow {
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #f6d3a9;
+            margin: 0 0 4px;
+        }
+        .welcome-title {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.2;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+        .welcome-title .accent { color: #f6d3a9; }
+        .welcome-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(20px);
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.10);
+            flex-shrink: 0;
+        }
+        .welcome-meta .lbl {
+            font-size: 9.5px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+        .welcome-meta .val {
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .welcome-meta .divider {
+            width: 1px;
+            height: 24px;
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* STAT ROW (inside dark area) */
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 6px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.96);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: .2s ease;
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            background: #fff;
+        }
+        .stat-card .ic {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+        .stat-card.blue   .ic { background: #eff6ff; color: #2563eb; }
+        .stat-card.green  .ic { background: #f0fdf4; color: #16a34a; }
+        .stat-card.amber  .ic { background: #fffbeb; color: #d97706; }
+        .stat-card.purple .ic { background: #f5f3ff; color: #7c3aed; }
+        .stat-card .lbl {
+            font-size: 9.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .stat-card .val {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-top: 1px;
+            line-height: 1.2;
+        }
+
+        /* ===============================
+           💎 MAIN WRAP (light section)
+        =============================== */
+        .main-wrap {
+            /* max-width: 1300px; */
+            margin: 14px auto 0;
+            padding: 0 22px 16px;
+        }
+
+        /* PANELS */
+        .panel {
+            background: #fff;
+            border-radius: 14px;
+            border: 1px solid var(--line);
+            padding: 14px;
+            box-shadow: 0 2px 12px rgba(11,18,32,0.04);
             display: flex;
             flex-direction: column;
+        }
+        .panel-head {
+            display: flex;
+            align-items: center;
             justify-content: space-between;
-            padding: 40px;
-            margin-bottom: -20px !important;
+            margin-bottom: 12px;
+        }
+        .panel-head h3 {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel-head h3 .pin {
+            width: 3px;
+            height: 14px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+        }
+        .panel-head .sub-link {
+            font-size: 11.5px;
+            color: var(--muted);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        /* 3-column grid */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr 1fr;
+            gap: 14px;
+            align-items: stretch;
+        }
+        .grid-3 .panel { margin-bottom: 0; }
+
+        /* compact tweaks for include children */
+        .panel .onboard-card { padding: 14px; border-radius: 14px; gap: 10px; }
+        .panel .onboard-card .business-name { font-size: 16px; margin: 2px 0; }
+        .panel .onboard-card .photo-wrapper { width: 56px; height: 56px; border-radius: 12px; }
+        .panel .onboard-card .applicant-name { font-size: 11px; margin-top: 4px; }
+        .panel .btn-primary-modern { padding: 9px 18px; font-size: 13px; border-radius: 10px; margin-top: 10px; }
+        .panel .app-status-container { padding: 0; border: 0; box-shadow: none; border-radius: 0; }
+        .panel .app-status-container:hover { margin-top: 0; }
+        .panel .app-card { padding: 9px 12px; border-radius: 12px; }
+        .panel .app-icon { width: 30px; height: 30px; border-radius: 8px; }
+        .panel .app-icon i { font-size: 18px; }
+        .panel .app-title { font-size: 12.5px; }
+        .panel .app-status { font-size: 11.5px; }
+        .panel .notification-card { padding: 0; }
+        .panel .notification-card .card-title { font-size: 13px; margin-bottom: 8px; }
+        .panel .notification-item { font-size: 12.5px; padding: 8px 10px; }
+        .panel .notification-empty { padding: 20px 8px; }
+
+        /* ===============================
+           ✨ Welcome subtitle + mini progress (dark)
+        =============================== */
+        .welcome-sub {
+            color: #94a3b8;
+            font-size: 12px;
+            margin: 6px 0 0;
+            max-width: 480px;
+            line-height: 1.4;
+        }
+        .progress-mini { margin-top: 12px; max-width: 520px; }
+        .progress-mini-bar {
+            height: 5px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-mini-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f6d3a9, #fbbf24);
+            border-radius: 4px;
+            transition: width .6s ease;
+        }
+        .progress-mini-text {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 6px;
+            font-size: 10.5px;
+            color: #94a3b8;
+            letter-spacing: 0.4px;
+        }
+        .progress-mini-text b { color: #f6d3a9; font-weight: 700; }
+
+        /* ===============================
+           📊 Onboarding Timeline
+        =============================== */
+        .timeline { display: flex; flex-direction: column; }
+        .timeline-item {
+            display: flex;
+            gap: 12px;
+            padding: 8px 0;
             position: relative;
         }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 14px;
+            top: 36px;
+            bottom: -4px;
+            width: 2px;
+            background: #e6eaf2;
+            z-index: 0;
+        }
+        .timeline-item:last-child::before { display: none; }
+        .timeline-item.done::before { background: linear-gradient(180deg, #86efac, #d1d5db); }
+        .timeline-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+            font-size: 15px;
+            background: #f1f5f9;
+            color: #94a3b8;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 1px #e6eaf2;
+            transition: .25s;
+        }
+        .timeline-item.done .timeline-dot {
+            background: #dcfce7;
+            color: #16a34a;
+            box-shadow: 0 0 0 1px #86efac;
+        }
+        .timeline-item.active .timeline-dot {
+            background: #dbeafe;
+            color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(59,130,246,0.15);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 4px rgba(59,130,246,0.15); }
+            50%      { box-shadow: 0 0 0 7px rgba(59,130,246,0.10); }
+        }
+        .timeline-body { flex: 1; min-width: 0; padding-top: 3px; }
+        .timeline-title {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink);
+            margin: 0;
+            line-height: 1.2;
+        }
+        .timeline-meta {
+            font-size: 10.5px;
+            color: var(--muted);
+            margin: 2px 0 0;
+            font-weight: 500;
+        }
+        .timeline-item.done .timeline-meta { color: #16a34a; }
+        .timeline-item.active .timeline-meta { color: #2563eb; }
+        .timeline-item.pending .timeline-title { color: #94a3b8; }
+        .timeline-item.pending .timeline-meta { color: #cbd5e1; }
+
+        /* ===============================
+           ✨ MICRO-ANIMATIONS
+        =============================== */
+        .dark-header, .stat-card, .grid-3 .panel {
+            opacity: 0;
+            transform: translateY(14px);
+            animation: rise .5s ease forwards;
+        }
+        .dark-header { animation-delay: 0.05s; }
+        .stat-row .stat-card:nth-child(1) { animation-delay: 0.18s; }
+        .stat-row .stat-card:nth-child(2) { animation-delay: 0.24s; }
+        .stat-row .stat-card:nth-child(3) { animation-delay: 0.30s; }
+        .stat-row .stat-card:nth-child(4) { animation-delay: 0.36s; }
+        .grid-3 .panel:nth-child(1) { animation-delay: 0.42s; }
+        .grid-3 .panel:nth-child(2) { animation-delay: 0.48s; }
+        .grid-3 .panel:nth-child(3) { animation-delay: 0.54s; }
+        @keyframes rise { to { opacity:1; transform:translateY(0); } }
+
+        /* ===============================
+           📱 RESPONSIVE — new compact layout
+        =============================== */
+        @media (max-width: 1100px) {
+            .grid-3 { grid-template-columns: 1fr 1fr; }
+            .grid-3 .panel:nth-child(1) { grid-column: 1 / -1; }
+        }
+        @media (max-width: 768px) {
+            .dark-header { margin: 8px 8px 0; border-radius: 0 0 16px 16px; }
+            .dh-inner { padding: 12px 16px 14px; }
+            .welcome-strip { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .welcome-title { font-size: 19px; }
+            .stat-row { grid-template-columns: repeat(2, 1fr); }
+            .main-wrap { padding: 0 12px 14px; }
+            .grid-3 { grid-template-columns: 1fr; }
+            .topnav { display: none !important; }
+        }
+        @media (max-width: 480px) {
+            .welcome-title { font-size: 17px; }
+            .stat-row { grid-template-columns: 1fr; }
+            .welcome-meta { width: 100%; justify-content: space-between; }
+        }
+
+        /* keep profile dropdown above */
+        .topbar-right { position: relative; z-index: 200; }
+        .topbar-right .dropdown-menu,
+        .topbar-right .profile-menu { z-index: 9999 !important; }
 
         .small-title {
             font-size: 14px;
@@ -1216,179 +1573,186 @@ if ($application_id != '') {
 
 <body>
 
-    <div class="container-fluid section1">
-        <div class="row align-items-start">
+    <?php
+        /* ── compute quick stats for hero/stat-row ── */
+        $kycStatus      = $appData['kycverification']       ?? '';
+        $docStatus      = $appData['documentsverification'] ?? '';
+        $bankStatus     = $appData['bankverification']      ?? '';
+        $appStepRaw     = (int)($appData['onboarding_step'] ?? 0);
+        $appStepLabel   = ($application_id == '')
+                            ? 'Not Started'
+                            : ($appStepRaw >= 5 ? 'Submitted' : 'Step ' . $appStepRaw . ' / 5');
 
-            <!-- LEFT SIDE -->
+        function _statShort($v){
+            if ($v == 'success' || $v == 'Verified') return 'Verified';
+            if ($v == 'Pending')                     return 'Pending';
+            if ($v == 'Not Completed')               return 'Incomplete';
+            if ($v == '')                            return 'Pending';
+            return 'Under Review';
+        }
+    ?>
 
-            <div class="col-lg-5 mb-4 section2 ">
-                <div class="overlay"></div>
+    <!-- ====================== DARK HEADER ====================== -->
+    <header class="dark-header">
+        <div class="dh-inner">
 
-                <video autoplay muted loop playsinline class="bg-video">
-                    <source
-                        src="https://v1.pinimg.com/videos/iht/expMp4/49/88/ef/4988ef7fb29176627d6b9d69a0999169_720w.mp4"
-                        type="video/mp4">
-                </video>
-
-                <div class="">
-                    <img src="../assets/images/imoneypaylogo.png"
-                        style="height:28px; margin-right:10px; filter: brightness(0) invert(1);">
+            <!-- TOP ROW: logo + nav + profile -->
+            <div class="topbar-inner">
+                <div class="brand">
+                    <img src="../assets/images/imoneypaylogo.png" alt="iMoneyPG">
                 </div>
-
-                <div class="glass-card" style="z-index: 4;">
-
-                    <div class="welcome-text">
-                        <span style="color: white !important;">Welcome,</span>
-                        <span class="user-name"><?php echo $username ?></span>
-                    </div>
-
-                    <div class="main-title">Seamless Payments</div>
-
-                    <p class="desc">
-                        Fast, secure transactions built for modern businesses.
-                        Accept payments effortlessly with complete reliability.
-                    </p>
+                <nav class="topnav d-none d-md-flex">
+                    <a href="#" class="active"><i class="bx bx-grid-alt"></i> Dashboard</a>
+                    <a href="#"><i class="bx bx-file"></i> Application</a>
+                    <a href="https://www.imoneypay.in/contact-us" target="_blank"><i class="bx bx-help-circle"></i> Support</a>
+                </nav>
+                <div class="topbar-right">
+                    <?php include 'user_profile.php'; ?>
                 </div>
-
             </div>
 
-            <!-- RIGHT SIDE -->
-            <div class="col-lg-7 section3">
+            <!-- WELCOME STRIP -->
+            <?php $progressPct = $appStepRaw >= 5 ? 100 : round(($appStepRaw / 5) * 100); ?>
+            <div class="welcome-strip">
+                <div class="welcome-left">
+                    <p class="welcome-eyebrow">Welcome back</p>
+                    <h1 class="welcome-title">
+                        Hi, <span class="accent"><?php echo htmlspecialchars($username); ?></span> 👋
+                    </h1>
+                    <p class="welcome-sub">
+                        Complete your onboarding to start accepting secure payments with iMoneyPG.
+                    </p>
 
-                <div class="row">
-                    <div>
-                        <div class="profile-info">
-                            <h4 class="mb-4 text-bold">Your Applications: <span
-                                    class="user-name2"><?php echo $application_id ?></span></h4>
-                            <!-- user profile -->
-                            <div class="mb-4">
-                                <?php include 'user_profile.php' ?>
-                            </div>
+                    <div class="progress-mini">
+                        <div class="progress-mini-bar">
+                            <div class="progress-mini-fill" style="width: <?php echo $progressPct; ?>%"></div>
                         </div>
-
-
-                        <!-- <div class="main-title">Your Path Balance</div>
-
-                <p class="desc">
-                    We combine expertise and empathy to help individuals, couples,
-                    and families navigate mental health with confidence and hope.
-                </p> -->
-                    </div>
-                    <div class="col-12">
-                        <!-- progress bar -->
-
-                        <!-- <div class="progress-card">
-
-                        <div class="progress-top">
+                        <div class="progress-mini-text">
                             <span>Onboarding Progress</span>
-                            <span class="progress-percent"><?= $progress ?>%</span>
+                            <span><b><?php echo $progressPct; ?>%</b> &nbsp;·&nbsp; <?php echo $appStepLabel; ?></span>
                         </div>
-
-                        <div class="progress-bar">
-                            
-                            <div class="progress-fill" style="width: <?= $progress ?>%"></div>
-                        </div>
-
-                        <div class="progress-steps">
-                            <?php foreach ($steps as $name => $status): ?>
-                                <div class="step <?= $status ? 'done' : '' ?>">
-                                    <span class="dot"></span>
-                                    <small><?= $name ?></small>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-
-                    </div> -->
-
-                        <div class="card application p-3">
-                            <?php include 'previous_application_status.php' ?>
-                        </div>
-                    </div> 
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6 app-status">
-                        <?php include 'application_status1.php'; ?>
-                    </div>
-
-                    <!-- RIGHT -->
-                    <div class="col-md-6">
-                        <?php include 'notifications.php'; ?>
                     </div>
                 </div>
 
-                <!-- <div class="row g-0"> -->
+                <div class="welcome-meta">
+                    <div>
+                        <div class="lbl">Application</div>
+                        <div class="val"><?php echo $application_id ? '#'.htmlspecialchars($application_id) : 'Not Started'; ?></div>
+                    </div>
+                    <div class="divider"></div>
+                    <div>
+                        <div class="lbl">Today</div>
+                        <div class="val"><?php echo date('d M, Y'); ?></div>
+                    </div>
+                </div>
+            </div>
 
-                <!-- 1 -->
-                <!-- <div class="col-md-6 border-right border-bottom">
-                    </div> -->
-
-                <!-- 2 -->
-                <!-- <div class="col-md-6 border-bottom">
-                        <div class="service-card">
-                            <div class="icon-box">👥</div>
-                            <div class="service-title">Group Session</div>
-                            <div class="service-desc">
-                                Connect and heal with others in guided support groups.
-                            </div>
-                            <a href="#" class="more-link">More Details</a>
-                        </div>
-                    </div> -->
-
-                <!-- 3 -->
-                <!-- <div class="col-md-6 border-right">
-                        <div class="service-card">
-                            <div class="icon-box">❤️</div>
-                            <div class="service-title">Crisis Support</div>
-                            <div class="service-desc">
-                                24/7 immediate help from trained crisis counselors.
-                            </div>
-                            <a href="#" class="more-link">More Details</a>
-                        </div>
-                    </div> -->
-
-                <!-- 4 -->
-                <!-- <div class="col-md-6">
-                        <div class="service-card">
-                            <div class="icon-box">⚙️</div>
-                            <div class="service-title">Specialized Programs</div>
-                            <div class="service-desc">
-                                Focused treatment for anxiety, depression, trauma, and PTSD.
-                            </div>
-                            <a href="#" class="more-link">More Details</a>
-                        </div>
-                    </div> -->
-
-                <!-- </div> -->
+            <!-- STAT ROW (inside dark) -->
+            <div class="stat-row">
+                <div class="stat-card blue">
+                    <div class="ic"><i class="bx bx-file"></i></div>
+                    <div>
+                        <div class="lbl">Application</div>
+                        <div class="val"><?php echo $appStepLabel; ?></div>
+                    </div>
+                </div>
+                <div class="stat-card green">
+                    <div class="ic"><i class="bx bx-user-check"></i></div>
+                    <div>
+                        <div class="lbl">KYC</div>
+                        <div class="val"><?php echo _statShort($kycStatus); ?></div>
+                    </div>
+                </div>
+                <div class="stat-card amber">
+                    <div class="ic"><i class="bx bx-folder"></i></div>
+                    <div>
+                        <div class="lbl">Documents</div>
+                        <div class="val"><?php echo _statShort($docStatus); ?></div>
+                    </div>
+                </div>
+                <div class="stat-card purple">
+                    <div class="ic"><i class="bx bx-credit-card"></i></div>
+                    <div>
+                        <div class="lbl">Bank Account</div>
+                        <div class="val"><?php echo _statShort($bankStatus); ?></div>
+                    </div>
+                </div>
             </div>
 
         </div>
-    </div>
+    </header>
 
-    <!-- for footer -->
+    <!-- ====================== MAIN (3 cols) ====================== -->
+    <main class="main-wrap">
+        <div class="grid-3">
 
-    <footer class="border-top" style="background:#fafafc; padding:18px 10px; font-size:14px;">
+            <section class="panel">
+                <div class="panel-head">
+                    <h3><span class="pin"></span> Active Application</h3>
+                    <a href="merchant_application.php" class="sub-link">Manage →</a>
+                </div>
+                <?php include 'previous_application_status.php'; ?>
+            </section>
 
-        <div class="container-fluid d-flex flex-column flex-md-row 
-                justify-content-between align-items-center">
+            <section class="panel">
+                <div class="panel-head">
+                    <h3><span class="pin"></span> Onboarding Progress</h3>
+                    <span class="sub-link"><?php echo $progressPct; ?>% Complete</span>
+                </div>
+                <?php
+                    $onboardingSteps = [
+                        ['name' => 'Business Information',  'icon' => 'bx-building',     'min' => 1],
+                        ['name' => 'Address & GST Details', 'icon' => 'bx-map-pin',      'min' => 2],
+                        ['name' => 'Bank Account Setup',    'icon' => 'bx-credit-card',  'min' => 3],
+                        ['name' => 'Documents Upload',      'icon' => 'bx-cloud-upload', 'min' => 4],
+                        ['name' => 'Submit for Review',     'icon' => 'bx-check-shield', 'min' => 5],
+                    ];
+                ?>
+                <div class="timeline">
+                    <?php foreach ($onboardingSteps as $step):
+                        $cls  = 'pending';
+                        $note = 'Pending';
+                        $icon = $step['icon'];
+                        if ($appStepRaw >= $step['min']) {
+                            $cls  = 'done';
+                            $note = 'Completed';
+                            $icon = 'bx-check';
+                        } elseif (($appStepRaw + 1) == $step['min']) {
+                            $cls  = 'active';
+                            $note = 'In Progress';
+                        }
+                    ?>
+                    <div class="timeline-item <?php echo $cls; ?>">
+                        <div class="timeline-dot"><i class="bx <?php echo $icon; ?>"></i></div>
+                        <div class="timeline-body">
+                            <p class="timeline-title"><?php echo $step['name']; ?></p>
+                            <p class="timeline-meta"><?php echo $note; ?></p>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
 
-            <!-- Left -->
-            <div class="text-muted">
-                © 2026 <span class="fw-semibold text-dark">iMoneyPG</span>.
-                All rights reserved.
-            </div>
+            <section class="panel">
+                <div class="panel-head">
+                    <h3><span class="pin"></span> Notifications</h3>
+                </div>
+                <?php include 'notifications.php'; ?>
+            </section>
 
-            <!-- Right -->
-            <div class="mt-2 mt-md-0">
-                <a href="https://www.imoneypay.in/privacy-policy" class="text-decoration-none text-muted me-3">Privacy
-                    Policy</a>
-                <a href="https://www.imoneypay.in/terms-conditions" class="text-decoration-none text-muted me-3">Terms &
-                    Conditions</a>
+        </div>
+    </main>
+
+    <!-- ====================== FOOTER ====================== -->
+    <footer style="padding:10px 22px; font-size:11.5px; color:var(--muted);">
+        <div style="max-width:1300px; margin:0 auto;" class="d-flex flex-column flex-md-row justify-content-between align-items-center">
+            <div>© 2026 <span class="fw-semibold" style="color:var(--ink)">iMoneyPG</span>. All rights reserved.</div>
+            <div class="mt-1 mt-md-0">
+                <a href="https://www.imoneypay.in/privacy-policy" class="text-decoration-none text-muted me-3">Privacy</a>
+                <a href="https://www.imoneypay.in/terms-conditions" class="text-decoration-none text-muted me-3">Terms</a>
                 <a href="https://www.imoneypay.in/contact-us" class="text-decoration-none text-muted">Support</a>
             </div>
-
         </div>
-
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
