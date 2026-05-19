@@ -37,6 +37,32 @@ if ($application_id != '' && $status != "Cancelled" && $merchant_trash != "y") {
     $businessName = !empty($appData["businessname"]) ? htmlspecialchars($appData["businessname"]) : 'Unnamed Business';
     $gstinDisplay = !empty($appData["gstin"]) ? htmlspecialchars($appData["gstin"]) : '— not provided —';
 
+    /* ── extra info from DB ── */
+    $entityVal   = !empty($appData["entity"]) ? htmlspecialchars($appData["entity"]) : '—';
+
+    $categoryRaw = !empty($appData["businesscategory"]) ? $appData["businesscategory"]
+                 : (!empty($appData["nob"]) ? $appData["nob"] : '');
+    $categoryVal = $categoryRaw !== '' ? htmlspecialchars($categoryRaw) : '—';
+
+    $panRaw      = strtoupper(trim($appData["pan"] ?? ''));
+    $panMasked   = (strlen($panRaw) >= 10)
+                    ? substr($panRaw, 0, 5) . '••••' . substr($panRaw, -1)
+                    : ($panRaw !== '' ? $panRaw : '—');
+
+    $startedOn   = (!empty($appData["started_at"]) && $appData["started_at"] !== '0000-00-00 00:00:00')
+                    ? date('d M Y', strtotime($appData["started_at"]))
+                    : '—';
+
+    $supportEmail = !empty($appData["supportemail"]) ? htmlspecialchars($appData["supportemail"]) : '';
+    $bizContact   = !empty($appData["businessnumber"]) ? htmlspecialchars($appData["businessnumber"]) : '';
+
+    /* days since started */
+    $daysSince = '';
+    if (!empty($appData["started_at"]) && $appData["started_at"] !== '0000-00-00 00:00:00') {
+        $diff = (time() - strtotime($appData["started_at"])) / 86400;
+        $daysSince = floor($diff);
+    }
+
     echo '
 <div class="onboard-card">
 
@@ -47,6 +73,42 @@ if ($application_id != '' && $status != "Cancelled" && $merchant_trash != "y") {
 
         <h3 class="business-name" style="max-width:350px">' . $businessName . '</h3>
         <p class="gstin">GSTIN: ' . $gstinDisplay . '</p>
+
+        <div class="info-grid">
+
+            <div class="info-item">
+                <div class="ic-mini"><i class="bx bx-buildings"></i></div>
+                <div class="info-text">
+                    <small>Entity</small>
+                    <b title="' . $entityVal . '">' . $entityVal . '</b>
+                </div>
+            </div>
+
+            <div class="info-item green">
+                <div class="ic-mini"><i class="bx bx-category"></i></div>
+                <div class="info-text">
+                    <small>Category</small>
+                    <b title="' . $categoryVal . '">' . $categoryVal . '</b>
+                </div>
+            </div>
+
+            <div class="info-item amber">
+                <div class="ic-mini"><i class="bx bx-id-card"></i></div>
+                <div class="info-text">
+                    <small>PAN</small>
+                    <b>' . $panMasked . '</b>
+                </div>
+            </div>
+
+            <div class="info-item purple">
+                <div class="ic-mini"><i class="bx bx-calendar"></i></div>
+                <div class="info-text">
+                    <small>Started</small>
+                    <b>' . $startedOn . ($daysSince !== '' ? ' <span style="color:#94a3b8;font-weight:500">· ' . $daysSince . 'd ago</span>' : '') . '</b>
+                </div>
+            </div>
+
+        </div>
 
         <div class="onboard-footer">';
 

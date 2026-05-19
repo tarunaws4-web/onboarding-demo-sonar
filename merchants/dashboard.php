@@ -505,7 +505,7 @@ if ($application_id != '') {
         .grid-3 .panel { margin-bottom: 0; }
 
         /* compact tweaks for include children */
-        .panel .onboard-card { padding: 14px; border-radius: 14px; gap: 10px; }
+        .panel .onboard-card { padding: 14px; border-radius: 14px; gap: 10px; align-items: flex-start; }
         .panel .onboard-card .business-name { font-size: 16px; margin: 2px 0; }
         .panel .onboard-card .photo-wrapper { width: 56px; height: 56px; border-radius: 12px; }
         .panel .onboard-card .applicant-name { font-size: 11px; margin-top: 4px; }
@@ -521,6 +521,66 @@ if ($application_id != '') {
         .panel .notification-card .card-title { font-size: 13px; margin-bottom: 8px; }
         .panel .notification-item { font-size: 12.5px; padding: 8px 10px; }
         .panel .notification-empty { padding: 20px 8px; }
+
+        /* ===============================
+           📋 Info grid (inside Active Application card)
+        =============================== */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin: 10px 0 12px;
+        }
+        .info-item {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 7px 9px;
+            background: #f8fafc;
+            border-radius: 9px;
+            border: 1px solid #eef2f7;
+            transition: .2s ease;
+        }
+        .info-item:hover {
+            background: #fff;
+            border-color: #dbeafe;
+            transform: translateY(-1px);
+        }
+        .info-item .ic-mini {
+            font-size: 14px;
+            color: #2563eb;
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            background: #eff6ff;
+            border-radius: 6px;
+            display: grid;
+            place-items: center;
+        }
+        .info-item .info-text { min-width: 0; flex: 1; }
+        .info-item .info-text small {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--muted);
+            font-weight: 700;
+            display: block;
+            line-height: 1.1;
+        }
+        .info-item .info-text b {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink);
+            display: block;
+            line-height: 1.3;
+            margin-top: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .info-item.green .ic-mini { color: #16a34a; background: #f0fdf4; }
+        .info-item.amber .ic-mini { color: #d97706; background: #fffbeb; }
+        .info-item.purple .ic-mini { color: #7c3aed; background: #f5f3ff; }
 
         /* ===============================
            ✨ Welcome subtitle + mini progress (dark)
@@ -1689,7 +1749,7 @@ if ($application_id != '') {
             <section class="panel">
                 <div class="panel-head">
                     <h3><span class="pin"></span> Active Application</h3>
-                    <a href="merchant_application.php" class="sub-link">Manage →</a>
+                    <a href="#" class="sub-link">Manage →</a>
                 </div>
                 <?php include 'previous_application_status.php'; ?>
             </section>
