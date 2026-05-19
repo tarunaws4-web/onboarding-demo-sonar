@@ -265,7 +265,7 @@ include "send_onboarding_sms.php";
 
             $pushCh = curl_init();
             curl_setopt_array($pushCh, [
-                CURLOPT_URL            => 'https://uatauth.imoneypg.com/perm/application/add/',
+                CURLOPT_URL            => 'http://localhost/uat-onboarding/dec_to_pg.php',
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_POST           => true,
                 CURLOPT_POSTFIELDS     => json_encode($apiBody),
