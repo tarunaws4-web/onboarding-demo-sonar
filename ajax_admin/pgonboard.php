@@ -15,6 +15,53 @@ if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
 // exit; ← isse hata bhi sakte ho dekho kahan tak chalta hai
 
 /* ============================================================
+   🔐 ENCRYPT COMPLETE PAYLOAD — AWS KMS + AES-256-GCM
+============================================================ */
+function encryptFullPayload($payload)
+{
+    global $kmsClient, $KMS_KEY_ID;
+
+    if (empty($payload) || !is_array($payload)) {
+        return '';
+    }
+
+    $jsonPayload = json_encode(
+        $payload,
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+    );
+    if (!$jsonPayload) return '';
+
+    $result = $kmsClient->generateDataKey([
+        'KeyId'   => $KMS_KEY_ID,
+        'KeySpec' => 'AES_256'
+    ]);
+
+    $plainKey     = $result['Plaintext'];
+    $encryptedKey = $result['CiphertextBlob'];
+
+    $iv  = random_bytes(12);
+    $tag = '';
+
+    $ciphertext = openssl_encrypt(
+        $jsonPayload,
+        'aes-256-gcm',
+        $plainKey,
+        OPENSSL_RAW_DATA,
+        $iv,
+        $tag
+    );
+
+    if ($ciphertext === false) return '';
+
+    return base64_encode(json_encode([
+        'ciphertext' => base64_encode($ciphertext),
+        'iv'         => base64_encode($iv),
+        'tag'        => base64_encode($tag),
+        'key'        => base64_encode($encryptedKey)
+    ]));
+}
+
+/* ============================================================
    🔓 KMS DECRYPT
 ============================================================ */
 function decryptData($data)
@@ -153,16 +200,33 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
     /* 🔥 ⚠️ YAHAN APNA PG URL DAAL DENA */
     $pgUrl = 'https://uatonboarding.imoneypg.com/dec_to_pg.php';
 
+    /* 🔐 ENCRYPT FULL PAYLOAD VIA KMS */
+    $encryptedPayload = encryptFullPayload($payload);
+
+    if (!$encryptedPayload) {
+        echo json_encode([
+            'status'  => 'error',
+            'message' => 'Payload encryption failed'
+        ]);
+        exit;
+    }
+
+    $apiBody = [
+        "data" => $encryptedPayload
+    ];
+
+    $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
+
     $curl = curl_init();
     curl_setopt_array($curl, [
         CURLOPT_URL            => $pgUrl,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => json_encode($payload),
+        CURLOPT_POSTFIELDS     => json_encode($apiBody),
         CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . $authToken,
             'Content-Type: application/json',
             'Accept: application/json'
-            // 'Authorization: Bearer YOUR_TOKEN'
         ],
         CURLOPT_TIMEOUT => 30
     ]);
