@@ -4670,7 +4670,7 @@ async function submitFinal() {
             celebrateSuccess();
             btn.innerHTML = "Redirecting to Dashboard...";
             setTimeout(() => {
-                // window.location.href = "dashboard.php";
+                window.location.href = "dashboard.php";
             }, 3000);
             
 
