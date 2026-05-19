@@ -2960,21 +2960,21 @@ function validateAndSaveCategory() {
     let btn = event.target;
     let originalText = btn.innerHTML;
 
-   
-   
+
+
     // ✅ continue
     saveCategoryAndPlatform();
     btn.disabled = true;
 
-btn.innerHTML = `
+    btn.innerHTML = `
     <span class="spinner-border spinner-border-sm me-2"></span>
     Saving...
 `;
 
-setTimeout(() => {
-    btn.disabled = false;
-    btn.innerHTML = `Continue`;
-}, 3000);
+    setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = `Continue`;
+    }, 3000);
 }
 
 
@@ -4668,6 +4668,12 @@ async function submitFinal() {
             btn.innerHTML = "Submitted";
             goNext(55);
             celebrateSuccess();
+            btn.innerHTML = "Redirecting to Dashboard...";
+            setTimeout(() => {
+                window.location.href = "dashboard.php";
+            }, 3000);
+            
+
 
         } else {
 
@@ -4877,7 +4883,7 @@ function confirmBusinessPAN() {
         </div>
     `;
 
-    confirmbtn.innerHTML = "Saving...";
+                    confirmbtn.innerHTML = "Saving...";
                     goNext(57);
                     location.reload();
                 } else {
