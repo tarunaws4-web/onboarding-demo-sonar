@@ -17,9 +17,24 @@ if ($isAdmin) {
 <link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
 
 
 <style>
+/* 🔥 FORCE BOXICONS FONT FROM CDN (override local outdated font) */
+@font-face {
+    font-family: 'boxicons';
+    src: url('https://unpkg.com/boxicons@2.1.4/fonts/boxicons.woff2') format('woff2'),
+         url('https://unpkg.com/boxicons@2.1.4/fonts/boxicons.woff') format('woff'),
+         url('https://unpkg.com/boxicons@2.1.4/fonts/boxicons.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+.bx, [class^="bx-"], [class*=" bx-"] {
+    font-family: 'boxicons' !important;
+}
+
 * { box-sizing: border-box; }
 html, body {
     height: 100vh;
@@ -232,28 +247,39 @@ html, body {
 }
 .signup-line a:hover { text-decoration: underline; }
 
-/* ============ RIGHT (BRAND PANEL) ============ */
+/* ============ RIGHT (BRAND PANEL) — gradient mesh, no image ============ */
 .admin-right {
     position: relative;
     overflow: hidden;
-    background-image: url('./assets/images/sales2.jpg');
-    background-size: cover;
-    background-position: center;
     color: #fff;
     padding: 50px 60px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    background:
+        radial-gradient(circle at 82% 22%, rgba(59,130,246,0.35) 0%, transparent 45%),
+        radial-gradient(circle at 18% 78%, rgba(168,85,247,0.28) 0%, transparent 50%),
+        radial-gradient(circle at 40% 15%, rgba(34,211,238,0.18) 0%, transparent 40%),
+        linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #0a1929 100%);
 }
-/* soft gradient — image visible top, dark fade at bottom for text readability */
-.admin-right::after {
+/* subtle highlight */
+.admin-right::before {
     content: '';
     position: absolute; inset: 0;
-    background: linear-gradient(180deg,
-        rgba(0,0,0,0.10) 0%,
-        rgba(0,0,0,0.25) 40%,
-        rgba(15,23,42,0.80) 100%);
-    z-index: 1;
+    background-image:
+        radial-gradient(circle at 30% 60%, rgba(255,255,255,0.04), transparent 30%);
+    z-index: 0;
+}
+/* decorative glow blob */
+.admin-right::after {
+    content: '';
+    position: absolute;
+    bottom: -120px; right: -120px;
+    width: 360px; height: 360px;
+    background: radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
 }
 .admin-right > * { position: relative; z-index: 2; }
 
@@ -294,19 +320,29 @@ html, body {
     line-height: 1.15;
     margin: 0 0 16px;
     letter-spacing: -1px;
+    color: #ffffff !important;   /* 🔥 force white — override external h2 styles */
 }
 .admin-content h2 .glow {
     background: linear-gradient(135deg, #60a5fa, #c084fc);
     -webkit-background-clip: text;
     background-clip: text;
-    color: transparent;
+    color: transparent !important;
 }
 .admin-content p {
     font-size: 15px;
-    color: #cbd5e1;
+    color: #cbd5e1 !important;
     line-height: 1.6;
     max-width: 480px;
     margin-bottom: 28px;
+}
+.admin-right,
+.admin-right h1,
+.admin-right h2,
+.admin-right h3,
+.admin-right p,
+.admin-right span,
+.admin-right div {
+    color: #fff;
 }
 
 .feature-list {
@@ -401,7 +437,7 @@ html, body {
                 <div class="field">
                     <label for="inputEmailAddress">Email Address</label>
                     <div class="input-wrap">
-                        <i class='bx bx-envelope left-icon'></i>
+                        <i class='bx bx-envelope left-icon'/></i>
                         <input type="email" id="inputEmailAddress" name="email"
                                placeholder="admin@imoneypg.com" required>
                     </div>
@@ -420,7 +456,7 @@ html, body {
                 </div>
 
                 <button type="submit" id="loginBtn" class="btn-signin">
-                    Sign in <i class='bx bx-right-arrow-alt'></i>
+                    Sign in <i class='bx bx-right-arrow'></i>
                 </button>
 
                 <div class="signup-line">

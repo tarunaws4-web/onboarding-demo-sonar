@@ -24,6 +24,20 @@ unset($_SESSION['forgot_verified']);
 <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
 
 <style>
+/* 🔥 FORCE BOXICONS FONT FROM CDN (override local outdated font) */
+@font-face {
+    font-family: 'boxicons';
+    src: url('https://unpkg.com/boxicons@2.1.4/fonts/boxicons.woff2') format('woff2'),
+         url('https://unpkg.com/boxicons@2.1.4/fonts/boxicons.woff') format('woff'),
+         url('https://unpkg.com/boxicons@2.1.4/fonts/boxicons.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+.bx, [class^="bx-"], [class*=" bx-"] {
+    font-family: 'boxicons' !important;
+}
+
 * { box-sizing: border-box; }
 html, body {
     height: 100vh;
@@ -42,28 +56,39 @@ html, body {
     background: #f5f7fa;
 }
 
-/* ============ LEFT (BRAND PANEL) ============ */
+/* ============ LEFT (BRAND PANEL) — gradient mesh, no image ============ */
 .login-left {
     position: relative;
     overflow: hidden;
-    background-image: url('../assets/images/thankyou3.jpg');
-    background-size: cover;
-    background-position: center;
     color: #fff;
     padding: 50px 60px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    background:
+        radial-gradient(circle at 18% 22%, rgba(59,130,246,0.35) 0%, transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(168,85,247,0.30) 0%, transparent 50%),
+        radial-gradient(circle at 60% 15%, rgba(34,211,238,0.18) 0%, transparent 40%),
+        linear-gradient(135deg, #0a1929 0%, #1e1b4b 60%, #0f172a 100%);
 }
-/* soft gradient — image visible top, dark fade at bottom for text readability */
-.login-left::after {
+/* subtle grain / noise overlay for texture */
+.login-left::before {
     content: '';
     position: absolute; inset: 0;
-    background: linear-gradient(180deg,
-        rgba(0,0,0,0.10) 0%,
-        rgba(0,0,0,0.30) 40%,
-        rgba(10,25,41,0.85) 100%);
-    z-index: 1;
+    background-image:
+        radial-gradient(circle at 70% 40%, rgba(255,255,255,0.04), transparent 30%);
+    z-index: 0;
+}
+/* decorative glow blobs */
+.login-left::after {
+    content: '';
+    position: absolute;
+    bottom: -120px; left: -120px;
+    width: 360px; height: 360px;
+    background: radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
 }
 .login-left > * { position: relative; z-index: 2; }
 
@@ -91,19 +116,29 @@ html, body {
     line-height: 1.1;
     margin-bottom: 16px;
     letter-spacing: -1px;
+    color: #ffffff !important;   /* 🔥 force white — override external h2 styles */
 }
 .left-tagline .accent {
     background: linear-gradient(135deg, #60a5fa, #c084fc);
     -webkit-background-clip: text;
     background-clip: text;
-    color: transparent;
+    color: transparent !important;
 }
 .left-sub {
     font-size: 15px;
-    color: #cbd5e1;
+    color: #cbd5e1 !important;
     line-height: 1.6;
     max-width: 480px;
     margin-bottom: 28px;
+}
+.login-left,
+.login-left h1,
+.login-left h2,
+.login-left h3,
+.login-left p,
+.login-left span,
+.login-left div {
+    color: #fff;
 }
 
 .feat-pills {
