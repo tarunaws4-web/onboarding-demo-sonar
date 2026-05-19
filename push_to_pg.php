@@ -1,15 +1,67 @@
 <?php
+
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
+
 session_start();
+
 require_once 'db.php';
-include 'auth/kms/kms_config.php';
-include 'auth/kms/kms_helper.php';
+require __DIR__ . '/vendor/autoload.php';
+
+use Dotenv\Dotenv;
 
 /* =========================
-   🚀 AJAX HANDLER
+   LOAD ENV
 ========================= */
+
+$dotenv = Dotenv::createImmutable(__DIR__);
+$dotenv->load();
+
+/* =========================
+   AES-256-GCM ENCRYPTION
+========================= */
+
+function encryptPayload($payload, $secretKey)
+{
+    // Python:
+    // key = hashlib.sha256(secret.encode()).digest()
+
+    $key = hash('sha256', $secretKey, true);
+
+    // Python:
+    // nonce = os.urandom(12)
+
+    $nonce = random_bytes(12);
+
+    // Convert payload to JSON
+    $plainText = json_encode($payload);
+
+    // AESGCM Encryption
+    $tag = '';
+
+    $cipherText = openssl_encrypt(
+        $plainText,
+        'aes-256-gcm',
+        $key,
+        OPENSSL_RAW_DATA,
+        $nonce,
+        $tag
+    );
+
+    // Python format:
+    // nonce + encrypted_data + tag
+
+    $blob = $nonce . $cipherText . $tag;
+
+    // base64 encode final blob
+    return base64_encode($blob);
+}
+
+/* =========================
+   AJAX HANDLER
+========================= */
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
 
     header('Content-Type: application/json');
@@ -17,277 +69,470 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
     $name     = trim($_POST['name'] ?? '');
     $email    = strtolower(trim($_POST['email'] ?? ''));
     $phone    = trim($_POST['phone'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $password = trim($_POST['password'] ?? '');
 
     if (!$name || !$email || !$phone || !$password) {
-        echo json_encode(['status' => 'error', 'message' => 'All fields are required']);
+
+        echo json_encode([
+            'status'  => 'error',
+            'message' => 'All fields are required'
+        ]);
+
         exit;
     }
 
-    /* split fullname */
-    $parts      = preg_split('/\s+/', $name, 2);
+    /* =========================
+       SPLIT FULL NAME
+    ========================= */
+
+    $parts = preg_split('/\s+/', $name, 2);
+
     $first_name = $parts[0] ?? '';
     $last_name  = $parts[1] ?? '';
 
-    /* 🔐 encrypt everything */
+    /* =========================
+       ORIGINAL PAYLOAD
+    ========================= */
+
     $payload = [
-        "email"      => encryptData($email),
-        "first_name" => encryptData($first_name),
-        "last_name"  => encryptData($last_name),
-        "contact_no" => encryptData($phone),
-        "password"   => encryptData($password),
-        "user_type"  => "merchant"
+
+        "email"       => $email,
+        "first_name"  => $first_name,
+        "last_name"   => $last_name,
+        "contact_no"  => $phone,
+        "password"    => $password,
+        "user_type"   => "merchant"
+
     ];
+
+    /* =========================
+       ENCRYPT DATA
+    ========================= */
+
+    $secretKey = $_ENV['SECRET_KEY'];
+
+    $encryptedData = encryptPayload($payload, $secretKey);
+
+    /* =========================
+       FINAL API BODY
+    ========================= */
+
+    $apiBody = [
+        "encrypted_data" => $encryptedData
+    ];
+
+    /* =========================
+       AUTH TOKEN
+    ========================= */
 
     $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
 
+    /* =========================
+       CURL API CALL
+    ========================= */
+
     $ch = curl_init();
+
     curl_setopt_array($ch, [
-        CURLOPT_URL            => 'https://uatauth.imoneypg.com/perm/user/add/',
+
+        CURLOPT_URL => 'http://127.0.0.1:8000/perm/user/add/',
+
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => json_encode($payload),
-        CURLOPT_HTTPHEADER     => [
+
+        CURLOPT_POST => true,
+
+        CURLOPT_POSTFIELDS => json_encode($apiBody),
+
+        CURLOPT_HTTPHEADER => [
+
             'Authorization: Bearer ' . $authToken,
             'Content-Type: application/json',
             'Accept: application/json'
+
         ],
+
         CURLOPT_TIMEOUT => 20
+
     ]);
 
-    $raw      = curl_exec($ch);
+    $rawResponse = curl_exec($ch);
+
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlErr  = curl_error($ch);
+
+    $curlError = curl_error($ch);
+
     curl_close($ch);
 
+    /* =========================
+       RETURN JSON
+    ========================= */
+
     echo json_encode([
-        'status'    => ($httpCode >= 200 && $httpCode < 300) ? 'success' : 'error',
+
+        'status' => ($httpCode >= 200 && $httpCode < 300)
+            ? 'success'
+            : 'error',
+
         'http_code' => $httpCode,
-        'curl_err'  => $curlErr,
-        'payload'   => $payload,
-        'body'      => json_decode($raw, true) ?: $raw
+
+        'curl_error' => $curlError,
+
+        'original_payload' => $payload,
+
+        'encrypted_data' => $encryptedData,
+
+        'request_body' => $apiBody,
+
+        'response' => json_decode($rawResponse, true) ?: $rawResponse
+
     ]);
+
     exit;
 }
+
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<title>Auth API — Encrypted Push</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-* { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; }
-body {
-    min-height:100vh;
-    background: linear-gradient(135deg, #eef2ff 0%, #e6e9f5 100%);
-    padding:30px;
-    color:#0e1726;
-}
-.wrap { max-width:900px; margin:0 auto; }
 
-.card {
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Merchant Auth Encryption</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Inter',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#eef2ff 0%,#e6e9f5 100%);
+    padding:30px;
+    color:#0f172a;
+}
+
+.wrap{
+    max-width:1000px;
+    margin:auto;
+}
+
+.card{
     background:#fff;
-    border-radius:22px;
-    padding:30px 34px;
-    box-shadow:0 20px 60px rgba(15,23,42,.08);
+    border-radius:24px;
+    padding:30px;
+    box-shadow:0 20px 60px rgba(0,0,0,.08);
     margin-bottom:20px;
 }
-.card.hidden { display:none; }
 
-h1 { font-size:24px; font-weight:800; margin-bottom:6px; }
-.sub { color:#64748b; font-size:14px; margin-bottom:24px; line-height:1.5; }
-code { background:#f1f5f9; padding:2px 6px; border-radius:4px; font-size:12px; }
+.hidden{
+    display:none;
+}
 
-.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+h1{
+    font-size:26px;
+    font-weight:800;
+    margin-bottom:8px;
+}
 
-.field label {
-    display:block; font-size:11px; font-weight:700;
-    color:#94a3b8; text-transform:uppercase; letter-spacing:1px;
+.sub{
+    color:#64748b;
+    margin-bottom:24px;
+    font-size:14px;
+}
+
+.form-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    margin-bottom:16px;
+}
+
+.field label{
+    display:block;
     margin-bottom:6px;
-}
-.field input {
-    width:100%; padding:12px 14px;
-    border:1px solid #e2e8f0; border-radius:10px;
-    font-size:14px; background:#f8fafc; transition:.2s;
-}
-.field input:focus {
-    outline:none; border-color:#3b82f6;
-    background:#fff; box-shadow:0 0 0 3px rgba(59,130,246,.12);
+    font-size:12px;
+    font-weight:700;
+    color:#64748b;
+    text-transform:uppercase;
 }
 
-.submit {
-    width:100%; padding:14px 24px;
-    border:none; border-radius:12px;
-    background:linear-gradient(135deg, #3b82f6, #1d4ed8);
-    color:#fff; font-size:15px; font-weight:600;
-    cursor:pointer; transition:.25s; margin-top:8px;
-    box-shadow:0 12px 28px rgba(59,130,246,.35);
-}
-.submit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 16px 36px rgba(59,130,246,.45); }
-.submit:disabled { background:#cbd5e1; box-shadow:none; cursor:not-allowed; }
-
-.spinner {
-    display:inline-block; width:14px; height:14px;
-    border:2px solid rgba(255,255,255,.4); border-top-color:#fff;
-    border-radius:50%; animation:spin 0.7s linear infinite;
-    vertical-align:middle; margin-right:8px;
-}
-@keyframes spin { to { transform:rotate(360deg); } }
-
-.section-title {
-    display:flex; align-items:center; gap:8px;
-    font-size:11px; font-weight:700; color:#64748b;
-    text-transform:uppercase; letter-spacing:1px;
-    margin-bottom:10px;
+.field input{
+    width:100%;
+    padding:14px;
+    border:1px solid #dbe2ea;
+    border-radius:12px;
+    background:#f8fafc;
+    font-size:14px;
 }
 
-.code-block {
-    background:#0f172a; color:#e2e8f0;
-    padding:16px 18px; border-radius:12px;
+.field input:focus{
+    outline:none;
+    border-color:#2563eb;
+    background:#fff;
+}
+
+.submit-btn{
+    width:100%;
+    border:none;
+    padding:15px;
+    border-radius:14px;
+    background:linear-gradient(135deg,#2563eb,#1d4ed8);
+    color:#fff;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+.submit-btn:disabled{
+    opacity:.7;
+    cursor:not-allowed;
+}
+
+.spinner{
+    width:14px;
+    height:14px;
+    border:2px solid rgba(255,255,255,.4);
+    border-top-color:#fff;
+    border-radius:50%;
+    display:inline-block;
+    animation:spin .7s linear infinite;
+    vertical-align:middle;
+    margin-right:8px;
+}
+
+@keyframes spin{
+    to{
+        transform:rotate(360deg);
+    }
+}
+
+.section-title{
+    font-size:12px;
+    font-weight:700;
+    margin-bottom:12px;
+    text-transform:uppercase;
+    color:#64748b;
+}
+
+.code{
+    background:#0f172a;
+    color:#e2e8f0;
+    padding:18px;
+    border-radius:14px;
     font-family:'JetBrains Mono',monospace;
-    font-size:12px; line-height:1.6;
-    white-space:pre-wrap; word-break:break-all;
-    max-height:420px; overflow-y:auto;
+    font-size:12px;
+    line-height:1.7;
+    white-space:pre-wrap;
+    word-break:break-word;
+    overflow:auto;
 }
-.code-block.success { border-left:4px solid #10b981; }
-.code-block.error   { border-left:4px solid #ef4444; }
 
-.badge {
-    display:inline-block; padding:4px 12px;
-    border-radius:100px; font-size:11px; font-weight:700;
+.success{
+    border-left:4px solid #10b981;
 }
-.badge.ok   { background:#dcfce7; color:#15803d; }
-.badge.fail { background:#fee2e2; color:#b91c1c; }
 
-.err-box {
-    background:#fef2f2; border-left:4px solid #ef4444;
-    color:#b91c1c; padding:12px 14px;
-    border-radius:8px; font-size:13px; margin-bottom:14px;
+.error{
+    border-left:4px solid #ef4444;
 }
+
+.badge{
+    display:inline-block;
+    padding:5px 12px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:700;
+}
+
+.badge.success{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.badge.error{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.error-box{
+    background:#fef2f2;
+    color:#b91c1c;
+    padding:12px;
+    border-left:4px solid #ef4444;
+    border-radius:10px;
+    margin-bottom:16px;
+    display:none;
+}
+
 </style>
+
 </head>
+
 <body>
 
 <div class="wrap">
 
-    <!-- ============ FORM ============ -->
+    <!-- FORM -->
+
     <div class="card">
-        <h1>🔐 Auth API — Encrypted Push</h1>
+
+        <h1>🔐 Merchant Auth Encryption</h1>
+
         <div class="sub">
-enter details        </div>
+            AES-256-GCM encrypted merchant registration request
+        </div>
 
-        <div id="errBox" class="err-box" style="display:none"></div>
+        <div class="error-box" id="errorBox"></div>
 
-        <form id="authForm" autocomplete="off">
+        <form id="merchantForm">
 
             <div class="form-row">
+
                 <div class="field">
                     <label>Full Name</label>
-                    <input type="text" name="name" placeholder="Ansh Kumar" value="suraj pandey" required>
+                    <input type="text" name="name" value="Suraj Pandey" required>
                 </div>
+
                 <div class="field">
                     <label>Email</label>
-                    <input type="email" name="email" placeholder="user@example.com" value="surajp4028@gmail.com" required>
+                    <input type="email" name="email" value="surajp4028@gmail.com" required>
                 </div>
+
             </div>
 
             <div class="form-row">
+
                 <div class="field">
                     <label>Phone</label>
-                    <input type="text" name="phone" placeholder="9891245342" value="7982624533" required>
+                    <input type="text" name="phone" value="7982624533" required>
                 </div>
+
                 <div class="field">
                     <label>Password</label>
-                    <input type="password" name="password" placeholder="" required>
+                    <input type="password" name="password" value="Passwordlelo@123" required>
                 </div>
+
             </div>
 
-            <button type="submit" class="submit" id="submitBtn">🚀 Encrypt & Push</button>
+            <button type="submit" class="submit-btn" id="submitBtn">
+                🚀 Encrypt & Push
+            </button>
+
         </form>
+
     </div>
 
-    <!-- ============ ENCRYPTED PAYLOAD ============ -->
-    <div class="card hidden" id="payloadCard">
-        <div class="section-title">📦 Encrypted Payload Sent</div>
-        <div class="code-block" id="payloadBlock"></div>
-    </div>
+    <!-- ENCRYPTED -->
 
-    <!-- ============ RESPONSE ============ -->
-    <div class="card hidden" id="responseCard">
+    <div class="card hidden" id="encryptedCard">
+
         <div class="section-title">
-            📥 Server Response
-            <span class="badge" id="responseBadge"></span>
+            🔐 Encrypted Data
         </div>
-        <div id="curlErrBox" class="err-box" style="display:none"></div>
-        <div class="code-block" id="responseBlock"></div>
+
+        <div class="code" id="encryptedBlock"></div>
+
+    </div>
+
+    <!-- RESPONSE -->
+
+    <div class="card hidden" id="responseCard">
+
+        <div class="section-title">
+            📥 API Response
+            <span class="badge" id="statusBadge"></span>
+        </div>
+
+        <div class="code" id="responseBlock"></div>
+
     </div>
 
 </div>
 
 <script>
-document.getElementById('authForm').addEventListener('submit', async (e) => {
+
+document.getElementById('merchantForm').addEventListener('submit', async function(e){
+
     e.preventDefault();
 
-    const form    = e.target;
-    const btn     = document.getElementById('submitBtn');
-    const errBox  = document.getElementById('errBox');
+    const form = e.target;
 
-    /* reset */
-    errBox.style.display = 'none';
-    document.getElementById('payloadCard').classList.add('hidden');
-    document.getElementById('responseCard').classList.add('hidden');
-    document.getElementById('curlErrBox').style.display = 'none';
+    const btn = document.getElementById('submitBtn');
 
-    /* loading state */
-    btn.disabled  = true;
-    btn.innerHTML = '<span class="spinner"></span>Sending...';
+    const errorBox = document.getElementById('errorBox');
 
-    try {
+    errorBox.style.display = 'none';
+
+    btn.disabled = true;
+
+    btn.innerHTML = '<span class="spinner"></span>Encrypting...';
+
+    try{
+
         const fd = new FormData(form);
+
         fd.append('ajax', '1');
 
-        const res  = await fetch(location.pathname, { method: 'POST', body: fd });
-        const json = await res.json();
+        const response = await fetch(location.pathname, {
+            method:'POST',
+            body:fd
+        });
 
-        if (json.status === 'error' && json.message && !json.payload) {
-            errBox.style.display = 'block';
-            errBox.innerText = '⚠️ ' + json.message;
-            return;
-        }
+        const json = await response.json();
 
-        /* show payload */
-        document.getElementById('payloadCard').classList.remove('hidden');
-        document.getElementById('payloadBlock').innerText = JSON.stringify(json.payload, null, 2);
+        /* encrypted block */
 
-        /* show response */
+        document.getElementById('encryptedCard').classList.remove('hidden');
+
+        document.getElementById('encryptedBlock').innerText =
+            json.encrypted_data;
+
+        /* response */
+
         document.getElementById('responseCard').classList.remove('hidden');
 
-        const badge = document.getElementById('responseBadge');
         const ok = json.http_code >= 200 && json.http_code < 300;
-        badge.className = 'badge ' + (ok ? 'ok' : 'fail');
-        badge.innerText = json.http_code + ' ' + (ok ? 'OK' : 'FAIL');
 
-        if (json.curl_err) {
-            const cb = document.getElementById('curlErrBox');
-            cb.style.display = 'block';
-            cb.innerText = 'cURL Error: ' + json.curl_err;
-        }
+        const badge = document.getElementById('statusBadge');
+
+        badge.className = 'badge ' + (ok ? 'success' : 'error');
+
+        badge.innerText = json.http_code + (ok ? ' OK' : ' FAIL');
 
         const block = document.getElementById('responseBlock');
-        block.className = 'code-block ' + (ok ? 'success' : 'error');
-        block.innerText = typeof json.body === 'object'
-            ? JSON.stringify(json.body, null, 2)
-            : json.body;
 
-    } catch (err) {
-        errBox.style.display = 'block';
-        errBox.innerText = '⚠️ Network error: ' + err.message;
-    } finally {
-        btn.disabled  = false;
-        btn.innerHTML = '🚀 Encrypt & Push';
+        block.className = 'code ' + (ok ? 'success' : 'error');
+
+        block.innerText = JSON.stringify(json, null, 2);
+
     }
+    catch(err){
+
+        errorBox.style.display = 'block';
+
+        errorBox.innerText = err.message;
+
+    }
+    finally{
+
+        btn.disabled = false;
+
+        btn.innerHTML = '🚀 Encrypt & Push';
+
+    }
+
 });
+
 </script>
 
 </body>
