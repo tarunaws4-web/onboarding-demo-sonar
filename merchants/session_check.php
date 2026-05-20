@@ -8,7 +8,6 @@ include '../db.php';
 if (isset($_SESSION['user']) && !empty($_SESSION['user']['email'])) {
      header("Location: ../merchants-list.php");
     exit;
-
 }
 
 /* =========================
@@ -23,6 +22,7 @@ if (isset($_SESSION['merchant_info']) && isset($_SESSION['session_token'])) {
         SELECT * FROM user_sessions 
         WHERE merchant_id=? AND session_token=? AND status='active'
     ");
+
     $stmt->bind_param("ss", $merchant_id, $token);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
@@ -58,7 +58,6 @@ if (isset($_SESSION['merchant_info']) && isset($_SESSION['session_token'])) {
     $stmt->bind_param("s", $token);
     $stmt->execute();
     $stmt->close();
-
     return;
 }
 

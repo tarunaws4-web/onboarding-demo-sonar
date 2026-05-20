@@ -1,11 +1,9 @@
 <?php
 
 session_start();
-// include 'session_check.php';
 
 error_reporting(0);
 include '../db.php';
-
 
 include '../auth/kms/kms_config.php';
 

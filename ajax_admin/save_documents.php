@@ -41,7 +41,10 @@ foreach ($_FILES as $field => $file) {
 
     $originalName = basename($file['name']);
     $ext          = pathinfo($originalName, PATHINFO_EXTENSION);
-    $fileName     = $application_id . "_" . $field . "." . $ext;
+
+    /* 🔥 admin re-upload tracking — date suffix taki audit me file change pata chale */
+    $dateStamp    = date('d_m_Y');
+    $fileName     = $application_id . "_" . $field . "_" . $dateStamp . "." . $ext;
     $tmpPath      = $file['tmp_name'];
 
     try {

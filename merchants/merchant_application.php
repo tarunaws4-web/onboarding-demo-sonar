@@ -2,7 +2,6 @@
 include '../db.php';
 session_start();
 
-
 include '../auth/kms/kms_config.php';
 
 use Aws\S3\S3Client;

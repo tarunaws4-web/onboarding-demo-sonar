@@ -116,7 +116,9 @@ foreach ($fileFields as $field) {
             case 'signatorysignadnfile': $alias = 'sign2'; break;
         }
 
-        $fileName = $application_id . "_" . $alias . "." . $ext;
+        /* 🔥 admin re-upload tracking — date suffix taki audit me file change pata chale */
+        $dateStamp  = date('d_m_Y');
+        $fileName   = $application_id . "_" . $alias . "_" . $dateStamp . "." . $ext;
         $targetPath = $uploadDir . $fileName;
 
         if (move_uploaded_file($_FILES[$field]['tmp_name'], $targetPath)) {
