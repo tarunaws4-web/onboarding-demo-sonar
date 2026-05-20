@@ -124,6 +124,108 @@ if (!function_exists('pgDecryptKMS')) {
 
 
 /* ============================================================
+   🚩 MERCHANT FLAG UPDATER (encrypted)
+   Sets `merchant_flag` column in business_applications
+   Values used: 'flagged' / 'pushed'
+============================================================ */
+if (!function_exists('updateMerchantFlag')) {
+
+    function updateMerchantFlag($mysqli, $application_id, $flagValue)
+    {
+        if (empty($application_id)) return;
+
+        try {
+            $encVal = encryptData($flagValue);
+            $stmt = $mysqli->prepare("UPDATE business_applications SET merchant_flag = ? WHERE id = ?");
+            if ($stmt) {
+                $stmt->bind_param("ss", $encVal, $application_id);
+                $stmt->execute();
+                $stmt->close();
+            }
+        } catch (\Throwable $e) {
+            error_log("[PG-PUSH FLAG] " . $e->getMessage());
+        }
+    }
+}
+
+/* ============================================================
+   📋 GST RETURNS — last 3 month filed check (RBI compliance)
+============================================================ */
+if (!function_exists('checkGstLast3MonthsFiled')) {
+
+    function checkGstLast3MonthsFiled($mysqli, $application_id)
+    {
+        $stmt = $mysqli->prepare("SELECT gst_json FROM gst_return_json WHERE application_id = ? LIMIT 1");
+        $stmt->bind_param("s", $application_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if (!$row || empty($row['gst_json'])) {
+            return ['ok' => false, 'reason' => 'GST returns data missing (gst_return_json table)'];
+        }
+
+        $jsonStr = pgDecryptKMS($row['gst_json']);
+        $gstData = is_string($jsonStr) ? json_decode($jsonStr, true) : null;
+
+        if (!is_array($gstData) || empty($gstData['filing_status']) || !is_array($gstData['filing_status'])) {
+            return ['ok' => false, 'reason' => 'GST returns JSON invalid / unparseable'];
+        }
+
+        $filingStatus = $gstData['filing_status'];
+
+        /* last 3 completed calendar months — RBI quarterly window */
+        $monthsToCheck = [];
+        for ($i = 1; $i <= 3; $i++) {
+            $d = new DateTime();
+            $d->modify("-$i month");
+
+            $year      = (int) $d->format('Y');
+            $monthNum  = (int) $d->format('n');
+            $monthName = $d->format('F');
+
+            /* Indian Fiscal Year — April to March */
+            $fy = ($monthNum >= 4)
+                  ? $year . '-' . ($year + 1)
+                  : ($year - 1) . '-' . $year;
+
+            $monthsToCheck[] = ['name' => $monthName, 'fy' => $fy];
+        }
+
+        $unfiled = [];
+
+        foreach ($monthsToCheck as $m) {
+            $entries = $filingStatus[$m['fy']] ?? [];
+
+            $gstr3bFiled = false;
+            foreach ($entries as $entry) {
+                if (
+                    strcasecmp($entry['taxp']    ?? '', $m['name']) === 0 &&
+                    strcasecmp($entry['rtntype'] ?? '', 'GSTR3B')   === 0 &&
+                    strcasecmp($entry['status']  ?? '', 'Filed')    === 0
+                ) {
+                    $gstr3bFiled = true;
+                    break;
+                }
+            }
+
+            if (!$gstr3bFiled) {
+                $unfiled[] = $m['name'] . ' ' . $m['fy'];
+            }
+        }
+
+        if (!empty($unfiled)) {
+            return [
+                'ok'     => false,
+                'reason' => 'GSTR3B not filed for: ' . implode(', ', $unfiled)
+            ];
+        }
+
+        return ['ok' => true];
+    }
+}
+
+/* ============================================================
    🚀 MAIN FUNCTION
 ============================================================ */
 function pushApplicationToPG($mysqli, $application_id)
@@ -213,7 +315,16 @@ function pushApplicationToPG($mysqli, $application_id)
         $errors[] = 'Bank in review / not verified (bankverification=' . $bankStatus . ')';
     }
 
+    /* ============================================================
+       📋 GST Returns — last 3 months filed check (RBI mandate)
+    ============================================================ */
+    $gstReturnCheck = checkGstLast3MonthsFiled($mysqli, $application_id);
+    if (!$gstReturnCheck['ok']) {
+        $errors[] = $gstReturnCheck['reason'];
+    }
+
     if (!empty($errors)) {
+        updateMerchantFlag($mysqli, $application_id, 'flagged');
         error_log("[PG-PUSH-SKIP] id=$application_id reasons=" . implode(' | ', $errors));
         return [
             'status' => 'skipped',
@@ -237,6 +348,7 @@ function pushApplicationToPG($mysqli, $application_id)
     }
 
     if (empty($pdfUrl) || stripos($pdfUrl, 'http') !== 0) {
+        updateMerchantFlag($mysqli, $application_id, 'flagged');
         error_log("[PG-PUSH-SKIP] id=$application_id reason=Agreement PDF missing");
         return [
             'status' => 'skipped',
@@ -251,6 +363,7 @@ function pushApplicationToPG($mysqli, $application_id)
     ============================================================ */
     $encrypted = encryptFullPayload($data);
     if (!$encrypted) {
+        updateMerchantFlag($mysqli, $application_id, 'flagged');
         return ['status' => 'error', 'message' => 'Encryption failed'];
     }
 
@@ -279,8 +392,12 @@ function pushApplicationToPG($mysqli, $application_id)
 
     error_log("[PG-PUSH] id=$application_id code=$code err=$err resp=" . substr($resp, 0, 500));
 
+    /* set merchant_flag based on push result */
+    $pushedOk = ($code >= 200 && $code < 300);
+    updateMerchantFlag($mysqli, $application_id, $pushedOk ? 'pushed' : 'flagged');
+
     return [
-        'status'    => ($code >= 200 && $code < 300) ? 'success' : 'error',
+        'status'    => $pushedOk ? 'success' : 'error',
         'http_code' => $code,
         'curl_err'  => $err,
         'response'  => json_decode($resp, true) ?: $resp

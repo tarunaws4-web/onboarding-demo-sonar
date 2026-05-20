@@ -2,6 +2,7 @@
 session_start();
 include "../db.php";
 include '../auth/kms/kms_config.php';
+include '../auth/kms/kms_helper.php';
 /* 🐛 TEMP DEBUG — remove later */
 /* 🐛 DEEP DEBUG */
 
@@ -133,7 +134,8 @@ function getMerchantData($mysqli, $id)
         'bankname',
         'branchname',
         'accounttype',
-        'url'
+        'url',
+        'merchant_flag'   /* 🚩 flagged / pushed — visual only, not sent in payload */
     ];
 
     $data = ['application_id' => $row['id']];
@@ -197,6 +199,9 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
 
     $payload['app_file'] = $pdfUrl;
 
+    /* 🚩 merchant_flag sirf UI show ke liye hai — payload me nahi bhejna */
+    unset($payload['merchant_flag']);
+
     /* 🔥 ⚠️ YAHAN APNA PG URL DAAL DENA */
     $pgUrl = 'https://uatonboarding.imoneypg.com/dec_to_pg.php';
 
@@ -235,6 +240,22 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
     $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
     $curlErr  = curl_error($curl);
     curl_close($curl);
+
+    /* 🚩 update merchant_flag based on push result */
+    $pushedOk = (!$curlErr && $httpCode >= 200 && $httpCode < 300);
+
+    try {
+        $flagVal = $pushedOk ? 'pushed' : 'flagged';
+        $encFlag = encryptData($flagVal);
+        $upd = $mysqli->prepare("UPDATE business_applications SET merchant_flag = ? WHERE id = ?");
+        if ($upd) {
+            $upd->bind_param("ss", $encFlag, $id);
+            $upd->execute();
+            $upd->close();
+        }
+    } catch (\Throwable $e) {
+        error_log("[PG-FLAG-UPDATE] " . $e->getMessage());
+    }
 
     if ($curlErr) {
         echo json_encode(['status' => 'error', 'message' => 'Connection failed: ' . $curlErr]);
@@ -513,6 +534,32 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
             border-radius: 100px;
             font-size: 12px;
             font-weight: 600;
+        }
+
+        /* 🚩 merchant_flag badge — visual only */
+        .flag-badge {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .3px;
+        }
+        .flag-badge.pushed {
+            background: #dcfce7;
+            color: #15803d;
+            box-shadow: 0 0 0 1px #86efac inset;
+        }
+        .flag-badge.flagged {
+            background: #fee2e2;
+            color: #b91c1c;
+            box-shadow: 0 0 0 1px #fca5a5 inset;
+        }
+        .flag-badge.empty {
+            background: #f1f5f9;
+            color: #64748b;
+            box-shadow: 0 0 0 1px #cbd5e1 inset;
         }
 
         /* PUSH BUTTON — blue glowing */
@@ -909,6 +956,22 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
                     Entity: <?= htmlspecialchars($data['entity'] ?: '—') ?>
                 </div>
                 <span class="status-pill">Ready to push to PG</span>
+
+                <?php
+                    /* 🚩 merchant_flag badge — visual only, NOT sent to PG */
+                    $flagRaw   = strtolower(trim($data['merchant_flag'] ?? ''));
+                    $flagClass = 'empty';
+                    $flagLabel = 'NOT PROCESSED';
+
+                    if ($flagRaw === 'pushed') {
+                        $flagClass = 'pushed';
+                        $flagLabel = '✓ PUSHED TO PG';
+                    } elseif ($flagRaw === 'flagged') {
+                        $flagClass = 'flagged';
+                        $flagLabel = '⚠ FLAGGED';
+                    }
+                ?>
+                <span class="flag-badge <?= $flagClass ?>"><?= $flagLabel ?></span>
             </div>
 
             <!-- push button -->
