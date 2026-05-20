@@ -285,7 +285,7 @@ function pushApplicationToPG($mysqli, $application_id)
     /* ============================================================
        🔥 PRE-VALIDATIONS — decrypt all status fields upfront
     ============================================================ */
-    $verifiedTrue = ['1', 'yes', 'verified', 'true', 'success'];
+    $verifiedTrue = ['1', 'yes', 'verified', 'valid', 'true', 'success'];
 
     /* ── decrypt + normalize ── */
     $gstVer         = strtolower(trim((string) pgDecryptKMS($row['gst_verified']     ?? '')));
@@ -299,6 +299,28 @@ function pushApplicationToPG($mysqli, $application_id)
     $kycAuth1Status = strtolower(trim((string) pgDecryptKMS($row['kyc_status_auth1'] ?? '')));
     $kycAuth1Locked = strtolower(trim((string) pgDecryptKMS($row['kyc_locked_auth1'] ?? '')));
     $bankStatus     = strtolower(trim((string) pgDecryptKMS($row['bankverification'] ?? '')));
+
+    /* ── merchant_info cross-check (for email/phone match fallback) ── */
+    $merchantEmail = '';
+    $merchantPhone = '';
+    $miStmt = $mysqli->prepare("SELECT email, phone FROM merchant_info WHERE application_id = ? LIMIT 1");
+    if ($miStmt) {
+        $miStmt->bind_param("s", $application_id);
+        $miStmt->execute();
+        $miRow = $miStmt->get_result()->fetch_assoc();
+        $miStmt->close();
+
+        if ($miRow) {
+            $merchantEmail = strtolower(trim((string) pgDecryptKMS($miRow['email'] ?? '')));
+            $merchantPhone = trim((string) pgDecryptKMS($miRow['phone'] ?? ''));
+        }
+    }
+
+    $personalEmail = strtolower(trim((string)($data['personalemail'] ?? '')));
+    $personalPhone = trim((string)($data['number'] ?? ''));
+
+    $emailMatchesMerchant = ($personalEmail !== '' && $personalEmail === $merchantEmail);
+    $phoneMatchesMerchant = ($personalPhone !== '' && $personalPhone === $merchantPhone);
 
     $errors = [];
 
@@ -323,11 +345,15 @@ function pushApplicationToPG($mysqli, $application_id)
         }
     }
 
-    /* Email + Phone */
-    if (!in_array($emailVer, ['1', 'yes', 'true', 'verified'], true)) {
+    /* Email — pass if email_verified=1 OR personalemail matches merchant_info.email */
+    $emailVerifiedOk = in_array($emailVer, ['1', 'yes', 'true', 'verified'], true);
+    if (!$emailVerifiedOk && !$emailMatchesMerchant) {
         $errors[] = 'Email not verified';
     }
-    if (!in_array($phoneVer, ['1', 'yes', 'true', 'verified'], true)) {
+
+    /* Phone — pass if phone_verified=1 OR number matches merchant_info.phone */
+    $phoneVerifiedOk = in_array($phoneVer, ['1', 'yes', 'true', 'verified'], true);
+    if (!$phoneVerifiedOk && !$phoneMatchesMerchant) {
         $errors[] = 'Phone not verified';
     }
 
@@ -356,14 +382,20 @@ function pushApplicationToPG($mysqli, $application_id)
 
         /* 🔍 DB values dump — debug ke liye decrypted actuals show ho */
         $checkedValues = [
-            'gst_verified'      => $gstVer,
-            'gststatus'         => $gstStatus,
-            'pan_status'        => $panStatus,
-            'email_verified'    => $emailVerRaw,
-            'phone_verified'    => $phoneVerRaw,
-            'kyc_status_auth1'  => $kycAuth1Status,
-            'kyc_locked_auth1'  => $kycAuth1Locked,
-            'bankverification'  => $bankStatus,
+            'gst_verified'        => $gstVer,
+            'gststatus'           => $gstStatus,
+            'pan_status'          => $panStatus,
+            'email_verified'      => $emailVerRaw,
+            'phone_verified'      => $phoneVerRaw,
+            'personalemail (app)' => $personalEmail,
+            'email (merchant)'    => $merchantEmail,
+            'email_match'         => $emailMatchesMerchant ? 'yes' : 'no',
+            'number (app)'        => $personalPhone,
+            'phone (merchant)'    => $merchantPhone,
+            'phone_match'         => $phoneMatchesMerchant ? 'yes' : 'no',
+            'kyc_status_auth1'    => $kycAuth1Status,
+            'kyc_locked_auth1'    => $kycAuth1Locked,
+            'bankverification'    => $bankStatus,
         ];
 
         $valuesParts = [];
