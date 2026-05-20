@@ -135,7 +135,8 @@ function getMerchantData($mysqli, $id)
         'branchname',
         'accounttype',
         'url',
-        'merchant_flag'   /* 🚩 flagged / pushed — visual only, not sent in payload */
+        'merchant_flag',  /* 🚩 flagged / pushed — visual only, not sent in payload */
+        'flag_reason'     /* 🚩 reason for flag — visual only, not sent in payload */
     ];
 
     $data = ['application_id' => $row['id']];
@@ -199,8 +200,9 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
 
     $payload['app_file'] = $pdfUrl;
 
-    /* 🚩 merchant_flag sirf UI show ke liye hai — payload me nahi bhejna */
+    /* 🚩 merchant_flag + flag_reason sirf UI show ke liye hai — payload me nahi bhejna */
     unset($payload['merchant_flag']);
+    unset($payload['flag_reason']);
 
     /* 🔥 ⚠️ YAHAN APNA PG URL DAAL DENA */
     $pgUrl = 'https://uatonboarding.imoneypg.com/dec_to_pg.php';
@@ -241,15 +243,27 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
     $curlErr  = curl_error($curl);
     curl_close($curl);
 
-    /* 🚩 update merchant_flag based on push result */
+    /* 🚩 update merchant_flag + flag_reason based on push result */
     $pushedOk = (!$curlErr && $httpCode >= 200 && $httpCode < 300);
 
     try {
-        $flagVal = $pushedOk ? 'pushed' : 'flagged';
-        $encFlag = encryptData($flagVal);
-        $upd = $mysqli->prepare("UPDATE business_applications SET merchant_flag = ? WHERE id = ?");
+
+        if ($pushedOk) {
+            $flagVal    = 'pushed';
+            $reasonText = '';
+        } else {
+            $flagVal    = 'flagged';
+            $reasonText = "Manual PG push failed · HTTP $httpCode"
+                        . ($curlErr ? " · curl: $curlErr" : '')
+                        . ($response ? " · resp: " . substr($response, 0, 200) : '');
+        }
+
+        $encFlag   = encryptData($flagVal);
+        $encReason = !empty($reasonText) ? encryptData($reasonText) : '';
+
+        $upd = $mysqli->prepare("UPDATE business_applications SET merchant_flag = ?, flag_reason = ? WHERE id = ?");
         if ($upd) {
-            $upd->bind_param("ss", $encFlag, $id);
+            $upd->bind_param("sss", $encFlag, $encReason, $id);
             $upd->execute();
             $upd->close();
         }
@@ -560,6 +574,34 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
             background: #f1f5f9;
             color: #64748b;
             box-shadow: 0 0 0 1px #cbd5e1 inset;
+        }
+
+        /* 🚩 flag reason box */
+        .flag-reason-box {
+            margin-top: 12px;
+            padding: 12px 14px;
+            background: #fef2f2;
+            border-left: 4px solid #ef4444;
+            border-radius: 10px;
+            font-size: 12.5px;
+            color: #7f1d1d;
+            line-height: 1.55;
+        }
+        .flag-reason-box .lbl {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #b91c1c;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .flag-reason-box ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+        .flag-reason-box ul li {
+            margin: 2px 0;
         }
 
         /* PUSH BUTTON — blue glowing */
@@ -972,6 +1014,27 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
                     }
                 ?>
                 <span class="flag-badge <?= $flagClass ?>"><?= $flagLabel ?></span>
+
+                <?php
+                    /* 🚩 flag reason — only show if flagged */
+                    $flagReason = trim($data['flag_reason'] ?? '');
+                    if ($flagClass === 'flagged' && $flagReason !== ''):
+                        /* reason may contain ' | ' separator from pre-validation errors */
+                        $reasonList = array_filter(array_map('trim', explode('|', $flagReason)));
+                ?>
+                <div class="flag-reason-box">
+                    <span class="lbl">⚠ Flag Reason</span>
+                    <?php if (count($reasonList) > 1): ?>
+                        <ul>
+                            <?php foreach ($reasonList as $r): ?>
+                                <li><?= htmlspecialchars($r) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else: ?>
+                        <?= htmlspecialchars($flagReason) ?>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
             </div>
 
             <!-- push button -->

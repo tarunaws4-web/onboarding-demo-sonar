@@ -130,15 +130,17 @@ if (!function_exists('pgDecryptKMS')) {
 ============================================================ */
 if (!function_exists('updateMerchantFlag')) {
 
-    function updateMerchantFlag($mysqli, $application_id, $flagValue)
+    function updateMerchantFlag($mysqli, $application_id, $flagValue, $reason = '')
     {
         if (empty($application_id)) return;
 
         try {
-            $encVal = encryptData($flagValue);
-            $stmt = $mysqli->prepare("UPDATE business_applications SET merchant_flag = ? WHERE id = ?");
+            $encVal    = encryptData($flagValue);
+            $encReason = !empty($reason) ? encryptData($reason) : '';
+
+            $stmt = $mysqli->prepare("UPDATE business_applications SET merchant_flag = ?, flag_reason = ? WHERE id = ?");
             if ($stmt) {
-                $stmt->bind_param("ss", $encVal, $application_id);
+                $stmt->bind_param("sss", $encVal, $encReason, $application_id);
                 $stmt->execute();
                 $stmt->close();
             }
@@ -324,8 +326,9 @@ function pushApplicationToPG($mysqli, $application_id)
     }
 
     if (!empty($errors)) {
-        updateMerchantFlag($mysqli, $application_id, 'flagged');
-        error_log("[PG-PUSH-SKIP] id=$application_id reasons=" . implode(' | ', $errors));
+        $reasonStr = implode(' | ', $errors);
+        updateMerchantFlag($mysqli, $application_id, 'flagged', $reasonStr);
+        error_log("[PG-PUSH-SKIP] id=$application_id reasons=" . $reasonStr);
         return [
             'status' => 'skipped',
             'reason' => 'pre-validation failed',
@@ -348,7 +351,7 @@ function pushApplicationToPG($mysqli, $application_id)
     }
 
     if (empty($pdfUrl) || stripos($pdfUrl, 'http') !== 0) {
-        updateMerchantFlag($mysqli, $application_id, 'flagged');
+        updateMerchantFlag($mysqli, $application_id, 'flagged', 'Agreement PDF missing');
         error_log("[PG-PUSH-SKIP] id=$application_id reason=Agreement PDF missing");
         return [
             'status' => 'skipped',
@@ -363,7 +366,7 @@ function pushApplicationToPG($mysqli, $application_id)
     ============================================================ */
     $encrypted = encryptFullPayload($data);
     if (!$encrypted) {
-        updateMerchantFlag($mysqli, $application_id, 'flagged');
+        updateMerchantFlag($mysqli, $application_id, 'flagged', 'Encryption failed');
         return ['status' => 'error', 'message' => 'Encryption failed'];
     }
 
@@ -394,7 +397,14 @@ function pushApplicationToPG($mysqli, $application_id)
 
     /* set merchant_flag based on push result */
     $pushedOk = ($code >= 200 && $code < 300);
-    updateMerchantFlag($mysqli, $application_id, $pushedOk ? 'pushed' : 'flagged');
+    if ($pushedOk) {
+        updateMerchantFlag($mysqli, $application_id, 'pushed', '');
+    } else {
+        $failReason = "PG push failed · HTTP $code"
+                    . ($err ? " · curl: $err" : '')
+                    . ($resp ? " · resp: " . substr($resp, 0, 200) : '');
+        updateMerchantFlag($mysqli, $application_id, 'flagged', $failReason);
+    }
 
     return [
         'status'    => $pushedOk ? 'success' : 'error',
