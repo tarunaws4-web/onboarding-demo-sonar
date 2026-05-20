@@ -234,6 +234,15 @@ include "send_onboarding_sms.php";
     sendOnboardingSMS($phone, $name);
 
     /* ============================================================
+       🔁 OPTIONAL — Push full application to PG (KMS encrypted)
+       Uncomment to enable. Pre-validations included in function.
+       File: ajax/push_application_to_pg.php
+    ============================================================ */
+    include __DIR__ . '/push_application_to_pg.php';
+    $pgResult = pushApplicationToPG($mysqli, $id);
+    error_log('[PG-PUSH-RESULT] id=' . $id . ' result=' . json_encode($pgResult));
+
+    /* ============================================================
        🚀 SEND FULL APPLICATION TO AUTH SERVER (KMS encrypted)
     ============================================================ */
     try {
