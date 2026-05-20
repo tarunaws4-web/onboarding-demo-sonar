@@ -197,22 +197,20 @@ function pushApplicationToPG($mysqli, $application_id)
         $errors[] = 'Phone not verified';
     }
 
+    /* KYC verified + locked (auth1 signatory) */
+    $kycAuth1Status = strtolower(trim($row['kyc_status_auth1'] ?? ''));
+    $kycAuth1Locked = strtolower(trim($row['kyc_locked_auth1'] ?? ''));
+    if ($kycAuth1Status !== 'verified') {
+        $errors[] = 'KYC auth1 not verified (kyc_status_auth1=' . $kycAuth1Status . ')';
+    }
+    if ($kycAuth1Locked !== 'yes') {
+        $errors[] = 'KYC auth1 not locked (kyc_locked_auth1=' . $kycAuth1Locked . ')';
+    }
+
     /* Bank verified (not in review) */
     $bankStatus = strtolower(trim($row['bankverification'] ?? ''));
     if ($bankStatus === '' || in_array($bankStatus, ['in review', 'pending', 'review'])) {
         $errors[] = 'Bank in review / not verified (bankverification=' . $bankStatus . ')';
-    }
-
-    /* KYC verified */
-    $kycStatus = strtolower(trim($row['kycverification'] ?? ''));
-    if ($kycStatus === '' || in_array($kycStatus, ['in review', 'pending', 'review'])) {
-        $errors[] = 'KYC in review (kycverification=' . $kycStatus . ')';
-    }
-
-    /* Documents verified */
-    $docStatus = strtolower(trim($row['documentsverification'] ?? ''));
-    if ($docStatus === '' || in_array($docStatus, ['in review', 'pending', 'review'])) {
-        $errors[] = 'Documents in review (documentsverification=' . $docStatus . ')';
     }
 
     if (!empty($errors)) {

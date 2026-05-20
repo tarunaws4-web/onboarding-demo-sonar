@@ -25,24 +25,32 @@ if (!$data) {
     exit;
 }
 
-/* helper */
-function enc($val) {
-    return !empty($val) ? encryptData(trim($val)) : null;
-}
-
-$rawMap = [
-    'status'                => enc($data['status']                ?? ''),
-    'coment'                => enc($data['coment']                ?? ''),
-    'kycverification'       => enc($data['kycverification']       ?? ''),
-    'kyccomment'            => enc($data['kyccomment']            ?? ''),
-    'documentsverification' => enc($data['documentsverification'] ?? ''),
-    'documentscomment'      => enc($data['documentscomment']      ?? ''),
-    'bankverification'      => enc($data['bankverification']      ?? ''),
-    'bankcomment'           => enc($data['bankcomment']           ?? ''),
+/* allowed fields */
+$fieldList = [
+    'status',
+    'coment',
+    'kycverification',
+    'kyccomment',
+    'documentsverification',
+    'documentscomment',
+    'bankverification',
+    'bankcomment',
 ];
 
-/* keep only non-null fields */
-$newFields = array_filter($rawMap, function ($v) { return !is_null($v); });
+/* build update map:
+   - field frontend ne bheji hi nahi    → skip (DB me change nahi hoga)
+   - field bheji + value blank/empty    → '' set karo (clear allow ho)
+   - field bheji + value present        → encrypted value set karo
+*/
+$newFields = [];
+foreach ($fieldList as $field) {
+
+    if (!array_key_exists($field, $data)) continue;
+
+    $val = trim((string) $data[$field]);
+
+    $newFields[$field] = ($val !== '') ? encryptData($val) : '';
+}
 
 if (empty($newFields)) {
     echo json_encode(["success" => false, "message" => "No data to update"]);
