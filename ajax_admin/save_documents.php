@@ -15,13 +15,18 @@ use Aws\S3\S3Client;
 use Aws\Exception\AwsException;
 
 
-if (!isset($_SESSION['admin_update_id'])) {
+/* 🔥 application_id session se utha, agar empty/missing ho to POST se fallback */
+$application_id = $_SESSION['admin_update_id'] ?? '';
+if (empty($application_id) && !empty($_POST['application_id'])) {
+    $application_id = $_POST['application_id'];
+}
+
+if (empty($application_id)) {
     echo json_encode(["status" => "error", "message" => "Application ID missing"]);
     exit;
 }
 
-$application_id = $_SESSION['admin_update_id'];
-$admin_email    = $_SESSION['user']['email'] ?? 'unknown';
+$admin_email = $_SESSION['user']['email'] ?? 'unknown';
 
 $uploadedFiles = [];
 

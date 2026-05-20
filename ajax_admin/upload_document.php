@@ -11,6 +11,7 @@ include '../db.php';
 /* 🔥 NEW ADD */
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
+include '../audit/audit_helper.php';
 
 // require __DIR__ . '/../aws/aws-autoloader.php';
 include '../auth/aws_config.php';
@@ -32,12 +33,16 @@ function encryptData($data) {
 
 /* check application */
 
-if (!isset($_POST['application_id'])) {
+/* 🔥 application_id session se utha, agar empty/missing ho to POST se fallback */
+$application_id = $_SESSION['admin_update_id'] ?? '';
+if (empty($application_id) && !empty($_POST['application_id'])) {
+    $application_id = $_POST['application_id'];
+}
+
+if (empty($application_id)) {
     echo json_encode(["status" => "error", "message" => "Application ID missing"]);
     exit;
 }
-
-$application_id = $_SESSION['admin_update_id'] ?? '';
 
 /* upload folder */
 
@@ -167,6 +172,15 @@ foreach ($fileFields as $field) {
 /* update DB */
 
 if (!empty($uploadedFiles)) {
+
+    /* sirf un columns ka audit chahiye jisme file actually upload hui ho */
+    $changedFiles = array_filter($uploadedFiles, fn($u) => !empty($u));
+
+    /* 📌 AUDIT — fetch old URLs BEFORE update */
+    $oldDocs = !empty($changedFiles)
+        ? getOldRowValues($mysqli, 'business_documents', 'application_id', $application_id, array_keys($changedFiles))
+        : [];
+
     $set = [];
     foreach ($uploadedFiles as $column => $url) {
         if (!empty($url)) {
@@ -177,6 +191,19 @@ if (!empty($uploadedFiles)) {
     if (!empty($set)) {
         $sql = "UPDATE business_documents SET " . implode(",", $set) . " WHERE application_id='$application_id'";
         mysqli_query($mysqli, $sql);
+
+        /* 📌 AUDIT — compare + log */
+        if (!empty($changedFiles)) {
+            $admin_email = $_SESSION['user']['email'] ?? 'unknown';
+            logRowChanges(
+                $mysqli,
+                'business_documents',
+                $application_id,
+                $oldDocs,
+                $changedFiles,
+                $admin_email
+            );
+        }
     }
 }
 
