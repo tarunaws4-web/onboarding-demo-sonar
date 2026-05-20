@@ -176,8 +176,13 @@ if (!function_exists('checkGstLast3MonthsFiled')) {
 
         $filingStatus = $gstData['filing_status'];
 
-        /* last 3 completed calendar months — RBI quarterly window */
+        /* last 3 calendar months with deadline awareness
+           GSTR3B deadline = 20th of next month
+           Agar deadline abhi tak nahi pahuncha → grace period me hai → skip
+        */
+        $now = new DateTime();
         $monthsToCheck = [];
+
         for ($i = 1; $i <= 3; $i++) {
             $d = new DateTime();
             $d->modify("-$i month");
@@ -191,12 +196,28 @@ if (!function_exists('checkGstLast3MonthsFiled')) {
                   ? $year . '-' . ($year + 1)
                   : ($year - 1) . '-' . $year;
 
-            $monthsToCheck[] = ['name' => $monthName, 'fy' => $fy];
+            /* GSTR3B deadline — 20th of next month (23:59:59) */
+            $deadlineYear  = ($monthNum === 12) ? $year + 1 : $year;
+            $deadlineMonth = ($monthNum === 12) ? 1 : $monthNum + 1;
+            $deadlineDate  = new DateTime(
+                sprintf('%04d-%02d-20 23:59:59', $deadlineYear, $deadlineMonth)
+            );
+
+            $monthsToCheck[] = [
+                'name'           => $monthName,
+                'fy'             => $fy,
+                'deadline'       => $deadlineDate,
+                'deadlinePassed' => ($now > $deadlineDate)
+            ];
         }
 
         $unfiled = [];
 
         foreach ($monthsToCheck as $m) {
+
+            /* deadline abhi nahi aaya → skip (grace period) */
+            if (!$m['deadlinePassed']) continue;
+
             $entries = $filingStatus[$m['fy']] ?? [];
 
             $gstr3bFiled = false;
@@ -212,7 +233,8 @@ if (!function_exists('checkGstLast3MonthsFiled')) {
             }
 
             if (!$gstr3bFiled) {
-                $unfiled[] = $m['name'] . ' ' . $m['fy'];
+                $unfiled[] = $m['name'] . ' ' . $m['fy']
+                          . ' (deadline ' . $m['deadline']->format('d M Y') . ')';
             }
         }
 
@@ -261,23 +283,34 @@ function pushApplicationToPG($mysqli, $application_id)
     }
 
     /* ============================================================
-       🔥 PRE-VALIDATIONS
+       🔥 PRE-VALIDATIONS — decrypt all status fields upfront
     ============================================================ */
-    $errors = [];
-
     $verifiedTrue = ['1', 'yes', 'verified', 'true', 'success'];
+
+    /* ── decrypt + normalize ── */
+    $gstVer         = strtolower(trim((string) pgDecryptKMS($row['gst_verified']     ?? '')));
+    $gstStatus      = strtolower(trim((string) pgDecryptKMS($row['gststatus']        ?? '')));
+    $panRaw         = $row['pan_status'] ?? ($row['pan_confirmation'] ?? '');
+    $panStatus      = strtolower(trim((string) pgDecryptKMS($panRaw)));
+    $emailVerRaw    = (string)($row['email_verified'] ?? '');
+    $emailVer       = strtolower(trim($emailVerRaw));
+    $phoneVerRaw    = (string)($row['phone_verified'] ?? '');
+    $phoneVer       = strtolower(trim($phoneVerRaw));
+    $kycAuth1Status = strtolower(trim((string) pgDecryptKMS($row['kyc_status_auth1'] ?? '')));
+    $kycAuth1Locked = strtolower(trim((string) pgDecryptKMS($row['kyc_locked_auth1'] ?? '')));
+    $bankStatus     = strtolower(trim((string) pgDecryptKMS($row['bankverification'] ?? '')));
+
+    $errors = [];
 
     /* GST */
     if (empty($data['gstin'])) {
         $errors[] = 'GSTIN missing';
     } else {
-        $gstVer = strtolower(trim($row['gst_verified'] ?? ''));
         if (!in_array($gstVer, $verifiedTrue)) {
-            $errors[] = 'GST not verified (gst_verified=' . $gstVer . ')';
+            $errors[] = 'GST not verified';
         }
-        $gstStatus = strtolower(trim($row['gststatus'] ?? ''));
         if ($gstStatus !== 'active') {
-            $errors[] = 'GST status not Active (gststatus=' . $gstStatus . ')';
+            $errors[] = 'GST status not Active';
         }
     }
 
@@ -285,36 +318,30 @@ function pushApplicationToPG($mysqli, $application_id)
     if (empty($data['pan'])) {
         $errors[] = 'PAN missing';
     } else {
-        $panStatus = strtolower(trim(
-            $row['pan_status'] ?? ($row['pan_confirmation'] ?? '')
-        ));
         if (!in_array($panStatus, $verifiedTrue)) {
-            $errors[] = 'PAN not verified (pan_status=' . $panStatus . ')';
+            $errors[] = 'PAN not verified';
         }
     }
 
     /* Email + Phone */
-    if ((int)($row['email_verified'] ?? 0) !== 1) {
+    if (!in_array($emailVer, ['1', 'yes', 'true', 'verified'], true)) {
         $errors[] = 'Email not verified';
     }
-    if ((int)($row['phone_verified'] ?? 0) !== 1) {
+    if (!in_array($phoneVer, ['1', 'yes', 'true', 'verified'], true)) {
         $errors[] = 'Phone not verified';
     }
 
-    /* KYC verified + locked (auth1 signatory) */
-    $kycAuth1Status = strtolower(trim($row['kyc_status_auth1'] ?? ''));
-    $kycAuth1Locked = strtolower(trim($row['kyc_locked_auth1'] ?? ''));
+    /* KYC auth1 */
     if ($kycAuth1Status !== 'verified') {
-        $errors[] = 'KYC auth1 not verified (kyc_status_auth1=' . $kycAuth1Status . ')';
+        $errors[] = 'KYC auth1 not verified';
     }
     if ($kycAuth1Locked !== 'yes') {
-        $errors[] = 'KYC auth1 not locked (kyc_locked_auth1=' . $kycAuth1Locked . ')';
+        $errors[] = 'KYC auth1 not locked';
     }
 
-    /* Bank verified (not in review) */
-    $bankStatus = strtolower(trim($row['bankverification'] ?? ''));
+    /* Bank */
     if ($bankStatus === '' || in_array($bankStatus, ['in review', 'pending', 'review'])) {
-        $errors[] = 'Bank in review / not verified (bankverification=' . $bankStatus . ')';
+        $errors[] = 'Bank in review / not verified';
     }
 
     /* ============================================================
@@ -326,13 +353,35 @@ function pushApplicationToPG($mysqli, $application_id)
     }
 
     if (!empty($errors)) {
-        $reasonStr = implode(' | ', $errors);
+
+        /* 🔍 DB values dump — debug ke liye decrypted actuals show ho */
+        $checkedValues = [
+            'gst_verified'      => $gstVer,
+            'gststatus'         => $gstStatus,
+            'pan_status'        => $panStatus,
+            'email_verified'    => $emailVerRaw,
+            'phone_verified'    => $phoneVerRaw,
+            'kyc_status_auth1'  => $kycAuth1Status,
+            'kyc_locked_auth1'  => $kycAuth1Locked,
+            'bankverification'  => $bankStatus,
+        ];
+
+        $valuesParts = [];
+        foreach ($checkedValues as $k => $v) {
+            $valuesParts[] = "$k=" . ($v === '' ? '(empty)' : $v);
+        }
+        $valuesStr = '[DB VALUES] ' . implode(', ', $valuesParts);
+
+        $reasonStr = implode(' | ', $errors) . ' | ' . $valuesStr;
+
         updateMerchantFlag($mysqli, $application_id, 'flagged', $reasonStr);
         error_log("[PG-PUSH-SKIP] id=$application_id reasons=" . $reasonStr);
+
         return [
             'status' => 'skipped',
             'reason' => 'pre-validation failed',
-            'errors' => $errors
+            'errors' => $errors,
+            'values' => $checkedValues
         ];
     }
 

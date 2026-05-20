@@ -604,6 +604,52 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
             margin: 2px 0;
         }
 
+        /* 📋 DB values dump (inside flag reason) */
+        .db-values {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed #fca5a5;
+        }
+        .db-values .lbl-sub {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #92400e;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .db-values-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #fecaca;
+        }
+        .db-values-table tr {
+            border-bottom: 1px solid #fee2e2;
+        }
+        .db-values-table tr:last-child {
+            border-bottom: none;
+        }
+        .db-values-table td {
+            padding: 6px 10px;
+            font-size: 11.5px;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+        }
+        .db-values-table td.k {
+            color: #64748b;
+            font-weight: 600;
+            width: 35%;
+            background: #fef9f9;
+        }
+        .db-values-table td.v {
+            color: #0f172a;
+            font-weight: 500;
+            word-break: break-all;
+        }
+
         /* PUSH BUTTON — blue glowing */
         .push-btn {
             width: 100%;
@@ -1019,11 +1065,34 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
                     /* 🚩 flag reason — only show if flagged */
                     $flagReason = trim($data['flag_reason'] ?? '');
                     if ($flagClass === 'flagged' && $flagReason !== ''):
-                        /* reason may contain ' | ' separator from pre-validation errors */
-                        $reasonList = array_filter(array_map('trim', explode('|', $flagReason)));
+
+                        /* split reason into errors + DB values dump */
+                        $dbValuesBlock = '';
+                        $errorsBlock   = $flagReason;
+
+                        if (preg_match('/\|\s*\[DB VALUES\]\s*(.+)$/', $flagReason, $m)) {
+                            $dbValuesBlock = trim($m[1]);
+                            $errorsBlock   = trim(substr($flagReason, 0, strpos($flagReason, '| [DB VALUES]')));
+                        }
+
+                        $reasonList = array_filter(array_map('trim', explode('|', $errorsBlock)));
+
+                        /* parse db values into key=value pairs */
+                        $valuePairs = [];
+                        if ($dbValuesBlock !== '') {
+                            foreach (explode(',', $dbValuesBlock) as $pair) {
+                                $pair = trim($pair);
+                                if (strpos($pair, '=') !== false) {
+                                    [$k, $v] = array_map('trim', explode('=', $pair, 2));
+                                    $valuePairs[$k] = $v;
+                                }
+                            }
+                        }
                 ?>
                 <div class="flag-reason-box">
+
                     <span class="lbl">⚠ Flag Reason</span>
+
                     <?php if (count($reasonList) > 1): ?>
                         <ul>
                             <?php foreach ($reasonList as $r): ?>
@@ -1031,8 +1100,23 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
                             <?php endforeach; ?>
                         </ul>
                     <?php else: ?>
-                        <?= htmlspecialchars($flagReason) ?>
+                        <?= htmlspecialchars($errorsBlock) ?>
                     <?php endif; ?>
+
+                    <?php if (!empty($valuePairs)): ?>
+                        <div class="db-values">
+                            <span class="lbl-sub">📋 Actual DB Values (decrypted)</span>
+                            <table class="db-values-table">
+                                <?php foreach ($valuePairs as $k => $v): ?>
+                                    <tr>
+                                        <td class="k"><?= htmlspecialchars($k) ?></td>
+                                        <td class="v"><?= htmlspecialchars($v) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+
                 </div>
                 <?php endif; ?>
             </div>
