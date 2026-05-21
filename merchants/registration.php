@@ -235,7 +235,7 @@ if ($stmt->execute()) {
 
     $authCh = curl_init();
     curl_setopt_array($authCh, [
-        CURLOPT_URL            => 'https://uatauth.imoneypg.com/perm/user/add/',
+        CURLOPT_URL            => $_ENV['IMONEYPG_CALLBACK_URL'],
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => json_encode($apiBody),

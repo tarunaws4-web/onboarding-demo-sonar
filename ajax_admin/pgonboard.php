@@ -205,7 +205,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
     unset($payload['flag_reason']);
 
     /* 🔥 ⚠️ YAHAN APNA PG URL DAAL DENA */
-    $pgUrl = 'https://uatonboarding.imoneypg.com/dec_to_pg.php';
+    $pgUrl = $_ENV['IMONEYPG_CALLBACK_URL'];
 
     /* 🔐 ENCRYPT FULL PAYLOAD VIA KMS */
     $encryptedPayload = encryptFullPayload($payload);

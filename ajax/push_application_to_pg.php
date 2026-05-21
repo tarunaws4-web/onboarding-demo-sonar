@@ -453,7 +453,7 @@ function pushApplicationToPG($mysqli, $application_id)
 
     $apiBody   = ['data' => $encrypted];
     $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
-    $pgUrl     = 'https://uatonboarding.imoneypg.com/dec_to_pg.php';
+    $pgUrl     = $_ENV['IMONEYPG_CALLBACK_URL'];
 
     $ch = curl_init();
     curl_setopt_array($ch, [
