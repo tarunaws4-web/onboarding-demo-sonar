@@ -131,7 +131,7 @@ foreach ($fileFields as $field) {
                     'ServerSideEncryption' => 'AES256'
                 ]);
 
-                $baseUrl = "https://uat-static.imoneypg.com";
+                $baseUrl = "https://uat-static.imoneypg.com/";
                 $fileUrl = $baseUrl . $_ENV['AWS_BUCKET_FOLDER'] . $fileName;
 
                 /* 🔐 ENCRYPT URL BEFORE DB SAVE (KMS) */
