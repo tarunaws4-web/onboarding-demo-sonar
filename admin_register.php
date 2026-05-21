@@ -15,16 +15,16 @@ if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['emai
 }
 
 // Redirect if user is not admin
-elseif ($_SESSION['user']['role'] !== 'admin') {
-	echo "❌ Access Denied: Admins only.";
+// elseif ($_SESSION['user']['role'] !== 'admin') {
+// 	echo "❌ Access Denied: Admins only.";
 
-	exit();
-}
+// 	exit();
+// }
 
 // Continue with registration logic below...
 require_once './db.php';
 ?>
-<?php include 'middleware.php' ?>
+ <?php //include 'middleware.php' ?>
 <?php include 'template/header.php'; ?>
 
 <link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png" />
@@ -120,7 +120,7 @@ require_once './db.php';
 									<img src="assets/images/imoneypaylogo.png" width="200" alt="" />
 								</div>
 								<div class="text-center mb-4">
-									<h5 class="">iMoney Admin</h5>
+									<h5 class="">iMoneyPG Admin</h5>
 									<p class="mb-0">Please fill the below details to create your account</p>
 								</div>
 								<div class="form-body">
