@@ -132,14 +132,14 @@ foreach ($fileFields as $field) {
 
                 $result = $s3->putObject([
                     'Bucket' => $bucket,
-                    'Key' => "imoneypg-uat/" . $fileName,
+                    'Key' => $_ENV['AWS_BUCKET_FOLDER']. $fileName,
                     'SourceFile' => $targetPath,
                     'ContentType' => mime_content_type($targetPath),
                     'ServerSideEncryption' => 'AES256'
                 ]);
 
                 $baseUrl = "https://uat-static.imoneypg.com";
-                $fileUrl = $baseUrl . "/imoneypg-uat/" . $fileName;
+                $fileUrl = $baseUrl . $_ENV['AWS_BUCKET_FOLDER'] . $fileName;
 
                 /* 🔐 ENCRYPT URL BEFORE DB SAVE (KMS) */
                 $encUrl = encryptData($fileUrl);

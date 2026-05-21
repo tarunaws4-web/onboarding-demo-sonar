@@ -23,4 +23,4 @@ $kmsClient = new KmsClient([
     ]
 ]);
 
-$KMS_KEY_ID = $_ENV['AWS_KMS_KEY_ID'];;
+$KMS_KEY_ID = $_ENV['AWS_KMS_KEY_ID'];

@@ -1,17 +1,21 @@
 <?php
 
+
+
 include 'db.php';
+
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 
 session_start();
 
 
 include __DIR__ . '/auth/kms/kms_config.php';
 
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
+
 
 if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
-
 	// ✅ MERCHANT LOGIN
 	header("Location: merchants/dashboard.php");
 	exit;
@@ -22,6 +26,7 @@ if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['emai
 // exit;
 
 /* 🔐 AUTO SAFE DECRYPT */
+
 function safe($val)
 {
 	static $kmsCache = [];   // 🔥 KMS key cache
@@ -96,7 +101,8 @@ function autoDecryptRow($row)
 		'gstin',
 		'pan',
 		'status',
-		'coment'
+		'coment',
+		'merchant_flag'
 	];
 
 	foreach ($row as $key => $val) {
@@ -274,6 +280,112 @@ if (isset($_SESSION['user'])) {
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
+
+	/* ============================================================
+	   📊 COMPACT MERCHANTS TABLE
+	============================================================ */
+	.merchant-compact-table { font-size: 13px; }
+	.merchant-compact-table th {
+		font-size: 11.5px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.4px;
+		padding: 10px 8px;
+		white-space: nowrap;
+	}
+	.merchant-compact-table td { padding: 8px; vertical-align: middle; }
+	.merchant-compact-table .truncate-text { max-width: 160px; }
+	.merchant-compact-table .comment-cell { max-width: 150px; font-size: 12px; }
+	.status-badge { font-size: 11px; padding: 5px 9px; }
+
+	/* 🚩 Flag pill (pushed / flagged / empty) */
+	.flag-pill {
+		display: inline-block;
+		padding: 4px 10px;
+		border-radius: 100px;
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.3px;
+		white-space: nowrap;
+	}
+	.flag-pill.flag-pushed {
+		background: #dcfce7;
+		color: #15803d;
+		box-shadow: 0 0 0 1px #86efac inset;
+	}
+	.flag-pill.flag-flagged {
+		background: #fee2e2;
+		color: #b91c1c;
+		box-shadow: 0 0 0 1px #fca5a5 inset;
+		animation: flagPulse 2s ease-in-out infinite;
+	}
+	.flag-pill.flag-empty {
+		background: #f1f5f9;
+		color: #94a3b8;
+		font-weight: 600;
+	}
+	@keyframes flagPulse {
+		0%, 100% { box-shadow: 0 0 0 1px #fca5a5 inset, 0 0 0 0 rgba(239,68,68,0); }
+		50%      { box-shadow: 0 0 0 1px #fca5a5 inset, 0 0 0 5px rgba(239,68,68,0.15); }
+	}
+
+	/* 🎯 Action chips — icon + label (clearer UX) */
+	.action-group {
+		display: inline-flex;
+		gap: 6px;
+		align-items: center;
+		justify-content: flex-start;
+		flex-wrap: wrap;
+		max-width: 360px;
+	}
+	.act-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 5px;
+		padding: 5px 9px 5px 7px;
+		border-radius: 8px;
+		text-decoration: none;
+		transition: 0.18s ease;
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.2px;
+		border: 1px solid transparent;
+		line-height: 1;
+		white-space: nowrap;
+	}
+	.act-btn:hover {
+		transform: translateY(-1px);
+		text-decoration: none;
+		box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+	}
+	.act-btn i {
+		font-size: 14px;
+		line-height: 1;
+	}
+	.act-blue    { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
+	.act-indigo  { background: #e0e7ff; color: #4338ca; border-color: #c7d2fe; }
+	.act-green   { background: #dcfce7; color: #15803d; border-color: #86efac; }
+	.act-cyan    { background: #cffafe; color: #0e7490; border-color: #67e8f9; }
+	.act-amber   { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+	.act-red     { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+
+	.act-blue:hover    { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+	.act-indigo:hover  { background: #4338ca; color: #fff; border-color: #4338ca; }
+	.act-green:hover   { background: #15803d; color: #fff; border-color: #15803d; }
+	.act-cyan:hover    { background: #0e7490; color: #fff; border-color: #0e7490; }
+	.act-amber:hover   { background: #d97706; color: #fff; border-color: #d97706; }
+	.act-red:hover     { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+
+	@media (max-width: 1200px) {
+		.act-btn .label-txt { display: none; }
+		.act-btn { padding: 6px 8px; }
+		.act-btn i { font-size: 16px; }
+	}
+	@media (max-width: 991px) {
+		.merchant-compact-table .truncate-text { max-width: 120px; }
+		.merchant-compact-table .comment-cell  { max-width: 100px; }
+	}
 </style>
 
 <div class="wrapper autth-img-cover-login">
@@ -343,18 +455,16 @@ if (isset($_SESSION['user'])) {
 
 					<!-- Table -->
 					<div class="table-responsive blr">
-						<table class="table mb-0 blr">
+						<table class="table mb-0 blr merchant-compact-table">
 							<thead class="table-light blr merchant-head">
 								<tr>
-									<th>Application ID</th>
+									<th>App ID</th>
 									<th>Business Name</th>
-									<th>Signatory Name</th>
+									<th>Signatory</th>
 									<th>Status</th>
+									<th>Flag</th>
 									<th>Date</th>
-									<th>View Details</th>
-									<th>Gst Return</th>
-									<th>PG Onboard</th>
-									<th>Actions</th>
+									<th class="text-center">Actions</th>
 									<th>Comment</th>
 								</tr>
 							</thead>
@@ -370,11 +480,10 @@ if (isset($_SESSION['user'])) {
 									$fullname = $row['fullname'];
 									$status = $row['status'];
 									$coment = $row['coment'];
-									$created_at = date('F d, Y', strtotime($row['created_at']));
+									$created_at = date('d M Y', strtotime($row['created_at']));
 
-									// 🔥 STATUS BADGE LOGIC (FIXED)
+									// 🔥 STATUS BADGE
 									$badgeClass = 'badge bg-secondary';
-
 									if ($status == 'Approved') {
 										$badgeClass = 'badge bg-success';
 									} elseif ($status == 'Rejected') {
@@ -384,10 +493,22 @@ if (isset($_SESSION['user'])) {
 									} elseif ($status == 'Not Completed') {
 										$badgeClass = 'badge bg-secondary';
 									}
+
+									// 🚩 MERCHANT FLAG BADGE
+									$flagRaw = strtolower(trim(isset($row['merchant_flag']) ? $row['merchant_flag'] : ''));
+									if ($flagRaw === 'pushed') {
+										$flagBadge = '<span class="flag-pill flag-pushed" title="Pushed to PG">✓ Pushed</span>';
+									} elseif ($flagRaw === 'flagged') {
+										$flagBadge = '<span class="flag-pill flag-flagged" title="Flagged — needs review">⚠ Flagged</span>';
+									} else {
+										$flagBadge = '<span class="flag-pill flag-empty">—</span>';
+									}
+
+									$isAdmin = isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin';
 								?>
 
 									<tr>
-										<td>#<?= $id ?></td>
+										<td><b>#<?= $id ?></b></td>
 
 										<td>
 											<span class="truncate-text" title="<?= $businessname ?>">
@@ -407,45 +528,43 @@ if (isset($_SESSION['user'])) {
 											</span>
 										</td>
 
-										<td><?= $created_at ?></td>
+										<td><?= $flagBadge ?></td>
 
-										<td>
-											<a href="merchants/merchant_application.php?id=<?= $id ?>&gstin=<?= $gstin ?>&pan=<?= $pan ?>"
-												target="_blank" class="btn btn-primary btn-sm radius-30 px-4">
-												View PDF
-											</a>
-										</td>
-										<td>
-											<a href="ajax/view_gst_returns.php?gstin=<?= $gstin ?>&application_id=<?= $id ?>"
-												target="_blank" class="btn btn-primary btn-sm radius-30 px-4">
-												Gst Returns
-											</a>
-										</td>
-										<td>
-											<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
-												target="_blank" class="btn btn-success shadow btn-sm radius-30 px-4">
-												Push to PG
-											</a>
-										</td>
+										<td><small class="text-muted"><?= $created_at ?></small></td>
 
-										<?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin') { ?>
-											<td>
-												<div class="d-flex order-actions">
+										<!-- COMBINED ACTIONS — all buttons icon-only with tooltips -->
+										<td>
+											<div class="action-group">
+
+												<a href="merchants/merchant_application.php?id=<?= $id ?>&gstin=<?= $gstin ?>&pan=<?= $pan ?>"
+													target="_blank" class="act-btn act-blue" title="View PDF">
+													<i class="bx bxs-file-pdf"></i>
+												</a>
+
+												<a href="ajax/view_gst_returns.php?gstin=<?= $gstin ?>&application_id=<?= $id ?>"
+													target="_blank" class="act-btn act-indigo" title="GST Returns">
+													<i class="bx bxs-report"></i>
+												</a>
+
+												<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
+													target="_blank" class="act-btn act-green" title="Push to PG">
+													<i class="bx bx-upload"></i>
+												</a>
+
+												<?php if ($isAdmin) { ?>
 													<a href="update_application.php?id=<?= $id ?>"
-														target="_blank">
-														<i class='bx bxs-edit'></i> edit
+														target="_blank" class="act-btn act-amber" title="Edit">
+														<i class="bx bxs-edit"></i>
 													</a>
 
-													<a href="archive.php?id=<?= $id ?>" class="ms-3"
-														style="background-color: #ffb2b2d1; border: 1px solid #ff6767; color: #e20505;"
+													<a href="archive.php?id=<?= $id ?>" class="act-btn act-red" title="Delete"
 														onclick="return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')">
-														<i class='bx bxs-trash'></i>
+														<i class="bx bxs-trash"></i>
 													</a>
-												</div>
-											</td>
-										<?php } else { ?>
-											<td>-</td>
-										<?php } ?>
+												<?php } ?>
+
+											</div>
+										</td>
 
 										<td class="comment-cell"><?= $coment ?></td>
 									</tr>

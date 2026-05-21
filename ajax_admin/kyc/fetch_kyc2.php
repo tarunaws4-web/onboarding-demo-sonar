@@ -316,13 +316,13 @@ file_put_contents($tempPath, $imageData);
 
 $result = $s3->putObject([
     'Bucket' => $bucket,
-    'Key' => "imoneypg-uat/" . $fileName,
+    'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $fileName,
     'SourceFile' => $tempPath,
     'ContentType' => 'image/jpeg',
     'ServerSideEncryption' => 'AES256'
 ]);
 
-$url = "https://uat-static.imoneypg.com/imoneypg-uat/" . $fileName;
+$url = "https://uat-static.imoneypg.com/".$_ENV['AWS_BUCKET_FOLDER'] . $fileName;
 
 /* 🔐 ENCRYPT URL */
 $encUrl = enc($url);

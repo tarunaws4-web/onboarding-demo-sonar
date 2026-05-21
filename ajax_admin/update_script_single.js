@@ -5147,11 +5147,12 @@ function saveBusinessDetails() {
     let application_id = document.getElementById("application_id").value;
 
     let businessname = document.getElementById("businessname").value;
-    let gststatus = document.getElementById("gststatus").value;
-    let doi = document.getElementById("doi").value;
+    let gststatus    = document.getElementById("gststatus").value;
+    let nob          = document.getElementById("nob") ? document.getElementById("nob").value : '';
+    let doi          = document.getElementById("doi").value;
 
 
-    fetch("ajax_admin/update_gst_verified.php", {
+    fetch("ajax_admin/save_business_gst_details.php", {
 
         method: "POST",
 
@@ -5162,8 +5163,9 @@ function saveBusinessDetails() {
         body:
             "application_id=" + application_id +
             "&businessname=" + encodeURIComponent(businessname) +
-            "&gststatus=" + encodeURIComponent(gststatus) +
-            "&doi=" + encodeURIComponent(doi)
+            "&gststatus="    + encodeURIComponent(gststatus) +
+            "&nob="          + encodeURIComponent(nob) +
+            "&doi="          + encodeURIComponent(doi)
 
     })
         .then(res => res.json())

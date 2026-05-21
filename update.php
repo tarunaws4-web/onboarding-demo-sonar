@@ -263,7 +263,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $s3Result = $s3->putObject([
                         'Bucket' => $bucket,
-                        'Key' => "imoneypg-uat/" . $fileName,
+                        'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $fileName,
                         'SourceFile' => $targetPath,
                     ]);
 

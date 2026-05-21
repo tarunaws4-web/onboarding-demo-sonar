@@ -51,7 +51,7 @@ if ($mime !== 'application/pdf') {
 
 /* 🔥 FIXED NAME for tracking — same merchant ka push hoga to overwrite ho jayega (good) */
 $fileName = $application_id . '_application.pdf';
-$key      = 'imoneypg-uat/' . $fileName;
+$key      = $_ENV['AWS_BUCKET_FOLDER'] . $fileName;
 
 try {
     $s3->putObject([

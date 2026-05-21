@@ -52,7 +52,7 @@ if (!empty($_FILES['cancelledchequefile']['name'])) {
 
         $result = $s3->putObject([
             'Bucket' => $bucket,
-            'Key' => "imoneypg-uat/" . $fileName,
+            'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $fileName,
             'SourceFile' => $tmpPath,
             'ACL' => 'public-read',
             'ContentType' => mime_content_type($tmpPath),
