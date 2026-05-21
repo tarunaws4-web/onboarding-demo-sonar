@@ -2,7 +2,7 @@ name: Secure Deploy to EC2
 
 on:
   push:
-    branches: [ master ]
+    branches: [ uat ]
 
 jobs:
   deploy:
@@ -18,8 +18,8 @@ jobs:
       - name: Pull Latest Code Safely
         run: |
           cd /var/www/html
-          git fetch origin master
-          git reset --hard origin/master
+          git fetch origin uat
+          git reset --hard origin/uat
 
       - name: Set Permissions
         run: |
