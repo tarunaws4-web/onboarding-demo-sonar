@@ -136,7 +136,27 @@ function getMerchantData($mysqli, $id)
         'accounttype',
         'url',
         'merchant_flag',  /* 🚩 flagged / pushed — visual only, not sent in payload */
-        'flag_reason'     /* 🚩 reason for flag — visual only, not sent in payload */
+        'flag_reason',    /* 🚩 reason for flag — visual only, not sent in payload */
+
+        /* 🛡 PEP screening — Signatory 1 (visual only) */
+        'merchant_pep_client_id',
+        'merchant_pep_found',
+        'merchant_pep_risk',
+        'merchant_pep_alerts',
+        'merchant_pep_score',
+        'merchant_pep_response',
+        'merchant_pep_flag',
+        'merchant_pep_checked_at',
+
+        /* 🛡 PEP screening — Signatory 2 (_adn) */
+        'merchant_pep_client_id_adn',
+        'merchant_pep_found_adn',
+        'merchant_pep_risk_adn',
+        'merchant_pep_alerts_adn',
+        'merchant_pep_score_adn',
+        'merchant_pep_response_adn',
+        'merchant_pep_flag_adn',
+        'merchant_pep_checked_at_adn'
     ];
 
     $data = ['application_id' => $row['id']];
@@ -203,6 +223,18 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
     /* 🚩 merchant_flag + flag_reason sirf UI show ke liye hai — payload me nahi bhejna */
     unset($payload['merchant_flag']);
     unset($payload['flag_reason']);
+
+    /* 🛡 PEP fields sirf UI show ke liye — payload me nahi bhejna */
+    foreach ([
+        'merchant_pep_client_id','merchant_pep_found','merchant_pep_risk',
+        'merchant_pep_alerts','merchant_pep_score','merchant_pep_response',
+        'merchant_pep_flag','merchant_pep_checked_at',
+        'merchant_pep_client_id_adn','merchant_pep_found_adn','merchant_pep_risk_adn',
+        'merchant_pep_alerts_adn','merchant_pep_score_adn','merchant_pep_response_adn',
+        'merchant_pep_flag_adn','merchant_pep_checked_at_adn'
+    ] as $_pepKey) {
+        unset($payload[$_pepKey]);
+    }
 
     /* 🔥 ⚠️ YAHAN APNA PG URL DAAL DENA */
     $pgUrl = $_ENV['IMONEYPG_CALLBACK_URL'];
@@ -995,6 +1027,173 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
             font-weight: 700;
             color: #3b82f6;
         }
+    
+        /* ============================================================
+           🛡 PEP SCREENING SECTION
+        ============================================================ */
+        .pep-section {
+            background: #fff;
+            border-radius: 18px;
+            border: 1px solid #eef2f7;
+            padding: 20px 22px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 20px rgba(11,18,32,0.04);
+        }
+        .pep-section-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .pep-section-head h3 {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0e1726;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pep-section-head .pep-pin {
+            width: 4px; height: 18px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #f59e0b, #d97706);
+        }
+        .pep-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media (max-width: 900px) {
+            .pep-grid { grid-template-columns: 1fr; }
+        }
+        .pep-card {
+            background: #f8fafc;
+            border: 1px solid #e6eaf2;
+            border-radius: 14px;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+        .pep-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .pep-card-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+        }
+        .pep-flag-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 12px;
+            border-radius: 100px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+        .pep-flag-badge.f-flagged {
+            background: #fee2e2; color: #b91c1c;
+            box-shadow: 0 0 0 1px #fca5a5 inset;
+        }
+        .pep-flag-badge.f-review {
+            background: #fef3c7; color: #92400e;
+            box-shadow: 0 0 0 1px #fde68a inset;
+        }
+        .pep-flag-badge.f-safe {
+            background: #dcfce7; color: #15803d;
+            box-shadow: 0 0 0 1px #86efac inset;
+        }
+        .pep-flag-badge.f-empty {
+            background: #f1f5f9; color: #94a3b8;
+        }
+        .pep-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .pep-meta {
+            background: #fff;
+            border: 1px solid #eef2f7;
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+        .pep-meta-label {
+            font-size: 9.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+        .pep-meta-value {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #0e1726;
+            margin-top: 2px;
+            word-break: break-all;
+        }
+        .pep-meta-value.risk-LOW    { color: #15803d; }
+        .pep-meta-value.risk-MEDIUM { color: #d97706; }
+        .pep-meta-value.risk-HIGH   { color: #b91c1c; }
+        .pep-resp-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            background: #fff;
+            border: 1px solid #eef2f7;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .pep-resp-toggle:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        .pep-resp-toggle i { font-size: 14px; }
+        .pep-resp-body {
+            display: none;
+            margin-top: 10px;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            line-height: 1.55;
+            max-height: 260px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .pep-resp-body.show { display: block; }
+        .pep-resp-body::-webkit-scrollbar { width: 8px; }
+        .pep-resp-body::-webkit-scrollbar-thumb {
+            background: #475569; border-radius: 6px;
+        }
+        .pep-empty-state {
+            text-align: center;
+            padding: 30px 20px;
+            color: #94a3b8;
+        }
+        .pep-empty-state i {
+            font-size: 32px;
+            color: #cbd5e1;
+            display: block;
+            margin-bottom: 8px;
+        }
+
     </style>
 </head>
 
@@ -1119,6 +1318,114 @@ $data['app_file'] = getAgreementPdfUrl($mysqli, $data['application_id']);
 
                 </div>
                 <?php endif; ?>
+            </div>
+
+            <!-- 🛡 PEP SCREENING SECTION -->
+            <?php
+                /* renderer — pass suffix '' for Sig1 or '_adn' for Sig2 */
+                $pepRender = function($suffix, $title) use ($data) {
+                    $get = function($k) use ($data, $suffix) {
+                        return trim($data['merchant_pep_' . $k . $suffix] ?? '');
+                    };
+
+                    $flag      = strtolower($get('flag'));
+                    $found     = strtolower($get('found'));
+                    $risk      = strtoupper($get('risk'));
+                    $alerts    = $get('alerts');
+                    $score     = $get('score');
+                    $clientId  = $get('client_id');
+                    $checkedAt = $get('checked_at');
+                    $rawResp   = $get('response');
+
+                    if ($flag === '' && $clientId === '') {
+                        ?>
+                        <div class="pep-card">
+                            <div class="pep-card-head">
+                                <div class="pep-card-title"><?= htmlspecialchars($title) ?></div>
+                                <span class="pep-flag-badge f-empty">Not Set</span>
+                            </div>
+                            <div class="pep-empty-state">
+                                <i class="bx bx-shield-x"></i>
+                                PEP screening not performed yet
+                            </div>
+                        </div>
+                        <?php
+                        return;
+                    }
+
+                    $flagCls = 'f-empty';   $flagTxt = 'Not Set';
+                    if      ($flag === 'flagged')      { $flagCls = 'f-flagged'; $flagTxt = '⚠ Flagged'; }
+                    elseif  ($flag === 'under_review') { $flagCls = 'f-review';  $flagTxt = 'Under Review'; }
+                    elseif  ($flag === 'safe')         { $flagCls = 'f-safe';    $flagTxt = '✓ Safe'; }
+
+                    $checkedFmt = '';
+                    if ($checkedAt && $checkedAt !== '0000-00-00 00:00:00') {
+                        $t = strtotime($checkedAt);
+                        $checkedFmt = $t ? date('d M Y · h:i A', $t) : $checkedAt;
+                    }
+
+                    $prettyJson = '';
+                    if ($rawResp !== '') {
+                        $decoded = json_decode($rawResp, true);
+                        $prettyJson = is_array($decoded)
+                            ? json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                            : $rawResp;
+                    }
+                    $toggleId = 'pep_resp_' . ($suffix !== '' ? 'adn' : 'sig1');
+                    ?>
+                    <div class="pep-card">
+                        <div class="pep-card-head">
+                            <div class="pep-card-title"><?= htmlspecialchars($title) ?></div>
+                            <span class="pep-flag-badge <?= $flagCls ?>"><?= $flagTxt ?></span>
+                        </div>
+
+                        <div class="pep-meta-grid">
+                            <div class="pep-meta">
+                                <div class="pep-meta-label">Found</div>
+                                <div class="pep-meta-value"><?= $found !== '' ? strtoupper(htmlspecialchars($found)) : 'Not Set' ?></div>
+                            </div>
+                            <div class="pep-meta">
+                                <div class="pep-meta-label">Risk Level</div>
+                                <div class="pep-meta-value risk-<?= htmlspecialchars($risk) ?>"><?= $risk !== '' ? htmlspecialchars($risk) : 'Not Set' ?></div>
+                            </div>
+                            <div class="pep-meta">
+                                <div class="pep-meta-label">Total Alerts</div>
+                                <div class="pep-meta-value"><?= $alerts !== '' ? htmlspecialchars($alerts) : '0' ?></div>
+                            </div>
+                            <div class="pep-meta">
+                                <div class="pep-meta-label">Top Match Score</div>
+                                <div class="pep-meta-value"><?= $score !== '' ? htmlspecialchars($score) : '0' ?></div>
+                            </div>
+                            <div class="pep-meta" style="grid-column: span 2">
+                                <div class="pep-meta-label">PEP Client ID</div>
+                                <div class="pep-meta-value" style="font-family:'JetBrains Mono',monospace;font-size:11px"><?= $clientId !== '' ? htmlspecialchars($clientId) : 'Not Set' ?></div>
+                            </div>
+                            <div class="pep-meta" style="grid-column: span 2">
+                                <div class="pep-meta-label">Last Checked</div>
+                                <div class="pep-meta-value"><?= $checkedFmt !== '' ? htmlspecialchars($checkedFmt) : 'Not Set' ?></div>
+                            </div>
+                        </div>
+
+                        <?php if ($prettyJson !== ''): ?>
+                            <button type="button" class="pep-resp-toggle" onclick="document.getElementById('<?= $toggleId ?>').classList.toggle('show')">
+                                <i class="bx bx-code-curly"></i> View Raw Response
+                            </button>
+                            <div class="pep-resp-body" id="<?= $toggleId ?>"><?= htmlspecialchars($prettyJson) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <?php
+                };
+            ?>
+
+            <div class="pep-section">
+                <div class="pep-section-head">
+                    <span class="pep-pin"></span>
+                    <h3><i class="bx bx-shield-quarter" style="color:#d97706;font-size:22px"></i> PEP Screening · DigiShield</h3>
+                </div>
+                <div class="pep-grid">
+                    <?php $pepRender('',     'Signatory 1'); ?>
+                    <?php $pepRender('_adn', 'Signatory 2'); ?>
+                </div>
             </div>
 
             <!-- push button -->

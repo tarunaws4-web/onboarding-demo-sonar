@@ -102,7 +102,9 @@ function autoDecryptRow($row)
 		'pan',
 		'status',
 		'coment',
-		'merchant_flag'
+		'merchant_flag',
+		'merchant_pep_flag',
+		'merchant_pep_flag_adn'
 	];
 
 	foreach ($row as $key => $val) {
@@ -591,6 +593,41 @@ if (isset($_SESSION['user'])) {
 		.search-wrapper { max-width: 100%; }
 	}
 
+
+	/* 🛡 PEP Pills (in merchants-list) */
+	.pep-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+	}
+	.pep-row {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		white-space: nowrap;
+	}
+	.pep-lbl {
+		font-size: 9px;
+		font-weight: 800;
+		color: #94a3b8;
+		background: #f1f5f9;
+		padding: 1px 5px;
+		border-radius: 4px;
+		letter-spacing: 0.4px;
+	}
+	.pep-pill {
+		display: inline-block;
+		padding: 2px 7px;
+		border-radius: 100px;
+		font-size: 9.5px;
+		font-weight: 700;
+		letter-spacing: 0.3px;
+	}
+	.pep-pill.pp-flag  { background:#fee2e2; color:#b91c1c; box-shadow:0 0 0 1px #fca5a5 inset; }
+	.pep-pill.pp-rev   { background:#fef3c7; color:#92400e; box-shadow:0 0 0 1px #fde68a inset; }
+	.pep-pill.pp-safe  { background:#dcfce7; color:#15803d; box-shadow:0 0 0 1px #86efac inset; }
+	.pep-pill.pp-empty { background:#f1f5f9; color:#94a3b8; }
+
 </style>
 
 <div class="wrapper autth-img-cover-login">
@@ -731,6 +768,7 @@ if (isset($_SESSION['user'])) {
 									<th>Signatory</th>
 									<th>Status</th>
 									<th>Flag</th>
+									<th>Politically Exposed</th>
 									<th>Date</th>
 									<th class="text-center">Actions</th>
 									<th>Comment</th>
@@ -799,6 +837,24 @@ if (isset($_SESSION['user'])) {
 										</td>
 
 										<td><?= $flagBadge ?></td>
+
+										<td>
+											<?php
+												$pep1 = strtolower(trim($row['merchant_pep_flag']     ?? ''));
+												$pep2 = strtolower(trim($row['merchant_pep_flag_adn'] ?? ''));
+
+												function _pepPill($v) {
+													if ($v === 'flagged')      return '<span class="pep-pill pp-flag">⚠ Flag</span>';
+													if ($v === 'under_review') return '<span class="pep-pill pp-rev">Review</span>';
+													if ($v === 'safe')         return '<span class="pep-pill pp-safe">✓ Safe</span>';
+													return '<span class="pep-pill pp-empty">Not Set</span>';
+												}
+											?>
+											<div class="pep-stack">
+												<div class="pep-row"><span class="pep-lbl">S1</span><?= _pepPill($pep1) ?></div>
+												<div class="pep-row"><span class="pep-lbl">S2</span><?= _pepPill($pep2) ?></div>
+											</div>
+										</td>
 
 										<td><small class="text-muted"><?= $created_at ?></small></td>
 

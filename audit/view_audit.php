@@ -72,6 +72,23 @@ if ($search != '') {
 $merchantQuery .= " ORDER BY id DESC";
 $merchants = $mysqli->query($merchantQuery);
 
+/* 🔥 Deleted applications — pull from audit_logs PERMANENT_DELETE entries
+   that no longer exist in business_applications */
+$deletedQuery = "
+    SELECT
+        a.application_id AS id,
+        a.old_value      AS snapshot,
+        a.admin_email,
+        a.created_at,
+        a.ip_address
+    FROM audit_logs a
+    LEFT JOIN business_applications b ON b.id = a.application_id
+    WHERE a.action_type = 'PERMANENT_DELETE'
+      AND b.id IS NULL
+    ORDER BY a.created_at DESC
+";
+$deletedMerchants = $mysqli->query($deletedQuery);
+
 $adminname = $_SESSION['user']['username'];
 // echo \$username;
 
@@ -429,7 +446,71 @@ if ($selected_id) {
             display: block;
             margin-bottom: 10px;
         }
-    </style>
+    
+        /* DELETED section in sidebar */
+        .deleted-section-title {
+            margin: 18px 10px 6px;
+            padding: 8px 12px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #b91c1c;
+            background: #fef2f2;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .deleted-section-title i { font-size: 14px; }
+        .deleted-count {
+            margin-left: auto;
+            background: #b91c1c;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 100px;
+        }
+
+        .deleted-item {
+            background: #fef9f9 !important;
+            border-left: 3px solid #fca5a5 !important;
+        }
+        .deleted-item.active {
+            background: linear-gradient(135deg, #fee2e2, #fef2f2) !important;
+            border-color: #ef4444 !important;
+        }
+        .deleted-badge {
+            display: inline-block;
+            margin-left: 6px;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 1px 7px;
+            border-radius: 100px;
+            vertical-align: middle;
+        }
+        .deleted-meta {
+            font-size: 10.5px;
+            color: #94a3b8;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #fecaca;
+            line-height: 1.4;
+        }
+        .deleted-meta b { color: #b91c1c; font-weight: 700; }
+
+        /* PERMANENT_DELETE action badge for table */
+        .act-pill.act-permanent_delete,
+        .act-pill.act-permanent-delete {
+            background: #fef2f2;
+            color: #b91c1c;
+            box-shadow: 0 0 0 1px #fca5a5 inset;
+        }
+\n    </style>
 
 </head>
 
@@ -522,6 +603,40 @@ if ($selected_id) {
                 </div>
 
             <?php endwhile; ?>
+
+            <?php if ($deletedMerchants && $deletedMerchants->num_rows > 0): ?>
+                <div class="deleted-section-title">
+                    <i class='bx bxs-trash'></i> Permanently Deleted
+                    <span class="deleted-count"><?= $deletedMerchants->num_rows ?></span>
+                </div>
+                <?php while ($d = $deletedMerchants->fetch_assoc()):
+                    $snap = json_decode($d['snapshot'] ?? '', true);
+                    $delName  = !empty($snap['businessname']) ? decryptData($snap['businessname']) : '(unknown)';
+                    $delGst   = !empty($snap['gstin'])        ? decryptData($snap['gstin'])        : '';
+                    $delById  = htmlspecialchars($d['admin_email'] ?? 'unknown');
+                    $delWhen  = !empty($d['created_at']) ? date('d M Y · h:i A', strtotime($d['created_at'])) : '';
+                ?>
+                    <div class="merchant-item deleted-item <?= ($selected_id == $d['id']) ? 'active' : '' ?>"
+                         data-id="<?= htmlspecialchars($d['id']) ?>"
+                         data-search="<?= strtolower($delName . ' ' . $delGst . ' ' . $d['id'] . ' deleted') ?>">
+
+                        <div class="merchant-name">
+                            <?= htmlspecialchars($delName) ?>
+                            <span class="deleted-badge">DELETED</span>
+                        </div>
+
+                        <div class="merchant-meta">
+                            ID: <?= htmlspecialchars($d['id']) ?>
+                            <?php if ($delGst): ?> • GST: <?= htmlspecialchars($delGst) ?><?php endif; ?>
+                        </div>
+
+                        <div class="deleted-meta">
+                            🗑 by <b><?= $delById ?></b> on <?= $delWhen ?>
+                        </div>
+
+                    </div>
+                <?php endwhile; ?>
+            <?php endif; ?>
         </div>
 
         <!-- CONTENT -->
@@ -616,11 +731,12 @@ if ($selected_id) {
                                 <?php foreach ($allRows as $row):
                                     $act = strtoupper(trim($row['action_type'] ?? ''));
                                     $cls = 'act-default';
-                                    if     ($act === 'UPDATE')   $cls = 'act-update';
-                                    elseif ($act === 'INSERT')   $cls = 'act-insert';
-                                    elseif ($act === 'DELETE')   $cls = 'act-delete';
-                                    elseif ($act === 'REUPLOAD') $cls = 'act-reupload';
-                                    elseif ($act === 'UPLOAD')   $cls = 'act-upload';
+                                    if     ($act === 'UPDATE')           $cls = 'act-update';
+                                    elseif ($act === 'INSERT')           $cls = 'act-insert';
+                                    elseif ($act === 'DELETE')           $cls = 'act-delete';
+                                    elseif ($act === 'PERMANENT_DELETE') $cls = 'act-permanent_delete';
+                                    elseif ($act === 'REUPLOAD')         $cls = 'act-reupload';
+                                    elseif ($act === 'UPLOAD')           $cls = 'act-upload';
 
                                     $email   = $row['admin_email'] ?? '';
                                     $initial = strtoupper(substr($email, 0, 1) ?: '?');
