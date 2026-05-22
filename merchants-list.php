@@ -843,11 +843,13 @@ if (isset($_SESSION['user'])) {
 												$pep1 = strtolower(trim($row['merchant_pep_flag']     ?? ''));
 												$pep2 = strtolower(trim($row['merchant_pep_flag_adn'] ?? ''));
 
-												function _pepPill($v) {
-													if ($v === 'flagged')      return '<span class="pep-pill pp-flag">⚠ Flag</span>';
-													if ($v === 'under_review') return '<span class="pep-pill pp-rev">Review</span>';
-													if ($v === 'safe')         return '<span class="pep-pill pp-safe">✓ Safe</span>';
-													return '<span class="pep-pill pp-empty">Not Set</span>';
+												if (!function_exists('_pepPill')) {
+													function _pepPill($v) {
+														if ($v === 'flagged')      return '<span class="pep-pill pp-flag">⚠ Flag</span>';
+														if ($v === 'under_review') return '<span class="pep-pill pp-rev">Review</span>';
+														if ($v === 'safe')         return '<span class="pep-pill pp-safe">✓ Safe</span>';
+														return '<span class="pep-pill pp-empty">Not Set</span>';
+													}
 												}
 											?>
 											<div class="pep-stack">
