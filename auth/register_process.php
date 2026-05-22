@@ -113,13 +113,13 @@ VALUES (?, ?, ?, ?, ?)
 
 $stmt->bind_param("sssss", $encUsername, $encEmail, $hashedPass, $role, $encCreatedBy);
 
-if (empty($createdBy)) {
-    echo json_encode([
-        "status" => "error",
-        "message" => "Unauthorized: Admin not found"
-    ]);
-    exit;
-}
+// if (empty($createdBy)) {
+//     echo json_encode([
+//         "status" => "error",
+//         "message" => "Unauthorized: Admin not found"
+//     ]);
+//     exit;
+// }
 
 if ($stmt->execute()) {
 

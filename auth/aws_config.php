@@ -35,7 +35,7 @@ $s3 = new S3Client([
     ],
 ]);
 
- $baseUrl = "https://uat-static.imoneypg.com";
+ $baseUrl = $_ENV['AWS_BASE_URL'];
 //  $uploadedFiles[$field] = $baseUrl . "/imoneypg-uat/" . $fileName;
 
 // test connection
