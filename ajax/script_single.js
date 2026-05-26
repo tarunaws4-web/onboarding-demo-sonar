@@ -1629,6 +1629,19 @@ function successToast(message) {
     }, 1500);
 }
 
+function isEmailWithoutPlus(email) {
+    return /^[^\s@+]+@[^\s@]+\.[^\s@]+$/.test((email || "").trim());
+}
+
+function showEmailError(errorEl, email) {
+    if (!errorEl) return;
+
+    errorEl.classList.remove("d-none");
+    errorEl.innerText = (email || "").includes("+")
+        ? "Email address cannot contain +"
+        : "Please enter a valid email address";
+}
+
 
 async function saveAndNext(currentStep, nextStep) {
 
@@ -1659,6 +1672,12 @@ async function saveAndNext(currentStep, nextStep) {
       🔥 EMAIL STEP
    ========================= */
     if (currentStep == 1) {
+
+        if (!isEmailWithoutPlus(value)) {
+            let errorEl = document.getElementById("personalemail-error");
+            showEmailError(errorEl, value);
+            return;
+        }
 
         // 🔥 MATCH → SKIP OTP
         if (value === registeredEmail) {
@@ -1741,9 +1760,8 @@ async function saveAndNext(currentStep, nextStep) {
             // skip
         }
         // ❌ invalid email
-        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            errorEl.classList.remove("d-none");
-            errorEl.innerText = "Please enter a valid email address";
+        else if (!isEmailWithoutPlus(email)) {
+            showEmailError(errorEl, email);
             return; // STOP
         }
 
@@ -1899,23 +1917,16 @@ function sendEmailOtp(email) {
     errorDiv.innerText = ""
 
     // 🔒 EMAIL VALIDATION (STRONG)
-    let emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    let emailRegex = /^[^\s@+]+@[^\s@]+\.[^\s@]+$/
 
     if (!email || !emailRegex.test(email)) {
 
-        errorDiv.innerText = "Enter valid email address"
+        errorDiv.innerText = email.includes("+")
+            ? "Email address cannot contain +"
+            : "Enter valid email address"
         errorDiv.classList.remove("d-none")
 
         return Promise.resolve(false)  // ❌ stop API call
-    }
-
-    // ❌ EXTRA: block weird + cases (optional strict mode)
-    if (email.includes("+") && !email.includes("@")) {
-
-        errorDiv.innerText = "Invalid email format"
-        errorDiv.classList.remove("d-none")
-
-        return Promise.resolve(false)
     }
 
     return fetch("ajax/send_email_otp.php", {
@@ -3008,7 +3019,18 @@ function resendEmailOtp() {
     // prevent spam click
     if (btn.classList.contains("disabled")) return
 
-    let email = document.getElementById("personalemail").value
+    let email = document.getElementById("personalemail").value.trim()
+    let errorDiv = document.getElementById("email-otp-error")
+
+    if (!isEmailWithoutPlus(email)) {
+        if (errorDiv) {
+            errorDiv.classList.remove("d-none")
+            errorDiv.innerText = email.includes("+")
+                ? "Email address cannot contain +"
+                : "Enter valid email address"
+        }
+        return
+    }
 
     fetch("ajax/send_email_otp.php", {
         method: "POST",
@@ -3851,7 +3873,14 @@ function verifyAuth2Otp() {
 
 // verify email otp
 function sendAuth2EmailOtp() {
-    let email = document.getElementById("personalemailadn").value;
+    let email = document.getElementById("personalemailadn").value.trim();
+    let errorEl = document.getElementById("personalemailadn-error");
+
+    if (!isEmailWithoutPlus(email)) {
+        showEmailError(errorEl, email);
+        return;
+    }
+
     fetch("ajax/send_auth2_email_otp.php", {
         method: "POST",
         headers: {
@@ -4136,7 +4165,16 @@ function saveBusinessContact() {
     let application_id = document.getElementById("application_id").value;
     let businessnumber = document.getElementById("businessnumber").value;
     let alternnumber = document.getElementById("alternnumber").value;
-    let supportemail = document.getElementById("supportemail").value;
+    let supportemail = document.getElementById("supportemail").value.trim();
+    let supportEmailError = document.getElementById("supportemail-error");
+
+    if (!isEmailWithoutPlus(supportemail)) {
+        showEmailError(supportEmailError, supportemail);
+        return;
+    }
+
+    supportEmailError?.classList.add("d-none");
+
     fetch("ajax/save_business_contacts.php", {
         method: "POST",
         headers: {
@@ -4526,6 +4564,14 @@ function validateAllStepsDB() {
             if (field === "gstinfile") return;
             // 🔥 STEP 29 KO SKIP KARO (handle separately)
             if (step == 29) return;
+
+            // 🏦 CHEQUE SKIP — agar bank already verified hai to cancelled cheque optional
+            if (field === "cancelledchequefile") {
+                /* check multiple sources to be safe */
+                const fromDom  = (document.getElementById('bankverification_status')?.value || '').toString().toLowerCase().trim();
+                const fromKyc  = (kycData.bankverification || '').toString().toLowerCase().trim();
+                if (fromDom === 'verified' || fromKyc === 'verified') return;
+            }
 
             let value = kycData[field];
 

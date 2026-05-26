@@ -11,10 +11,20 @@ session_start();
 header('Content-Type: application/json');
 
 $otp = $_POST['otp'] ?? '';
-$email = $_POST['email'] ?? '';
+$email = strtolower(trim((string) ($_POST['email'] ?? '')));
 $application_id = $_POST['application_id'] ?? '';
 
 $correctOTP = "111111";
+
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strpos($email, '+') !== false) {
+    echo json_encode([
+        "status" => "error",
+        "message" => strpos($email, '+') !== false
+            ? "Email address cannot contain +"
+            : "Invalid email format"
+    ]);
+    exit;
+}
 
 if ($otp === $correctOTP) {
 

@@ -526,106 +526,114 @@
         <!-- ===== LOCKED ENTITY CARD ===== -->
         <style>
             .entity-lock-wrap {
-                margin-top: 4px;
+                margin-top: 12px;
             }
             .entity-lock-card {
-                position: relative;
-                background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 60%, #eff6ff 100%);
-                border: 1px solid #bbf7d0;
+                background:
+                    linear-gradient(135deg, rgba(240, 253, 244, 0.78), rgba(255, 255, 255, 0.96) 42%, rgba(239, 246, 255, 0.72));
+                border: 1px solid rgba(187, 247, 208, 0.82);
                 border-radius: 18px;
-                padding: 28px 26px;
-                box-shadow: 0 8px 28px rgba(16, 185, 129, 0.10);
+                padding: 24px;
+                box-shadow:
+                    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+                    0 14px 38px rgba(22, 163, 74, 0.10),
+                    0 3px 10px rgba(15, 23, 42, 0.04);
+                position: relative;
                 overflow: hidden;
             }
             .entity-lock-card::before {
-                content: '';
+                content: "";
                 position: absolute;
-                top: -60px; right: -60px;
-                width: 180px; height: 180px;
-                border-radius: 50%;
-                background: radial-gradient(circle, rgba(34,197,94,0.10), transparent 70%);
+                inset: -35% -20% auto auto;
+                width: 220px;
+                height: 220px;
+                background: radial-gradient(circle, rgba(34, 197, 94, 0.16), transparent 68%);
+                pointer-events: none;
             }
             .entity-lock-head {
                 display: flex;
                 align-items: center;
-                gap: 18px;
+                gap: 16px;
                 position: relative;
                 z-index: 1;
             }
             .entity-lock-ic {
-                width: 64px; height: 64px;
-                border-radius: 18px;
-                background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-                color: #fff;
+                width: 54px;
+                height: 54px;
+                border-radius: 16px;
+                background: rgba(239, 246, 255, 0.92);
+                color: #2563eb;
                 display: grid; place-items: center;
-                font-size: 32px;
-                box-shadow: 0 10px 24px rgba(59,130,246,0.35);
+                font-size: 28px;
                 flex-shrink: 0;
+                box-shadow: 0 8px 20px rgba(37, 99, 235, 0.10);
             }
             .entity-lock-body { flex: 1; min-width: 0; }
             .entity-lock-label {
-                font-size: 11px;
-                font-weight: 800;
-                letter-spacing: 1.5px;
-                text-transform: uppercase;
-                color: #15803d;
+                font-size: 13px;
+                font-weight: 700;
+                color: #64748b;
                 margin: 0 0 4px;
                 display: flex;
                 align-items: center;
                 gap: 6px;
+                letter-spacing: 0.4px;
             }
-            .entity-lock-label i { font-size: 14px; }
+            .entity-lock-label i { font-size: 15px; color: #64748b; }
             .entity-lock-name {
-                font-size: 22px;
+                font-size: 24px;
                 font-weight: 800;
-                color: #0e1726;
-                margin: 0 0 4px;
-                letter-spacing: -0.3px;
+                color: #111827;
+                margin: 0;
+                letter-spacing: -0.2px;
             }
             .entity-lock-sub {
-                font-size: 12.5px;
+                font-size: 13px;
                 color: #64748b;
-                margin: 0;
+                margin: 5px 0 0;
             }
             .entity-lock-msg {
                 margin-top: 18px;
-                padding: 11px 14px;
-                background: rgba(34,197,94,0.10);
-                border: 1px solid #86efac;
-                border-radius: 12px;
-                color: #15803d;
-                font-size: 13px;
-                font-weight: 600;
+                padding: 13px 15px;
+                background: rgba(248, 250, 252, 0.78);
+                border: 1px solid rgba(226, 232, 240, 0.95);
+                border-radius: 14px;
+                color: #475569;
+                font-size: 13.5px;
+                font-weight: 650;
                 display: flex;
                 align-items: center;
-                gap: 8px;
+                gap: 10px;
                 position: relative;
                 z-index: 1;
             }
-            .entity-lock-msg i { font-size: 18px; flex-shrink: 0; }
+            .entity-lock-msg i { font-size: 20px; color: #16a34a; flex-shrink: 0; }
 
             .entity-lock-continue {
                 display: inline-flex;
                 align-items: center;
-                gap: 8px;
+                justify-content: center;
+                gap: 9px;
                 margin-top: 20px;
-                padding: 13px 28px;
-                background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+                padding: 13px 18px;
+                background: linear-gradient(135deg, #2563eb, #1d4ed8);
                 color: #fff;
                 border: none;
-                border-radius: 12px;
-                font-size: 14.5px;
-                font-weight: 600;
+                border-radius: 13px;
+                font-size: 15px;
+                font-weight: 700;
                 cursor: pointer;
-                box-shadow: 0 8px 22px rgba(59,130,246,0.35);
                 transition: 0.2s ease;
+                width: 100%;
+                box-shadow: 0 10px 24px rgba(37, 99, 235, 0.20);
+                position: relative;
+                z-index: 1;
             }
             .entity-lock-continue:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 12px 28px rgba(59,130,246,0.45);
+                transform: translateY(-1px);
+                box-shadow: 0 14px 30px rgba(37, 99, 235, 0.26);
             }
-            .entity-lock-continue i { font-size: 18px; transition: transform 0.2s; }
-            .entity-lock-continue:hover i { transform: translateX(4px); }
+            .entity-lock-continue i { font-size: 18px; }
         </style>
 
         <div class="entity-lock-wrap">
@@ -1599,7 +1607,10 @@ if (!empty($appData['pan_status'])) {
             placeholder="9876543210" maxlength="10" value="<?= $appData['alternnumber'] ?>">
         <label class="form-label">Support Email ID</label>
         <input type="email" class="form-control" id="supportemail" placeholder="name@example.com"
-            value="<?= $appData['supportemail'] ?>">
+            value="<?= $appData['supportemail'] ?>" onblur="validateEmail(this,'supportemail-error','supportemailvalue')">
+        <div id="supportemail-error" class="text-danger mt-1 d-none">
+            Please enter a valid email address
+        </div>
         <button type="button" class="btn btn-primary im-button" onclick="saveBusinessContact()">
             Continue
         </button>

@@ -26,7 +26,17 @@ $id = $_SESSION['merchant_info']['application_id'];
 
 $businessnumber = $_POST['businessnumber'] ?? null;
 $alternnumber   = $_POST['alternnumber'] ?? null;
-$supportemail   = $_POST['supportemail'] ?? null;
+$supportemail   = strtolower(trim((string) ($_POST['supportemail'] ?? '')));
+
+if (!filter_var($supportemail, FILTER_VALIDATE_EMAIL) || strpos($supportemail, '+') !== false) {
+    echo json_encode([
+        "status" => "error",
+        "message" => strpos($supportemail, '+') !== false
+            ? "Email address cannot contain +"
+            : "Invalid support email"
+    ]);
+    exit;
+}
 
 /* 🔐 ENCRYPT (KMS) */
 $businessnumber = encryptData($businessnumber);
