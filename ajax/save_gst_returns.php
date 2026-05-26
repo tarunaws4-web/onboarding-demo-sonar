@@ -31,7 +31,7 @@ $payload = json_encode([
 $curl = curl_init();
 
 curl_setopt_array($curl, [
-    CURLOPT_URL => 'https://ext.digio.in:444/v3/client/kyc/fetch_id_data/GST_ADVANCED',
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL'].'/v3/client/kyc/fetch_id_data/GST_ADVANCED',
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_CUSTOMREQUEST => 'POST',
     CURLOPT_POSTFIELDS => $payload,

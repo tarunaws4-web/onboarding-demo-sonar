@@ -150,7 +150,7 @@ $_SESSION['otp_data'] = [
 $curl = curl_init();
 
 $data = [
-    "template_key" => "2518b.488826b58f8c458a.k1.6350ab91-2390-11f1-98e2-ae9c7e0b6a9f.19d0619ccc9",
+    "template_key" => $_ENV['ZEPTO_VERIFY_EMAIL_OTP'],
     "from" => [
         "address"=>"no-reply@imoneypg.com",
         "name"=>"iMoneyPG"

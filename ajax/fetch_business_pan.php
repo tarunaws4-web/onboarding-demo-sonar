@@ -108,7 +108,7 @@ $payload = json_encode([
 $curl = curl_init();
 
 curl_setopt_array($curl, [
-    CURLOPT_URL => 'https://ext.digio.in:444/v3/client/kyc/fetch_id_data/PAN',
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL']. '/v3/client/kyc/fetch_id_data/PAN',
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_CUSTOMREQUEST => 'POST',
     CURLOPT_POSTFIELDS => $payload,
@@ -125,7 +125,7 @@ $response = curl_exec($curl);
 if(curl_errno($curl)){
     echo json_encode([
         "status"=>"error",
-        "message"=>"Digio API error"
+        "message"=>"something went wrong"
     ]);
     exit;
 }
