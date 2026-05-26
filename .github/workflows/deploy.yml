@@ -2,8 +2,10 @@ name: Secure Deploy to EC2
 
 on:
   push:
+
     branches:
       - master
+
 
 jobs:
   deploy:
@@ -12,6 +14,7 @@ jobs:
     steps:
       - name: Configure Git Safe Directory
         run: |
+        
           git config --global --add safe.directory /var/www/html/onboard/html
 
       - name: Deploy Latest Code

@@ -102,7 +102,9 @@ function autoDecryptRow($row)
 		'pan',
 		'status',
 		'coment',
-		'merchant_flag'
+		'merchant_flag',
+		'merchant_pep_flag',
+		'merchant_pep_flag_adn'
 	];
 
 	foreach ($row as $key => $val) {
@@ -332,18 +334,17 @@ if (isset($_SESSION['user'])) {
 	/* 🎯 Action chips — icon + label (clearer UX) */
 	.action-group {
 		display: inline-flex;
-		gap: 6px;
+		gap: 5px;
 		align-items: center;
 		justify-content: flex-start;
-		flex-wrap: wrap;
-		max-width: 360px;
+		flex-wrap: nowrap;
 	}
 	.act-btn {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 5px;
-		padding: 5px 9px 5px 7px;
+		gap: 4px;
+		padding: 5px 8px;
 		border-radius: 8px;
 		text-decoration: none;
 		transition: 0.18s ease;
@@ -386,6 +387,247 @@ if (isset($_SESSION['user'])) {
 		.merchant-compact-table .truncate-text { max-width: 120px; }
 		.merchant-compact-table .comment-cell  { max-width: 100px; }
 	}
+
+	/* ============================================================
+	   ✨ PROFESSIONAL DESIGN — Stat cards + Toolbar + Chips
+	============================================================ */
+
+	/* page bg */
+	.page-content { background: transparent; }
+
+	/* breadcrumb cleaner */
+	.page-breadcrumb {
+		background: #ffffff;
+		border: 1px solid #eef2f7;
+	}
+	.page-breadcrumb .breadcrumb-title {
+		font-weight: 700;
+		font-size: 18px;
+		color: #0e1726;
+	}
+	.page-breadcrumb .btn-primary {
+		background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+		border: none;
+		border-radius: 10px;
+		padding: 9px 20px;
+		font-weight: 600;
+		font-size: 13px;
+	}
+	.page-breadcrumb .btn-primary a { color: #fff !important; text-decoration: none; }
+
+	/* 📊 STAT CARDS */
+	.stat-row {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 14px;
+		margin-bottom: 22px;
+	}
+	.stat-card {
+		background: #fff;
+		border: 1px solid #eef2f7;
+		border-radius: 16px;
+		padding: 18px 20px;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		transition: 0.25s ease;
+		box-shadow: 0 2px 10px rgba(11,18,32,0.03);
+	}
+	.stat-card:hover {
+		transform: translateY(-3px);
+		box-shadow: 0 12px 30px rgba(11,18,32,0.08);
+	}
+	.stat-ic {
+		width: 48px;
+		height: 48px;
+		border-radius: 14px;
+		display: grid;
+		place-items: center;
+		font-size: 26px;
+		flex-shrink: 0;
+	}
+	.stat-card.stat-blue  .stat-ic { background: #eff6ff; color: #2563eb; }
+	.stat-card.stat-green .stat-ic { background: #f0fdf4; color: #16a34a; }
+	.stat-card.stat-amber .stat-ic { background: #fffbeb; color: #d97706; }
+	.stat-card.stat-red   .stat-ic { background: #fef2f2; color: #dc2626; }
+
+	.stat-body { min-width: 0; }
+	.stat-label {
+		font-size: 11px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.8px;
+		color: #94a3b8;
+	}
+	.stat-value {
+		font-size: 24px;
+		font-weight: 800;
+		color: #0e1726;
+		line-height: 1.1;
+		margin-top: 3px;
+		letter-spacing: -0.5px;
+	}
+
+	/* 🔍 TOOLBAR — search + filter chips */
+	.toolbar-row {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+	.search-wrapper {
+		position: relative;
+		flex: 1 1 320px;
+		max-width: 420px;
+	}
+	.search-icon {
+		position: absolute;
+		left: 14px;
+		top: 50%;
+		transform: translateY(-50%);
+		color: #94a3b8;
+		font-size: 18px;
+		pointer-events: none;
+	}
+	.search-input {
+		width: 100%;
+		padding: 11px 16px 11px 42px;
+		border: 1px solid #e5e7eb;
+		border-radius: 12px;
+		background: #f8fafc;
+		font-size: 13.5px;
+		transition: 0.2s ease;
+	}
+	.search-input:focus {
+		outline: none;
+		border-color: #3b82f6;
+		background: #fff;
+		box-shadow: 0 0 0 4px rgba(59,130,246,0.10);
+	}
+
+	.filter-chips {
+		display: inline-flex;
+		gap: 6px;
+		flex-wrap: wrap;
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 8px 14px;
+		border-radius: 100px;
+		font-size: 12.5px;
+		font-weight: 600;
+		border: 1px solid #e5e7eb;
+		background: #fff;
+		color: #475569;
+		cursor: pointer;
+		transition: 0.2s ease;
+		white-space: nowrap;
+	}
+	.chip:hover {
+		background: #f1f5f9;
+		border-color: #cbd5e1;
+	}
+	.chip.chip-active {
+		background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+		color: #fff;
+		border-color: transparent;
+		box-shadow: 0 4px 14px rgba(59,130,246,0.30);
+	}
+	.chip-count {
+		display: inline-block;
+		padding: 1px 7px;
+		border-radius: 100px;
+		background: rgba(0,0,0,0.07);
+		font-size: 10.5px;
+		font-weight: 700;
+	}
+	.chip.chip-active .chip-count {
+		background: rgba(255,255,255,0.25);
+	}
+
+	/* status badges — refined pastels */
+	.merchant-compact-table .badge.bg-success { background: #16a34a !important; }
+	.merchant-compact-table .badge.bg-danger  { background: #dc2626 !important; }
+	.merchant-compact-table .badge.bg-warning { background: #f59e0b !important; color: #fff !important; }
+	.merchant-compact-table .badge.bg-secondary { background: #64748b !important; }
+	.status-badge {
+		border-radius: 100px !important;
+		padding: 5px 12px !important;
+		font-weight: 600 !important;
+		letter-spacing: 0.3px;
+	}
+
+	/* table row separation */
+	.merchant-compact-table tbody tr {
+		background: #fff;
+		border-radius: 12px;
+	}
+	.merchant-compact-table tbody tr td:first-child { border-radius: 12px 0 0 12px; }
+	.merchant-compact-table tbody tr td:last-child  { border-radius: 0 12px 12px 0; }
+
+	/* pagination — modern pills */
+	.pagination .page-link {
+		min-width: 38px;
+		text-align: center;
+		font-weight: 600;
+		font-size: 13px;
+	}
+
+	/* empty state row */
+	.no-results-row td {
+		text-align: center;
+		padding: 40px !important;
+		color: #94a3b8;
+		font-size: 14px;
+	}
+
+	/* responsive */
+	@media (max-width: 1100px) {
+		.stat-row { grid-template-columns: repeat(2, 1fr); }
+	}
+	@media (max-width: 600px) {
+		.stat-row { grid-template-columns: 1fr; }
+		.toolbar-row { flex-direction: column; align-items: stretch; }
+		.search-wrapper { max-width: 100%; }
+	}
+
+
+	/* 🛡 PEP Pills (in merchants-list) */
+	.pep-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+	}
+	.pep-row {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		white-space: nowrap;
+	}
+	.pep-lbl {
+		font-size: 9px;
+		font-weight: 800;
+		color: #94a3b8;
+		background: #f1f5f9;
+		padding: 1px 5px;
+		border-radius: 4px;
+		letter-spacing: 0.4px;
+	}
+	.pep-pill {
+		display: inline-block;
+		padding: 2px 7px;
+		border-radius: 100px;
+		font-size: 9.5px;
+		font-weight: 700;
+		letter-spacing: 0.3px;
+	}
+	.pep-pill.pp-flag  { background:#fee2e2; color:#b91c1c; box-shadow:0 0 0 1px #fca5a5 inset; }
+	.pep-pill.pp-rev   { background:#fef3c7; color:#92400e; box-shadow:0 0 0 1px #fde68a inset; }
+	.pep-pill.pp-safe  { background:#dcfce7; color:#15803d; box-shadow:0 0 0 1px #86efac inset; }
+	.pep-pill.pp-empty { background:#f1f5f9; color:#94a3b8; }
+
 </style>
 
 <div class="wrapper autth-img-cover-login">
@@ -414,6 +656,65 @@ if (isset($_SESSION['user'])) {
 				</div>
 			</div>
 			<!-- End Breadcrumb -->
+
+			<?php
+			// 📊 STAT COUNTS for cards
+			$statsRes = mysqli_query($mysqli, "
+				SELECT status, COUNT(*) AS c
+				FROM business_applications
+				WHERE merchant_trash='n'
+				GROUP BY status
+			");
+			$stat_total = 0;
+			$stat_approved = 0;
+			$stat_review = 0;
+			$stat_rejected = 0;
+			$stat_pending = 0;
+			if ($statsRes) {
+				while ($r = mysqli_fetch_assoc($statsRes)) {
+					$cnt = (int)$r['c'];
+					$stat_total += $cnt;
+					$s = strtolower(trim((string)$r['status']));
+					if ($s === 'approved')                   $stat_approved += $cnt;
+					elseif ($s === 'in review' || $s === 'pending') $stat_review += $cnt;
+					elseif ($s === 'rejected' || $s === 'cancelled') $stat_rejected += $cnt;
+					else                                     $stat_pending += $cnt;
+				}
+			}
+			?>
+
+			<!-- 📊 STAT CARDS -->
+			<div class="stat-row">
+				<div class="stat-card stat-blue">
+					<div class="stat-ic"><i class="bx bx-buildings"></i></div>
+					<div class="stat-body">
+						<div class="stat-label">Total Merchants</div>
+						<div class="stat-value"><?= $stat_total ?></div>
+					</div>
+				</div>
+				<div class="stat-card stat-green">
+					<div class="stat-ic"><i class="bx bx-check-circle"></i></div>
+					<div class="stat-body">
+						<div class="stat-label">Approved</div>
+						<div class="stat-value"><?= $stat_approved ?></div>
+					</div>
+				</div>
+				<div class="stat-card stat-amber">
+					<div class="stat-ic"><i class="bx bx-time-five"></i></div>
+					<div class="stat-body">
+						<div class="stat-label">In Review</div>
+						<div class="stat-value"><?= $stat_review ?></div>
+					</div>
+				</div>
+				<div class="stat-card stat-red">
+					<div class="stat-ic"><i class="bx bx-x-circle"></i></div>
+					<div class="stat-body">
+						<div class="stat-label">Rejected</div>
+						<div class="stat-value"><?= $stat_rejected ?></div>
+					</div>
+				</div>
+			</div>
+
 			<?php
 			// Pagination setup
 			$limit = 10;
@@ -442,14 +743,18 @@ if (isset($_SESSION['user'])) {
 			<div class="card blr merchant-card">
 				<div class="card-body">
 
-					<!-- Search Bar -->
-					<div class="d-lg-flex align-items-center mb-4 gap-3">
-						<div class="position-relative">
-							<input type="text" class="form-control ps-5 radius-30" placeholder="Search Merchant"
+					<!-- 🔍 SEARCH + FILTER -->
+					<div class="toolbar-row mb-4">
+						<div class="search-wrapper">
+							<i class="bx bx-search search-icon"></i>
+							<input type="text" class="search-input" placeholder="Search by business name, signatory, application ID…"
 								id="searchInput">
-							<span class="position-absolute top-50 product-show translate-middle-y">
-								<i class="bx bx-search"></i>
-							</span>
+						</div>
+						<div class="filter-chips">
+							<button class="chip chip-active" data-filter="all">All <span class="chip-count"><?= $stat_total ?></span></button>
+							<button class="chip" data-filter="approved">Approved <span class="chip-count"><?= $stat_approved ?></span></button>
+							<button class="chip" data-filter="in review">In Review <span class="chip-count"><?= $stat_review ?></span></button>
+							<button class="chip" data-filter="rejected">Rejected <span class="chip-count"><?= $stat_rejected ?></span></button>
 						</div>
 					</div>
 
@@ -463,6 +768,7 @@ if (isset($_SESSION['user'])) {
 									<th>Signatory</th>
 									<th>Status</th>
 									<th>Flag</th>
+									<th>Politically Exposed</th>
 									<th>Date</th>
 									<th class="text-center">Actions</th>
 									<th>Comment</th>
@@ -490,6 +796,8 @@ if (isset($_SESSION['user'])) {
 										$badgeClass = 'badge bg-danger';
 									} elseif ($status == 'Pending' || $status == 'In Review') {
 										$badgeClass = 'badge bg-warning text-dark';
+									} elseif ($status == 'Verified') {
+										$badgeClass = 'badge bg-success';
 									} elseif ($status == 'Not Completed') {
 										$badgeClass = 'badge bg-secondary';
 									}
@@ -501,7 +809,7 @@ if (isset($_SESSION['user'])) {
 									} elseif ($flagRaw === 'flagged') {
 										$flagBadge = '<span class="flag-pill flag-flagged" title="Flagged — needs review">⚠ Flagged</span>';
 									} else {
-										$flagBadge = '<span class="flag-pill flag-empty">—</span>';
+										$flagBadge = '<span class="flag-pill flag-empty">Not Set</span>';
 									}
 
 									$isAdmin = isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin';
@@ -530,6 +838,26 @@ if (isset($_SESSION['user'])) {
 
 										<td><?= $flagBadge ?></td>
 
+										<td>
+											<?php
+												$pep1 = strtolower(trim($row['merchant_pep_flag']     ?? ''));
+												$pep2 = strtolower(trim($row['merchant_pep_flag_adn'] ?? ''));
+
+												if (!function_exists('_pepPill')) {
+													function _pepPill($v) {
+														if ($v === 'flagged')      return '<span class="pep-pill pp-flag">⚠ Flag</span>';
+														if ($v === 'under_review') return '<span class="pep-pill pp-rev">Review</span>';
+														if ($v === 'safe')         return '<span class="pep-pill pp-safe">✓ Safe</span>';
+														return '<span class="pep-pill pp-empty">Not Set</span>';
+													}
+												}
+											?>
+											<div class="pep-stack">
+												<div class="pep-row"><span class="pep-lbl">S1</span><?= _pepPill($pep1) ?></div>
+												<div class="pep-row"><span class="pep-lbl">S2</span><?= _pepPill($pep2) ?></div>
+											</div>
+										</td>
+
 										<td><small class="text-muted"><?= $created_at ?></small></td>
 
 										<!-- COMBINED ACTIONS — all buttons icon-only with tooltips -->
@@ -539,27 +867,38 @@ if (isset($_SESSION['user'])) {
 												<a href="merchants/merchant_application.php?id=<?= $id ?>&gstin=<?= $gstin ?>&pan=<?= $pan ?>"
 													target="_blank" class="act-btn act-blue" title="View PDF">
 													<i class="bx bxs-file-pdf"></i>
+													<span class="label-txt">PDF</span>
 												</a>
 
 												<a href="ajax/view_gst_returns.php?gstin=<?= $gstin ?>&application_id=<?= $id ?>"
 													target="_blank" class="act-btn act-indigo" title="GST Returns">
 													<i class="bx bxs-report"></i>
+													<span class="label-txt">GST</span>
 												</a>
 
 												<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
 													target="_blank" class="act-btn act-green" title="Push to PG">
 													<i class="bx bx-upload"></i>
+													<span class="label-txt">Push</span>
+												</a>
+
+												<a href="audit/view_audit.php?id=<?= $id ?>"
+													target="_blank" class="act-btn act-cyan" title="View Change Logs">
+													<i class="bx bx-history"></i>
+													<span class="label-txt">Logs</span>
 												</a>
 
 												<?php if ($isAdmin) { ?>
 													<a href="update_application.php?id=<?= $id ?>"
 														target="_blank" class="act-btn act-amber" title="Edit">
 														<i class="bx bxs-edit"></i>
+														<span class="label-txt">Edit</span>
 													</a>
 
 													<a href="archive.php?id=<?= $id ?>" class="act-btn act-red" title="Delete"
 														onclick="return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')">
 														<i class="bx bxs-trash"></i>
+														<span class="label-txt">Del</span>
 													</a>
 												<?php } ?>
 
@@ -607,17 +946,71 @@ if (isset($_SESSION['user'])) {
 		</div>
 	</div>
 
-	<!-- Search Filter Script -->
+	<!-- Search + Filter Script -->
 	<script>
-		document.getElementById('searchInput').addEventListener('keyup', function() {
-			const filter = this.value.toUpperCase();
-			const rows = document.querySelectorAll('tbody tr');
+		(function () {
+			const searchInput = document.getElementById('searchInput');
+			const chips       = document.querySelectorAll('.chip');
+			const rows        = document.querySelectorAll('#merchantTable\\ blr tr, .merchant-compact-table tbody tr');
 
-			rows.forEach(row => {
-				const text = row.textContent || row.innerText;
-				row.style.display = text.toUpperCase().includes(filter) ? '' : 'none';
+			let activeFilter = 'all';
+			let searchText   = '';
+
+			function applyFilters () {
+				let visibleCount = 0;
+				rows.forEach(row => {
+					if (row.classList.contains('no-results-row')) return;
+
+					const text       = (row.textContent || row.innerText || '').toLowerCase();
+					const statusCell = row.querySelector('.status-badge');
+					const statusText = statusCell ? statusCell.textContent.trim().toLowerCase() : '';
+
+					const matchSearch = !searchText || text.includes(searchText);
+					const matchFilter = activeFilter === 'all' || statusText === activeFilter;
+
+					if (matchSearch && matchFilter) {
+						row.style.display = '';
+						visibleCount++;
+					} else {
+						row.style.display = 'none';
+					}
+				});
+
+				// empty state
+				const tbody = document.querySelector('.merchant-compact-table tbody');
+				if (tbody) {
+					let empty = tbody.querySelector('.no-results-row');
+					if (visibleCount === 0) {
+						if (!empty) {
+							const colCount = document.querySelectorAll('.merchant-compact-table thead th').length;
+							empty = document.createElement('tr');
+							empty.className = 'no-results-row';
+							empty.innerHTML = '<td colspan="' + colCount + '"><i class="bx bx-search" style="font-size:32px;color:#cbd5e1;display:block;margin-bottom:6px"></i>No merchants match your filters</td>';
+							tbody.appendChild(empty);
+						}
+						empty.style.display = '';
+					} else if (empty) {
+						empty.style.display = 'none';
+					}
+				}
+			}
+
+			if (searchInput) {
+				searchInput.addEventListener('input', function () {
+					searchText = this.value.trim().toLowerCase();
+					applyFilters();
+				});
+			}
+
+			chips.forEach(chip => {
+				chip.addEventListener('click', function () {
+					chips.forEach(c => c.classList.remove('chip-active'));
+					this.classList.add('chip-active');
+					activeFilter = (this.dataset.filter || 'all').toLowerCase();
+					applyFilters();
+				});
 			});
-		});
+		})();
 	</script>
 
 	// <?php include 'template/footer-copyright.php'; ?>

@@ -29,7 +29,7 @@ $payload = json_encode([
 $curl = curl_init();
 
 curl_setopt_array($curl, [
-    CURLOPT_URL => 'https://ext.digio.in:444/client/kyc/v2/request/with_template',
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL'].'/client/kyc/v2/request/with_template',
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_POST => true,
     CURLOPT_POSTFIELDS => $payload,
@@ -70,10 +70,10 @@ $token_id   = $data['access_token']['id'];
 
 /* 🔥 CALLBACK */
 // $redirect_url = urlencode("http://localhost/uat-onboarding/ajax/kyc/callback.php");
-$redirect_url = urlencode("https://uatonboarding.imoneypg.com/ajax/kyc/callback.php");
+$redirect_url = urlencode($_ENV['KYC_AUTH1_CALLBACK']);
 
 /* 🔥 FINAL URL */
-$digioUrl = "https://ext.digio.in/#/gateway/login/$request_id/v1/$mobile?token_id=$token_id&redirect_url=$redirect_url";
+$digioUrl = $_ENV['DIGIO_KYC_URL']."/#/gateway/login/$request_id/v1/$mobile?token_id=$token_id&redirect_url=$redirect_url";
 
 echo json_encode([
     "status" => "success",

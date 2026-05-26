@@ -20,3 +20,4 @@ $KMS_KEY_ID = $_ENV['AWS_KMS_KEY_ID'] ?? null;
 if (empty($KMS_KEY_ID)) {
     throw new Exception('AWS_KMS_KEY_ID is missing in .env file');
 }
+

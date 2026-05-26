@@ -67,7 +67,7 @@ $token = bin2hex(random_bytes(32)); // 🔥 unique token
 $curl = curl_init();
 
 $data = [
-    "template_key" => "2518b.488826b58f8c458a.k1.aa0b2b51-229b-11f1-994f-8e9a6c33ddc2.19cffd5fa84",
+    "template_key" => $_ENV['ZEPTO_REGISTER_EMAIL_OTP'],
     "from" => [
         "address" => "no-reply@imoneypg.com",
         "name" => "iMoneyPG"

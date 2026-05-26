@@ -58,7 +58,6 @@ if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['user
     } else {
         $merchantname = $_SESSION['user']['username'] ?? 'Admin';
     }
-
 }
 
 /* =========================
@@ -101,7 +100,6 @@ function decryptValue($data)
             if ($decrypted !== false && !empty($decrypted)) {
                 return $decrypted;
             }
-
         } catch (\Throwable $e) {
         }
     }
@@ -135,7 +133,6 @@ function decryptArray($data)
 
             /* 🔥 SAFETY: agar decrypt fail ho jaye */
             $data[$key] = $final ?? '';
-
         } else {
             $data[$key] = $value;
         }
@@ -172,7 +169,6 @@ function getSignedUrl($fileKey)
         $request = $s3->createPresignedRequest($cmd, '+15 minutes');
 
         return (string) $request->getUri();
-
     } catch (\Throwable $e) {
         return null;
     }
@@ -283,14 +279,31 @@ foreach ($docData as $key => $value) {
     /* skip non-string ya empty */
     if (!is_string($value) || empty($value)) continue;
 
-    /* sirf URL wale values rakho (jo http se start ho) */
-    if (stripos($value, 'http') !== 0) continue;
-
     /* PG agreement PDF skip (KYC me merge nahi karna) */
     if ($key === 'app_file') continue;
 
-    $fileData[$key] = getSignedUrl($value) ?: $value;
+    /* metadata / id / status fields jo URL nahi hote — skip */
+    if (in_array($key, ['id', 'application_id', 'status', 'created_at', 'updated_at'], true)) continue;
+
+    /* must look like URL OR S3 key (contain a file extension we care about) */
+    $isUrl     = (stripos($value, 'http') === 0);
+    $hasExt    = (bool) preg_match('/\.(pdf|jpg|jpeg|png|webp)(\?|$)/i', $value);
+    $hasSlash  = (strpos($value, '/') !== false);
+
+    if (!$isUrl && !($hasExt && $hasSlash)) continue;
+
+    /* URL already usable via proxy; only raw S3 keys need signing */
+    if ($isUrl) {
+        $fileData[$key] = $value;
+        continue;
+    }
+
+    $signed = getSignedUrl($value);
+    $fileData[$key] = $signed ?: $value;
 }
+
+/* 🔍 DEBUG (uncomment if needed): */
+// error_log('[FILE-DATA] ' . print_r($fileData, true));
 
 /* =========================
    👤 MERCHANT INFO
@@ -305,7 +318,30 @@ function imageToBase64($url)
     if (!$url)
         return '';
 
-    $data = @file_get_contents($url);
+    $ch = curl_init();
+    curl_setopt_array($ch, [
+        CURLOPT_URL            => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_TIMEOUT        => 20,
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_USERAGENT      => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36',
+        CURLOPT_HTTPHEADER     => [
+            'Accept: image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+            'Accept-Language: en-US,en;q=0.9',
+        ],
+    ]);
+
+    $data = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $ct   = curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+    curl_close($ch);
+
+    if ($data === false || $code >= 400)
+        return '';
+
     if (!$data)
         return '';
 
@@ -315,7 +351,13 @@ function imageToBase64($url)
     if (!$ext)
         $ext = 'jpeg';
 
-    return 'data:image/' . $ext . ';base64,' . base64_encode($data);
+    if ($ct && stripos($ct, 'image/') === 0) {
+        $mime = explode(';', $ct)[0];
+    } else {
+        $mime = 'image/' . $ext;
+    }
+
+    return 'data:' . $mime . ';base64,' . base64_encode($data);
 }
 
 ?>
@@ -342,11 +384,1475 @@ function imageToBase64($url)
     <link rel="stylesheet" href="../assets/css/semi-dark.css" />
     <link rel="stylesheet" href="../assets/css/header-colors.css" />
     <link rel="stylesheet" href="style.css">
+
+    <!-- ✨ Premium overlay v2 (safe additive CSS — no structure changes) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ma-ink: #0e1726;
+            --ma-muted: #64748b;
+            --ma-line: #e6eaf2;
+            --ma-soft: #f4f6fb;
+            --ma-brand: #3b82f6;
+            --ma-brand-dark: #1d4ed8;
+            --ma-success: #16a34a;
+            --ma-warn: #f59e0b;
+            --ma-danger: #dc2626;
+            --ma-shadow-sm: 0 2px 10px rgba(11, 18, 32, .04);
+            --ma-shadow-md: 0 8px 28px rgba(11, 18, 32, .06);
+            --ma-shadow-lg: 0 20px 50px rgba(11, 18, 32, .10);
+        }
+
+        body {
+            font-family: 'Inter', 'Roboto', sans-serif !important;
+            background:
+                radial-gradient(circle at 5% 0%, rgba(59, 130, 246, 0.04), transparent 50%),
+                radial-gradient(circle at 95% 100%, rgba(34, 197, 94, 0.04), transparent 50%),
+                var(--ma-soft) !important;
+            color: var(--ma-ink) !important;
+            -webkit-font-smoothing: antialiased;
+            letter-spacing: -0.1px;
+        }
+
+        .card {
+            border-radius: 16px !important;
+            border: 1px solid #eef2f7 !important;
+            box-shadow: 0 4px 18px rgba(11, 18, 32, 0.04) !important;
+        }
+
+        .card .card-header {
+            background: #f8fafc !important;
+            border-bottom: 1px solid #eef2f7 !important;
+            font-weight: 700 !important;
+            color: #0e1726 !important;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 10px !important;
+            border-color: #e2e8f0 !important;
+            background: #f8fafc !important;
+            transition: 0.18s ease !important;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background: #fff !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.10) !important;
+        }
+
+        .form-label {
+            font-weight: 600;
+            font-size: 12.5px;
+            color: #475569 !important;
+        }
+
+        .btn {
+            border-radius: 10px !important;
+            font-weight: 600 !important;
+            padding: 9px 18px !important;
+            letter-spacing: 0.2px;
+            transition: 0.2s ease !important;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
+            border: none !important;
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.25) !important;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(59, 130, 246, 0.35) !important;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+            border: none !important;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+            border: none !important;
+        }
+
+        .badge {
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            padding: 5px 11px;
+            border-radius: 100px;
+        }
+
+        .badge.bg-success {
+            background: #16a34a !important;
+        }
+
+        .badge.bg-warning {
+            background: #f59e0b !important;
+            color: #fff !important;
+        }
+
+        .badge.bg-danger {
+            background: #dc2626 !important;
+        }
+
+        .badge.bg-info {
+            background: #0ea5e9 !important;
+        }
+
+        table th {
+            font-weight: 700 !important;
+            font-size: 12px !important;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #64748b !important;
+            background: #f8fafc !important;
+        }
+
+        table td {
+            vertical-align: middle;
+            font-size: 13.5px;
+        }
+
+        table tbody tr:hover td {
+            background: #fafbfd !important;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5 {
+            color: #0e1726 !important;
+            letter-spacing: -0.3px;
+        }
+
+        .page-breadcrumb {
+            background: #fff;
+            border: 1px solid #eef2f7;
+            border-radius: 14px;
+            padding: 12px 18px;
+            box-shadow: 0 2px 12px rgba(11, 18, 32, 0.03);
+        }
+
+        .breadcrumb-title {
+            font-weight: 700;
+            color: #0e1726;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #eff6ff, #fff) !important;
+            border-color: #3b82f6 #3b82f6 #fff !important;
+            color: #1d4ed8 !important;
+            font-weight: 600;
+        }
+
+        .alert {
+            border-radius: 12px !important;
+            border: none !important;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: #f0fdf4 !important;
+            color: #15803d !important;
+            border-left: 4px solid #16a34a !important;
+        }
+
+        .alert-warning {
+            background: #fffbeb !important;
+            color: #92400e !important;
+            border-left: 4px solid #f59e0b !important;
+        }
+
+        .alert-danger {
+            background: #fef2f2 !important;
+            color: #b91c1c !important;
+            border-left: 4px solid #dc2626 !important;
+        }
+
+        .alert-info {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+            border-left: 4px solid #3b82f6 !important;
+        }
+
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* ============================================================
+           🎨 PREMIUM POLISH — application page specific
+        ============================================================ */
+
+        /* main wrapper feels like a printed agreement on a desk */
+        .wrapper {
+            /* padding-top: 12px !important; */
+        }
+
+        /* common page card / container */
+        .container,
+        .container-fluid {
+            padding-top: 8px !important;
+            padding-bottom: 24px !important;
+        }
+
+        /* premium section card — auto-applies to any .card, .blr-card etc */
+        .card {
+            background: #fff !important;
+            border-radius: 18px !important;
+            border: 1px solid var(--ma-line) !important;
+            box-shadow: var(--ma-shadow-md) !important;
+            overflow: hidden;
+            transition: 0.25s ease;
+            margin-bottom: 18px !important;
+        }
+
+        .card:hover {
+            box-shadow: var(--ma-shadow-lg) !important;
+            transform: translateY(-1px);
+        }
+
+        .card .card-header {
+            background: linear-gradient(135deg, #f8fafc, #ffffff) !important;
+            border-bottom: 1px solid var(--ma-line) !important;
+            font-size: 13.5px !important;
+            font-weight: 700 !important;
+            color: var(--ma-ink) !important;
+            padding: 16px 22px !important;
+            letter-spacing: -0.1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card .card-header::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            border-radius: 3px;
+            background: linear-gradient(180deg, var(--ma-brand), var(--ma-brand-dark));
+        }
+
+        .card .card-body {
+            padding: 20px 22px !important;
+        }
+
+        /* refined typography */
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            font-family: 'Inter', sans-serif !important;
+            color: var(--ma-ink) !important;
+            letter-spacing: -0.3px !important;
+            font-weight: 700 !important;
+        }
+
+        h1 {
+            font-size: 26px !important;
+        }
+
+        h2 {
+            font-size: 22px !important;
+        }
+
+        h3 {
+            font-size: 19px !important;
+        }
+
+        h4 {
+            font-size: 16px !important;
+        }
+
+        h5 {
+            font-size: 14.5px !important;
+            font-weight: 600 !important;
+        }
+
+        /* premium tables — agreement style */
+        table.table-bordered {
+            border-radius: 12px;
+            overflow: hidden;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            border: 1px solid var(--ma-line) !important;
+        }
+
+        table.table-bordered td,
+        table.table-bordered th {
+            border: 1px solid #f1f5f9 !important;
+            padding: 11px 14px !important;
+            font-size: 13px !important;
+        }
+
+        table.table-bordered th {
+            background: #f8fafc !important;
+            font-weight: 700 !important;
+            color: var(--ma-muted) !important;
+            font-size: 11.5px !important;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        table.table-bordered td {
+            color: var(--ma-ink);
+            background: #fff;
+        }
+
+        table.table-bordered tr:nth-child(even) td {
+            background: #fbfcfe;
+        }
+
+        table.table-bordered tr:hover td {
+            background: #f0f6ff !important;
+        }
+
+        /* label/value cells — common pattern in this file */
+        .label,
+        td.label,
+        .info-row .label {
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--ma-muted) !important;
+            background: #f8fafc !important;
+        }
+
+        .value,
+        td.value,
+        .info-row .value {
+            font-size: 13.5px !important;
+            font-weight: 600 !important;
+            color: var(--ma-ink) !important;
+            word-break: break-word;
+        }
+
+        /* status blocks (4 of them in file) */
+        .status-block {
+            background: #fff;
+            border: 1px solid var(--ma-line);
+            border-radius: 14px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+            box-shadow: var(--ma-shadow-sm);
+            transition: 0.2s ease;
+        }
+
+        .status-block:hover {
+            border-color: #cbd5e1;
+            box-shadow: var(--ma-shadow-md);
+        }
+
+        .status-header {
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--ma-muted) !important;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            font-size: 13px;
+        }
+
+        .status-row+.status-row {
+            border-top: 1px dashed #eef2f7;
+        }
+
+        /* status colored variants */
+        .status-pending {
+            background: #fffbeb !important;
+            color: #92400e !important;
+            border-color: #fde68a !important;
+        }
+
+        .status-verified {
+            background: #f0fdf4 !important;
+            color: #15803d !important;
+            border-color: #86efac !important;
+        }
+
+        .status-rejected {
+            background: #fef2f2 !important;
+            color: #b91c1c !important;
+            border-color: #fca5a5 !important;
+        }
+
+        .status-in-review,
+        .status-in_review {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+            border-color: #bfdbfe !important;
+        }
+
+        /* iOS-style merchant info rows */
+        .ios-merchant-info {
+            background: #fff;
+            border: 1px solid var(--ma-line);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            box-shadow: var(--ma-shadow-sm);
+        }
+
+        .ios-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            font-size: 13.5px;
+        }
+
+        .ios-row+.ios-row {
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .ios-row .ios-label {
+            color: var(--ma-muted);
+            font-weight: 500;
+        }
+
+        .ios-row .ios-value {
+            color: var(--ma-ink);
+            font-weight: 600;
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+
+        /* signature block — agreement page */
+        .signature-block,
+        .signature-area {
+            border-top: 2px dashed var(--ma-line);
+            padding-top: 30px;
+            margin-top: 30px;
+        }
+
+        /* fw-bold + text-primary make-up */
+        .fw-bold {
+            font-weight: 700 !important;
+        }
+
+        .fw-semibold {
+            font-weight: 600 !important;
+        }
+
+        .text-primary {
+            color: var(--ma-brand) !important;
+        }
+
+        .text-muted {
+            color: var(--ma-muted) !important;
+        }
+
+        .text-success {
+            color: var(--ma-success) !important;
+        }
+
+        .text-danger {
+            color: var(--ma-danger) !important;
+        }
+
+        .text-warning {
+            color: var(--ma-warn) !important;
+        }
+
+        /* horizontal rules softer */
+        hr {
+            border: none !important;
+            border-top: 1px solid var(--ma-line) !important;
+            opacity: 1 !important;
+            margin: 22px 0 !important;
+        }
+
+        /* spinner / loader polish (if any) */
+        .splash-loader {
+            background: linear-gradient(135deg, #f8fafc, #fff);
+        }
+
+        /* image / photo placeholders */
+        img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+
+        img.merchant-photo,
+        img.signatory-photo,
+        .photo-wrapper img {
+            border-radius: 14px;
+            box-shadow: 0 6px 18px rgba(11, 18, 32, 0.10);
+            border: 3px solid #fff;
+        }
+
+        /* code / monospace numbers */
+        code,
+        .mono,
+        .ref-code,
+        .application-id {
+            font-family: 'JetBrains Mono', 'Courier New', monospace !important;
+            font-size: 12.5px !important;
+            background: #f1f5f9 !important;
+            color: #475569 !important;
+            padding: 2px 8px !important;
+            border-radius: 6px !important;
+            font-weight: 500 !important;
+        }
+
+        /* nav / sidebar inside if present */
+        .nav-item .nav-link {
+            border-radius: 8px !important;
+            padding: 8px 14px !important;
+            font-size: 13.5px !important;
+            transition: 0.2s ease;
+        }
+
+        .nav-item .nav-link.active {
+            background: linear-gradient(135deg, #dbeafe, #eff6ff) !important;
+            color: var(--ma-brand-dark) !important;
+            font-weight: 600;
+        }
+
+        /* section heading premium */
+        .section-title,
+        .sec-title {
+            font-size: 13px !important;
+            font-weight: 800 !important;
+            color: var(--ma-muted) !important;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 22px 0 14px !important;
+        }
+
+        .section-title::after,
+        .sec-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(to right, var(--ma-line), transparent);
+        }
+
+        /* premium page header / top strip */
+        .page-header,
+        .app-header {
+            background: linear-gradient(135deg, #0b1220 0%, #15203a 60%, #1e2a4a 100%);
+            color: #fff !important;
+            border-radius: 18px;
+            padding: 26px 28px;
+            margin-bottom: 22px;
+            box-shadow: var(--ma-shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-header::before,
+        .app-header::before {
+            content: '';
+            position: absolute;
+            top: -80px;
+            right: -80px;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.20) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .page-header h1,
+        .page-header h2,
+        .app-header h1,
+        .app-header h2 {
+            color: #fff !important;
+        }
+
+        /* fade-up entrance on load */
+        body {
+            animation: maFadeIn 0.5s ease;
+        }
+
+        @keyframes maFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* PRINT mode — keep clean for PDF generation */
+        @media print {
+            body {
+                background: #fff !important;
+            }
+
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        /* ============================================================
+           🧹 CLEAN-UP OVERRIDES (kill beach bg, fix layout, soft glow)
+        ============================================================ */
+
+        /* KILL the beach/palm background image leaking from wrapper */
+        .autth-img-cover-login {
+            background-image: none !important;
+            background: transparent !important;
+            width: auto !important;
+            height: auto !important;
+            position: relative !important;
+        }
+
+        /* page body — clean canvas with soft radial glow */
+        body {
+            background:
+                radial-gradient(circle at 10% 0%, rgba(59, 130, 246, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at 90% 100%, rgba(16, 185, 129, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.03) 0%, transparent 60%),
+                #f8fafc !important;
+            background-attachment: fixed !important;
+            min-height: 100vh;
+        }
+
+        /* main outer wrapper — constrain width, center content */
+        .wrapper {
+            background: transparent !important;
+            min-height: 100vh;
+        }
+
+        /* TOP HEADER STRIP — fix logo cut, premium glass bar */
+        .topbaar,
+        header.topbaar,
+        .wrapper>.topbaar,
+        body>.topbaar {
+            background: rgba(255, 255, 255, 0.85) !important;
+            backdrop-filter: blur(20px) !important;
+            -webkit-backdrop-filter: blur(20px) !important;
+            border-bottom: 1px solid var(--ma-line) !important;
+            padding: 14px 28px !important;
+            box-shadow: 0 4px 20px rgba(11, 18, 32, 0.04);
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            position: sticky !important;
+            top: 0;
+            z-index: 100;
+        }
+
+        .topbaar .logo img,
+        .topbaar img[src*="logo"],
+        .logo img {
+            max-height: 30px !important;
+            width: auto !important;
+            display: block;
+        }
+
+        .topbaar .profile-dropdown,
+        .topbaar .profile-btn {
+            display: inline-flex !important;
+            align-items: center !important;
+        }
+
+        /* avatar circle (Hello admin chip) */
+        .avatar-circle {
+            width: 36px !important;
+            height: 36px !important;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
+        }
+
+        /* main content container — center & constrain */
+        .container,
+        .container-fluid,
+        .wrapper .container,
+        .wrapper>div:not(.topbaar) {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 24px 60px;
+        }
+
+        /* The KYC preview card — center & remove glass-on-image effect */
+        .blr {
+            background: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 1px solid var(--ma-line) !important;
+            border-radius: 20px !important;
+            box-shadow:
+                0 1px 3px rgba(11, 18, 32, 0.04),
+                0 12px 40px rgba(11, 18, 32, 0.06) !important;
+        }
+
+        .previewstruct td {
+            background: #fff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+
+        /* KYC preview card — title + verified badge polish */
+        #kycPreview {
+            background: #fff;
+            border-radius: 20px;
+            padding: 36px 40px !important;
+            border: 1px solid var(--ma-line);
+            box-shadow:
+                0 1px 3px rgba(11, 18, 32, 0.04),
+                0 20px 60px rgba(11, 18, 32, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #kycPreview::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #10b981 100%);
+        }
+
+        /* "KYC Application Preview" sidebar card was floating awkwardly — fix it */
+        .kyc-preview-sidebar,
+        .kyc-application-preview {
+            background: #fff;
+            border-radius: 18px;
+            border: 1px solid var(--ma-line);
+            box-shadow: var(--ma-shadow-md);
+            padding: 20px;
+            position: sticky;
+            top: 90px;
+        }
+
+        /* logo inside the KYC preview area — keep proportional */
+        #kycPreview img[src*="logo"],
+        #kycPreview img[alt*="logo" i] {
+            max-height: 48px !important;
+            width: auto !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+
+        /* section number heading polish (1. Business Details etc) */
+        #kycPreview h3,
+        #kycPreview h4,
+        #kycPreview .sec-number {
+            font-size: 16px !important;
+            font-weight: 800 !important;
+            color: var(--ma-ink) !important;
+            margin: 24px 0 12px !important;
+            padding-left: 12px;
+            border-left: 4px solid var(--ma-brand);
+        }
+
+        /* download button polish */
+        #downloadBtn {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
+            border: none !important;
+            box-shadow: 0 10px 28px rgba(59, 130, 246, 0.30) !important;
+            padding: 12px 28px !important;
+            border-radius: 12px !important;
+            font-weight: 600 !important;
+            font-size: 14px !important;
+            transition: 0.25s ease !important;
+        }
+
+        #downloadBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(59, 130, 246, 0.40) !important;
+        }
+
+        #downloadBtn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* verified pill (top of sidebar card) */
+        .verified-pill,
+        .badge.verified,
+        .badge.bg-success {
+            background: #dcfce7 !important;
+            color: #15803d !important;
+            border-radius: 100px !important;
+            padding: 4px 12px !important;
+            font-weight: 700 !important;
+            box-shadow: 0 0 0 1px #86efac inset;
+        }
+
+        /* responsive — mobile padding */
+        @media (max-width: 768px) {
+
+            .container,
+            .container-fluid {
+                padding: 14px 14px 40px !important;
+            }
+
+            #kycPreview {
+                padding: 22px 18px !important;
+            }
+
+            .topbaar {
+                padding: 10px 14px !important;
+            }
+        }
+
+        /* ============================================================
+           ✨ FINAL POLISH v3 — gradient, row layout, ellipsis, compact header
+        ============================================================ */
+
+        /* SOFT LINEAR GRADIENT (replaces noisy radial blobs) */
+        body {
+            background:
+                linear-gradient(135deg, #f5f7ff 0%, #fafbff 30%, #ffffff 60%, #f4faff 100%) !important;
+            background-attachment: fixed !important;
+        }
+
+        /* COMPACT HEADER — less padding */
+        .topbaar,
+        header.topbaar {
+            padding: 8px 22px !important;
+            min-height: 52px !important;
+        }
+
+        .topbaar .logo img,
+        .logo img {
+            max-height: 24px !important;
+        }
+
+        .topbaar .profile-dropdown {
+            gap: 8px !important;
+        }
+
+        .avatar-circle {
+            width: 32px !important;
+            height: 32px !important;
+            font-size: 13px !important;
+        }
+
+        /* LEFT iOS sidebar — flex ROW layout (was stacked) */
+        .ios-card {
+            background: #fff !important;
+            border: 1px solid var(--ma-line) !important;
+            border-radius: 16px !important;
+            box-shadow: 0 4px 20px rgba(11, 18, 32, 0.05) !important;
+            padding: 14px 16px !important;
+            margin-bottom: 14px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow: hidden;
+        }
+
+        .ios-row {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            padding: 6px 0 !important;
+            flex-wrap: wrap;
+        }
+
+        .ios-row+.ios-divider+.ios-row {
+            border-top: none;
+        }
+
+        .ios-divider {
+            height: 1px;
+            background: #f1f5f9;
+            margin: 8px 0 !important;
+        }
+
+        /* ios elements — ellipsis trim + clean sizes */
+        .ios-title {
+            font-size: 14px !important;
+            font-weight: 800 !important;
+            color: var(--ma-ink) !important;
+            max-width: 60%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ios-sub {
+            font-size: 10.5px !important;
+            font-weight: 600 !important;
+            color: var(--ma-muted) !important;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            background: #f1f5f9;
+            padding: 3px 9px;
+            border-radius: 100px;
+            white-space: nowrap;
+        }
+
+        .ios-status {
+            font-size: 10.5px !important;
+            font-weight: 800 !important;
+            background: #dcfce7 !important;
+            color: #15803d !important;
+            padding: 4px 12px !important;
+            border-radius: 100px !important;
+            box-shadow: 0 0 0 1px #86efac inset;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+
+        .ios-merchant-name {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: var(--ma-ink) !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 35%;
+        }
+
+        .ios-merchant-info {
+            font-size: 11.5px !important;
+            color: var(--ma-muted) !important;
+            font-weight: 500 !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 30%;
+            background: #f8fafc;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* KYC Preview container — KILL inner glassy bg, control width */
+        #kycPreview {
+            background: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            width: 100% !important;
+            max-width: 210mm !important;
+            margin: 0 auto !important;
+        }
+
+        /* TABLE — ellipsis on long cells, scroll-x on wrapper */
+        .bs-stepper-content,
+        .bs-stepper-pane {
+            overflow-x: auto !important;
+        }
+
+        #kycPreview table {
+            table-layout: fixed;
+            width: 100% !important;
+        }
+
+        #kycPreview table td,
+        #kycPreview table th {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: normal;
+            word-break: break-word;
+            max-width: 0;
+            /* required for table cell ellipsis */
+        }
+
+        #kycPreview table .value {
+            font-size: 12.5px !important;
+        }
+
+        #kycPreview table .label {
+            width: 35%;
+        }
+
+        /* compact horizontal scrolls */
+        .table-responsive,
+        .scroll-x {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* 💎 DOWNLOAD KYC button — pyara version */
+        #downloadBtn {
+            background: linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #06b6d4 100%) !important;
+            border: none !important;
+            border-radius: 100px !important;
+            padding: 11px 26px !important;
+            font-weight: 700 !important;
+            font-size: 13.5px !important;
+            color: #fff !important;
+            box-shadow:
+                0 1px 0 rgba(255, 255, 255, 0.30) inset,
+                0 8px 24px rgba(99, 102, 241, 0.40) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 8px;
+            transition: 0.25s cubic-bezier(.4, 0, .2, 1) !important;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #downloadBtn::before {
+            content: '⬇';
+            font-size: 14px;
+            margin-right: 2px;
+        }
+
+        #downloadBtn:hover {
+            transform: translateY(-2px);
+            box-shadow:
+                0 1px 0 rgba(255, 255, 255, 0.30) inset,
+                0 14px 32px rgba(99, 102, 241, 0.50) !important;
+            filter: brightness(1.05);
+        }
+
+        #downloadBtn:active {
+            transform: translateY(0);
+        }
+
+        #downloadBtn:disabled {
+            background: #cbd5e1 !important;
+            box-shadow: none !important;
+            cursor: not-allowed;
+        }
+
+        #downloadBtn:disabled::before {
+            content: '';
+        }
+
+        /* mobile fixes for ios-card row layout */
+        @media (max-width: 640px) {
+            .ios-row {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 6px !important;
+            }
+
+            .ios-title,
+            .ios-merchant-name,
+            .ios-merchant-info {
+                max-width: 100%;
+            }
+        }
+
+        /* ============================================================
+           ✨ POLISH v4 — sidebar full text, premium body gradient, status boxes
+        ============================================================ */
+
+        /* SIDEBAR — email/phone pills more spacious + readable */
+        .ios-merchant-info {
+            max-width: 100% !important;
+            font-size: 12px !important;
+            padding: 6px 11px !important;
+            background: #f1f5f9 !important;
+            color: #475569 !important;
+            font-family: 'JetBrains Mono', 'Courier New', monospace !important;
+            font-weight: 600 !important;
+            letter-spacing: -0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        /* Each ios-row item gets equal flex */
+        .ios-row>.ios-merchant-info {
+            flex: 1 1 auto;
+        }
+
+        /* Allow row to wrap properly + show tooltips on hover for trimmed text */
+        .ios-row {
+            gap: 8px !important;
+            flex-wrap: wrap !important;
+        }
+
+        .ios-merchant-name {
+            max-width: 100% !important;
+            font-size: 13.5px !important;
+            font-weight: 800 !important;
+            display: block;
+            width: 100%;
+        }
+
+        /* Better stack — Name on top, contact pills below in a row */
+        .ios-card .ios-row:nth-child(3),
+        .ios-card .ios-row.merchant-contact-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+        }
+
+        .ios-card .ios-row:nth-child(3) .ios-merchant-name {
+            margin-bottom: 6px;
+        }
+
+        .ios-card .ios-row:nth-child(3)::after {
+            content: '';
+            display: flex;
+            gap: 6px;
+        }
+
+        /* Better — group contact pills in their own row */
+        .ios-row .ios-merchant-info {
+            flex: 1 1 calc(50% - 4px);
+            min-width: 0;
+        }
+
+        /* ios title row — name + status pill side by side, on top */
+        .ios-card>.ios-row:first-child {
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+        }
+
+        .ios-card>.ios-row:first-child .ios-title {
+            max-width: 65% !important;
+        }
+
+        /* TOP HEADER STRIP — premium glass with soft glow under */
+        .topbaar,
+        header.topbaar {
+            background: rgba(255, 255, 255, 0.92) !important;
+            box-shadow:
+                0 4px 20px rgba(11, 18, 32, 0.04),
+                0 1px 0 rgba(255, 255, 255, 0.5) inset !important;
+        }
+
+        /* MAIN BODY — clean light canvas (gradient lives only behind KYC card) */
+        html,
+        body {
+            background: #f8fafc !important;
+            background-color: #f8fafc !important;
+            background-attachment: fixed !important;
+        }
+
+        /* Force major containers transparent so gradient (on right side) shows */
+        .wrapper,
+        .wrapper>*,
+        .container,
+        .container-fluid,
+        .page-wrapper,
+        .page-content,
+        .bs-stepper,
+        .bs-stepper-pane,
+        .row,
+        [class*="col-"],
+        section,
+        article,
+        main {
+            background: transparent !important;
+        }
+
+        /* Solid white cards stay solid */
+        .card,
+        .ios-card,
+        .status-block,
+        .topbaar,
+        header.topbaar,
+        .modal-content,
+        .dropdown-menu {
+            background: #ffffff !important;
+        }
+
+        #kycPreview {
+            background: #ffffff !important;
+        }
+
+        .topbaar,
+        header.topbaar {
+            background: rgba(255, 255, 255, 0.92) !important;
+            backdrop-filter: blur(20px) !important;
+            -webkit-backdrop-filter: blur(20px) !important;
+        }
+
+        /* ⭐ BRAND GRADIENT — diagonal red → blue (iMoneyPay logo colors)
+           Top-left: red 100% → fades to transparent
+           Bottom-right: blue 100% → fades to transparent
+           Together they form premium diagonal brand backdrop */
+        .autth-img-cover-login {
+            background: linear-gradient(135deg, rgb(6 52 227 / 90%) 0%, rgba(220, 38, 38, 0.0) 55%), linear-gradient(135deg, rgba(29, 78, 216, 0.0) 45%, rgb(155 250 248 / 65%) 100%), radial-gradient(circle 700px at 5% 5%, rgba(68, 239, 228, 0.34) 0%, transparent 50%), radial-gradient(circle 700px at 95% 95%, rgb(170 37 235 / 0%) 0%, transparent 50%), linear-gradient(135deg, #fff5f5 0%, #fef3f2 30%, #f5f3ff 60%, #eff6ff 100%) !important;
+            background-image: none, none, none, none, none !important;
+            background-attachment: local !important;
+            background-size: cover !important;
+            border-radius: 20px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 100vh;
+        }
+
+        /* re-apply after !important override */
+        .autth-img-cover-login {
+           background: linear-gradient(135deg, rgb(6 52 227 / 90%) 0%, rgba(220, 38, 38, 0.0) 55%), linear-gradient(135deg, rgba(29, 78, 216, 0.0) 45%, rgb(155 250 248 / 65%) 100%), radial-gradient(circle 700px at 5% 5%, rgba(68, 239, 228, 0.34) 0%, transparent 50%), radial-gradient(circle 700px at 95% 95%, rgb(170 37 235 / 0%) 0%, transparent 50%), linear-gradient(135deg, #fff5f5 0%, #fef3f2 30%, #f5f3ff 60%, #eff6ff 100%) !important;
+
+            /* bs-stepper-content — transparent (let the parent gradient show) */
+            .bs-stepper-content {
+                background: transparent !important;
+                padding: 32px !important;
+            }
+
+            .bs-stepper-pane {
+                background: transparent !important;
+            }
+
+            /* KYC preview wrapper area — give it floating card effect */
+            #kycPreview {
+                background: #ffffff !important;
+                box-shadow:
+                    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+                    0 4px 12px rgba(11, 18, 32, 0.03),
+                    0 24px 60px rgba(11, 18, 32, 0.06) !important;
+                border: 1px solid rgba(226, 232, 240, 0.6) !important;
+            }
+
+            /* MERCHANT APPLICATION STATUS section — proper padding inside boxes */
+            .status-block {
+                padding: 20px 22px !important;
+                margin-bottom: 14px !important;
+                background: #fff !important;
+                border-radius: 14px !important;
+                box-shadow: 0 2px 8px rgba(11, 18, 32, 0.04) !important;
+                border: 1px solid var(--ma-line) !important;
+            }
+
+            .status-header {
+                font-size: 12px !important;
+                font-weight: 800 !important;
+                letter-spacing: 1.2px !important;
+                text-transform: uppercase;
+                color: #475569 !important;
+                margin-bottom: 14px !important;
+                padding-bottom: 10px;
+                border-bottom: 1px solid #f1f5f9;
+            }
+
+            .status-row {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: flex-start !important;
+                padding: 10px 0 !important;
+                gap: 16px;
+            }
+
+            .status-row>div,
+            .status-row>span,
+            .status-row>.label {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .status-row .label {
+                font-size: 10.5px !important;
+                font-weight: 700 !important;
+                text-transform: uppercase;
+                letter-spacing: 0.6px;
+                color: #94a3b8 !important;
+                background: transparent !important;
+            }
+
+            .status-row .value {
+                font-size: 14px !important;
+                font-weight: 600 !important;
+                color: var(--ma-ink) !important;
+            }
+
+            /* Status pill colors inside status-row */
+            .status-row .badge,
+            .status-row .status-pill {
+                display: inline-block;
+                padding: 5px 14px;
+                border-radius: 100px;
+                font-size: 11.5px;
+                font-weight: 700;
+                letter-spacing: 0.3px;
+            }
+
+            /* ============================================================
+           📱 MOBILE FIX — kill letter-by-letter wrap in tables
+        ============================================================ */
+            @media (max-width: 900px) {
+
+                /* KYC preview — fluid width, no A4 lock on mobile */
+                #kycPreview {
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    padding: 18px 14px !important;
+                    margin: 0 !important;
+                }
+
+                /* TABLES — drop fixed layout + max-width:0 trick on mobile */
+                #kycPreview table {
+                    table-layout: auto !important;
+                    width: 100% !important;
+                    display: table;
+                }
+
+                #kycPreview table td,
+                #kycPreview table th {
+                    max-width: none !important;
+                    overflow: visible !important;
+                    white-space: normal !important;
+                    word-break: break-word !important;
+                    padding: 8px 10px !important;
+                    font-size: 11.5px !important;
+                    line-height: 1.45;
+                    min-width: 90px;
+                }
+
+                #kycPreview table .label {
+                    width: 38% !important;
+                    font-size: 10px !important;
+                }
+
+                #kycPreview table .value {
+                    font-size: 11.5px !important;
+                }
+
+                /* sidebar (ios-card) — compact mobile */
+                .ios-card {
+                    padding: 12px 14px !important;
+                }
+
+                .ios-title {
+                    font-size: 13px !important;
+                    max-width: 100% !important;
+                }
+
+                .ios-sub,
+                .ios-status {
+                    font-size: 10px !important;
+                }
+
+                .ios-merchant-name {
+                    font-size: 12.5px !important;
+                }
+
+                .ios-merchant-info {
+                    font-size: 11px !important;
+                    padding: 4px 9px !important;
+                }
+
+                /* status blocks on mobile */
+                .status-block {
+                    padding: 14px 14px !important;
+                    border-radius: 12px !important;
+                }
+
+                .status-header {
+                    font-size: 11px !important;
+                    margin-bottom: 10px !important;
+                    padding-bottom: 8px;
+                }
+
+                .status-row {
+                    flex-direction: column !important;
+                    gap: 8px !important;
+                    align-items: flex-start !important;
+                }
+
+                .status-row>div,
+                .status-row .value {
+                    width: 100%;
+                    font-size: 13px !important;
+                }
+
+                /* main wrapper */
+                .container,
+                .container-fluid {
+                    padding: 12px 12px 30px !important;
+                }
+
+                /* topbar — even more compact */
+                .topbaar,
+                header.topbaar {
+                    padding: 8px 14px !important;
+                    min-height: 48px !important;
+                }
+
+                .topbaar .logo img,
+                .logo img {
+                    max-height: 22px !important;
+                }
+
+                /* horizontal scroll fallback for any wide content */
+                .bs-stepper-content,
+                .bs-stepper-pane,
+                .table-responsive {
+                    overflow-x: auto !important;
+                    -webkit-overflow-scrolling: touch;
+                }
+            }
+
+            @media (max-width: 480px) {
+                #kycPreview {
+                    padding: 14px 10px !important;
+                }
+
+                #kycPreview h1,
+                #kycPreview h2 {
+                    font-size: 16px !important;
+                }
+
+                #kycPreview h3,
+                #kycPreview h4 {
+                    font-size: 14px !important;
+                }
+
+                #kycPreview table td,
+                #kycPreview table th {
+                    font-size: 10.5px !important;
+                    padding: 7px 8px !important;
+                }
+            }
+    </style>
+
     <title>iMoneyPG - Merchant Onborading</title>
     <script>
-        window.addEventListener("load", function () {
+        window.addEventListener("load", function() {
 
-            setTimeout(function () {
+            setTimeout(function() {
 
                 document.getElementById("splashScreen").style.opacity = "0"
 
@@ -1201,7 +2707,7 @@ MOBILE RESPONSIVE
                                             width: 210mm;
                                             height: auto;
                                             overflow-y: scroll;
-                                            padding: 15mm 10mm;
+                                            padding: 7mm 8mm;
                                             background: white;
                                             border-radius:10px;
                                               background: rgba(255, 255, 255, 0.08);
@@ -1241,7 +2747,7 @@ MOBILE RESPONSIVE
                                             <!--  -->
 
 
-                                            <div class="text-center mb-4 logotitle" style="margin-top:-75px">
+                                            <div class="text-center mb-3 logotitle" style="margin-top:-35px">
                                                 <img src="../assets/images/imoneypaylogo.png" alt="Logo"
                                                     style="max-height: 45px; margin-top: 5px;">
                                                 <h4 class="text-medium">I Money Pay Private Limited</h4>
@@ -2084,11 +3590,11 @@ MOBILE RESPONSIVE
                                                 <tr>
                                                     <?php
                                                     $photo1 = !empty($docData['photograph'])
-                                                        ? imageToBase64(getSignedUrl($docData['photograph']))
+                                                        ? imageToBase64($docData['photograph'])
                                                         : '';
 
                                                     $sign1 = !empty($docData['signatorysignfile'])
-                                                        ? imageToBase64(getSignedUrl($docData['signatorysignfile']))
+                                                        ? imageToBase64($docData['signatorysignfile'])
                                                         : '';
                                                     ?>
 
@@ -2116,11 +3622,11 @@ MOBILE RESPONSIVE
                                                     <!-- signatory 2 -->
                                                     <?php
                                                     $photo2 = !empty($docData['signatoryphotoadnfile'])
-                                                        ? imageToBase64(getSignedUrl($docData['signatoryphotoadnfile']))
+                                                        ? imageToBase64($docData['signatoryphotoadnfile'])
                                                         : '';
 
                                                     $sign2 = !empty($docData['signatorysignadnfile'])
-                                                        ? imageToBase64(getSignedUrl($docData['signatorysignadnfile']))
+                                                        ? imageToBase64($docData['signatorysignadnfile'])
                                                         : '';
                                                     ?>
 
@@ -2162,7 +3668,7 @@ MOBILE RESPONSIVE
                                                 </tr>
 
                                                 <tr class="">
-                                                    <td class="blr">
+                                                    <td class="">
                                                         <strong>Aadhaar Card</strong><br>
 
                                                         <?php if (!empty($docData['aadhaarfile'])):
@@ -2284,7 +3790,7 @@ MOBILE RESPONSIVE
                                                 </tr>
 
                                                 <tr class="">
-                                                    <td class="blr">
+                                                    <td class="">
                                                         <strong>Aadhaar Card</strong><br>
 
                                                         <?php if (!empty($docData['aadhaaradnfile'])):
@@ -2749,10 +4255,6 @@ MOBILE RESPONSIVE
     </div>
 
 
-    <script>
-        const response = await fetch("fetch_file.php?url=" + encodeURIComponent(url));
-    </script>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../assets/js/jquery.min.js"></script>
 
@@ -2775,6 +4277,34 @@ MOBILE RESPONSIVE
 
     <!-- pdf-lib for merging PDFs/images -->
     <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+
+    <script>
+        function getFilePathOnly(fileUrl) {
+            try {
+                return new URL(fileUrl, window.location.href).pathname.toLowerCase();
+            } catch (e) {
+                return String(fileUrl || '').split('?')[0].toLowerCase();
+            }
+        }
+
+        function toFileProxyUrl(fileUrl) {
+            if (!fileUrl) return fileUrl;
+
+            try {
+                const parsed = new URL(fileUrl, window.location.href);
+
+                if (parsed.origin === window.location.origin) {
+                    return parsed.href;
+                }
+
+                if (parsed.protocol === 'https:') {
+                    return "fetch_file.php?url=" + encodeURIComponent(parsed.href);
+                }
+            } catch (e) {}
+
+            return fileUrl;
+        }
+    </script>
 
     <script src="../assets/js/bootstrap.bundle.min.js"></script>
     <!--plugins-->
@@ -2826,8 +4356,8 @@ MOBILE RESPONSIVE
     <!--  -->
 
     <script>
-        $(function () {
-            $(".dark-mode").on("click", function () {
+        $(function() {
+            $(".dark-mode").on("click", function() {
 
                 if ($(".dark-mode-icon i").attr("class") == 'bx bx-sun') {
                     $(".dark-mode-icon i").attr("class", "bx bx-moon");
@@ -2889,7 +4419,7 @@ MOBILE RESPONSIVE
                 preview.appendChild(iframe);
             } else if (file.type.startsWith("image/")) {
                 const reader = new FileReader();
-                reader.onload = function (e) {
+                reader.onload = function(e) {
                     const img = document.createElement("img");
                     img.src = e.target.result;
                     img.style.maxWidth = "100%";
@@ -3051,213 +4581,229 @@ MOBILE RESPONSIVE
 
             }
 
-            const element = document.getElementById('kycPreview');
-            const applicationid = document.getElementById('applicationid')?.value.trim();
-            const businessNameInput = document.getElementById('businame')?.value.trim();
-            const fullNameInput = document.getElementById('fullname')?.textContent?.trim();
+            startDownloadLoading();
 
-            // priority: business → fullname → default
-            const businessName = businessNameInput || fullNameInput || 'KYC';
+            try {
+                if (typeof html2pdf !== 'function') {
+                    throw new Error('html2pdf library not loaded');
+                }
+                if (!window.PDFLib?.PDFDocument) {
+                    throw new Error('pdf-lib library not loaded');
+                }
 
-            const cleanName = businessName.replace(/[^a-zA-Z0-9]/g, '_');
+                const element = document.getElementById('kycPreview');
+                if (!element) {
+                    throw new Error('KYC preview element not found');
+                }
 
-            // 👇 PHP se aa raha
-            const fileData = window.fileData || <?php echo json_encode($fileData); ?>;
+                const applicationid = document.getElementById('applicationid')?.value.trim();
+                const businessNameInput = document.getElementById('businame')?.value.trim();
+                const fullNameInput = document.getElementById('fullname')?.textContent?.trim();
 
-            // ================================
-            // 📄 STEP 1: HTML → PDF
-            // ================================
-            const htmlBlob = await html2pdf()
-                .set({
-                    margin: 0.8,
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: {
-                        scale: 2,
-                        useCORS: true,
-                        allowTaint: true
-                    },
-                    jsPDF: {
-                        unit: 'mm',
-                        format: 'a4',
-                        orientation: 'portrait'
-                    }
-                })
-                .from(element)
-                .outputPdf('blob');
+                // priority: business → fullname → default
+                const businessName = businessNameInput || fullNameInput || 'KYC';
 
-            const htmlBytes = await htmlBlob.arrayBuffer();
+                const cleanName = businessName.replace(/[^a-zA-Z0-9]/g, '_');
 
-            const finalPdf = await PDFLib.PDFDocument.create();
-            const htmlDoc = await PDFLib.PDFDocument.load(htmlBytes);
+                // 👇 PHP se aa raha
+                const fileData = window.fileData || <?php echo json_encode($fileData); ?>;
 
-            const pages = await finalPdf.copyPages(htmlDoc, htmlDoc.getPageIndices());
-            pages.forEach(p => finalPdf.addPage(p));
-
-            // ================================
-            // 🔥 STEP 2: ATTACH FILES (FIXED)
-            // ================================
-            for (const key in fileData) {
-                const url = fileData[key];
-                if (!url) continue;
-
-                try {
-                    startDownloadLoading();
-                    console.log("📥 Fetching:", key, url);
-
-                    // ✅ PROXY USE (NO CORS ISSUE)
-                    const proxyUrl = "fetch_file.php?url=" + encodeURIComponent(url);
-
-                    const response = await fetch(proxyUrl);
-
-                    if (!response.ok) {
-                        console.error("❌ Fetch failed:", key);
-                        continue;
-                    }
-
-                    const blob = await response.blob();
-                    const bytes = await blob.arrayBuffer();
-
-                    // ✅ MIME FIX
-                    let mimeType = blob.type;
-
-                    // 🔥 FORCE FIX
-                    if (!mimeType || mimeType === "application/octet-stream") {
-
-                        if (url.match(/\.pdf/i)) {
-                            mimeType = "application/pdf";
+                // ================================
+                // 📄 STEP 1: HTML → PDF
+                // ================================
+                const htmlBlob = await html2pdf()
+                    .set({
+                        margin: [3, 4, 4, 4],
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: {
+                            scale: 2,
+                            useCORS: true,
+                            allowTaint: true
+                        },
+                        jsPDF: {
+                            unit: 'mm',
+                            format: 'a4',
+                            orientation: 'portrait'
                         }
-                        else if (url.match(/\.png/i)) {
-                            mimeType = "image/png";
+                    })
+                    .from(element)
+                    .outputPdf('blob');
+
+                const htmlBytes = await htmlBlob.arrayBuffer();
+
+                const finalPdf = await PDFLib.PDFDocument.create();
+                const htmlDoc = await PDFLib.PDFDocument.load(htmlBytes);
+
+                const pages = await finalPdf.copyPages(htmlDoc, htmlDoc.getPageIndices());
+                pages.forEach(p => finalPdf.addPage(p));
+
+                // ================================
+                // 🔥 STEP 2: ATTACH FILES (FIXED)
+                // ================================
+                for (const key in fileData) {
+                    const fileUrl = fileData[key];
+                    if (!fileUrl) continue;
+
+                    try {
+                        console.log("📥 Fetching:", key, fileUrl);
+
+                        // ✅ PROXY USE (NO CORS ISSUE)
+                        const proxyUrl = toFileProxyUrl(fileUrl);
+
+                        const response = await fetch(proxyUrl, { cache: 'no-store' });
+
+                        if (!response.ok) {
+                            console.error("❌ Fetch failed:", key, response.status);
+                            continue;
                         }
+
+                        const fetchedBlob = await response.blob();
+                        const bytes = await fetchedBlob.arrayBuffer();
+
+                        // ✅ MIME FIX
+                        let mimeType = fetchedBlob.type;
+                        const pathOnly = getFilePathOnly(fileUrl);
+
+                        // 🔥 FORCE FIX
+                        if (!mimeType || mimeType === "application/octet-stream") {
+
+                            if (pathOnly.endsWith('.pdf')) {
+                                mimeType = "application/pdf";
+                            } else if (pathOnly.endsWith('.png')) {
+                                mimeType = "image/png";
+                            } else {
+                                mimeType = "image/jpeg"; // default
+                            }
+                        }
+
+                        // console.log("📄 TYPE:", key, mimeType);
+
+                        // ====================
+                        // 📄 PDF FILE
+                        // ====================
+                        if (mimeType.includes("pdf")) {
+
+                            const extDoc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+                            const extPages = await finalPdf.copyPages(extDoc, extDoc.getPageIndices());
+                            extPages.forEach(p => finalPdf.addPage(p));
+
+                        }
+
+                        // ====================
+                        // 🖼 IMAGE FILE
+                        // ====================
+                        else if (mimeType.startsWith("image/")) {
+
+                            const imgBytes = new Uint8Array(bytes);
+
+                            let embedded;
+                            if (mimeType.includes("png")) {
+                                embedded = await finalPdf.embedPng(imgBytes);
+                            } else {
+                                embedded = await finalPdf.embedJpg(imgBytes);
+                            }
+
+                            const page = finalPdf.addPage();
+                            const { width, height } = page.getSize();
+
+                            const margin = 50;
+                            const maxWidth = width - margin * 2;
+
+                            const ratio = embedded.height / embedded.width;
+
+                            const imgWidth = maxWidth;
+                            const imgHeight = imgWidth * ratio;
+
+                            page.drawImage(embedded, {
+                                x: margin,
+                                y: height - imgHeight - margin,
+                                width: imgWidth,
+                                height: imgHeight
+                            });
+                        }
+
+                        // ====================
+                        // ❌ UNKNOWN FILE
+                        // ====================
                         else {
-                            mimeType = "image/jpeg"; // default
-                        }
-                    }
+                            const page = finalPdf.addPage();
+                            const font = await finalPdf.embedFont(PDFLib.StandardFonts.Helvetica);
 
-                    // console.log("📄 TYPE:", key, mimeType);
-
-                    // ====================
-                    // 📄 PDF FILE
-                    // ====================
-                    if (mimeType.includes("pdf")) {
-
-                        const extDoc = await PDFLib.PDFDocument.load(bytes);
-                        const extPages = await finalPdf.copyPages(extDoc, extDoc.getPageIndices());
-                        extPages.forEach(p => finalPdf.addPage(p));
-
-                    }
-
-                    // ====================
-                    // 🖼 IMAGE FILE
-                    // ====================
-                    else if (mimeType.startsWith("image/")) {
-
-                        const imgBytes = new Uint8Array(bytes);
-
-                        let embedded;
-                        if (mimeType.includes("png")) {
-                            embedded = await finalPdf.embedPng(imgBytes);
-                        } else {
-                            embedded = await finalPdf.embedJpg(imgBytes);
+                            page.drawText(`File "${key}" could not be embedded`, {
+                                x: 50,
+                                y: page.getHeight() - 100,
+                                size: 12,
+                                font
+                            });
                         }
 
-                        const page = finalPdf.addPage();
-                        const { width, height } = page.getSize();
-
-                        const margin = 50;
-                        const maxWidth = width - margin * 2;
-
-                        const ratio = embedded.height / embedded.width;
-
-                        const imgWidth = maxWidth;
-                        const imgHeight = imgWidth * ratio;
-
-                        page.drawImage(embedded, {
-                            x: margin,
-                            y: height - imgHeight - margin,
-                            width: imgWidth,
-                            height: imgHeight
-                        });
+                    } catch (err) {
+                        console.error("❌ Error:", key, err);
                     }
-
-                    // ====================
-                    // ❌ UNKNOWN FILE
-                    // ====================
-                    else {
-                        const page = finalPdf.addPage();
-                        const font = await finalPdf.embedFont(PDFLib.StandardFonts.Helvetica);
-
-                        page.drawText(`File "${key}" could not be embedded`, {
-                            x: 50,
-                            y: page.getHeight() - 100,
-                            size: 12,
-                            font
-                        });
-                    }
-
-                } catch (err) {
-                    console.error("❌ Error:", key, err);
                 }
 
+                // ================================
+                // ⬇️ DOWNLOAD FINAL PDF
+                // ================================
+                const finalBytes = await finalPdf.save();
+                const blob       = new Blob([finalBytes], { type: 'application/pdf' });
+                const pdfName    = `${cleanName}-KYC-Onboarding.pdf`;
 
-                stopDownloadLoading()
-            }
+                /* 🔥 UPLOAD MODE (called from pgonboard iframe) */
+                if (mode === 'upload') {
+                    try {
+                        const fd = new FormData();
+                        fd.append('pdf', blob, applicationid + '_application.pdf');
+                        fd.append('application_id', applicationid);
 
-            // ================================
-            // ⬇️ DOWNLOAD FINAL PDF
-            // ================================
-            const finalBytes = await finalPdf.save();
-            const blob       = new Blob([finalBytes], { type: 'application/pdf' });
-            const pdfName    = `${cleanName}-KYC-Onboarding.pdf`;
+                        const res  = await fetch('../ajax_admin/upload_kyc_pdf.php', {
+                            method: 'POST',
+                            body:   fd
+                        });
+                        const data = await res.json();
 
-            /* 🔥 UPLOAD MODE (called from pgonboard iframe) */
-            if (mode === 'upload') {
-                try {
-                    const fd = new FormData();
-                    fd.append('pdf', blob, applicationid + '_application.pdf');
-                    fd.append('application_id', applicationid);
+                        if (window.parent && window.parent !== window) {
+                            window.parent.postMessage({
+                                type:    'kyc_pdf_uploaded',
+                                status:  data.status,
+                                url:     data.url || '',
+                                message: data.message || ''
+                            }, '*');
+                        }
 
-                    const res  = await fetch('../ajax_admin/upload_kyc_pdf.php', {
-                        method: 'POST',
-                        body:   fd
-                    });
-                    const data = await res.json();
+                        console.log("✅ UPLOADED:", data);
+                        return data;
 
-                    if (window.parent && window.parent !== window) {
-                        window.parent.postMessage({
-                            type:    'kyc_pdf_uploaded',
-                            status:  data.status,
-                            url:     data.url || '',
-                            message: data.message || ''
-                        }, '*');
+                    } catch (e) {
+                        if (window.parent && window.parent !== window) {
+                            window.parent.postMessage({
+                                type:    'kyc_pdf_uploaded',
+                                status:  'error',
+                                message: 'Upload failed'
+                            }, '*');
+                        }
+                        return;
                     }
-
-                    console.log("✅ UPLOADED:", data);
-                    return data;
-
-                } catch (e) {
-                    if (window.parent && window.parent !== window) {
-                        window.parent.postMessage({
-                            type:    'kyc_pdf_uploaded',
-                            status:  'error',
-                            message: 'Upload failed'
-                        }, '*');
-                    }
-                    return;
                 }
+
+                /* 🔥 DOWNLOAD MODE (default — original behaviour) */
+                const url  = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href     = url;
+                link.download = pdfName;
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                console.log("✅ DONE");
+            } catch (err) {
+                console.error("❌ PDF generation failed:", err);
+                alert("PDF generate nahi ho pa rahi hai. Console me error details check karein.");
+            } finally {
+                stopDownloadLoading();
             }
-
-            /* 🔥 DOWNLOAD MODE (default — original behaviour) */
-            const url  = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href     = url;
-            link.download = pdfName;
-
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-
-            console.log("✅ DONE");
         }
 
         /* 🔥 AUTO-TRIGGER when loaded with ?auto_pdf_upload=1 (from pgonboard iframe) */
@@ -3282,7 +4828,7 @@ MOBILE RESPONSIVE
                 }
 
                 // Also trigger on blur
-                input.addEventListener('blur', function () {
+                input.addEventListener('blur', function() {
                     validateFile(this, msgId, previewId);
                 });
             });
@@ -3540,7 +5086,7 @@ MOBILE RESPONSIVE
 
 
     <script>
-        form.addEventListener('submit', function (e) {
+        form.addEventListener('submit', function(e) {
             e.preventDefault(); // ❌ This blocks it always!
             if (!form.checkValidity()) {
                 pos3_warning_noti();
@@ -3614,7 +5160,7 @@ MOBILE RESPONSIVE
     <!-- //////////////  image validation-->
 
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
+        document.addEventListener("DOMContentLoaded", function() {
             window.stepper3 = new Stepper(document.querySelector("#stepper3"), {
                 linear: false,
                 animation: true

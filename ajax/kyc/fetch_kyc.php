@@ -119,7 +119,7 @@ function enc($val)
 ===================================================== */
 $ch = curl_init();
 curl_setopt_array($ch, [
-    CURLOPT_URL => "https://ext.digio.in:444/client/kyc/v2/$kid/response",
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL']."/client/kyc/v2/$kid/response",
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_CUSTOMREQUEST => "POST",
     CURLOPT_HTTPHEADER => [
@@ -283,13 +283,148 @@ $stmt->bind_param(
 
 $stmt->execute();
 
+
+/* =====================================================
+   🔥 STEP 2.5: PEP SCREENING (DigiShield AML)
+   Uses plaintext KYC fields fetched above
+===================================================== */
+try {
+
+    /* 🎲 unique client_id = application_id + 6 digit random */
+    $pepClientId = $appId . random_int(100000, 999999);
+
+    /* extract plaintext fields from already-fetched Aadhaar + PAN response */
+    $pepName   = strtoupper(trim($aadhaar['name']      ?? ''));
+    $pepDob    = trim($aadhaar['dob']                  ?? '');
+    $pepGender = strtoupper(trim($aadhaar['gender']    ?? ''));
+    $pepPan    = strtoupper(trim($pan['id_number']     ?? ''));
+
+    /* short-circuit if essential fields empty */
+    if ($pepName !== '' && $pepPan !== '') {
+
+        $pepPayload = [
+            "screening_mode" => "SCREENING",
+            "screening_settings" => [
+                "lists"             => ["PEP"],
+                "risk_thresholds"   => "LOW",
+                "enable_monitoring" => false,
+                "screening_type"    => "SCREEN_AND_RAISE_ALERT",
+                "response_mode"     => "DETAILED",
+                "cut_off_threshold" => 20
+            ],
+            "user_details" => [
+                "client_id"   => $pepClientId,
+                "name"        => $pepName,
+                "pan"         => $pepPan,
+                "dob"         => $pepDob,
+                "gender"      => $pepGender,
+                "nationality" => "INDIA"
+            ],
+            "rules" => [],
+            "screeningtype" => "SCREEN_AND_RAISE_ALERT"
+        ];
+
+        $pepCh = curl_init();
+        curl_setopt_array($pepCh, [
+            CURLOPT_URL            => $_ENV['DIGIO_BASE_URL'].'/digio-aml/case-manager/client/v1/user/screen',
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => json_encode($pepPayload),
+            CURLOPT_HTTPHEADER     => [
+                'accept: application/json',
+                'content-type: application/json',
+                'Authorization: Basic ' . $_ENV['PEP_KEY']
+            ],
+            CURLOPT_TIMEOUT => 25
+        ]);
+
+        $pepRawResp = curl_exec($pepCh);
+        $pepCode    = curl_getinfo($pepCh, CURLINFO_HTTP_CODE);
+        $pepErr     = curl_error($pepCh);
+        curl_close($pepCh);
+
+        if ($pepCode >= 200 && $pepCode < 300 && $pepRawResp) {
+
+            $pepData = json_decode($pepRawResp, true) ?: [];
+
+            /* ✦ parse fields */
+            $pepFound       = !empty($pepData['found']);
+            $pepRiskLvl     = strtoupper(trim((string)($pepData['risk_level'] ?? 'LOW')));
+            $pepTotalAlerts = (int)($pepData['total_alerts']         ?? 0);
+            $pepHighAlerts  = (int)($pepData['high_severity_alerts'] ?? 0);
+            $pepTopScore    = (float)($pepData['top_match_score']    ?? 0);
+
+            /* ✦ decision logic — strict mode */
+            $isPEP =
+                $pepFound === true ||
+                $pepRiskLvl === 'HIGH' ||
+                $pepHighAlerts > 0;
+
+            if      ($isPEP)              $pepFlagVal = 'flagged';
+            elseif  ($pepTotalAlerts > 0) $pepFlagVal = 'under_review';
+            else                          $pepFlagVal = 'safe';
+
+            /* ✦ encrypt all values */
+            $encPepClientId = encryptData($pepClientId);
+            $encPepFound    = encryptData($pepFound ? 'yes' : 'no');
+            $encPepRisk     = encryptData($pepRiskLvl);
+            $encPepAlerts   = encryptData((string)$pepTotalAlerts);
+            $encPepScore    = encryptData((string)$pepTopScore);
+            $encPepResp     = encryptData($pepRawResp);
+            $encPepFlag     = encryptData($pepFlagVal);
+
+            /* ✦ save to DB */
+            $pepStmt = $mysqli->prepare("
+                UPDATE business_applications SET
+                    merchant_pep_client_id  = ?,
+                    merchant_pep_found      = ?,
+                    merchant_pep_risk       = ?,
+                    merchant_pep_alerts     = ?,
+                    merchant_pep_score      = ?,
+                    merchant_pep_response   = ?,
+                    merchant_pep_flag       = ?,
+                    merchant_pep_checked_at = NOW()
+                WHERE id = ?
+            ");
+
+            if ($pepStmt) {
+                $pepStmt->bind_param(
+                    "ssssssss",
+                    $encPepClientId,
+                    $encPepFound,
+                    $encPepRisk,
+                    $encPepAlerts,
+                    $encPepScore,
+                    $encPepResp,
+                    $encPepFlag,
+                    $appId
+                );
+                $pepStmt->execute();
+                $pepStmt->close();
+            }
+
+            error_log("[PEP] appId=$appId client_id=$pepClientId flag=$pepFlagVal found=" . ($pepFound ? '1' : '0') . " risk=$pepRiskLvl alerts=$pepTotalAlerts");
+
+        } else {
+            error_log("[PEP] appId=$appId HTTP=$pepCode err=$pepErr resp=" . substr((string)$pepRawResp, 0, 300));
+        }
+    } else {
+        error_log("[PEP] appId=$appId skipped — missing name/pan");
+    }
+
+} catch (\Throwable $e) {
+    /* PEP fail = log only, KYC flow continue ho */
+    error_log("[PEP] appId=$appId exception: " . $e->getMessage());
+}
+
+
 /* =====================================================
    🔥 STEP 3: IMAGE FETCH (RID SE)
 ===================================================== */
 
 $imgCurl = curl_init();
 curl_setopt_array($imgCurl, [
-    CURLOPT_URL => "https://ext.digio.in:444/client/kyc/v2/media/$rid?doc_type=AADHAAR&xml=true",
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL']."/client/kyc/v2/media/$rid?doc_type=AADHAAR&xml=true",
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
         'accept: */*',
@@ -337,7 +472,7 @@ $result = $s3->putObject([
     'ServerSideEncryption' => 'AES256'
 ]);
 
-$url = "https://uat-static.imoneypg.com/".$_ENV['AWS_BUCKET_FOLDER'] . $fileName;
+$url = $_ENV['AWS_BASE_URL'].$_ENV['AWS_BUCKET_FOLDER'] . $fileName;
 
 /* 🔐 ENCRYPT URL */
 $encUrl = enc($url);

@@ -606,6 +606,7 @@ hr.my-4 {
                     <label class="form-label">Full Name</label>
                     <input type="text" class="form-control" id="applicantname"
                            placeholder="Enter your name" maxlength="20"
+                           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                            oninput="validateName(this)">
                     <div id="name-error" class="text-danger mt-2 small d-none"></div>
                 </div>
@@ -614,6 +615,7 @@ hr.my-4 {
                     <label class="form-label">Email Address</label>
                     <input type="email" class="form-control" id="email"
                            placeholder="name@example.com"
+                           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                            onblur="validateEmail(this,'email-error')">
                     <div id="email-error" class="text-danger mt-2 small d-none">
                         Please enter a valid email address
@@ -685,6 +687,7 @@ hr.my-4 {
                     <span class="input-group-text">+91</span>
                     <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control"
                            name="number" id="number" placeholder="9876543210" maxlength="10"
+                           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                            onblur="validatePhone(this,'number-error','numbervalue')"
                            value="<?= htmlspecialchars($appData['number'] ?? '') ?>">
                 </div>
@@ -745,7 +748,7 @@ hr.my-4 {
                 <div class="input-group" id="show_hide_password">
                     <input type="password" class="form-control" name="password"
                            id="inputChoosePassword" placeholder="Enter password"
-                           autocomplete="off" required>
+                           autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" required>
                     <a href="javascript:;"><i class='bx bx-hide'></i></a>
                 </div>
 
