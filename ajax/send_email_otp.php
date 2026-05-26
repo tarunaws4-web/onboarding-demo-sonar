@@ -35,6 +35,16 @@ $application_id = $_SESSION['merchant_info']['application_id'] ?? '';
 
 $email = strtolower(trim($email));
 
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strpos($email, '+') !== false) {
+    echo json_encode([
+        "status" => "error",
+        "message" => strpos($email, '+') !== false
+            ? "Email address cannot contain +"
+            : "Invalid email format"
+    ]);
+    exit;
+}
+
 $emailHash = hash_hmac('sha256', $email, $_ENV['AWS_KMS_KEY_ID']);
 // echo "3";
 // echo $_ENV['AWS_KMS_KEY_ID'];

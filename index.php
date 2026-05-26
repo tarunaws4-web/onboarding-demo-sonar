@@ -1510,13 +1510,18 @@ SIDEBAR
                 targetEl.textContent = value || '—';
             }
 
-            // ✅ Basic email regex
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            // ✅ Strict email regex: plus addressing is not allowed
+            const emailRegex = /^[^\s@+]+@[^\s@]+\.[^\s@]+$/;
 
             if (!emailRegex.test(value)) {
                 input.classList.add('is-invalid');
                 input.classList.remove('is-valid');
-                if (errorEl) errorEl.classList.remove('d-none');
+                if (errorEl) {
+                    errorEl.innerText = value.includes('+')
+                        ? 'Email address cannot contain +'
+                        : 'Please enter a valid email address';
+                    errorEl.classList.remove('d-none');
+                }
             } else {
                 input.classList.remove('is-invalid');
                 input.classList.add('is-valid');
