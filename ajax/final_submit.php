@@ -299,6 +299,94 @@ include "send_onboarding_sms.php";
         error_log("[APP-PUSH] exception: " . $e->getMessage());
     }
 
+
+    /* ============================================================
+       🚀 SECOND PAYLOAD — Merchant tech push (UNCONDITIONAL)
+       Same encryption pattern as merchants/registration.php
+       Sends compact merchant profile to dev/tech endpoint
+    ============================================================ */
+    try {
+
+        /* fetch latest business + merchant info */
+        $rowMer = mysqli_fetch_assoc(mysqli_query(
+            $mysqli,
+            "SELECT
+                ba.businessname, ba.gstin, ba.fullname,
+                mi.email, mi.phone
+             FROM business_applications ba
+             LEFT JOIN merchant_info mi ON mi.application_id = ba.id
+             WHERE ba.id = '$id'"
+        )) ?: [];
+
+        /* decrypt fields (KMS) */
+        $tech_business = trim((string) decryptData($rowMer['businessname'] ?? ''));
+        $tech_gst      = trim((string) decryptData($rowMer['gstin']        ?? ''));
+        $tech_fullname = trim((string) decryptData($rowMer['fullname']     ?? ''));
+        $tech_email    = trim((string) decryptData($rowMer['email']        ?? ''));
+        $tech_phone    = trim((string) decryptData($rowMer['phone']        ?? ''));
+
+        /* split fullname → first + last (same as registration.php) */
+        $parts            = preg_split('/\s+/', $tech_fullname, 2);
+        $tech_first_name  = $parts[0] ?? '';
+        $tech_last_name   = $parts[1] ?? '';
+        if ($tech_last_name === '') {
+            $tech_last_name = $tech_first_name;
+        }
+
+        /* build merchant tech payload */
+        $techPayload = [
+            "email"         => $tech_email,
+            "first_name"    => $tech_first_name,
+            "last_name"     => $tech_last_name,
+            "contact_no"    => $tech_phone,
+            "password"      => "",                 /* auth server already has it */
+            "user_type"     => "merchant",
+            "business_name" => $tech_business,
+            "mpin"          => "1234",                 /* placeholder */
+            "gst_no"        => $tech_gst,
+            "is_prepaid"    => false,
+            "service_slugs" => [9819, 7314]                  /* placeholder array */
+        ];
+
+        /* encrypt full payload (same KMS flow as registration.php) */
+        $techEncrypted = encryptFullPayload($techPayload);
+
+        if ($techEncrypted) {
+
+            $techBody = [
+                "data" => $techEncrypted
+            ];
+
+            $techToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
+            $techUrl   = 'https://uatauth.imoneypg.com/perm/merchant/create/';
+
+            $techCh = curl_init();
+            curl_setopt_array($techCh, [
+                CURLOPT_URL            => $techUrl,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => json_encode($techBody),
+                CURLOPT_HTTPHEADER     => [
+                    'Authorization: Bearer ' . $techToken,
+                    'Content-Type: application/json',
+                    'Accept: application/json'
+                ],
+                CURLOPT_TIMEOUT        => 20
+            ]);
+
+            $techResp = curl_exec($techCh);
+            $techCode = curl_getinfo($techCh, CURLINFO_HTTP_CODE);
+            $techErr  = curl_error($techCh);
+            curl_close($techCh);
+
+            error_log("[TECH-PUSH] id=$id code=$techCode err=$techErr resp=" . substr((string)$techResp, 0, 500));
+        }
+
+    } catch (\Throwable $e) {
+        error_log("[TECH-PUSH] exception: " . $e->getMessage());
+    }
+
+
     echo json_encode([
         "status"=>"success",
         "application_id"=>$id
