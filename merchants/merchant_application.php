@@ -318,7 +318,30 @@ function imageToBase64($url)
     if (!$url)
         return '';
 
-    $data = @file_get_contents($url);
+    $ch = curl_init();
+    curl_setopt_array($ch, [
+        CURLOPT_URL            => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_TIMEOUT        => 20,
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_USERAGENT      => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36',
+        CURLOPT_HTTPHEADER     => [
+            'Accept: image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+            'Accept-Language: en-US,en;q=0.9',
+        ],
+    ]);
+
+    $data = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $ct   = curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+    curl_close($ch);
+
+    if ($data === false || $code >= 400)
+        return '';
+
     if (!$data)
         return '';
 
@@ -328,7 +351,13 @@ function imageToBase64($url)
     if (!$ext)
         $ext = 'jpeg';
 
-    return 'data:image/' . $ext . ';base64,' . base64_encode($data);
+    if ($ct && stripos($ct, 'image/') === 0) {
+        $mime = explode(';', $ct)[0];
+    } else {
+        $mime = 'image/' . $ext;
+    }
+
+    return 'data:' . $mime . ';base64,' . base64_encode($data);
 }
 
 ?>
@@ -2678,7 +2707,7 @@ MOBILE RESPONSIVE
                                             width: 210mm;
                                             height: auto;
                                             overflow-y: scroll;
-                                            padding: 15mm 10mm;
+                                            padding: 7mm 8mm;
                                             background: white;
                                             border-radius:10px;
                                               background: rgba(255, 255, 255, 0.08);
@@ -2718,7 +2747,7 @@ MOBILE RESPONSIVE
                                             <!--  -->
 
 
-                                            <div class="text-center mb-4 logotitle" style="margin-top:-75px">
+                                            <div class="text-center mb-3 logotitle" style="margin-top:-35px">
                                                 <img src="../assets/images/imoneypaylogo.png" alt="Logo"
                                                     style="max-height: 45px; margin-top: 5px;">
                                                 <h4 class="text-medium">I Money Pay Private Limited</h4>
@@ -3561,11 +3590,11 @@ MOBILE RESPONSIVE
                                                 <tr>
                                                     <?php
                                                     $photo1 = !empty($docData['photograph'])
-                                                        ? imageToBase64(getSignedUrl($docData['photograph']))
+                                                        ? imageToBase64($docData['photograph'])
                                                         : '';
 
                                                     $sign1 = !empty($docData['signatorysignfile'])
-                                                        ? imageToBase64(getSignedUrl($docData['signatorysignfile']))
+                                                        ? imageToBase64($docData['signatorysignfile'])
                                                         : '';
                                                     ?>
 
@@ -3593,11 +3622,11 @@ MOBILE RESPONSIVE
                                                     <!-- signatory 2 -->
                                                     <?php
                                                     $photo2 = !empty($docData['signatoryphotoadnfile'])
-                                                        ? imageToBase64(getSignedUrl($docData['signatoryphotoadnfile']))
+                                                        ? imageToBase64($docData['signatoryphotoadnfile'])
                                                         : '';
 
                                                     $sign2 = !empty($docData['signatorysignadnfile'])
-                                                        ? imageToBase64(getSignedUrl($docData['signatorysignadnfile']))
+                                                        ? imageToBase64($docData['signatorysignadnfile'])
                                                         : '';
                                                     ?>
 
@@ -4584,7 +4613,7 @@ MOBILE RESPONSIVE
                 // ================================
                 const htmlBlob = await html2pdf()
                     .set({
-                        margin: 0.8,
+                        margin: [3, 4, 4, 4],
                         image: { type: 'jpeg', quality: 0.98 },
                         html2canvas: {
                             scale: 2,
