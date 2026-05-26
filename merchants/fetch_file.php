@@ -50,6 +50,7 @@ if (!in_array(strtolower($parts['scheme']), ['https'], true)) {
 /* 🔒 HOST WHITELIST */
 $allowedHosts = [
     'imoneypg-uat-static-onboarding.s3.ap-south-1.amazonaws.com',
+    'kyc.imoneypg.com',
     'https://kyc.imoneypg.com/',
     'https://kyc.imoneypg.com/onboarding-data/',
     'https://kyc.imoneypg.com/onboarding-data',
