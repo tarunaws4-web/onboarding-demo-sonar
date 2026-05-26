@@ -3613,7 +3613,11 @@ function fetchIFSC(input) {
         document.getElementById("ifscerror").innerText = "Invalid IFSC format";
         return;
     }
-    fetch("https://ifsc.razorpay.com/" + ifsc)
+    const ifscEndpoint = window.location.pathname.includes("/merchants/")
+        ? "../ifsc-validate/ajax_validate.php"
+        : "ifsc-validate/ajax_validate.php";
+
+    fetch(ifscEndpoint + "?ifsc=" + encodeURIComponent(ifsc))
         .then(res => {
             if (!res.ok) {
                 throw new Error("Invalid IFSC");
@@ -3623,8 +3627,8 @@ function fetchIFSC(input) {
         .then(data => {
             let bank = document.getElementById("bankname");
             let branch = document.getElementById("branchname");
-            bank.value = data.BANK;
-            branch.value = data.BRANCH;
+            bank.value = data.BANK || "";
+            branch.value = data.BRANCH || data.BRANCH_CODE || "";
             /* clear error */
             document.getElementById("ifscerror").innerText = "";
             document.getElementById("ifscsuccess").innerText = "Bank detected";
