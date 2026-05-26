@@ -503,37 +503,193 @@
 
     <hr>
 
-    <input type="hidden" id="entity" value="<?= $appData['entity'] ?>">
+    <?php
+        $entitySaved      = trim((string)($appData['entity'] ?? ''));
+        $panConfirmation  = strtolower(trim((string)($appData['pan_confirmation'] ?? '')));
+        $entityLocked     = ($panConfirmation === 'verified' && $entitySaved !== '');
 
-    <div class="business-grid">
+        /* icon mapping for locked card */
+        $entityIcons = [
+            'Public Ltd.'    => 'bx-buildings',
+            'Pvt. Ltd.'      => 'bx-building-house',
+            'Partnership'    => 'bx-group',
+            'LLP'            => 'bx-briefcase',
+            'Proprietorship' => 'bx-user',
+        ];
+        $lockedIcon = $entityIcons[$entitySaved] ?? 'bx-buildings';
+    ?>
 
-        <button class="biz-card" data-value="Public Ltd." onclick="selectEntity(this,'Public Ltd.',8)">
-            <i class="bx bx-buildings"></i>
-            <span>Public Ltd.</span>
-        </button>
+    <input type="hidden" id="entity" value="<?= htmlspecialchars($entitySaved) ?>">
 
-        <button class="biz-card" data-value="Pvt. Ltd." onclick="selectEntity(this,'Pvt. Ltd.',8)">
-            <i class="bx bx-building-house"></i>
-            <span>Pvt Ltd.</span>
-        </button>
+    <?php if ($entityLocked): ?>
 
-        <button class="biz-card" data-value="Partnership" onclick="selectEntity(this,'Partnership',8)">
-            <i class="bx bx-group"></i>
-            <span>Partnership</span>
-        </button>
+        <!-- ===== LOCKED ENTITY CARD ===== -->
+        <style>
+            .entity-lock-wrap {
+                margin-top: 4px;
+            }
+            .entity-lock-card {
+                position: relative;
+                background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 60%, #eff6ff 100%);
+                border: 1px solid #bbf7d0;
+                border-radius: 18px;
+                padding: 28px 26px;
+                box-shadow: 0 8px 28px rgba(16, 185, 129, 0.10);
+                overflow: hidden;
+            }
+            .entity-lock-card::before {
+                content: '';
+                position: absolute;
+                top: -60px; right: -60px;
+                width: 180px; height: 180px;
+                border-radius: 50%;
+                background: radial-gradient(circle, rgba(34,197,94,0.10), transparent 70%);
+            }
+            .entity-lock-head {
+                display: flex;
+                align-items: center;
+                gap: 18px;
+                position: relative;
+                z-index: 1;
+            }
+            .entity-lock-ic {
+                width: 64px; height: 64px;
+                border-radius: 18px;
+                background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+                color: #fff;
+                display: grid; place-items: center;
+                font-size: 32px;
+                box-shadow: 0 10px 24px rgba(59,130,246,0.35);
+                flex-shrink: 0;
+            }
+            .entity-lock-body { flex: 1; min-width: 0; }
+            .entity-lock-label {
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 1.5px;
+                text-transform: uppercase;
+                color: #15803d;
+                margin: 0 0 4px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .entity-lock-label i { font-size: 14px; }
+            .entity-lock-name {
+                font-size: 22px;
+                font-weight: 800;
+                color: #0e1726;
+                margin: 0 0 4px;
+                letter-spacing: -0.3px;
+            }
+            .entity-lock-sub {
+                font-size: 12.5px;
+                color: #64748b;
+                margin: 0;
+            }
+            .entity-lock-msg {
+                margin-top: 18px;
+                padding: 11px 14px;
+                background: rgba(34,197,94,0.10);
+                border: 1px solid #86efac;
+                border-radius: 12px;
+                color: #15803d;
+                font-size: 13px;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                position: relative;
+                z-index: 1;
+            }
+            .entity-lock-msg i { font-size: 18px; flex-shrink: 0; }
 
-        <button class="biz-card" data-value="LLP" onclick="selectEntity(this,'LLP',8)">
-            <i class="bx bx-briefcase"></i>
-            <span>LLP</span>
-        </button>
+            .entity-lock-continue {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                margin-top: 20px;
+                padding: 13px 28px;
+                background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+                color: #fff;
+                border: none;
+                border-radius: 12px;
+                font-size: 14.5px;
+                font-weight: 600;
+                cursor: pointer;
+                box-shadow: 0 8px 22px rgba(59,130,246,0.35);
+                transition: 0.2s ease;
+            }
+            .entity-lock-continue:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 12px 28px rgba(59,130,246,0.45);
+            }
+            .entity-lock-continue i { font-size: 18px; transition: transform 0.2s; }
+            .entity-lock-continue:hover i { transform: translateX(4px); }
+        </style>
 
-        <button class="biz-card" data-value="Proprietorship" onclick="selectEntity(this,'Proprietorship',8)">
-            <i class="bx bx-user"></i>
-            <span>Proprietorship</span>
-        </button>
+        <div class="entity-lock-wrap">
+            <div class="entity-lock-card">
 
-    </div>
+                <div class="entity-lock-head">
+                    <div class="entity-lock-ic">
+                        <i class="bx <?= htmlspecialchars($lockedIcon) ?>"></i>
+                    </div>
+                    <div class="entity-lock-body">
+                        <div class="entity-lock-label">
+                            <i class="bx bxs-lock-alt"></i> Verified Entity Type
+                        </div>
+                        <h3 class="entity-lock-name"><?= htmlspecialchars($entitySaved) ?></h3>
+                        <p class="entity-lock-sub">Locked based on your verified PAN details</p>
+                    </div>
+                </div>
 
+                <div class="entity-lock-msg">
+                    <i class="bx bxs-check-shield"></i>
+                    <span>You can't edit the entity type once your PAN is verified.</span>
+                </div>
+
+                <button type="button" class="entity-lock-continue"
+                        onclick="selectEntity(this, '<?= htmlspecialchars($entitySaved, ENT_QUOTES) ?>', 8)">
+                    Continue <i class="bx bx-right-arrow-alt"></i>
+                </button>
+
+            </div>
+        </div>
+
+    <?php else: ?>
+
+        <!-- ===== ORIGINAL SELECTION GRID ===== -->
+        <div class="business-grid">
+
+            <button class="biz-card" data-value="Public Ltd." onclick="selectEntity(this,'Public Ltd.',8)">
+                <i class="bx bx-buildings"></i>
+                <span>Public Ltd.</span>
+            </button>
+
+            <button class="biz-card" data-value="Pvt. Ltd." onclick="selectEntity(this,'Pvt. Ltd.',8)">
+                <i class="bx bx-building-house"></i>
+                <span>Pvt Ltd.</span>
+            </button>
+
+            <button class="biz-card" data-value="Partnership" onclick="selectEntity(this,'Partnership',8)">
+                <i class="bx bx-group"></i>
+                <span>Partnership</span>
+            </button>
+
+            <button class="biz-card" data-value="LLP" onclick="selectEntity(this,'LLP',8)">
+                <i class="bx bx-briefcase"></i>
+                <span>LLP</span>
+            </button>
+
+            <button class="biz-card" data-value="Proprietorship" onclick="selectEntity(this,'Proprietorship',8)">
+                <i class="bx bx-user"></i>
+                <span>Proprietorship</span>
+            </button>
+
+        </div>
+
+    <?php endif; ?>
 
 </div>
 

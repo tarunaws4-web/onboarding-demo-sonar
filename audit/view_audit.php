@@ -1,4 +1,10 @@
 <?php
+/* 🚫 Prevent browser / proxy caching — audit data must always be fresh */
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Cache-Control: post-check=0, pre-check=0', false);
+header('Pragma: no-cache');
+header('Expires: Sat, 01 Jan 2000 00:00:00 GMT');
+
 include '../db.php';
 session_start();
 include '../auth/kms/kms_config.php';
@@ -112,6 +118,11 @@ if ($selected_id) {
 <html>
 
 <head>
+    <!-- 🚫 No-cache meta (browser-level fallback) -->
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
     <title>Audit Dashboard</title>
     <!-- <link href="dark_theme.css" rel="stylesheet"> -->
     <link rel="icon" href="../assets/images/imoneypayfav.jpg" type="image/png" />

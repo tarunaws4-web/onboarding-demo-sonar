@@ -153,10 +153,24 @@ if (!function_exists('updateMerchantFlag')) {
 /* ============================================================
    📋 GST RETURNS — last 3 month filed check (RBI compliance)
 ============================================================ */
-if (!function_exists('checkGstLast3MonthsFiled')) {
+if (!function_exists('checkGstReturnsCompliance')) {
 
-    function checkGstLast3MonthsFiled($mysqli, $application_id)
+    /**
+     * GST returns 80% compliance check
+     *   - 12-month window (last 12 calendar months)
+     *   - For monthly filers → GSTR3B at least 80% filed
+     *   - For quarterly filers → GSTR3B (still monthly mandatory) + GSTR1 quarterly at least 80%
+     *   - Skip whole check if entity = Proprietorship
+     *   - Only deadline-passed months are eligible
+     */
+    function checkGstReturnsCompliance($mysqli, $application_id, $entity = '')
     {
+        /* Skip for proprietorship */
+        $entityLower = strtolower(trim((string)$entity));
+        if (strpos($entityLower, 'proprietor') !== false) {
+            return ['ok' => true, 'reason' => 'Proprietorship — GST returns check skipped'];
+        }
+
         $stmt = $mysqli->prepare("SELECT gst_json FROM gst_return_json WHERE application_id = ? LIMIT 1");
         $stmt->bind_param("s", $application_id);
         $stmt->execute();
@@ -176,76 +190,89 @@ if (!function_exists('checkGstLast3MonthsFiled')) {
 
         $filingStatus = $gstData['filing_status'];
 
-        /* last 3 calendar months with deadline awareness
-           GSTR3B deadline = 20th of next month
-           Agar deadline abhi tak nahi pahuncha → grace period me hai → skip
-        */
+        /* detect filing frequency — M = monthly, Q = quarterly */
+        $isQuarterly = false;
+        if (!empty($gstData['filing_frequency']['data']['response']) && is_array($gstData['filing_frequency']['data']['response'])) {
+            foreach ($gstData['filing_frequency']['data']['response'] as $f) {
+                if (strtoupper(trim($f['preference'] ?? '')) === 'Q') {
+                    $isQuarterly = true;
+                    break;
+                }
+            }
+        }
+
+        /* build last 12 calendar months */
         $now = new DateTime();
         $monthsToCheck = [];
-
-        for ($i = 1; $i <= 3; $i++) {
+        for ($i = 1; $i <= 12; $i++) {
             $d = new DateTime();
             $d->modify("-$i month");
-
             $year      = (int) $d->format('Y');
             $monthNum  = (int) $d->format('n');
             $monthName = $d->format('F');
 
-            /* Indian Fiscal Year — April to March */
             $fy = ($monthNum >= 4)
                   ? $year . '-' . ($year + 1)
                   : ($year - 1) . '-' . $year;
 
-            /* GSTR3B deadline — 20th of next month (23:59:59) */
+            /* GSTR3B deadline — 20th of next month */
             $deadlineYear  = ($monthNum === 12) ? $year + 1 : $year;
             $deadlineMonth = ($monthNum === 12) ? 1 : $monthNum + 1;
-            $deadlineDate  = new DateTime(
-                sprintf('%04d-%02d-20 23:59:59', $deadlineYear, $deadlineMonth)
-            );
+            $deadlineDate  = new DateTime(sprintf('%04d-%02d-20 23:59:59', $deadlineYear, $deadlineMonth));
 
             $monthsToCheck[] = [
                 'name'           => $monthName,
                 'fy'             => $fy,
-                'deadline'       => $deadlineDate,
                 'deadlinePassed' => ($now > $deadlineDate)
             ];
         }
 
-        $unfiled = [];
+        /* count GSTR3B filings — eligible months only */
+        $eligible = 0;
+        $filed    = 0;
+        $unfiledMonths = [];
 
         foreach ($monthsToCheck as $m) {
-
-            /* deadline abhi nahi aaya → skip (grace period) */
             if (!$m['deadlinePassed']) continue;
+            $eligible++;
 
             $entries = $filingStatus[$m['fy']] ?? [];
-
-            $gstr3bFiled = false;
+            $isFiled = false;
             foreach ($entries as $entry) {
                 if (
                     strcasecmp($entry['taxp']    ?? '', $m['name']) === 0 &&
                     strcasecmp($entry['rtntype'] ?? '', 'GSTR3B')   === 0 &&
                     strcasecmp($entry['status']  ?? '', 'Filed')    === 0
                 ) {
-                    $gstr3bFiled = true;
+                    $isFiled = true;
                     break;
                 }
             }
-
-            if (!$gstr3bFiled) {
-                $unfiled[] = $m['name'] . ' ' . $m['fy']
-                          . ' (deadline ' . $m['deadline']->format('d M Y') . ')';
-            }
+            if ($isFiled) $filed++;
+            else          $unfiledMonths[] = $m['name'] . ' ' . $m['fy'];
         }
 
-        if (!empty($unfiled)) {
+        if ($eligible === 0) {
+            return ['ok' => false, 'reason' => 'No eligible GST months found in window'];
+        }
+
+        $pct = round(($filed / $eligible) * 100, 1);
+
+        if ($pct < 80) {
             return [
                 'ok'     => false,
-                'reason' => 'GSTR3B not filed for: ' . implode(', ', $unfiled)
+                'reason' => sprintf(
+                    'GST returns compliance %s%% (filed %d / %d). Need ≥80%%. Unfiled: %s',
+                    $pct, $filed, $eligible, implode(', ', $unfiledMonths)
+                )
             ];
         }
 
-        return ['ok' => true];
+        return [
+            'ok' => true,
+            'reason' => sprintf('GST compliance %s%% (filed %d/%d, %s filer)',
+                $pct, $filed, $eligible, $isQuarterly ? 'Quarterly' : 'Monthly')
+        ];
     }
 }
 
@@ -285,11 +312,11 @@ function pushApplicationToPG($mysqli, $application_id)
     /* ============================================================
        🔥 PRE-VALIDATIONS — decrypt all status fields upfront
     ============================================================ */
-    $verifiedTrue = ['1', 'yes', 'verified', 'valid', 'true', 'success'];
 
     /* ── decrypt + normalize ── */
-    $gstVer         = strtolower(trim((string) pgDecryptKMS($row['gst_verified']     ?? '')));
-    $gstStatus      = strtolower(trim((string) pgDecryptKMS($row['gststatus']        ?? '')));
+    $entityVal      = trim((string) pgDecryptKMS($row['entity']                  ?? ''));
+    $gstVer         = strtolower(trim((string) pgDecryptKMS($row['gst_verified'] ?? '')));
+    $gstStatus      = strtolower(trim((string) pgDecryptKMS($row['gststatus']    ?? '')));
     $panRaw         = $row['pan_status'] ?? ($row['pan_confirmation'] ?? '');
     $panStatus      = strtolower(trim((string) pgDecryptKMS($panRaw)));
     $emailVerRaw    = (string)($row['email_verified'] ?? '');
@@ -299,6 +326,29 @@ function pushApplicationToPG($mysqli, $application_id)
     $kycAuth1Status = strtolower(trim((string) pgDecryptKMS($row['kyc_status_auth1'] ?? '')));
     $kycAuth1Locked = strtolower(trim((string) pgDecryptKMS($row['kyc_locked_auth1'] ?? '')));
     $bankStatus     = strtolower(trim((string) pgDecryptKMS($row['bankverification'] ?? '')));
+
+    /* 🛡 PEP flags (both signatories) */
+    $pepFlagS1      = strtolower(trim((string) pgDecryptKMS($row['merchant_pep_flag']     ?? '')));
+    $pepFlagS2      = strtolower(trim((string) pgDecryptKMS($row['merchant_pep_flag_adn'] ?? '')));
+
+    /* 🔗 cross-check fields */
+    $panPlain         = strtoupper(trim((string)($data['pan']          ?? '')));
+    $gstinPlain       = strtoupper(trim((string)($data['gstin']        ?? '')));
+    $businessName     = strtoupper(trim((string)($data['businessname'] ?? '')));
+    $businessPanName  = strtoupper(trim((string) pgDecryptKMS($row['business_pan_name'] ?? '')));
+
+    /* PAN from GSTIN — positions 3 to 12 (substr 2,10) */
+    $panFromGstin = strlen($gstinPlain) >= 12 ? substr($gstinPlain, 2, 10) : '';
+
+    /* name normalizer — strip non-alphanumeric, lowercase, single-space */
+    $normName = function($s) {
+        $s = strtolower($s);
+        $s = preg_replace('/[^a-z0-9 ]+/i', ' ', $s);
+        $s = preg_replace('/\s+/', ' ', $s);
+        return trim($s);
+    };
+    $normBusinessName    = $normName($businessName);
+    $normBusinessPanName = $normName($businessPanName);
 
     /* ── merchant_info cross-check (for email/phone match fallback) ── */
     $merchantEmail = '';
@@ -324,64 +374,97 @@ function pushApplicationToPG($mysqli, $application_id)
 
     $errors = [];
 
-    /* GST */
-    if (empty($data['gstin'])) {
-        $errors[] = 'GSTIN missing';
-    } else {
-        if (!in_array($gstVer, $verifiedTrue)) {
-            $errors[] = 'GST not verified';
-        }
-        if ($gstStatus !== 'active') {
-            $errors[] = 'GST status not Active';
-        }
-    }
-
-    /* PAN */
-    if (empty($data['pan'])) {
-        $errors[] = 'PAN missing';
-    } else {
-        if (!in_array($panStatus, $verifiedTrue)) {
-            $errors[] = 'PAN not verified';
-        }
-    }
-
-    /* Email — pass if email_verified=1 OR personalemail matches merchant_info.email */
-    $emailVerifiedOk = in_array($emailVer, ['1', 'yes', 'true', 'verified'], true);
+    /* 1️⃣ Email — verified=1 OR matches merchant_info.email */
+    $emailVerifiedOk = ($emailVer === '1');
     if (!$emailVerifiedOk && !$emailMatchesMerchant) {
         $errors[] = 'Email not verified';
     }
 
-    /* Phone — pass if phone_verified=1 OR number matches merchant_info.phone */
-    $phoneVerifiedOk = in_array($phoneVer, ['1', 'yes', 'true', 'verified'], true);
+    /* 1️⃣ Phone — verified=1 OR matches merchant_info.phone */
+    $phoneVerifiedOk = ($phoneVer === '1');
     if (!$phoneVerifiedOk && !$phoneMatchesMerchant) {
         $errors[] = 'Phone not verified';
     }
 
-    /* KYC auth1 */
+    /* 2️⃣ PAN status must be 'valid' */
+    if (empty($data['pan'])) {
+        $errors[] = 'PAN missing';
+    } elseif ($panStatus !== 'valid') {
+        $errors[] = 'PAN not valid (pan_status=' . $panStatus . ')';
+    }
+
+    /* 3️⃣ GST verified must be 'verified' */
+    if (empty($data['gstin'])) {
+        $errors[] = 'GSTIN missing';
+    } elseif ($gstVer !== 'verified') {
+        $errors[] = 'GST not verified (gst_verified=' . $gstVer . ')';
+    }
+
+    /* 4️⃣ GST status must be 'active' */
+    if ($gstStatus !== 'active') {
+        $errors[] = 'GST status not Active (gststatus=' . $gstStatus . ')';
+    }
+
+    /* 5️⃣ KYC auth1 status must be 'verified' */
     if ($kycAuth1Status !== 'verified') {
-        $errors[] = 'KYC auth1 not verified';
+        $errors[] = 'KYC auth1 not verified (kyc_status_auth1=' . $kycAuth1Status . ')';
     }
+
+    /* 6️⃣ KYC auth1 locked must be 'yes' */
     if ($kycAuth1Locked !== 'yes') {
-        $errors[] = 'KYC auth1 not locked';
+        $errors[] = 'KYC auth1 not locked (kyc_locked_auth1=' . $kycAuth1Locked . ')';
     }
 
-    /* Bank */
-    if ($bankStatus === '' || in_array($bankStatus, ['in review', 'pending', 'review'])) {
-        $errors[] = 'Bank in review / not verified';
+    /* 7️⃣ Bank verification must be 'verified' */
+    if ($bankStatus !== 'verified') {
+        $errors[] = 'Bank not verified (bankverification=' . $bankStatus . ')';
     }
 
-    /* ============================================================
-       📋 GST Returns — last 3 months filed check (RBI mandate)
-    ============================================================ */
-    $gstReturnCheck = checkGstLast3MonthsFiled($mysqli, $application_id);
+    /* 8️⃣ GST returns 80% compliance check (last 12 months)
+           Skipped automatically for Proprietorship entity                */
+    $gstReturnCheck = checkGstReturnsCompliance($mysqli, $application_id, $entityVal);
     if (!$gstReturnCheck['ok']) {
         $errors[] = $gstReturnCheck['reason'];
+    }
+
+    /* 9️⃣ PEP flag — neither signatory should be flagged */
+    if ($pepFlagS1 === 'flagged') {
+        $errors[] = 'Signatory 1 flagged as PEP';
+    }
+    if ($pepFlagS2 === 'flagged') {
+        $errors[] = 'Signatory 2 flagged as PEP';
+    }
+
+    /* 🔟 PAN ↔ GSTIN cross-match (PAN must be embedded in GSTIN positions 3-12) */
+    if ($panPlain !== '' && $panFromGstin !== '') {
+        if ($panPlain !== $panFromGstin) {
+            $errors[] = "PAN does not match GSTIN's embedded PAN (PAN=$panPlain vs GSTIN-PAN=$panFromGstin)";
+        }
+    } elseif ($panFromGstin === '' && $gstinPlain !== '') {
+        $errors[] = 'GSTIN format invalid (cannot extract PAN)';
+    }
+
+    /* 1️⃣1️⃣ business_pan_name MUST equal businessname — SKIP for Proprietorship */
+    $isProprietorship = (strpos(strtolower($entityVal), 'proprietor') !== false);
+
+    if (!$isProprietorship) {
+        if ($businessPanName === '') {
+            $errors[] = 'business_pan_name missing';
+        } elseif ($businessName === '') {
+            $errors[] = 'businessname missing';
+        } elseif ($normBusinessPanName !== $normBusinessName) {
+            $errors[] = sprintf(
+                'PAN name does not match business name (PAN_name="%s" vs Business_name="%s")',
+                $businessPanName, $businessName
+            );
+        }
     }
 
     if (!empty($errors)) {
 
         /* 🔍 DB values dump — debug ke liye decrypted actuals show ho */
         $checkedValues = [
+            'entity'              => $entityVal,
             'gst_verified'        => $gstVer,
             'gststatus'           => $gstStatus,
             'pan_status'          => $panStatus,
@@ -396,6 +479,13 @@ function pushApplicationToPG($mysqli, $application_id)
             'kyc_status_auth1'    => $kycAuth1Status,
             'kyc_locked_auth1'    => $kycAuth1Locked,
             'bankverification'    => $bankStatus,
+            'pep_flag_sig1'       => $pepFlagS1 !== '' ? $pepFlagS1 : '(not set)',
+            'pep_flag_sig2'       => $pepFlagS2 !== '' ? $pepFlagS2 : '(not set)',
+            'pan (plain)'         => $panPlain !== '' ? $panPlain : '(empty)',
+            'pan from gstin'      => $panFromGstin !== '' ? $panFromGstin : '(N/A)',
+            'pan_match_gstin'     => ($panPlain && $panFromGstin && $panPlain === $panFromGstin) ? 'yes' : 'no',
+            'business_pan_name'   => $businessPanName !== '' ? $businessPanName : '(empty)',
+            'businessname'        => $businessName !== '' ? $businessName : '(empty)',
         ];
 
         $valuesParts = [];

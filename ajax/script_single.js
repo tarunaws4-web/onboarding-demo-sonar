@@ -923,6 +923,29 @@ async function goNext(currentStep) {
     }
 
 
+    /* 🔥 STEP 20 — Cancelled cheque required ONLY if bank not verified
+       (later penny-drop API → bankverification=verified → cheque optional) */
+    if (currentStep == 20) {
+        const bankStatus = (document.getElementById('bankverification_status')?.value || '')
+                                .toLowerCase().trim();
+
+        if (bankStatus !== 'verified') {
+            const preview = document.getElementById('cancelledchequepreview');
+            const hasFile = preview && preview.innerHTML.trim() !== '';
+            const msg     = document.getElementById('ChequeMsg');
+
+            if (!hasFile) {
+                if (msg) {
+                    msg.innerText = '⚠ Please upload a cancelled cheque to continue';
+                    msg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return false;
+            } else {
+                if (msg) msg.innerText = '';
+            }
+        }
+        /* if bank verified → no check, proceed normally */
+    }
 
 
     let isOnline = await checkInternetStatus(false);
@@ -4542,6 +4565,8 @@ function validateDocsByEntity(entity) {
         }
     }
 
+
+
     /* 🔥 ENTITY BASED LOGIC */
 
     if (entity === "Proprietorship") {
@@ -5410,6 +5435,8 @@ function validateStep29Docs() {
         }
 
     }
+
+    
 
     /* entity based rules */
 

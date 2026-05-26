@@ -119,7 +119,7 @@ function enc($val)
 ===================================================== */
 $ch = curl_init();
 curl_setopt_array($ch, [
-    CURLOPT_URL => "https://ext.digio.in:444/client/kyc/v2/$kid/response",
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL']."/client/kyc/v2/$kid/response",
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_CUSTOMREQUEST => "POST",
     CURLOPT_HTTPHEADER => [
@@ -326,7 +326,7 @@ try {
 
         $pepCh = curl_init();
         curl_setopt_array($pepCh, [
-            CURLOPT_URL            => 'https://ext.digio.in:444/digio-aml/case-manager/client/v1/user/screen',
+            CURLOPT_URL            => $_ENV['DIGIO_BASE_URL'].'/digio-aml/case-manager/client/v1/user/screen',
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => json_encode($pepPayload),
@@ -424,7 +424,7 @@ try {
 
 $imgCurl = curl_init();
 curl_setopt_array($imgCurl, [
-    CURLOPT_URL => "https://ext.digio.in:444/client/kyc/v2/media/$rid?doc_type=AADHAAR&xml=true",
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL']."/client/kyc/v2/media/$rid?doc_type=AADHAAR&xml=true",
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
         'accept: */*',
@@ -472,7 +472,7 @@ $result = $s3->putObject([
     'ServerSideEncryption' => 'AES256'
 ]);
 
-$url = "https://uat-static.imoneypg.com/".$_ENV['AWS_BUCKET_FOLDER'] . $fileName;
+$url = $_ENV['AWS_BASE_URL'].$_ENV['AWS_BUCKET_FOLDER'] . $fileName;
 
 /* 🔐 ENCRYPT URL */
 $encUrl = enc($url);

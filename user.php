@@ -329,6 +329,110 @@ $current_email = $_SESSION['user']['email'] ?? '';
 }
 .us-act i { font-size: 14px; }
 
+/* delete (red) variant */
+.us-act-del {
+    background: #fee2e2 !important;
+    color: #b91c1c !important;
+    border: 1px solid #fca5a5 !important;
+    margin-left: 5px;
+    cursor: pointer;
+}
+.us-act-del:hover {
+    background: #b91c1c !important;
+    color: #fff !important;
+}
+.us-act-del:disabled,
+.us-act-del.disabled {
+    background: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    border-color: #e2e8f0 !important;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+.us-action-row { display: inline-flex; align-items: center; }
+
+/* delete modal */
+.usm-modal {
+    position: fixed; inset: 0;
+    background: rgba(11,18,32,0.6);
+    backdrop-filter: blur(8px);
+    z-index: 9999; display: none;
+    align-items: center; justify-content: center;
+}
+.usm-modal.show { display: flex; }
+.usm-card {
+    background: #fff; border-radius: 18px; padding: 30px;
+    width: 95%; max-width: 420px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.25);
+    animation: usmPop 0.3s ease;
+}
+@keyframes usmPop {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+.usm-ic {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #dc2626; display: grid; place-items: center;
+    font-size: 32px; margin: 0 auto 18px;
+}
+.usm-card h3 {
+    font-size: 20px; font-weight: 800; color: var(--us-ink);
+    margin: 0 0 6px; text-align: center;
+}
+.usm-sub {
+    color: var(--us-muted); font-size: 13.5px; text-align: center;
+    margin: 0 0 20px; line-height: 1.5;
+}
+.usm-target {
+    background: #fef2f2; border: 1px solid #fecaca;
+    color: #b91c1c; padding: 8px 14px;
+    border-radius: 10px; text-align: center;
+    font-size: 12.5px; font-weight: 600; margin-bottom: 18px;
+}
+.usm-error {
+    background: #fef2f2; border-left: 3px solid #ef4444;
+    color: #b91c1c; padding: 9px 12px; border-radius: 8px;
+    font-size: 12.5px; margin-bottom: 14px; display: none;
+}
+.usm-error.show { display: block; }
+.usm-input-wrap { position: relative; margin-bottom: 14px; }
+.usm-input-wrap i.ic-prefix {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: #94a3b8; font-size: 18px;
+}
+.usm-input {
+    width: 100%; height: 46px; padding: 0 14px 0 42px;
+    border: 1px solid var(--us-line); border-radius: 10px;
+    font-size: 14px; background: #f8fafc;
+}
+.usm-input:focus {
+    outline: none; background: #fff;
+    border-color: #ef4444;
+    box-shadow: 0 0 0 4px rgba(239,68,68,0.10);
+}
+.usm-actions { display: flex; gap: 10px; }
+.usm-btn {
+    flex: 1; padding: 12px; border-radius: 10px;
+    font-weight: 600; font-size: 14px; border: 1px solid transparent;
+    cursor: pointer; transition: 0.2s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.usm-btn-cancel { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+.usm-btn-cancel:hover { background: #e2e8f0; }
+.usm-btn-delete {
+    background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff;
+    box-shadow: 0 6px 18px rgba(239,68,68,0.30);
+}
+.usm-btn-delete:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(239,68,68,0.40); }
+.usm-btn-delete:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+.usm-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff;
+    border-radius: 50%; animation: usmSpin 0.7s linear infinite;
+}
+@keyframes usmSpin { to { transform: rotate(360deg); } }
+
 /* Empty state */
 .us-empty {
     text-align: center;
@@ -484,9 +588,19 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                 </td>
                                 <td><small class="text-muted"><?= $createdBy ?></small></td>
                                 <td class="text-center">
-                                    <a href="update_user.php?id=<?= urlencode($row['id']) ?>" target="_blank" class="us-act">
-                                        <i class="bx bxs-edit"></i> Edit
-                                    </a>
+                                    <div class="us-action-row">
+                                        <a href="update_user.php?id=<?= urlencode($row['id']) ?>" target="_blank" class="us-act">
+                                            <i class="bx bxs-edit"></i> Edit
+                                        </a>
+                                        <?php
+                                            $isCurrentSelf = ($email === $current_email);
+                                        ?>
+                                        <button type="button" class="us-act us-act-del<?= $isCurrentSelf ? ' disabled' : '' ?>"
+                                                <?= $isCurrentSelf ? 'disabled title="You cannot delete your own account"' : '' ?>
+                                                onclick="openUserDeleteModal('<?= htmlspecialchars($row['id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($name, ENT_QUOTES) ?>', '<?= htmlspecialchars($email, ENT_QUOTES) ?>')">
+                                            <i class="bx bxs-trash"></i> Delete
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; endif; ?>
@@ -498,6 +612,93 @@ $current_email = $_SESSION['user']['email'] ?? '';
 
         </div>
     </div>
+
+    <!-- ============ DELETE MODAL ============ -->
+    <div class="usm-modal" id="userDeleteModal">
+        <div class="usm-card">
+            <div class="usm-ic"><i class="bx bxs-error"></i></div>
+            <h3>Permanently Delete User?</h3>
+            <p class="usm-sub">
+                This action is <b>irreversible</b>. Confirm by entering <b>your admin password</b>.
+            </p>
+            <div class="usm-target" id="usmTargetInfo"></div>
+            <div class="usm-error" id="usmError"></div>
+            <div class="usm-input-wrap">
+                <i class="bx bx-lock-alt ic-prefix"></i>
+                <input type="password" class="usm-input" id="usmPassword"
+                       placeholder="Enter your admin password" autocomplete="new-password">
+            </div>
+            <div class="usm-actions">
+                <button type="button" class="usm-btn usm-btn-cancel" onclick="closeUserDeleteModal()">Cancel</button>
+                <button type="button" class="usm-btn usm-btn-delete" id="usmConfirmBtn" onclick="confirmUserDelete()">
+                    <i class="bx bxs-trash"></i> Delete Forever
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /* USER DELETE modal */
+    let usmCurrentId = null;
+    function openUserDeleteModal(id, name, email) {
+        usmCurrentId = id;
+        document.getElementById('usmTargetInfo').textContent = name + ' · ' + email + ' (ID #' + id + ')';
+        document.getElementById('usmPassword').value = '';
+        document.getElementById('usmError').classList.remove('show');
+        document.getElementById('usmError').textContent = '';
+        document.getElementById('userDeleteModal').classList.add('show');
+        setTimeout(() => document.getElementById('usmPassword').focus(), 200);
+    }
+    function closeUserDeleteModal() {
+        document.getElementById('userDeleteModal').classList.remove('show');
+        usmCurrentId = null;
+    }
+    function showUsmError(msg) {
+        const e = document.getElementById('usmError');
+        e.textContent = msg;
+        e.classList.add('show');
+    }
+    function confirmUserDelete() {
+        const pwd = document.getElementById('usmPassword').value.trim();
+        if (!pwd) { showUsmError('Please enter your admin password'); return; }
+        if (!usmCurrentId) { showUsmError('No user selected'); return; }
+
+        const btn = document.getElementById('usmConfirmBtn');
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<span class="usm-spinner"></span> Deleting…';
+        btn.disabled = true;
+
+        const fd = new FormData();
+        fd.append('id', usmCurrentId);
+        fd.append('password', pwd);
+
+        fetch('delete_user.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') {
+                    btn.innerHTML = '<i class="bx bx-check"></i> Deleted';
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    showUsmError(d.message || 'Delete failed');
+                    btn.innerHTML = orig;
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => {
+                showUsmError('Server error');
+                btn.innerHTML = orig;
+                btn.disabled = false;
+            });
+    }
+    document.getElementById('usmPassword').addEventListener('keyup', function (e) {
+        if (e.key === 'Enter') confirmUserDelete();
+    });
+    document.addEventListener('keyup', function (e) {
+        if (e.key === 'Escape' && document.getElementById('userDeleteModal').classList.contains('show')) {
+            closeUserDeleteModal();
+        }
+    });
+    </script>
 
     <script>
     (function () {

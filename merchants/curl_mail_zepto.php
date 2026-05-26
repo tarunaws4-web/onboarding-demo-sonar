@@ -12,7 +12,7 @@ $zeptokey = $_ENV['ZEPTO_MAIL'];
 
 
 curl_setopt_array($curl, [
-    CURLOPT_URL => 'https://api.zeptomail.in/v1.1/email/template',
+    CURLOPT_URL => $_ENV['ZEPTO_MAIL_URL'],
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_CUSTOMREQUEST => 'POST',
     CURLOPT_POSTFIELDS => json_encode($data),

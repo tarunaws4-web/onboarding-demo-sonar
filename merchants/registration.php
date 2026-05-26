@@ -261,7 +261,7 @@ if ($stmt->execute()) {
     $curl = curl_init();
 
     $data = [
-        "template_key" => "2518b.488826b58f8c458a.k1.bb3aa990-2391-11f1-a248-525400c92439.19d06229aa9",
+        "template_key" => $_ENV['ZEPTO_WELCOME_EMAIL_OTP'],
         "from" => [
             "address" => "no-reply@imoneypg.com",
             "name" => "iMoneyPG"

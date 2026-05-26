@@ -98,7 +98,7 @@ if($type=="email"){
     $curl = curl_init();
 
     $data = [
-        "template_key"=>"2518b.488826b58f8c458a.k1.72656940-50fe-11f1-8d78-62d0161cbd93.19e2fd48dd4",
+        "template_key"=>$_ENV['ZEPTO_FORGOT_EMAIL_OTP'],
         "from"=>["address"=>"no-reply@imoneypg.com","name"=>"iMoneyPG"],
         "to"=>[["email_address"=>["address"=>$value,"name"=>"User"]]],
         "merge_info"=>["OTP"=>$otp,"valid_time"=>"10 minutes"]

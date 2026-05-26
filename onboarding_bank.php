@@ -71,10 +71,31 @@
     <!-- cancelled cheque 20 -->
 <div class="col-md-8 step-section " id="step20">
     <div class="mb-3"><span class="back-btn" onclick="goPrev(20)">← Back</span></div>
+
+    <?php
+        $bankVerStatus = strtolower(trim((string)($appData['bankverification'] ?? '')));
+        $bankVerified  = ($bankVerStatus === 'verified');
+    ?>
+    <!-- 🔥 bankverification status — read by script_single.js to enforce cheque upload only when NOT verified -->
+    <input type="hidden" id="bankverification_status" value="<?= htmlspecialchars($bankVerStatus) ?>">
+
     <h2 class="rz-title">Upload Cancelled Cheque</h2>
-    <p class="text-muted mb-4">Upload a cancelled cheque for bank verification.</p>
+    <p class="text-muted mb-4">
+        <?php if ($bankVerified): ?>
+            Bank is already verified — uploading a cancelled cheque is optional.
+        <?php else: ?>
+            Upload a cancelled cheque for bank verification.
+        <?php endif; ?>
+    </p>
     <hr class="my-4">
-    <label class="form-label">Cancelled Cheque</label>
+    <label class="form-label">
+        Cancelled Cheque
+        <?php if (!$bankVerified): ?>
+            <span style="color:#dc2626;font-weight:600">*</span>
+        <?php else: ?>
+            <span class="badge bg-success" style="font-size:10px;padding:3px 8px;border-radius:100px;margin-left:6px">Bank Verified · Optional</span>
+        <?php endif; ?>
+    </label>
     <div class="upload-box">
         <input type="file" id="cancelledchequefile" name="cancelledchequefile" accept=".pdf,.jpeg,.jpg,.png,.webp"
             hidden onchange="previewAndUpload(this,'cancelledchequepreview','cancelledchequefile')">

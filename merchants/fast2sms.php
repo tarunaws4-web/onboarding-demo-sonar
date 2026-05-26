@@ -13,7 +13,7 @@ $fas2key = $_ENV['FAST2SMS'];
 $curl = curl_init();
 
     curl_setopt_array($curl, [
-        CURLOPT_URL => "https://www.fast2sms.com/dev/bulkV2",
+        CURLOPT_URL => $_ENV['FAST_SMS_URL'],
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CUSTOMREQUEST => "POST",
         CURLOPT_POSTFIELDS => json_encode($data),
