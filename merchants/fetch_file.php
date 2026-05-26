@@ -53,7 +53,7 @@ $allowedHosts = [
     'https://kyc.imoneypg.com/',
     'https://kyc.imoneypg.com/onboarding-data/',
     'https://kyc.imoneypg.com/onboarding-data',
-'http://kyc.imoneypg.com/onboarding-data/',
+'https://kyc.imoneypg.com/onboarding-data/',
     'imoneypg-uat-static-onboarding.s3.amazonaws.com',
     'uat-static.imoneypg.com',
     'static.imoneypg.com',
