@@ -292,7 +292,12 @@ foreach ($docData as $key => $value) {
 
     if (!$isUrl && !($hasExt && $hasSlash)) continue;
 
-    /* presigned URL — fallback to original if signing fails */
+    /* URL already usable via proxy; only raw S3 keys need signing */
+    if ($isUrl) {
+        $fileData[$key] = $value;
+        continue;
+    }
+
     $signed = getSignedUrl($value);
     $fileData[$key] = $signed ?: $value;
 }
@@ -4244,6 +4249,34 @@ MOBILE RESPONSIVE
     <!-- pdf-lib for merging PDFs/images -->
     <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
 
+    <script>
+        function getFilePathOnly(fileUrl) {
+            try {
+                return new URL(fileUrl, window.location.href).pathname.toLowerCase();
+            } catch (e) {
+                return String(fileUrl || '').split('?')[0].toLowerCase();
+            }
+        }
+
+        function toFileProxyUrl(fileUrl) {
+            if (!fileUrl) return fileUrl;
+
+            try {
+                const parsed = new URL(fileUrl, window.location.href);
+
+                if (parsed.origin === window.location.origin) {
+                    return parsed.href;
+                }
+
+                if (parsed.protocol === 'https:') {
+                    return "fetch_file.php?url=" + encodeURIComponent(parsed.href);
+                }
+            } catch (e) {}
+
+            return fileUrl;
+        }
+    </script>
+
     <script src="../assets/js/bootstrap.bundle.min.js"></script>
     <!--plugins-->
     <script src="../assets/js/jquery.min.js"></script>
@@ -4586,7 +4619,7 @@ MOBILE RESPONSIVE
                         console.log("📥 Fetching:", key, fileUrl);
 
                         // ✅ PROXY USE (NO CORS ISSUE)
-                        const proxyUrl = "fetch_file.php?url=" + encodeURIComponent(fileUrl);
+                        const proxyUrl = toFileProxyUrl(fileUrl);
 
                         const response = await fetch(proxyUrl, { cache: 'no-store' });
 
@@ -4600,7 +4633,7 @@ MOBILE RESPONSIVE
 
                         // ✅ MIME FIX
                         let mimeType = fetchedBlob.type;
-                        const pathOnly = (fileUrl.split('?')[0] || '').toLowerCase();
+                        const pathOnly = getFilePathOnly(fileUrl);
 
                         // 🔥 FORCE FIX
                         if (!mimeType || mimeType === "application/octet-stream") {
