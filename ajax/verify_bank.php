@@ -85,7 +85,7 @@ if (!empty($errors)) {
 
 ============================================================ */
 $matchedHolder = $accountname;  // placeholder: assume match
-$isVerified    = true;          // placeholder: stub success
+$isVerified    = false;          // placeholder: stub success
 
 if (!$isVerified) {
     echo json_encode([
