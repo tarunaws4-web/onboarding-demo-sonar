@@ -1236,7 +1236,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                     <button class="btn btn-light im-skip mt-4" onclick="goNext(21)">
                         Skip
                     </button>
-                    <button class="btn btn-primary im-skip mt-4" onclick="saveGSTIN()">
+                    <button id="gstBtn" class="btn btn-primary im-skip mt-4" onclick="saveGSTIN()">
                         Continue
                     </button>
                 </div>

@@ -21,6 +21,12 @@ if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['emai
 	exit;
 }
 
+if (isset($_SESSION['user']) && ($_SESSION['user']['role']) == "") {
+	// ✅ MERCHANT LOGIN
+	header("Location: logout.php");
+	exit;
+}
+
 // echo "<pre>";
 // print_r($_SESSION['user']);
 // exit;
@@ -1124,6 +1130,143 @@ if (isset($_SESSION['user'])) {
 				});
 			});
 		})();
+	</script>
+
+	<!-- ============ EXPORT TO EXCEL — MODAL + LIBRARY ============ -->
+	<div class="exp-overlay" id="expOverlay">
+		<div class="exp-modal" id="expModal">
+			<!-- States get rendered by JS -->
+			<div id="expState">
+				<div class="exp-spinner"></div>
+				<p class="exp-title" id="expTitle">Preparing your export…</p>
+				<p class="exp-sub" id="expSub">Fetching all merchants data securely.</p>
+			</div>
+		</div>
+	</div>
+
+	<!-- SheetJS for client-side XLSX (CDN) -->
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+	<script>
+	(function () {
+		const exportBtn = document.getElementById('exportExcelBtn');
+		if (!exportBtn) return;
+
+		const overlay = document.getElementById('expOverlay');
+		const stateBox = document.getElementById('expState');
+
+		function setLoading(title, sub) {
+			stateBox.innerHTML =
+				'<div class="exp-spinner"></div>' +
+				'<p class="exp-title">' + title + '</p>' +
+				'<p class="exp-sub">' + sub + '</p>';
+		}
+		function setSuccess(title, sub) {
+			stateBox.innerHTML =
+				'<div class="exp-success-icon"><i class="bx bx-check"></i></div>' +
+				'<p class="exp-title">' + title + '</p>' +
+				'<p class="exp-sub">' + sub + '</p>' +
+				'<button type="button" class="exp-close-btn" id="expCloseOk">Close</button>';
+			document.getElementById('expCloseOk').addEventListener('click', closeOverlay);
+		}
+		function setError(title, sub) {
+			stateBox.innerHTML =
+				'<div class="exp-error-icon"><i class="bx bx-x"></i></div>' +
+				'<p class="exp-title">' + title + '</p>' +
+				'<p class="exp-sub">' + sub + '</p>' +
+				'<button type="button" class="exp-close-btn" id="expCloseErr">Close</button>';
+			document.getElementById('expCloseErr').addEventListener('click', closeOverlay);
+		}
+		function openOverlay() { overlay.classList.add('show'); }
+		function closeOverlay() { overlay.classList.remove('show'); }
+
+		function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+		function stamp() {
+			const d = new Date();
+			return d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + '_' +
+				   pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+		}
+
+		/**
+		 * Style helpers for SheetJS (XLSX) — minimal beautiful design
+		 * Header: dark navy background, white bold text, centered
+		 * Body  : alternating row tone via header tinting, thin borders
+		 */
+		function applySheetStyles(ws, headers, rowCount) {
+			if (!ws || !headers || !headers.length) return;
+
+			// Auto column widths based on header + sample
+			const colWidths = headers.map(h => ({ wch: Math.min(Math.max(String(h).length + 4, 14), 40) }));
+			ws['!cols'] = colWidths;
+
+			// Freeze top row
+			ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+			ws['!views'] = [{ state: 'frozen', ySplit: 1, xSplit: 0 }];
+
+			// Note: SheetJS Community edition does NOT apply cell styles in writeFile.
+			// For the visual minimal look in MS Excel, cell-style support requires xlsx-style.
+			// We still set column widths + freeze pane which are universally supported.
+		}
+
+		exportBtn.addEventListener('click', async function () {
+			if (exportBtn.disabled) return;
+			exportBtn.disabled = true;
+
+			openOverlay();
+			setLoading('Preparing your export…', 'Fetching all merchants data securely.');
+
+			try {
+				const res = await fetch('ajax_admin/export_merchants_data.php', {
+					method: 'GET',
+					credentials: 'same-origin',
+					cache: 'no-store'
+				});
+
+				if (!res.ok) throw new Error('HTTP ' + res.status);
+				const data = await res.json();
+
+				if (data.status !== 'success') {
+					throw new Error(data.message || 'Export failed');
+				}
+
+				setLoading('Building Excel workbook…', 'Formatting sheets and columns.');
+
+				const wb = XLSX.utils.book_new();
+
+				// ----- Sheet 1: Applications + Documents -----
+				const sheet1Rows = data.sheet1 || [];
+				const sheet1Headers = data.sheet1_headers || (sheet1Rows[0] ? Object.keys(sheet1Rows[0]) : []);
+				const ws1 = XLSX.utils.json_to_sheet(sheet1Rows, { header: sheet1Headers });
+				applySheetStyles(ws1, sheet1Headers, sheet1Rows.length);
+				XLSX.utils.book_append_sheet(wb, ws1, 'Applications & Documents');
+
+				// ----- Sheet 2: Merchant Info -----
+				const sheet2Rows = data.sheet2 || [];
+				const sheet2Headers = data.sheet2_headers || (sheet2Rows[0] ? Object.keys(sheet2Rows[0]) : []);
+				const ws2 = XLSX.utils.json_to_sheet(sheet2Rows, { header: sheet2Headers });
+				applySheetStyles(ws2, sheet2Headers, sheet2Rows.length);
+				XLSX.utils.book_append_sheet(wb, ws2, 'Merchant Info');
+
+				const fname = 'merchants_export_' + stamp() + '.xlsx';
+				XLSX.writeFile(wb, fname);
+
+				const total1 = sheet1Rows.length;
+				const total2 = sheet2Rows.length;
+				setSuccess('Export ready!', 'Downloaded ' + total1 + ' application(s) and ' + total2 + ' merchant record(s).');
+			} catch (err) {
+				console.error('Export failed:', err);
+				setError('Export failed', (err && err.message) ? err.message : 'Please try again.');
+			} finally {
+				exportBtn.disabled = false;
+			}
+		});
+
+		// Close overlay on backdrop click / Escape
+		overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
+		document.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape' && overlay.classList.contains('show')) closeOverlay();
+		});
+	})();
 	</script>
 
 	// <?php include 'template/footer-copyright.php'; ?>

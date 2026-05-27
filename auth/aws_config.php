@@ -18,11 +18,6 @@ $baseUrl = $_ENV['AWS_BASE_URL'] ?? getenv('AWS_BASE_URL') ?? 'https://kyc.imone
 // $awsKey    = $_ENV['AWS_ACCESS_KEY_ID'];
 // $awsSecret = $_ENV['AWS_SECRET_ACCESS_KEY'];
 
-$s3 = new S3Client([
-    'version' => 'latest',
-    'region'  => $region
-]);
-
 // $s3 = new S3Client([
 //     'version' => 'latest',
 //     'region'  => $region,
@@ -31,6 +26,13 @@ $s3 = new S3Client([
 //         'secret' => $awsSecret,
 //     ],
 // ]);
+
+$s3 = new S3Client([
+    'version' => 'latest',
+    'region'  => $region
+]);
+
+
 
 
 ?>
