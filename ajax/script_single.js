@@ -1384,6 +1384,20 @@ async function continueKYC(isLocked) {
             text.innerText = "Best of Luck!";
             toast.classList.add("success");
 
+            /* 🔥 remove not you button text after 2 sec */
+
+    setTimeout(() => {
+
+        let notYouBtn = document.getElementById("notYouBtn");
+
+        if(notYouBtn){
+
+            notYouBtn.innerHTML = '';
+
+        }
+
+    }, 2000);
+
             // ⏳ WAIT (show success)
             setTimeout(() => {
 

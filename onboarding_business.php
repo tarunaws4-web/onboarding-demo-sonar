@@ -915,7 +915,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
             <div class="kyc-btn-group">
 
                 <?php if (!$isLocked): ?>
-                    <button class="kyc-btn-secondary" onclick="resetKYC()">
+                    <button id="notYouBtn" class="kyc-btn-secondary" onclick="resetKYC()">
                         Not You?
                     </button>
                 <?php endif; ?>
