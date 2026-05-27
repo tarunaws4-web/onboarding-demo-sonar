@@ -541,7 +541,7 @@ function pushApplicationToPG($mysqli, $application_id)
         return ['status' => 'error', 'message' => 'Encryption failed'];
     }
 
-    $apiBody   = ['data' => $encrypted];
+    $apiBody   = ['encrypted_data' => $encrypted];
     $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
     $pgUrl     = $_ENV['IMONEYPG_CALLBACK_URL'];
 
@@ -552,7 +552,6 @@ function pushApplicationToPG($mysqli, $application_id)
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => json_encode($apiBody),
         CURLOPT_HTTPHEADER     => [
-            'Authorization: Bearer ' . $authToken,
             'Content-Type: application/json',
             'Accept: application/json'
         ],

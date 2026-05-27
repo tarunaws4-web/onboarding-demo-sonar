@@ -226,7 +226,7 @@ if ($stmt->execute()) {
 
     /* final API body */
     $apiBody = [
-        "data" => $encryptedPayload
+        "encrypted_data" => $encryptedPayload
     ];
 
     /* 🔥 ⚠️ token .env se utha lo ideally */
@@ -240,7 +240,6 @@ if ($stmt->execute()) {
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => json_encode($apiBody),
         CURLOPT_HTTPHEADER     => [
-            'Authorization: Bearer ' . $authToken,
             'Content-Type: application/json',
             'Accept: application/json'
         ],

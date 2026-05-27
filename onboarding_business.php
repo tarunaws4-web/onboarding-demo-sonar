@@ -504,19 +504,19 @@
     <hr>
 
     <?php
-        $entitySaved      = trim((string)($appData['entity'] ?? ''));
-        $panConfirmation  = strtolower(trim((string)($appData['pan_confirmation'] ?? '')));
-        $entityLocked     = ($panConfirmation === 'verified' && $entitySaved !== '');
+    $entitySaved      = trim((string)($appData['entity'] ?? ''));
+    $panConfirmation  = strtolower(trim((string)($appData['pan_confirmation'] ?? '')));
+    $entityLocked     = ($panConfirmation === 'verified' && $entitySaved !== '');
 
-        /* icon mapping for locked card */
-        $entityIcons = [
-            'Public Ltd.'    => 'bx-buildings',
-            'Pvt. Ltd.'      => 'bx-building-house',
-            'Partnership'    => 'bx-group',
-            'LLP'            => 'bx-briefcase',
-            'Proprietorship' => 'bx-user',
-        ];
-        $lockedIcon = $entityIcons[$entitySaved] ?? 'bx-buildings';
+    /* icon mapping for locked card */
+    $entityIcons = [
+        'Public Ltd.'    => 'bx-buildings',
+        'Pvt. Ltd.'      => 'bx-building-house',
+        'Partnership'    => 'bx-group',
+        'LLP'            => 'bx-briefcase',
+        'Proprietorship' => 'bx-user',
+    ];
+    $lockedIcon = $entityIcons[$entitySaved] ?? 'bx-buildings';
     ?>
 
     <input type="hidden" id="entity" value="<?= htmlspecialchars($entitySaved) ?>">
@@ -528,6 +528,7 @@
             .entity-lock-wrap {
                 margin-top: 12px;
             }
+
             .entity-lock-card {
                 background:
                     linear-gradient(135deg, rgba(240, 253, 244, 0.78), rgba(255, 255, 255, 0.96) 42%, rgba(239, 246, 255, 0.72));
@@ -541,6 +542,7 @@
                 position: relative;
                 overflow: hidden;
             }
+
             .entity-lock-card::before {
                 content: "";
                 position: absolute;
@@ -550,6 +552,7 @@
                 background: radial-gradient(circle, rgba(34, 197, 94, 0.16), transparent 68%);
                 pointer-events: none;
             }
+
             .entity-lock-head {
                 display: flex;
                 align-items: center;
@@ -557,18 +560,25 @@
                 position: relative;
                 z-index: 1;
             }
+
             .entity-lock-ic {
                 width: 54px;
                 height: 54px;
                 border-radius: 16px;
                 background: rgba(239, 246, 255, 0.92);
                 color: #2563eb;
-                display: grid; place-items: center;
+                display: grid;
+                place-items: center;
                 font-size: 28px;
                 flex-shrink: 0;
                 box-shadow: 0 8px 20px rgba(37, 99, 235, 0.10);
             }
-            .entity-lock-body { flex: 1; min-width: 0; }
+
+            .entity-lock-body {
+                flex: 1;
+                min-width: 0;
+            }
+
             .entity-lock-label {
                 font-size: 13px;
                 font-weight: 700;
@@ -579,7 +589,12 @@
                 gap: 6px;
                 letter-spacing: 0.4px;
             }
-            .entity-lock-label i { font-size: 15px; color: #64748b; }
+
+            .entity-lock-label i {
+                font-size: 15px;
+                color: #64748b;
+            }
+
             .entity-lock-name {
                 font-size: 24px;
                 font-weight: 800;
@@ -587,11 +602,13 @@
                 margin: 0;
                 letter-spacing: -0.2px;
             }
+
             .entity-lock-sub {
                 font-size: 13px;
                 color: #64748b;
                 margin: 5px 0 0;
             }
+
             .entity-lock-msg {
                 margin-top: 18px;
                 padding: 13px 15px;
@@ -607,7 +624,12 @@
                 position: relative;
                 z-index: 1;
             }
-            .entity-lock-msg i { font-size: 20px; color: #16a34a; flex-shrink: 0; }
+
+            .entity-lock-msg i {
+                font-size: 20px;
+                color: #16a34a;
+                flex-shrink: 0;
+            }
 
             .entity-lock-continue {
                 display: inline-flex;
@@ -629,11 +651,15 @@
                 position: relative;
                 z-index: 1;
             }
+
             .entity-lock-continue:hover {
                 transform: translateY(-1px);
                 box-shadow: 0 14px 30px rgba(37, 99, 235, 0.26);
             }
-            .entity-lock-continue i { font-size: 18px; }
+
+            .entity-lock-continue i {
+                font-size: 18px;
+            }
         </style>
 
         <div class="entity-lock-wrap">
@@ -658,7 +684,7 @@
                 </div>
 
                 <button type="button" class="entity-lock-continue"
-                        onclick="selectEntity(this, '<?= htmlspecialchars($entitySaved, ENT_QUOTES) ?>', 8)">
+                    onclick="selectEntity(this, '<?= htmlspecialchars($entitySaved, ENT_QUOTES) ?>', 8)">
                     Continue <i class="bx bx-right-arrow-alt"></i>
                 </button>
 
@@ -1126,7 +1152,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     </p>
 
 
-    <label class="form-label">Website 
+    <label class="form-label">Website
         <span style="font-size:12px;color:#888;font-weight:400;">(Optional)</span>
     </label>
     <input type="text" class="form-control mb-3" id="url" placeholder="https://example.com"
@@ -1201,9 +1227,30 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
             <div id="gstin-error" class="text-danger small d-none"></div>
 
 
-            <button id="gstBtn" class="btn btn-primary im-button" onclick="saveGSTIN()">
-                Continue
-            </button>
+
+            <?php if (strtolower(trim($appData['entity'])) == 'proprietorship') { ?>
+
+                <!-- Proprietorship button -->
+
+                <div class="d-flex gap-2 mt-4">
+                    <button class="btn btn-light im-skip mt-4" onclick="goNext(21)">
+                        Skip
+                    </button>
+                    <button class="btn btn-primary im-skip mt-4" onclick="saveGSTIN()">
+                        Continue
+                    </button>
+                </div>
+
+            <?php } else { ?>
+
+                <!-- Normal button -->
+                <button id="gstBtn" class="btn btn-primary im-button" onclick="saveGSTIN()">
+                    Continue
+                </button>
+
+            <?php } ?>
+
+
         </div>
     <?php } else { ?>
         <div
@@ -1227,17 +1274,17 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 <!-- step22 Company/Business Name -->
 <div class="col-md-8 step-section " id="step22">
 
- <div class="mb-3">
-            <span class="back-btn" onclick="goPrev(22)">← Back</span>
-        </div>
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(22)">← Back</span>
+    </div>
 
-        <h2 class="rz-title">Verify Business Details</h2>
+    <h2 class="rz-title">Verify Business Details</h2>
 
-        <p class="text-muted mb-4">
-            We fetched your business details from GSTIN. Please review and update if required.
-        </p>
+    <p class="text-muted mb-4">
+        We fetched your business details from GSTIN. Please review and update if required.
+    </p>
 
-        <hr class="my-4">
+    <hr class="my-4">
 
     <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
 
@@ -1251,7 +1298,12 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <label class="form-label">Company Name</label>
 
                 <input type="text" class="form-control" id="businessname" value="<?= $appData['businessname'] ?>"
-                    placeholder="Company Name" readonly>
+                    placeholder="Company Name" <?= $isProprietorship ? '' : 'readonly' ?>>
+            </div>
+            <div id="businessError"
+
+                class="text-danger small mt-1 d-none">
+
             </div>
 
             <!-- GST STATUS -->
@@ -1262,8 +1314,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
                 <input type="text" class="form-control" id="gststatus" maxlength="20"
                     value="<?= !empty($appData['gststatus']) ? htmlspecialchars($appData['gststatus']) : 'Not Defined' ?>"
-                    readonly>
-
+                    readonly disabled style="cursor:not-allowed;background:#f1f5f9;">
             </div>
 
             <!-- GST STATUS -->
@@ -1273,7 +1324,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <label class="form-label">Nature of Business</label>
 
                 <input type="text" class="form-control" id="nob" maxlength="20"
-                    value="<?= !empty($appData['nob']) ? htmlspecialchars($appData['nob']) : 'Not Defined' ?>" readonly>
+                    value="<?= !empty($appData['nob']) ? htmlspecialchars($appData['nob']) : 'Not Defined' ?>" <?= $isProprietorship ? '' : 'readonly' ?>>
 
             </div>
 
@@ -1284,7 +1335,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <label class="form-label">Date of Incorporation</label>
 
                 <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()"
-                    readonly style="pointer-events: none;">
+                    <?= $isProprietorship ? '' : 'readonly' ?>>
 
                 <small class="text-muted">
 
@@ -1301,17 +1352,33 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             <div>
 
-                <div class="mt-2 text-danger small">
+                <!-- <div class="mt-2 text-danger small">
                     Once you continue, you won't be able to edit your GST number.*
-                </div>
+                </div> -->
 
                 <div class="d-flex gap-2 mt-4">
-                    <button class="btn btn-light im-skip mt-4" onclick="nextStepUI(26)">
-                        Not You?
-                    </button>
-                    <button class="btn btn-primary im-skip mt-4"  onclick="saveBusinessDetails()">
-                        Continue
-                    </button>
+
+                    <?php if (strtolower(trim($appData['entity'])) == 'proprietorship') { ?>
+
+                        <!-- Proprietorship button -->
+                        <button class="btn btn-primary im-skip mt-4" onclick="savePropBusinessDetails()">
+                            Continue
+                        </button>
+
+                    <?php } else { ?>
+
+                        <!-- Normal button -->
+                        <button class="btn btn-light im-skip mt-4" onclick="nextStepUI(26)">
+                            Not You?
+                        </button>
+                        <button class="btn btn-primary im-skip mt-4" onclick="saveBusinessDetails()">
+                            Continue
+                        </button>
+
+                    <?php } ?>
+
+
+
                 </div>
 
             </div>
@@ -1360,7 +1427,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     <div class="mb-3">
         <label class="form-label">Registered Business Address</label>
         <input type="text" class="form-control" id="registeredbsuiness" placeholder="Enter Registered Address"
-            value="<?= $appData['registeredbsuiness'] ?>" readonly style="pointer-events:none;">
+            value="<?= $appData['registeredbsuiness'] ?>"<?= $isProprietorship ? '' : 'readonly' ?>>
     </div>
 
 
@@ -1654,7 +1721,7 @@ if (!empty($appData['pan_status'])) {
                             View Document
                         </a>
                     </div>
-                <?php }
+            <?php }
             }
             ?>
         </div>
@@ -1669,14 +1736,14 @@ if (!empty($appData['pan_status'])) {
 <!-- Gstin File -->
 
 <div class="col-md-8 step-section " id="step26">
-     <div class="mb-3">
-            <span class="back-btn" onclick="goPrev(26)">← Back</span>
-        </div>
-        <h2 class="rz-title">Upload GSTIN Certificate</h2>
-        <p class="text-muted mb-4">
-            Upload your GST registration certificate issued by the GST department.
-        </p>
-        <hr class="my-4">
+    <div class="mb-3">
+        <span class="back-btn" onclick="goPrev(26)">← Back</span>
+    </div>
+    <h2 class="rz-title">Upload GSTIN Certificate</h2>
+    <p class="text-muted mb-4">
+        Upload your GST registration certificate issued by the GST department.
+    </p>
+    <hr class="my-4">
     <?php if (($appData['gst_verified'] ?? '') !== 'verified') { ?>
 
         <div id="gst_upload_box">
@@ -1705,7 +1772,7 @@ if (!empty($appData['pan_status'])) {
                                 View Document
                             </a>
                         </div>
-                    <?php }
+                <?php }
                 }
                 ?>
             </div>
@@ -1749,7 +1816,7 @@ if (!empty($appData['pan_status'])) {
                     <div><?= basename($docData['personalpanfile']) ?></div>
                 <?php } else { ?>
                     <div>📄 <a href="<?= $docData['personalpanfile'] ?>" target="_blank">View Document</a></div>
-                <?php }
+            <?php }
             } ?>
         </div>
         <div id="PanMsg" class="text-danger small mt-2"></div>
@@ -1787,7 +1854,7 @@ if (!empty($appData['pan_status'])) {
                     <div><?= basename($docData['aadhaarfile']) ?></div>
                 <?php } else { ?>
                     <div>📄 <a href="<?= $docData['aadhaarfile'] ?>" target="_blank">View Document</a></div>
-                <?php }
+            <?php }
             } ?>
         </div>
         <div id="AadhaarMsg" class="text-danger small mt-2"></div>
@@ -1828,7 +1895,7 @@ if (!empty($appData['pan_status'])) {
                     <div><?= basename($docData['addressfile']) ?></div>
                 <?php } else { ?>
                     <div>📄 <a href="<?= $docData['addressfile'] ?>" target="_blank">View Document</a></div>
-                <?php }
+            <?php }
             } ?>
         </div>
         <div id="AddressMsg" class="text-danger small mt-2"></div>

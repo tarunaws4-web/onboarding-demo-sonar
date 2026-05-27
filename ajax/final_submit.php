@@ -267,7 +267,7 @@ include "send_onboarding_sms.php";
         if ($encryptedPayload) {
 
             $apiBody = [
-                "data" => $encryptedPayload
+                "encrypted_data" => $encryptedPayload
             ];
 
             $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
@@ -279,7 +279,6 @@ include "send_onboarding_sms.php";
                 CURLOPT_POST           => true,
                 CURLOPT_POSTFIELDS     => json_encode($apiBody),
                 CURLOPT_HTTPHEADER     => [
-                    'Authorization: Bearer ' . $authToken,
                     'Content-Type: application/json',
                     'Accept: application/json'
                 ],
@@ -354,7 +353,7 @@ include "send_onboarding_sms.php";
         if ($techEncrypted) {
 
             $techBody = [
-                "data" => $techEncrypted
+                "encrypted_data" => $techEncrypted
             ];
 
             $techToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
@@ -367,7 +366,6 @@ include "send_onboarding_sms.php";
                 CURLOPT_POST           => true,
                 CURLOPT_POSTFIELDS     => json_encode($techBody),
                 CURLOPT_HTTPHEADER     => [
-                    'Authorization: Bearer ' . $techToken,
                     'Content-Type: application/json',
                     'Accept: application/json'
                 ],

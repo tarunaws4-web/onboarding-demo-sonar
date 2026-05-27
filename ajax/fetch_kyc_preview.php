@@ -171,7 +171,13 @@ $data = [
         : ''
     ).decryptData($app['fullname']),
 
-    "designation" => decryptData($app['designation']),
+   "designation" => !empty(decryptData($app['designation']))
+    ? decryptData($app['designation'])
+    : (
+        strtolower(trim(decryptData($app['entity']))) == 'proprietorship'
+            ? 'Proprietor'
+            : ''
+      ),
     "number" => decryptData($app['number']),
     "personalemail" => decryptData($app['personalemail']),
     "aadhaarnumber" => decryptData($app['aadhaarnumber']),

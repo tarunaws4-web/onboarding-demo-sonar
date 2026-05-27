@@ -15,12 +15,16 @@ $bucket  = $_ENV['AWS_BUCKET'] ?? getenv('AWS_BUCKET') ?? 'imoneypg-onboarding-d
 $region  = $_ENV['AWS_REGION'] ?? getenv('AWS_REGION') ?? 'ap-south-1';
 $baseUrl = $_ENV['AWS_BASE_URL'] ?? getenv('AWS_BASE_URL') ?? 'https://kyc.imoneypg.com';
 
-// $awsKey    = $_ENV['AWS_ACCESS_KEY_ID'];
-// $awsSecret = $_ENV['AWS_SECRET_ACCESS_KEY'];
+$awsKey    = $_ENV['AWS_ACCESS_KEY_ID'];
+$awsSecret = $_ENV['AWS_SECRET_ACCESS_KEY'];
 
 $s3 = new S3Client([
     'version' => 'latest',
-    'region'  => $region
+    'region'  => $region,
+    'credentials' => [
+        'key'    => $awsKey,
+        'secret' => $awsSecret,
+    ],
 ]);
 
 ?>

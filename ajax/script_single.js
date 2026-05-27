@@ -344,6 +344,7 @@ const flowMap = {
         // 5, // Website / App
 
         // 24, // Registered Address & // Operating Address
+        21, 22,24,
 
 
         /* SIGNATORY 1 */
@@ -927,12 +928,12 @@ async function goNext(currentStep) {
        (later penny-drop API → bankverification=verified → cheque optional) */
     if (currentStep == 20) {
         const bankStatus = (document.getElementById('bankverification_status')?.value || '')
-                                .toLowerCase().trim();
+            .toLowerCase().trim();
 
         if (bankStatus !== 'verified') {
             const preview = document.getElementById('cancelledchequepreview');
             const hasFile = preview && preview.innerHTML.trim() !== '';
-            const msg     = document.getElementById('ChequeMsg');
+            const msg = document.getElementById('ChequeMsg');
 
             if (!hasFile) {
                 if (msg) {
@@ -1004,6 +1005,27 @@ async function goNext(currentStep) {
             saveFlowStep(forcedStep);
 
             return false; // 🔥 stop further execution
+        }
+    }
+
+    if (currentStep == 22) {
+        let businessvalue = document.getElementById("businessname").value;
+        let errorDiv = document.getElementById("businessError");
+
+        if (businessvalue == '') {
+
+            errorDiv.classList.remove("d-none");
+
+            errorDiv.innerText = "Business name is required";
+
+            return false;
+
+        }
+
+        else {
+
+            errorDiv.classList.add("d-none");
+
         }
     }
 
@@ -4568,8 +4590,8 @@ function validateAllStepsDB() {
             // 🏦 CHEQUE SKIP — agar bank already verified hai to cancelled cheque optional
             if (field === "cancelledchequefile") {
                 /* check multiple sources to be safe */
-                const fromDom  = (document.getElementById('bankverification_status')?.value || '').toString().toLowerCase().trim();
-                const fromKyc  = (kycData.bankverification || '').toString().toLowerCase().trim();
+                const fromDom = (document.getElementById('bankverification_status')?.value || '').toString().toLowerCase().trim();
+                const fromKyc = (kycData.bankverification || '').toString().toLowerCase().trim();
                 if (fromDom === 'verified' || fromKyc === 'verified') return;
             }
 
@@ -4747,7 +4769,7 @@ async function submitFinal() {
             setTimeout(() => {
                 window.location.href = "dashboard.php";
             }, 3000);
-            
+
 
 
         } else {
@@ -5229,6 +5251,50 @@ function saveBusinessDetails() {
 
 }
 
+function savePropBusinessDetails() {
+
+    let application_id = document.getElementById("application_id").value;
+
+    let businessname = document.getElementById("businessname").value;
+    let gststatus = document.getElementById("gststatus").value;
+    let doi = document.getElementById("doi").value;
+
+
+    fetch("ajax/update_prop_gst_verified.php", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+
+        body:
+            "application_id=" + application_id +
+            "&businessname=" + encodeURIComponent(businessname) +
+            "&gststatus=" + encodeURIComponent(gststatus) +
+            "&doi=" + encodeURIComponent(doi)
+
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            // console.log("raw RESPONSE:", data);
+            if (data.status === "success") {
+
+                goNext(22)
+
+            }
+            else {
+
+                alert(data.message)
+
+            }
+
+        })
+
+}
+
+
 function lockGSTUI() {
 
     let gstEl = document.getElementById("gstin");
@@ -5486,7 +5552,7 @@ function validateStep29Docs() {
 
     }
 
-    
+
 
     /* entity based rules */
 

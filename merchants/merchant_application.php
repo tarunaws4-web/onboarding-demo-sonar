@@ -360,6 +360,9 @@ function imageToBase64($url)
     return 'data:' . $mime . ';base64,' . base64_encode($data);
 }
 
+$isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
+
+
 ?>
 
 <!doctype html>
@@ -2810,11 +2813,11 @@ MOBILE RESPONSIVE
                                                     <td>GSTIN</td>
                                                     <td><span id="gstin"></span></td>
                                                 </tr>
-                                                <tr>
-                                                    <td>Business PAN Number</td>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
+                                                    <td >Business PAN Number</td>
                                                     <td><span id="pan"></span></td>
                                                 </tr>
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>Business PAN Name</td>
                                                     <td><span
                                                             id="pan"><?php echo $appData['business_pan_name'] ?></span>
@@ -2856,7 +2859,7 @@ MOBILE RESPONSIVE
                                                     <td>Business Contact Number</td>
                                                     <td><span id="businessnumber"></span></td>
                                                 </tr>
-                                                <tr>
+                                                <tr >
                                                     <td>Support Email ID</td>
                                                     <td><span id="supportemail"></span></td>
                                                 </tr>
@@ -2881,7 +2884,10 @@ MOBILE RESPONSIVE
                                                     </tr>
                                                     <tr>
                                                         <td>Designation</td>
-                                                        <td><span id="designation"></span></td>
+                                                        <td><span id="designation"><?= strtolower(trim($appData['entity'])) == 'proprietorship'
+    ? 'Proprietor'
+    : (!empty($app['designation']) ? decryptData($app['designation']) : 'Not added')
+?></span></td>
                                                     </tr>
                                                     <tr>
                                                         <td>Mobile Number</td>
@@ -2941,7 +2947,7 @@ MOBILE RESPONSIVE
                                             </div><br>
 
                                             <!-- 3. Authorized Signatory 2 -->
-                                            <div>
+                                            <div style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                 <h5 class="fw-bold mt-2" style="color:rgb(3, 106, 216);">3. Authorized
                                                     Signatory Details 2 (If any)</h5>
                                                 <table class="table table-bordered align-middle">
@@ -3204,11 +3210,11 @@ MOBILE RESPONSIVE
                                                         </td>
                                                     </tr>
                                                     <!-- for signatory 2 -->
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td colspan="2" class="text-primary"
                                                             style="margin-bottom: -10px;">Authorized Director 2</td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Aadhaar Card</td>
                                                         <td>
                                                             <div id="aadhaaradnfilepreview">
@@ -3225,7 +3231,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>PAN Card</td>
                                                         <td>
                                                             <div id="personalpanadnfilepreview">
@@ -3243,7 +3249,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Photograph</td>
                                                         <td>
                                                             <div id="signatoryphotoadnfilepreview">
@@ -3261,7 +3267,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Signature</td>
                                                         <td>
                                                             <div id="signatorysignadnfilepreview">
@@ -3279,7 +3285,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Address (Aadhaar Card/ Electricity Bill / Telephonic Bill /
                                                             Proof of gas connection / Water Bi/ Voter ID Card)</td>
                                                         <td>
@@ -3297,7 +3303,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Cancelled Cheque</td>
                                                         <td>
                                                             <div id="cancelledchequefileadn">
@@ -3320,7 +3326,7 @@ MOBILE RESPONSIVE
                                                         <td colspan="2" class="text-primary fw-bold"
                                                             style="color:rgb(3, 106, 216);">Business Documents</td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Certificate of Incorporation (COI) / Business Registration
                                                             Certificate</td>
                                                         <td>
@@ -3338,7 +3344,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Memorandum of Association (MOA)</td>
                                                         <td>
                                                             <div id="moafilepreview">
@@ -3355,7 +3361,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Articles of Association (AOA) </td>
                                                         <td>
                                                             <div id="aoafilepreview">
@@ -3372,7 +3378,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Board Resolution (BR) / Letter of Authorization for
                                                             Signatory</td>
                                                         <td>
@@ -3424,7 +3430,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>List of Directors/Partners/Beneficial Ownership (BO)</td>
                                                         <td>
                                                             <div id="bofilepreview">
@@ -3443,7 +3449,7 @@ MOBILE RESPONSIVE
                                                     </tr>
                                                     </tr>
 
-                                                    <tr>
+                                                    <tr >
                                                         <td>Rent Agreement / Lease Agreement / Property Tax Receipt
                                                             (Mandatory if there is a change in address of Principal
                                                             Place Of Business ) *</td>
