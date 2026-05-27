@@ -29,6 +29,11 @@ if (isset($_SESSION['user']) && ($_SESSION['user']['role']) == "") {
 	exit;
 }
 
+if($_SESSION['user']['role'] == ""){
+	header("Location: logout.php");
+	exit;
+}
+
 // echo "<pre>";
 // print_r($_SESSION['user']);
 // exit;
