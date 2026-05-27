@@ -795,7 +795,7 @@ const stepFieldMap = {
     21: ["gstin"],
     22: ["doi"],
     23: ["businessname"],
-    24: ["operatingaddress"],
+    24: ["registeredbsuiness","operatingaddress"],
 
     /* CONTACT */
     25: ["businessnumber", "supportemail"],
@@ -867,6 +867,7 @@ const fieldLabelMap = {
     gstin: "GSTIN",
     doi: "Date of Incorporation",
     businessname: "Business Name",
+    registeredbsuiness : "Registered Address",
     operatingaddress: "Business Address",
     pan: "Business PAN",
 
@@ -4598,7 +4599,8 @@ function validateAllStepsDB() {
 
             // 🔥 GST FILE SKIP
             if (field === "gstinfile") return;
-            // 🔥 STEP 29 KO SKIP KARO (handle separately)
+            // 🔥 STEP 29 KO SKIP KARO (handle separately)'
+            if(field == "gstin" && entity == "Proprietorship") return;
             if (step == 29) return;
 
             // 🏦 CHEQUE SKIP — agar bank already verified hai to cancelled cheque optional
@@ -5042,6 +5044,22 @@ function saveBusinessAddress() {
     let reg = document.getElementById("registeredbsuiness").value
     let op = document.getElementById("operatingaddress").value
     let appId = document.getElementById("application_id").value
+
+     /* error div */
+
+    let errorDiv = document.getElementById("operatingaddress-error");
+
+    /* 🔥 required validation */
+
+    if (reg == '') {
+
+        errorDiv.classList.remove("d-none");
+
+        errorDiv.innerText = "Registered business address is required";
+
+        return false;
+
+    }
 
     fetch("ajax/save_business_address.php", {
         method: "POST",
