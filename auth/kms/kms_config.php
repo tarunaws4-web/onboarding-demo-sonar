@@ -10,16 +10,12 @@ $dotenv->load();
 
 $region = $_ENV['AWS_REGION'] ?? 'ap-south-1';
 
-$kmskey = $_ENV['AWS_KMS_KEY'];
-$kmssecret = $_ENV['AWS_KMS_SECRET'];
+// $kmskey = $_ENV['AWS_KMS_KEY'];
+// $kmssecret = $_ENV['AWS_KMS_SECRET'];
 
 $kmsClient = new KmsClient([
     'version' => 'latest',
-    'region'  => $region,
-    'credentials' => [
-        'key'    => $kmskey,
-        'secret' => $kmssecret,
-    ]
+    'region'  => $region
 ]);
 
 $KMS_KEY_ID = $_ENV['AWS_KMS_KEY_ID'] ?? null;
