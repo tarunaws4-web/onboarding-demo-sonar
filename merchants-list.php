@@ -811,8 +811,6 @@ if (isset($_SESSION['user'])) {
 
 			<!-- 📊 STAT CARDS -->
 			<div class="stat-row">
-				<?php echo "hello";
-echo $_SESSION['user']['role']; ?>
 				<div class="stat-card stat-blue">
 					<div class="stat-ic"><i class="bx bx-buildings"></i></div>
 					<div class="stat-body">
