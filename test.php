@@ -17,10 +17,10 @@ include 'auth/kms/kms_helper.php';
    🔥 HARD CODED VALUES
 ========================================= */
 
-$name     = "Suraj Pandey";
-$email    = "suraj@test.com";
-$phone    = "9876543210";
-$password = "Test@123";
+$name     = "TestingAdmin";
+$email    = "surajhu@admin.com";
+$phone    = "9999409345";
+$password = "Merchant@123hu$%";
 
 /* =========================================
    🔥 SPLIT NAME
@@ -90,10 +90,7 @@ $authPayload = [
     "last_name"   => $last_name,
     "contact_no"  => $phone,
     "password"    => $password,
-    "user_type"   => "merchant",
-
-    "created_at"  => date('Y-m-d H:i:s'),
-    "application" => "merchant_auth"
+    "user_type"   => "merchant"
 ];
 
 /* =========================================
@@ -103,7 +100,7 @@ $authPayload = [
 $encryptedPayload = encryptFullPayload($authPayload);
 
 $apiBody = [
-    "data" => $encryptedPayload
+    "encrypted_data" => $encryptedPayload
 ];
 
 /* =========================================
