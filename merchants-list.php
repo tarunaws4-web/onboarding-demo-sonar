@@ -4,11 +4,13 @@
 
 include 'db.php';
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 session_start();
+
+
 
 
 include __DIR__ . '/auth/kms/kms_config.php';
@@ -804,6 +806,8 @@ if (isset($_SESSION['user'])) {
 
 			<!-- 📊 STAT CARDS -->
 			<div class="stat-row">
+				<?php echo "hello";
+echo $_SESSION['user']['role']; ?>
 				<div class="stat-card stat-blue">
 					<div class="stat-ic"><i class="bx bx-buildings"></i></div>
 					<div class="stat-body">
