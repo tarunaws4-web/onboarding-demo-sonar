@@ -238,6 +238,7 @@ if (!$isAdminUser) {
     $sessionUsername = decryptValue($_SESSION['merchant_info']['username'] ?? '');
 
     if ($merDataDecrypted['username'] !== $sessionUsername) {
+        header("Location: ../logout.php");
         die("❌ Unauthorized Access");
     }
 }
