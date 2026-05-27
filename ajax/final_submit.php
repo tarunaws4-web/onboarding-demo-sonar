@@ -358,7 +358,7 @@ include "send_onboarding_sms.php";
             ];
 
             $techToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
-            $techUrl   = 'https://uatauth.imoneypg.com/perm/merchant/create/';
+            $techUrl   = $_ENV['IMONEYPG_MERCHANT_CREATE'];
 
             $techCh = curl_init();
             curl_setopt_array($techCh, [
