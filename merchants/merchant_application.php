@@ -220,7 +220,7 @@ $stmt->bind_param("s", $application_id);
 $stmt->execute();
 $merData = $stmt->get_result()->fetch_assoc();
 
-if (!$merData) {
+if (!$merData && $_SESSION['user']['role'] !== 'admin')  {
     die("❌ Application not found");
 }
 

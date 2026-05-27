@@ -363,6 +363,229 @@ if ($result) {
     margin-bottom: 10px;
 }
 
+/* Delete action button */
+.mi-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    cursor: pointer;
+    transition: 0.2s ease;
+    font-size: 17px;
+}
+.mi-action-btn:hover {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(239, 68, 68, 0.30);
+    transform: translateY(-1px);
+}
+
+/* ============ DELETE MODAL ============ */
+.mi-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    animation: miFade 0.2s ease;
+}
+.mi-modal-overlay.show { display: flex; }
+@keyframes miFade { from { opacity: 0 } to { opacity: 1 } }
+
+.mi-modal {
+    background: #fff;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 440px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.30);
+    animation: miSlide 0.25s ease;
+}
+@keyframes miSlide {
+    from { opacity: 0; transform: translateY(20px) scale(.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.mi-modal-header {
+    padding: 28px 28px 6px;
+    text-align: center;
+    position: relative;
+}
+.mi-modal-close {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 32px; height: 32px;
+    border: none;
+    background: #f1f5f9;
+    color: #64748b;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: grid; place-items: center;
+    transition: 0.2s;
+}
+.mi-modal-close:hover { background: #e2e8f0; color: #0f172a; }
+
+.mi-modal-icon {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #dc2626;
+    display: grid; place-items: center;
+    font-size: 32px;
+    box-shadow: 0 8px 22px rgba(239, 68, 68, 0.18);
+}
+.mi-modal-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 6px;
+    letter-spacing: -0.3px;
+}
+.mi-modal-sub {
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.mi-modal-body {
+    padding: 18px 28px 8px;
+}
+.mi-info-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+}
+.mi-info-card .mi-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+}
+.mi-info-card .mi-row .lbl {
+    color: #64748b;
+    font-weight: 600;
+}
+.mi-info-card .mi-row .val {
+    color: #0f172a;
+    font-weight: 600;
+    text-align: right;
+    word-break: break-all;
+}
+
+.mi-warn-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #92400e;
+    font-size: 12px;
+    line-height: 1.5;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.mi-warn-box i { font-size: 17px; flex-shrink: 0; color: #d97706; }
+
+.mi-pw-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 6px;
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.mi-pw-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 13.5px;
+    transition: 0.2s ease;
+}
+.mi-pw-input:focus {
+    outline: none;
+    border-color: #ef4444;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.10);
+}
+
+.mi-modal-error {
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 8px;
+    min-height: 16px;
+}
+
+.mi-modal-footer {
+    padding: 12px 28px 24px;
+    display: flex;
+    gap: 10px;
+}
+.mi-btn {
+    flex: 1;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.mi-btn-cancel {
+    background: #f1f5f9;
+    color: #475569;
+}
+.mi-btn-cancel:hover { background: #e2e8f0; }
+.mi-btn-danger {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.30);
+}
+.mi-btn-danger:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(239, 68, 68, 0.40); }
+.mi-btn-danger:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Toast */
+.mi-toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.20);
+    z-index: 10000;
+    display: none;
+    animation: miSlide 0.25s ease;
+}
+.mi-toast.ok { background: linear-gradient(135deg, #16a34a, #15803d); }
+.mi-toast.err { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
 /* Responsive */
 @media (max-width: 1100px) {
     .mi-stat-row { grid-template-columns: repeat(2, 1fr); }
@@ -448,13 +671,14 @@ if ($result) {
                         <th>IP Address</th>
                         <th>Status</th>
                         <th>Last Activity</th>
+                        <th style="text-align:center;">Action</th>
                     </tr>
                 </thead>
 
                 <tbody id="userlist">
                 <?php if (count($rows) === 0): ?>
                     <tr>
-                        <td colspan="8" class="mi-empty">
+                        <td colspan="9" class="mi-empty">
                             <i class="bx bx-user-x"></i>
                             No merchants found
                         </td>
@@ -523,6 +747,17 @@ if ($result) {
                                 <span class="mi-sec">—</span>
                             <?php endif; ?>
                         </td>
+                        <td style="text-align:center;">
+                            <button type="button"
+                                    class="mi-action-btn js-del-btn"
+                                    title="Delete merchant"
+                                    data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
+                                    data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
+                                    data-email="<?= htmlspecialchars($row['email'] ?? '', ENT_QUOTES) ?>"
+                                    data-app="<?= htmlspecialchars($row['application_id'] ?? '', ENT_QUOTES) ?>">
+                                <i class="bx bx-trash"></i>
+                            </button>
+                        </td>
                     </tr>
                 <?php endforeach; endif; ?>
                 </tbody>
@@ -533,6 +768,48 @@ if ($result) {
 
 </div>
 </div>
+
+<!-- ============ DELETE CONFIRMATION MODAL ============ -->
+<div class="mi-modal-overlay" id="delMerchantOverlay">
+    <div class="mi-modal" role="dialog" aria-modal="true">
+        <div class="mi-modal-header">
+            <button type="button" class="mi-modal-close" id="delMerchantClose" aria-label="Close">
+                <i class='bx bx-x'></i>
+            </button>
+            <div class="mi-modal-icon"><i class='bx bx-trash'></i></div>
+            <h3 class="mi-modal-title">Delete Merchant?</h3>
+            <p class="mi-modal-sub">This action cannot be undone.<br>The merchant's account &amp; sessions will be removed.</p>
+        </div>
+
+        <div class="mi-modal-body">
+            <div class="mi-info-card" id="delMerchantInfo">
+                <!-- info filled by JS -->
+            </div>
+
+            <div class="mi-warn-box">
+                <i class='bx bx-info-circle'></i>
+                <span>The application will be marked as <b>Rejected</b> and moved to the Rejected Applications tab. Original application data is preserved for audit.</span>
+            </div>
+
+            <label class="mi-pw-label" for="delMerchantPw">Confirm with admin password</label>
+            <input type="password"
+                   id="delMerchantPw"
+                   class="mi-pw-input"
+                   autocomplete="off"
+                   placeholder="Enter your password">
+            <div class="mi-modal-error" id="delMerchantError"></div>
+        </div>
+
+        <div class="mi-modal-footer">
+            <button type="button" class="mi-btn mi-btn-cancel" id="delMerchantCancel">Cancel</button>
+            <button type="button" class="mi-btn mi-btn-danger" id="delMerchantConfirm">
+                <i class='bx bx-trash'></i> Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="mi-toast" id="miToast"></div>
 
 <script>
 (function () {
@@ -561,6 +838,131 @@ if ($result) {
         activeFilter = this.dataset.filter || 'all';
         apply();
     }));
+})();
+
+/* ============ DELETE MERCHANT FLOW ============ */
+(function () {
+    const overlay  = document.getElementById('delMerchantOverlay');
+    const closeBtn = document.getElementById('delMerchantClose');
+    const cancelBtn= document.getElementById('delMerchantCancel');
+    const confirmBtn = document.getElementById('delMerchantConfirm');
+    const infoBox  = document.getElementById('delMerchantInfo');
+    const pwInput  = document.getElementById('delMerchantPw');
+    const errBox   = document.getElementById('delMerchantError');
+    const toast    = document.getElementById('miToast');
+
+    let currentId  = null;
+    let currentRow = null;
+
+    function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'
+        }[m]));
+    }
+
+    function openModal(btn) {
+        currentId  = btn.dataset.merchantId || '';
+        currentRow = btn.closest('tr');
+        const name  = btn.dataset.name  || '—';
+        const email = btn.dataset.email || '—';
+        const app   = btn.dataset.app   || '—';
+
+        infoBox.innerHTML =
+            '<div class="mi-row"><span class="lbl">Merchant ID</span><span class="val">' + escapeHtml(currentId) + '</span></div>' +
+            '<div class="mi-row"><span class="lbl">Name</span><span class="val">' + escapeHtml(name) + '</span></div>' +
+            '<div class="mi-row"><span class="lbl">Email</span><span class="val">' + escapeHtml(email) + '</span></div>' +
+            '<div class="mi-row"><span class="lbl">Application</span><span class="val">' + escapeHtml(app) + '</span></div>';
+
+        pwInput.value = '';
+        errBox.textContent = '';
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = "<i class='bx bx-trash'></i> Delete";
+
+        overlay.classList.add('show');
+        setTimeout(() => pwInput.focus(), 60);
+    }
+
+    function closeModal() {
+        overlay.classList.remove('show');
+        currentId  = null;
+        currentRow = null;
+        pwInput.value = '';
+        errBox.textContent = '';
+    }
+
+    function showToast(msg, type) {
+        toast.textContent = msg;
+        toast.className = 'mi-toast ' + (type || 'ok');
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    document.querySelectorAll('.js-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => openModal(btn));
+    });
+
+    closeBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal();
+    });
+
+    pwInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') confirmBtn.click();
+    });
+
+    confirmBtn.addEventListener('click', async () => {
+        const pw = pwInput.value.trim();
+        if (!pw) {
+            errBox.textContent = 'Please enter your password.';
+            pwInput.focus();
+            return;
+        }
+        if (!currentId) {
+            errBox.textContent = 'No merchant selected.';
+            return;
+        }
+
+        confirmBtn.disabled = true;
+        confirmBtn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Deleting…";
+        errBox.textContent = '';
+
+        try {
+            const fd = new FormData();
+            fd.append('merchant_id', currentId);
+            fd.append('password', pw);
+
+            const res = await fetch('delete_merchant.php', {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin'
+            });
+            const text = await res.text();
+
+console.log(text);
+
+const j = JSON.parse(text);
+
+
+            if (j.status === 'success') {
+                // remove row from table
+                if (currentRow && currentRow.parentNode) currentRow.parentNode.removeChild(currentRow);
+                showToast(j.message || 'Merchant deleted', 'ok');
+                closeModal();
+                // reload after a moment so stats refresh
+                setTimeout(() => window.location.reload(), 900);
+            } else {
+                errBox.textContent = j.message || 'Delete failed.';
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = "<i class='bx bx-trash'></i> Delete";
+            }
+        } catch (err) {
+            errBox.textContent = console.log(err);
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = "<i class='bx bx-trash'></i> Delete";
+        }
+    });
 })();
 </script>
 

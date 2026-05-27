@@ -628,6 +628,114 @@ if (isset($_SESSION['user'])) {
 	.pep-pill.pp-safe  { background:#dcfce7; color:#15803d; box-shadow:0 0 0 1px #86efac inset; }
 	.pep-pill.pp-empty { background:#f1f5f9; color:#94a3b8; }
 
+	/* ============ EXPORT TO EXCEL BUTTON ============ */
+	.btn-export-excel {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 9px 16px;
+		background: linear-gradient(135deg, #16a34a, #15803d);
+		color: #fff !important;
+		font-size: 13px;
+		font-weight: 600;
+		border: none;
+		border-radius: 10px;
+		cursor: pointer;
+		transition: 0.2s ease;
+		box-shadow: 0 4px 14px rgba(22, 163, 74, 0.25);
+		text-decoration: none;
+	}
+	.btn-export-excel:hover {
+		transform: translateY(-1px);
+		box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35);
+		background: linear-gradient(135deg, #15803d, #166534);
+	}
+	.btn-export-excel:disabled {
+		opacity: 0.7;
+		cursor: not-allowed;
+		transform: none;
+	}
+	.btn-export-excel i { font-size: 17px; }
+
+	/* ============ EXPORT MODAL/LOADER ============ */
+	.exp-overlay {
+		position: fixed;
+		inset: 0;
+		background: rgba(15, 23, 42, 0.55);
+		backdrop-filter: blur(6px);
+		display: none;
+		align-items: center;
+		justify-content: center;
+		z-index: 9999;
+	}
+	.exp-overlay.show { display: flex; }
+	.exp-modal {
+		background: #fff;
+		border-radius: 18px;
+		padding: 32px 36px;
+		min-width: 320px;
+		max-width: 420px;
+		text-align: center;
+		box-shadow: 0 30px 80px rgba(0,0,0,0.30);
+		animation: expSlide 0.25s ease;
+	}
+	@keyframes expSlide {
+		from { opacity: 0; transform: translateY(20px) scale(.98); }
+		to   { opacity: 1; transform: translateY(0) scale(1); }
+	}
+	.exp-spinner {
+		width: 56px; height: 56px;
+		margin: 0 auto 16px;
+		border-radius: 50%;
+		border: 4px solid #dcfce7;
+		border-top-color: #16a34a;
+		animation: expSpin 0.9s linear infinite;
+	}
+	@keyframes expSpin { to { transform: rotate(360deg); } }
+	.exp-title {
+		font-size: 16px;
+		font-weight: 700;
+		color: #0f172a;
+		margin: 0 0 6px;
+	}
+	.exp-sub {
+		font-size: 12.5px;
+		color: #64748b;
+		margin: 0;
+	}
+	.exp-success-icon {
+		width: 60px; height: 60px;
+		margin: 0 auto 14px;
+		border-radius: 50%;
+		background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+		color: #15803d;
+		display: grid; place-items: center;
+		font-size: 32px;
+	}
+	.exp-error-icon {
+		width: 60px; height: 60px;
+		margin: 0 auto 14px;
+		border-radius: 50%;
+		background: linear-gradient(135deg, #fee2e2, #fecaca);
+		color: #dc2626;
+		display: grid; place-items: center;
+		font-size: 32px;
+	}
+	.exp-close-btn {
+		display: inline-block;
+		margin-top: 18px;
+		padding: 9px 22px;
+		border: none;
+		background: #f1f5f9;
+		color: #334155;
+		font-weight: 600;
+		border-radius: 9px;
+		font-size: 13px;
+		cursor: pointer;
+		transition: 0.2s;
+	}
+	.exp-close-btn:hover { background: #e2e8f0; }
+
 </style>
 
 <div class="wrapper autth-img-cover-login">
@@ -646,12 +754,16 @@ if (isset($_SESSION['user'])) {
 						</ol>
 					</nav>
 				</div>
-				<div class="ms-auto">
+				<div class="ms-auto d-flex align-items-center gap-2">
+					<?php if (isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'admin'): ?>
+					<button type="button" id="exportExcelBtn" class="btn-export-excel" title="Export all merchants data to Excel">
+						<i class='bx bxs-file-export'></i>
+						<span>Export to Excel</span>
+					</button>
+					<?php endif; ?>
 					<div class="btn-group">
 						<button type="button" class="btn btn-primary"><a href="#" style="color:white"
 								target="">Add New Merchant</a></button>
-
-
 					</div>
 				</div>
 			</div>
@@ -663,6 +775,7 @@ if (isset($_SESSION['user'])) {
 				SELECT status, COUNT(*) AS c
 				FROM business_applications
 				WHERE merchant_trash='n'
+				  AND (rejected_application IS NULL OR rejected_application = 'no')
 				GROUP BY status
 			");
 			$stat_total = 0;
@@ -725,7 +838,7 @@ if (isset($_SESSION['user'])) {
 			// Filter merchant_id (static 'n' or dynamic via session)
 			$merchant_id = 'n';
 			// Total records with condition
-			$total_result = mysqli_query($mysqli, "SELECT COUNT(*) AS total FROM business_applications WHERE merchant_trash = '$merchant_id'");
+			$total_result = mysqli_query($mysqli, "SELECT COUNT(*) AS total FROM business_applications WHERE merchant_trash = '$merchant_id' AND (rejected_application IS NULL OR rejected_application = 'no')");
 			if (!$total_result) {
 				die("Count Query Failed: " . mysqli_error($mysqli));
 			}
@@ -734,7 +847,7 @@ if (isset($_SESSION['user'])) {
 			$total_pages = ceil($total_records / $limit);
 
 			// Paginated data with same condition
-			$sql = "SELECT * FROM business_applications WHERE merchant_trash = '$merchant_id' ORDER BY id DESC LIMIT $limit OFFSET $offset";
+			$sql = "SELECT * FROM business_applications WHERE merchant_trash = '$merchant_id' AND (rejected_application IS NULL OR rejected_application = 'no') ORDER BY id DESC LIMIT $limit OFFSET $offset";
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
 				die("Data Query Failed: " . mysqli_error($mysqli));

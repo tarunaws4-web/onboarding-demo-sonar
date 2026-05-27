@@ -138,6 +138,32 @@ function isActive($file, $cur) {
     }
     .nav-trash a.is-active > i { color: #fff !important; }
 
+    /* Rejected Application special */
+    .nav-rejected a {
+        color: #b45309 !important;
+    }
+    .nav-rejected a:hover {
+        background: #fffbeb !important;
+        color: #92400e !important;
+    }
+    .nav-rejected a > i {
+        color: #f59e0b !important;
+    }
+    .nav-rejected a.is-active {
+        background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+        color: #fff !important;
+        box-shadow: 0 8px 20px rgba(245, 158, 11, 0.30) !important;
+    }
+    .nav-rejected a.is-active > i { color: #fff !important; }
+    .nav-rejected .nav-badge {
+        background: #fef3c7;
+        color: #b45309;
+    }
+    .nav-rejected a.is-active .nav-badge {
+        background: rgba(255,255,255,0.25);
+        color: #fff;
+    }
+
     /* Badge on items */
     .nav-badge {
         background: #dbeafe;
@@ -405,6 +431,12 @@ function isActive($file, $cur) {
                     <div class="parent-icon"><i class='bx bx-history'></i></div>
                     <div class="menu-title">Change Logs</div>
                     <span class="nav-badge">NEW</span>
+                </a>
+            </li>
+            <li class="nav-rejected">
+                <a href="rejected_application.php" class="<?= isActive('rejected_application.php', $__currentPage) ?>">
+                    <div class="parent-icon"><i class='bx bx-x-circle'></i></div>
+                    <div class="menu-title">Rejected Applications</div>
                 </a>
             </li>
         </ul>

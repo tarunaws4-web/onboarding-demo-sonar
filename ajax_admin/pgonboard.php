@@ -263,6 +263,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'push') {
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => json_encode($apiBody),
         CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer '.$authToken,
             'Content-Type: application/json',
             'Accept: application/json'
         ],
