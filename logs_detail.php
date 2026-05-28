@@ -92,10 +92,16 @@ $DEC_FIELDS = [
     'aadhaarnumber','aadhaarnumberadn','personalemail','personalemailadn','number','numberadn',
     'designation','designationadn','accountname','accountnumber','ifsccode','bankname','branchname','accounttype',
     'merchant_flag','flag_reason',
+    /* 🔥 KYC / Digio — both signatories */
+    'kyc_status_auth1','kyc_status_auth2','kyc_locked_auth1','kyc_locked_auth2',
+    'digio_request_kid1','digio_request_kid2','digio_execution_rid1','digio_execution_rid2',
+    'digio_status1','digio_status2','digio_raw_response1','digio_raw_response2',
+    'dob_auth1','dob_auth2','gender_auth1','gender_auth2',
+    'address_auth1','address_auth2','fathername_auth1','fathername_auth2',
     'merchant_pep_found','merchant_pep_risk','merchant_pep_alerts','merchant_pep_score',
-    'merchant_pep_flag','merchant_pep_response',
+    'merchant_pep_flag','merchant_pep_response','merchant_pep_client_id',
     'merchant_pep_found_adn','merchant_pep_risk_adn','merchant_pep_alerts_adn','merchant_pep_score_adn',
-    'merchant_pep_flag_adn','merchant_pep_response_adn',
+    'merchant_pep_flag_adn','merchant_pep_response_adn','merchant_pep_client_id_adn',
     'rejected_by_admin'
 ];
 foreach ($DEC_FIELDS as $f) {
@@ -574,6 +580,209 @@ function fmtTime($t) {
             }
             ?>
         </ul>
+    </div>
+
+    <!-- ============ 2b. KYC — DIGIO VERIFICATION (S1 + S2) ============ -->
+    <div class="ld-section">
+        <div class="ld-sec-head">
+            <div class="ld-sec-icon green"><i class='bx bx-id-card'></i></div>
+            <div class="ld-sec-title">KYC — Digio Verification</div>
+            <div class="ld-sec-meta">Both signatories · full detail</div>
+        </div>
+
+        <?php
+        /* helper: render one signatory's KYC card */
+        $renderKycCard = function($app, $n) {
+            $suffix1 = '1';       // for fetched_at, digio_*1
+            $suffixA = '_auth1';  // for kyc_status_auth1
+            $kidCol  = 'digio_request_kid1';
+            $ridCol  = 'digio_execution_rid1';
+            $statusCol = 'digio_status1';
+            $rawCol  = 'digio_raw_response1';
+            $fetchedAt = 'kyc_fetched_at1';
+            $updateAt  = 'kyc_updated_at';
+            $kycTypeCol= 'kyc_type';
+            $dobCol    = 'dob_auth1';
+            $genCol    = 'gender_auth1';
+            $addrCol   = 'address_auth1';
+            $fatherCol = 'fathername_auth1';
+            $lockCol   = 'kyc_locked_auth1';
+            $nameCol   = 'fullname';
+
+            if ($n === 2) {
+                $suffix1 = '2';
+                $suffixA = '_auth2';
+                $kidCol  = 'digio_request_kid2';
+                $ridCol  = 'digio_execution_rid2';
+                $statusCol = 'digio_status2';
+                $rawCol  = 'digio_raw_response2';
+                $fetchedAt = 'kyc_fetched_at2';
+                $updateAt  = 'kyc_update_at2';
+                $kycTypeCol= 'kyc_type2';
+                $dobCol    = 'dob_auth2';
+                $genCol    = 'gender_auth2';
+                $addrCol   = 'address_auth2';
+                $fatherCol = 'fathername_auth2';
+                $lockCol   = 'kyc_locked_auth2';
+                $nameCol   = 'fullnameadn';
+            }
+
+            $name   = $app[$nameCol] ?? '';
+            $status = $app['kyc_status' . $suffixA] ?? '';
+            $locked = $app[$lockCol] ?? '';
+            $kid    = $app[$kidCol] ?? '';
+            $rid    = $app[$ridCol] ?? '';
+            $digSt  = $app[$statusCol] ?? '';
+            $rawJSON= $app[$rawCol] ?? '';
+            $kycType= $app[$kycTypeCol] ?? '';
+            $fetched= $app[$fetchedAt] ?? '';
+            $updated= $app[$updateAt] ?? '';
+            $dob    = $app[$dobCol] ?? '';
+            $gen    = $app[$genCol] ?? '';
+            $addr   = $app[$addrCol] ?? '';
+            $father = $app[$fatherCol] ?? '';
+
+            $sigLabel = $n === 1 ? 'Signatory 1' : 'Signatory 2';
+            $kycKey   = 'kycraw' . $n;
+
+            ?>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="background:#eef2ff;color:#4338ca;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;">
+                            S<?= $n ?>
+                        </span>
+                        <div>
+                            <div style="font-weight:800;font-size:14px;color:#0e1726;"><?= $sigLabel ?> — <?= htmlspecialchars($name ?: '—') ?></div>
+                            <div style="font-size:11.5px;color:#64748b;">KYC Type: <b><?= htmlspecialchars($kycType ?: '—') ?></b></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                        <?= statusChip($status) ?>
+                        <?php if (strtolower((string)$locked) === 'yes'): ?>
+                            <span class="ld-chip c-ok"><i class="bx bx-lock-alt"></i>Locked</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="ld-kv">
+                    <div class="ld-row"><span class="ld-lbl">Digio KID (Request)</span><span class="ld-val mono"><?= htmlspecialchars($kid ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Digio RID (Execution)</span><span class="ld-val mono"><?= htmlspecialchars($rid ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Digio Status</span><span class="ld-val"><?= htmlspecialchars($digSt ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Fetched At</span><span class="ld-val"><?= htmlspecialchars(fmtTime($fetched ?: null)) ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">KYC Updated At</span><span class="ld-val"><?= htmlspecialchars(fmtTime($updated ?: null)) ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">DOB</span><span class="ld-val"><?= htmlspecialchars($dob ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Gender</span><span class="ld-val"><?= htmlspecialchars($gen ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Father's Name</span><span class="ld-val"><?= htmlspecialchars($father ?: '—') ?></span></div>
+                    <div class="ld-row" style="grid-column: 1 / -1;"><span class="ld-lbl">Address</span><span class="ld-val"><?= htmlspecialchars($addr ?: '—') ?></span></div>
+                </div>
+
+                <?php if (!empty($rawJSON)): ?>
+                    <div style="margin-top:12px;">
+                        <button class="ld-eye"
+                                data-payload="<?= $kycKey ?>"
+                                data-title="Digio KYC Response — <?= $sigLabel ?>">
+                            <i class="bx bx-show"></i> View Full Digio Response
+                        </button>
+                        <script type="application/json" id="payload-<?= $kycKey ?>"><?= htmlspecialchars((string)$rawJSON, ENT_NOQUOTES) ?></script>
+                    </div>
+                <?php else: ?>
+                    <div class="ld-empty-mini" style="margin-top:8px;">No raw Digio response saved for <?= $sigLabel ?>.</div>
+                <?php endif; ?>
+            </div>
+            <?php
+        };
+
+        $renderKycCard($app, 1);
+        $renderKycCard($app, 2);
+        ?>
+    </div>
+
+    <!-- ============ 2c. PEP SCREENING — FULL DETAIL ============ -->
+    <div class="ld-section">
+        <div class="ld-sec-head">
+            <div class="ld-sec-icon red"><i class='bx bx-shield-quarter'></i></div>
+            <div class="ld-sec-title">PEP Screening</div>
+            <div class="ld-sec-meta">Politically Exposed Person check · S1 + S2</div>
+        </div>
+
+        <?php
+        $renderPepCard = function($app, $n) {
+            if ($n === 1) {
+                $name      = $app['fullname'] ?? '';
+                $clientId  = $app['merchant_pep_client_id'] ?? '';
+                $found     = $app['merchant_pep_found'] ?? '';
+                $risk      = $app['merchant_pep_risk'] ?? '';
+                $alerts    = $app['merchant_pep_alerts'] ?? '';
+                $score     = $app['merchant_pep_score'] ?? '';
+                $flag      = $app['merchant_pep_flag'] ?? '';
+                $response  = $app['merchant_pep_response'] ?? '';
+                $checkedAt = $app['merchant_pep_checked_at'] ?? '';
+            } else {
+                $name      = $app['fullnameadn'] ?? '';
+                $clientId  = $app['merchant_pep_client_id_adn'] ?? '';
+                $found     = $app['merchant_pep_found_adn'] ?? '';
+                $risk      = $app['merchant_pep_risk_adn'] ?? '';
+                $alerts    = $app['merchant_pep_alerts_adn'] ?? '';
+                $score     = $app['merchant_pep_score_adn'] ?? '';
+                $flag      = $app['merchant_pep_flag_adn'] ?? '';
+                $response  = $app['merchant_pep_response_adn'] ?? '';
+                $checkedAt = $app['merchant_pep_checked_at_adn'] ?? '';
+            }
+            $sigLabel = $n === 1 ? 'Signatory 1' : 'Signatory 2';
+            $pepKey   = 'pepfull' . $n;
+            $flagL    = strtolower(trim((string)$flag));
+            ?>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="background:#fef2f2;color:#b91c1c;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;">
+                            S<?= $n ?>
+                        </span>
+                        <div>
+                            <div style="font-weight:800;font-size:14px;color:#0e1726;"><?= $sigLabel ?> — <?= htmlspecialchars($name ?: '—') ?></div>
+                            <div style="font-size:11.5px;color:#64748b;">Checked: <?= htmlspecialchars(fmtTime($checkedAt ?: null)) ?></div>
+                        </div>
+                    </div>
+                    <div>
+                        <?php
+                        if ($flagL === 'flagged')          echo '<span class="ld-chip c-fail"><i class="bx bx-error"></i>Flagged</span>';
+                        elseif ($flagL === 'under_review') echo '<span class="ld-chip c-pend"><i class="bx bx-time"></i>Under Review</span>';
+                        elseif ($flagL === 'safe')         echo '<span class="ld-chip c-ok"><i class="bx bx-check-circle"></i>Safe</span>';
+                        elseif ($flagL === '')             echo '<span class="ld-chip c-none"><i class="bx bx-minus-circle"></i>Not checked</span>';
+                        else                                echo '<span class="ld-chip c-none">' . htmlspecialchars($flag) . '</span>';
+                        ?>
+                    </div>
+                </div>
+
+                <div class="ld-kv">
+                    <div class="ld-row"><span class="ld-lbl">Client ID (sent to Digio)</span><span class="ld-val mono"><?= htmlspecialchars($clientId ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">PEP Found</span><span class="ld-val"><?= htmlspecialchars($found ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Risk Level</span><span class="ld-val"><?= htmlspecialchars($risk ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Total Alerts</span><span class="ld-val"><?= htmlspecialchars($alerts ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Top Match Score</span><span class="ld-val"><?= htmlspecialchars($score ?: '—') ?></span></div>
+                    <div class="ld-row"><span class="ld-lbl">Final Flag</span><span class="ld-val"><?= htmlspecialchars($flag ?: '—') ?></span></div>
+                </div>
+
+                <?php if (!empty($response)): ?>
+                    <div style="margin-top:12px;">
+                        <button class="ld-eye"
+                                data-payload="<?= $pepKey ?>"
+                                data-title="PEP Screening Response — <?= $sigLabel ?>">
+                            <i class="bx bx-show"></i> View Full PEP Response
+                        </button>
+                        <script type="application/json" id="payload-<?= $pepKey ?>"><?= htmlspecialchars((string)$response, ENT_NOQUOTES) ?></script>
+                    </div>
+                <?php else: ?>
+                    <div class="ld-empty-mini" style="margin-top:8px;">No PEP response saved for <?= $sigLabel ?>.</div>
+                <?php endif; ?>
+            </div>
+            <?php
+        };
+
+        $renderPepCard($app, 1);
+        $renderPepCard($app, 2);
+        ?>
     </div>
 
     <!-- ============ 3. GST RETURNS ============ -->
