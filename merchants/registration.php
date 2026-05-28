@@ -60,9 +60,13 @@ if(
 }
 
 /* =========================
-   🔐 PASSWORD HASH
+   🔐 PASSWORD — KMS ENCRYPT (reversible)
+   NOTE: bcrypt has been replaced with AWS-KMS envelope encryption
+         so the password can be decrypted server-side (e.g. for
+         pushing the merchant to the PG auth server). Verification
+         happens via decrypt + hash_equals() in loginprocess.php.
 ========================= */
-$hashed = password_hash($password, PASSWORD_DEFAULT);
+$hashed = encryptData($password);
 
 /* =========================
    🔐 EMAIL HASH
@@ -106,9 +110,10 @@ $encPhone = encryptData($phone);
 
 /* =========================
    💾 INSERT USER
+   - password → KMS-encrypted (envelope AES-256-GCM)
 ========================= */
 $stmt = $mysqli->prepare("
-    INSERT INTO merchant_info(username,email,phone,password,email_hash,phone_hash) 
+    INSERT INTO merchant_info(username,email,phone,password,email_hash,phone_hash)
     VALUES(?,?,?,?,?,?)
 ");
 
@@ -120,6 +125,9 @@ if (!$stmt) {
 $stmt->bind_param("ssssss", $encName, $encEmail, $encPhone, $hashed, $emailHash, $phoneHash);
 
 if ($stmt->execute()) {
+
+    /* 🔥 newly-created merchant_id (used to save PG-create status later) */
+    $newMerchantId = (int) $mysqli->insert_id;
 
     /* =========================
        🔥 CLEAN SESSION (IMPORTANT)
@@ -253,6 +261,51 @@ if ($stmt->execute()) {
 
     /* 🔍 log only — agar fail ho to user registration to ho hi gayi hai */
     error_log("[AUTH-ADD] code=$authCode err=$authErr resp=" . substr($authResponse, 0, 500));
+
+    /* =========================
+       💾 SAVE PG-CREATE STATUS to merchant_info
+       expected response shape:
+       { "status": "success"|"error", "message": "...", "data": { ... } }
+    ========================== */
+    $pgStatus = 'error';
+    $pgMsg    = $authErr ?: 'Unknown error';
+
+    $decodedResp = json_decode($authResponse, true);
+    if (is_array($decodedResp)) {
+        $rawStatus = strtolower(trim((string)($decodedResp['status'] ?? '')));
+        if ($rawStatus === 'success') {
+            $pgStatus = 'success';
+            $pgMsg    = (string)($decodedResp['message'] ?? 'User created successfully.');
+        } else {
+            $pgStatus = 'error';
+            $pgMsg    = (string)($decodedResp['message'] ?? ('HTTP ' . $authCode));
+        }
+    } elseif ($authCode >= 200 && $authCode < 300) {
+        // server returned non-JSON but 2xx — treat as success-ish
+        $pgStatus = 'success';
+        $pgMsg    = 'OK (HTTP ' . $authCode . ')';
+    } else {
+        $pgStatus = 'error';
+        $pgMsg    = $authErr ?: ('HTTP ' . $authCode);
+    }
+
+    try {
+        $upStmt = $mysqli->prepare("
+            UPDATE merchant_info
+               SET merchant_create_pg     = ?,
+                   merchant_create_pg_msg = ?,
+                   merchant_create_pg_at  = NOW()
+             WHERE merchant_id = ?
+             LIMIT 1
+        ");
+        if ($upStmt) {
+            $upStmt->bind_param("ssi", $pgStatus, $pgMsg, $newMerchantId);
+            $upStmt->execute();
+            $upStmt->close();
+        }
+    } catch (\Throwable $e) {
+        error_log('[AUTH-ADD save pg status] ' . $e->getMessage());
+    }
 
     /* =========================
        📧 SEND WELCOME EMAIL

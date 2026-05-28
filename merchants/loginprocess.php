@@ -105,8 +105,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit;
     }
 
-    /* 🔐 PASSWORD CHECK */
-    if (!password_verify($password, $foundUser['password'])) {
+    /* 🔐 PASSWORD CHECK
+       Passwords are now stored as AWS-KMS envelope-encrypted blobs
+       (not bcrypt). Decrypt the stored blob and timing-safe compare. */
+    $storedPlain = decryptValue($foundUser['password'] ?? '');
+
+    if ($storedPlain === false || $storedPlain === null || $storedPlain === '' ||
+        !hash_equals((string)$storedPlain, (string)$password)) {
         echo json_encode([
             "status" => "error",
             "message" => "Incorrect password"

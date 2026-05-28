@@ -641,6 +641,221 @@ if (isset($_SESSION['user'])) {
 	.pep-pill.pp-safe  { background:#dcfce7; color:#15803d; box-shadow:0 0 0 1px #86efac inset; }
 	.pep-pill.pp-empty { background:#f1f5f9; color:#94a3b8; }
 
+	/* ============ APPLICATION-CREATE-PG COLUMN (pill + eye + push) ============ */
+	.appg-cell {
+		display: inline-flex;
+		flex-direction: column;
+		gap: 5px;
+		align-items: flex-start;
+	}
+	.appg-row {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+	.appg-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 3px 9px;
+		border-radius: 100px;
+		font-size: 10.5px;
+		font-weight: 700;
+		letter-spacing: 0.3px;
+		white-space: nowrap;
+	}
+	.appg-pill i { font-size: 12px; }
+	.appg-pill.s-ok   { background:#dcfce7; color:#15803d; box-shadow: 0 0 0 1px #86efac inset; }
+	.appg-pill.s-err  { background:#fee2e2; color:#b91c1c; box-shadow: 0 0 0 1px #fca5a5 inset; }
+	.appg-pill.s-none { background:#f1f5f9; color:#94a3b8; box-shadow: 0 0 0 1px #e2e8f0 inset; }
+
+	.appg-sub {
+		font-size: 9.5px;
+		color: #94a3b8;
+		font-weight: 500;
+		letter-spacing: 0;
+	}
+
+	.appg-eye {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 22px; height: 22px;
+		border-radius: 6px;
+		border: 1px solid #e2e8f0;
+		background: #fff;
+		color: #64748b;
+		cursor: pointer;
+		font-size: 13px;
+		transition: 0.18s ease;
+		padding: 0;
+	}
+	.appg-eye:hover {
+		background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+		color: #fff;
+		border-color: transparent;
+		box-shadow: 0 3px 8px rgba(59,130,246,0.30);
+		transform: translateY(-1px);
+	}
+	.appg-eye:disabled { opacity: 0.4; cursor: not-allowed; }
+
+	.appg-push {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 4px 9px;
+		border: 1px solid #c7d2fe;
+		background: #eef2ff;
+		color: #4338ca;
+		border-radius: 7px;
+		font-size: 10.5px;
+		font-weight: 700;
+		cursor: pointer;
+		transition: 0.2s ease;
+	}
+	.appg-push:hover {
+		background: linear-gradient(135deg, #6366f1, #4338ca);
+		color: #fff;
+		border-color: transparent;
+		box-shadow: 0 4px 10px rgba(99,102,241,0.30);
+		transform: translateY(-1px);
+	}
+	.appg-push i { font-size: 12px; }
+	.appg-push:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+	/* ============ APP-PG MODALS (view-saved + push-result) ============ */
+	.appg-overlay {
+		position: fixed; inset: 0;
+		background: rgba(15, 23, 42, 0.55);
+		backdrop-filter: blur(6px);
+		display: none;
+		align-items: center;
+		justify-content: center;
+		z-index: 10000;
+	}
+	.appg-overlay.show { display: flex; }
+	.appg-modal {
+		background: #fff;
+		border-radius: 18px;
+		width: 100%; max-width: 460px;
+		overflow: hidden;
+		box-shadow: 0 30px 80px rgba(0,0,0,0.30);
+		animation: appgSlide 0.25s ease;
+	}
+	@keyframes appgSlide {
+		from { opacity: 0; transform: translateY(20px) scale(.98); }
+		to   { opacity: 1; transform: translateY(0) scale(1); }
+	}
+	.appg-mhead {
+		padding: 24px 28px 8px;
+		text-align: center;
+		position: relative;
+	}
+	.appg-mclose {
+		position: absolute; top: 14px; right: 14px;
+		width: 32px; height: 32px;
+		border: none;
+		background: #f1f5f9;
+		color: #64748b;
+		border-radius: 50%;
+		cursor: pointer;
+		font-size: 18px;
+		display: grid; place-items: center;
+		transition: 0.2s;
+	}
+	.appg-mclose:hover { background: #e2e8f0; color: #0f172a; }
+	.appg-micon {
+		width: 60px; height: 60px;
+		border-radius: 50%;
+		margin: 0 auto 12px;
+		display: grid; place-items: center;
+		font-size: 30px;
+	}
+	.appg-micon.ok      { background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: #15803d; }
+	.appg-micon.err     { background: linear-gradient(135deg, #fee2e2, #fecaca); color: #dc2626; }
+	.appg-micon.none    { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); color: #64748b; }
+	.appg-micon.loading { background: linear-gradient(135deg, #eef2ff, #c7d2fe); color: #4338ca; }
+	.appg-micon.loading i { animation: appgSpin 0.9s linear infinite; }
+	@keyframes appgSpin { to { transform: rotate(360deg); } }
+
+	.appg-mtitle {
+		font-size: 17px;
+		font-weight: 800;
+		color: #0f172a;
+		margin: 0 0 4px;
+		letter-spacing: -0.3px;
+	}
+	.appg-msub {
+		font-size: 12.5px;
+		color: #64748b;
+		margin: 0;
+		word-break: break-word;
+	}
+	.appg-mbody { padding: 12px 28px 6px; }
+	.appg-msgbox {
+		background: #f8fafc;
+		border: 1px solid #e2e8f0;
+		border-radius: 12px;
+		padding: 14px 16px;
+		margin-bottom: 12px;
+	}
+	.appg-msgbox-lbl {
+		font-size: 10.5px;
+		font-weight: 700;
+		color: #64748b;
+		text-transform: uppercase;
+		letter-spacing: 0.6px;
+		margin-bottom: 6px;
+	}
+	.appg-msgbox-text {
+		font-size: 13px;
+		color: #0f172a;
+		line-height: 1.55;
+		word-break: break-word;
+		font-family: 'JetBrains Mono', 'Courier New', monospace;
+		white-space: pre-wrap;
+	}
+	.appg-meta {
+		background: #fff;
+		border: 1px solid #eef2f7;
+		border-radius: 12px;
+		padding: 10px 14px;
+		font-size: 12px;
+	}
+	.appg-meta .appg-mrow {
+		display: flex; justify-content: space-between; gap: 12px; padding: 3px 0;
+	}
+	.appg-meta .appg-mrow .lbl { color: #64748b; font-weight: 600; }
+	.appg-meta .appg-mrow .val { color: #0f172a; font-weight: 600; text-align: right; word-break: break-all; }
+
+	.appg-mfoot {
+		padding: 12px 28px 22px;
+		display: flex;
+		gap: 10px;
+		justify-content: center;
+	}
+	.appg-mbtn {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 9px 18px;
+		border-radius: 10px;
+		border: none;
+		font-weight: 700;
+		font-size: 13px;
+		cursor: pointer;
+		transition: 0.2s ease;
+	}
+	.appg-mbtn-close { background: #f1f5f9; color: #334155; }
+	.appg-mbtn-close:hover { background: #e2e8f0; }
+	.appg-mbtn-copy {
+		background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+		color: #fff;
+		box-shadow: 0 4px 12px rgba(59,130,246,0.30);
+	}
+	.appg-mbtn-copy:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(59,130,246,0.40); }
+	.appg-mbtn-copy.copied { background: linear-gradient(135deg, #16a34a, #15803d); }
+
 	/* ============ EXPORT TO EXCEL BUTTON ============ */
 	.btn-export-excel {
 		display: inline-flex;
@@ -893,6 +1108,8 @@ if (isset($_SESSION['user'])) {
 									<th>Business Name</th>
 									<th>Signatory</th>
 									<th>Status</th>
+									<th>PG Create</th>
+									<th>Merchant on PG</th>
 									<th>Flag</th>
 									<th>Politically Exposed</th>
 									<th>Date</th>
@@ -960,6 +1177,96 @@ if (isset($_SESSION['user'])) {
 											<span class="<?= $badgeClass ?> status-badge">
 												<?= $status ?>
 											</span>
+										</td>
+
+										<td>
+											<?php
+												$appPgStatusRaw = strtolower(trim((string)($row['application_create_pg'] ?? '')));
+												$appPgMsg       = (string)($row['application_create_pg_msg'] ?? '');
+												$appPgAt        = $row['application_create_pg_at'] ?? null;
+
+												if ($appPgStatusRaw === 'success') {
+													$appPillCls = 's-ok';   $appPillIcon = 'bx-check-circle'; $appPillText = 'Created';
+												} elseif ($appPgStatusRaw === 'error' || $appPgStatusRaw === 'failed') {
+													$appPillCls = 's-err';  $appPillIcon = 'bx-x-circle';     $appPillText = 'Failed';
+												} else {
+													$appPillCls = 's-none'; $appPillIcon = 'bx-minus-circle'; $appPillText = 'Not Pushed';
+												}
+											?>
+											<div class="appg-cell">
+												<div class="appg-row">
+													<span class="appg-pill <?= $appPillCls ?>" title="<?= htmlspecialchars($appPgMsg, ENT_QUOTES) ?>">
+														<i class="bx <?= $appPillIcon ?>"></i><?= $appPillText ?>
+													</span>
+													<?php if ($appPgMsg !== '' || $appPgAt): ?>
+														<button type="button"
+																class="appg-eye js-appg-eye"
+																title="View saved PG response"
+																data-status="<?= htmlspecialchars($appPgStatusRaw, ENT_QUOTES) ?>"
+																data-pill="<?= htmlspecialchars($appPillText, ENT_QUOTES) ?>"
+																data-msg="<?= htmlspecialchars($appPgMsg, ENT_QUOTES) ?>"
+																data-at="<?= $appPgAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($appPgAt)), ENT_QUOTES) : '' ?>"
+																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>">
+															<i class="bx bx-show"></i>
+														</button>
+													<?php endif; ?>
+												</div>
+												<?php if ($appPgAt): ?>
+													<span class="appg-sub"><?= date('d M, h:i A', strtotime($appPgAt)) ?></span>
+												<?php endif; ?>
+												<button type="button"
+														class="appg-push js-appg-push"
+														title="Push application payload to PG"
+														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
+														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>">
+													<i class='bx bx-upload'></i> Push to PG
+												</button>
+											</div>
+										</td>
+
+										<td>
+											<?php
+												$monPgStatusRaw = strtolower(trim((string)($row['merchant_on_pg'] ?? '')));
+												$monPgMsg       = (string)($row['merchant_on_pg_msg'] ?? '');
+												$monPgAt        = $row['merchant_on_pg_at'] ?? null;
+
+												if ($monPgStatusRaw === 'success') {
+													$monPillCls = 's-ok';   $monPillIcon = 'bx-check-circle'; $monPillText = 'Created';
+												} elseif ($monPgStatusRaw === 'error' || $monPgStatusRaw === 'failed') {
+													$monPillCls = 's-err';  $monPillIcon = 'bx-x-circle';     $monPillText = 'Failed';
+												} else {
+													$monPillCls = 's-none'; $monPillIcon = 'bx-minus-circle'; $monPillText = 'Not Pushed';
+												}
+											?>
+											<div class="appg-cell">
+												<div class="appg-row">
+													<span class="appg-pill <?= $monPillCls ?>" title="<?= htmlspecialchars($monPgMsg, ENT_QUOTES) ?>">
+														<i class="bx <?= $monPillIcon ?>"></i><?= $monPillText ?>
+													</span>
+													<?php if ($monPgMsg !== '' || $monPgAt): ?>
+														<button type="button"
+																class="appg-eye js-monpg-eye"
+																title="View saved merchant-create response"
+																data-status="<?= htmlspecialchars($monPgStatusRaw, ENT_QUOTES) ?>"
+																data-pill="<?= htmlspecialchars($monPillText, ENT_QUOTES) ?>"
+																data-msg="<?= htmlspecialchars($monPgMsg, ENT_QUOTES) ?>"
+																data-at="<?= $monPgAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($monPgAt)), ENT_QUOTES) : '' ?>"
+																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>">
+															<i class="bx bx-show"></i>
+														</button>
+													<?php endif; ?>
+												</div>
+												<?php if ($monPgAt): ?>
+													<span class="appg-sub"><?= date('d M, h:i A', strtotime($monPgAt)) ?></span>
+												<?php endif; ?>
+												<button type="button"
+														class="appg-push js-monpg-push"
+														title="Push merchant tech payload to PG"
+														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
+														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>">
+													<i class='bx bx-upload'></i> Push to PG
+												</button>
+											</div>
 										</td>
 
 										<td><?= $flagBadge ?></td>
@@ -1272,6 +1579,246 @@ if (isset($_SESSION['user'])) {
 		overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
 		document.addEventListener('keydown', (e) => {
 			if (e.key === 'Escape' && overlay.classList.contains('show')) closeOverlay();
+		});
+	})();
+	</script>
+
+	<!-- ============ APP-PG: SAVED RESPONSE VIEWER ============ -->
+	<div class="appg-overlay" id="appgViewOverlay">
+		<div class="appg-modal" role="dialog" aria-modal="true">
+			<div class="appg-mhead">
+				<button type="button" class="appg-mclose" id="appgViewClose" aria-label="Close">
+					<i class='bx bx-x'></i>
+				</button>
+				<div class="appg-micon" id="appgViewIcon"><i class='bx bx-info-circle'></i></div>
+				<h3 class="appg-mtitle" id="appgViewTitle">Saved PG Response</h3>
+				<p class="appg-msub" id="appgViewSub">This is the response stored in the database.</p>
+			</div>
+			<div class="appg-mbody">
+				<div class="appg-msgbox">
+					<div class="appg-msgbox-lbl">Response Message</div>
+					<div class="appg-msgbox-text" id="appgViewMsg">—</div>
+				</div>
+				<div class="appg-meta" id="appgViewMeta"></div>
+			</div>
+			<div class="appg-mfoot">
+				<button type="button" class="appg-mbtn appg-mbtn-copy" id="appgViewCopy">
+					<i class='bx bx-copy'></i> Copy
+				</button>
+				<button type="button" class="appg-mbtn appg-mbtn-close" id="appgViewDone">Close</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- ============ APP-PG: PUSH-RESULT POPUP ============ -->
+	<div class="appg-overlay" id="appgPushOverlay">
+		<div class="appg-modal" role="dialog" aria-modal="true">
+			<div class="appg-mhead">
+				<button type="button" class="appg-mclose" id="appgPushClose" aria-label="Close">
+					<i class='bx bx-x'></i>
+				</button>
+				<div class="appg-micon loading" id="appgPushIcon"><i class='bx bx-loader-alt'></i></div>
+				<h3 class="appg-mtitle" id="appgPushTitle">Pushing application…</h3>
+				<p class="appg-msub" id="appgPushSub">Encrypting payload and contacting PG server.</p>
+			</div>
+			<div class="appg-mbody">
+				<div class="appg-meta" id="appgPushMeta" style="display:none;"></div>
+			</div>
+			<div class="appg-mfoot">
+				<button type="button" class="appg-mbtn appg-mbtn-close" id="appgPushDone" style="display:none;">Close</button>
+			</div>
+		</div>
+	</div>
+
+	<script>
+	(function () {
+		/* =========== Shared helpers =========== */
+		function escapeHtml(s) {
+			return String(s ?? '').replace(/[&<>"']/g, m => ({
+				'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'
+			}[m]));
+		}
+
+		/* =========== VIEW SAVED PG RESPONSE =========== */
+		const vOverlay = document.getElementById('appgViewOverlay');
+		const vCloseX  = document.getElementById('appgViewClose');
+		const vDone    = document.getElementById('appgViewDone');
+		const vCopy    = document.getElementById('appgViewCopy');
+		const vIcon    = document.getElementById('appgViewIcon');
+		const vTitle   = document.getElementById('appgViewTitle');
+		const vSub     = document.getElementById('appgViewSub');
+		const vMsg     = document.getElementById('appgViewMsg');
+		const vMeta    = document.getElementById('appgViewMeta');
+
+		function vOpen()  { vOverlay.classList.add('show'); }
+		function vClose() { vOverlay.classList.remove('show'); }
+
+		if (vCloseX) vCloseX.addEventListener('click', vClose);
+		if (vDone)   vDone.addEventListener('click', vClose);
+		if (vOverlay) vOverlay.addEventListener('click', (e) => { if (e.target === vOverlay) vClose(); });
+
+		if (vCopy) vCopy.addEventListener('click', async () => {
+			const text = vMsg.textContent || '';
+			try {
+				await navigator.clipboard.writeText(text);
+				vCopy.classList.add('copied');
+				const orig = vCopy.innerHTML;
+				vCopy.innerHTML = "<i class='bx bx-check'></i> Copied";
+				setTimeout(() => { vCopy.classList.remove('copied'); vCopy.innerHTML = orig; }, 1500);
+			} catch (e) {
+				const ta = document.createElement('textarea');
+				ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+				document.body.appendChild(ta); ta.select();
+				try { document.execCommand('copy'); } catch (e2) {}
+				document.body.removeChild(ta);
+			}
+		});
+
+		function openViewPopup(btn, kindLabel) {
+			const status = (btn.dataset.status || '').toLowerCase();
+			const pill   = btn.dataset.pill   || 'Saved Response';
+			const msg    = btn.dataset.msg    || '';
+			const at     = btn.dataset.at     || '';
+			const aid    = btn.dataset.appId  || '';
+
+			vIcon.classList.remove('ok','err','none');
+			if (status === 'success') {
+				vIcon.classList.add('ok');   vIcon.innerHTML = "<i class='bx bx-check'></i>";
+			} else if (status === 'error' || status === 'failed') {
+				vIcon.classList.add('err');  vIcon.innerHTML = "<i class='bx bx-x'></i>";
+			} else {
+				vIcon.classList.add('none'); vIcon.innerHTML = "<i class='bx bx-info-circle'></i>";
+			}
+
+			vTitle.textContent = (kindLabel || 'PG Response') + ' — ' + pill;
+			vSub.textContent   = 'This is the response stored in the database.';
+			vMsg.textContent   = msg !== '' ? msg : '(no message saved)';
+
+			let html = '';
+			if (aid) html += '<div class="appg-mrow"><span class="lbl">Application ID</span><span class="val">#' + escapeHtml(aid) + '</span></div>';
+			html += '<div class="appg-mrow"><span class="lbl">Status</span><span class="val">' + escapeHtml(pill) + '</span></div>';
+			if (at)  html += '<div class="appg-mrow"><span class="lbl">Last Updated</span><span class="val">' + escapeHtml(at) + '</span></div>';
+			vMeta.innerHTML = html;
+
+			vOpen();
+		}
+
+		document.querySelectorAll('.js-appg-eye').forEach(btn => {
+			btn.addEventListener('click', (e) => {
+				e.stopPropagation();
+				openViewPopup(btn, 'Application Push');
+			});
+		});
+
+		document.querySelectorAll('.js-monpg-eye').forEach(btn => {
+			btn.addEventListener('click', (e) => {
+				e.stopPropagation();
+				openViewPopup(btn, 'Merchant on PG');
+			});
+		});
+
+		/* =========== PUSH TO PG (re-fire payload) =========== */
+		const pOverlay = document.getElementById('appgPushOverlay');
+		const pCloseX  = document.getElementById('appgPushClose');
+		const pDone    = document.getElementById('appgPushDone');
+		const pIcon    = document.getElementById('appgPushIcon');
+		const pTitle   = document.getElementById('appgPushTitle');
+		const pSub     = document.getElementById('appgPushSub');
+		const pMeta    = document.getElementById('appgPushMeta');
+
+		function pOpen()  { pOverlay.classList.add('show'); }
+		function pClose() { pOverlay.classList.remove('show'); }
+
+		function pSetLoading() {
+			pIcon.className = 'appg-micon loading';
+			pIcon.innerHTML = "<i class='bx bx-loader-alt'></i>";
+			pTitle.textContent = 'Pushing application…';
+			pSub.textContent   = 'Encrypting payload and contacting PG server.';
+			pMeta.style.display = 'none';
+			pMeta.innerHTML = '';
+			pDone.style.display = 'none';
+		}
+		function pSetResult(ok, msg, meta) {
+			pIcon.className = 'appg-micon ' + (ok ? 'ok' : 'err');
+			pIcon.innerHTML = ok ? "<i class='bx bx-check'></i>" : "<i class='bx bx-x'></i>";
+			pTitle.textContent = ok ? 'Pushed Successfully' : 'Push Failed';
+			pSub.textContent   = msg || (ok ? 'Application created on PG.' : 'See details below.');
+
+			if (meta && typeof meta === 'object') {
+				let html = '';
+				Object.keys(meta).forEach(k => {
+					const v = meta[k];
+					if (v === null || v === undefined || v === '') return;
+					html += '<div class="appg-mrow"><span class="lbl">' + escapeHtml(k) + '</span><span class="val">' + escapeHtml(String(v)) + '</span></div>';
+				});
+				if (html) { pMeta.innerHTML = html; pMeta.style.display = ''; }
+			}
+			pDone.style.display = '';
+		}
+
+		if (pCloseX) pCloseX.addEventListener('click', pClose);
+		if (pDone)   pDone.addEventListener('click', () => { pClose(); window.location.reload(); });
+		if (pOverlay) pOverlay.addEventListener('click', (e) => { if (e.target === pOverlay) pClose(); });
+		document.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') {
+				if (pOverlay && pOverlay.classList.contains('show')) pClose();
+				if (vOverlay && vOverlay.classList.contains('show')) vClose();
+			}
+		});
+
+		async function firePush(btn, endpoint, kindLabel, loadingNoun) {
+			if (btn.disabled) return;
+			const aid  = btn.dataset.appId   || '';
+			const biz  = btn.dataset.business || '';
+			if (!aid) return;
+
+			btn.disabled = true;
+			const origHtml = btn.innerHTML;
+			btn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Pushing…";
+
+			pSetLoading();
+			pTitle.textContent = 'Pushing ' + (loadingNoun || 'payload') + '…';
+			if (biz) pSub.textContent = 'Sending "' + biz + '" ' + (loadingNoun || 'payload') + ' to PG…';
+			pOpen();
+
+			try {
+				const fd = new FormData();
+				fd.append('application_id', aid);
+
+				const res = await fetch(endpoint, {
+					method: 'POST',
+					body: fd,
+					credentials: 'same-origin'
+				});
+				const j = await res.json();
+
+				const ok = (j && j.status === 'success');
+				pTitle.textContent = ok ? ((kindLabel || 'Push') + ' — Success') : ((kindLabel || 'Push') + ' — Failed');
+				pSetResult(ok, j.message || (ok ? 'Created on PG.' : 'Failed to push.'), {
+					'Application ID': '#' + aid,
+					'HTTP Code':      j.http_code || '—',
+					'Pushed At':      j.pushed_at || '—'
+				});
+			} catch (err) {
+				pSetResult(false, 'Network error: ' + (err && err.message ? err.message : 'request failed'), {
+					'Application ID': '#' + aid
+				});
+			} finally {
+				btn.disabled = false;
+				btn.innerHTML = origHtml;
+			}
+		}
+
+		document.querySelectorAll('.js-appg-push').forEach(btn => {
+			btn.addEventListener('click', () => {
+				firePush(btn, 'ajax_admin/push_application_payload.php', 'Application Push', 'application payload');
+			});
+		});
+
+		document.querySelectorAll('.js-monpg-push').forEach(btn => {
+			btn.addEventListener('click', () => {
+				firePush(btn, 'ajax_admin/push_merchant_tech.php', 'Merchant on PG', 'merchant payload');
+			});
 		});
 	})();
 	</script>

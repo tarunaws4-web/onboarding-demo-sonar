@@ -292,6 +292,49 @@ include "send_onboarding_sms.php";
 
             /* log only — fail ho to bhi user ka submit success hi rahe */
             error_log("[APP-PUSH] id=$id code=$pushCode err=$pushErr resp=" . substr($pushResp, 0, 500));
+
+            /* =========================
+               💾 SAVE APP-PUSH STATUS to business_applications
+               columns: application_create_pg / _msg / _at
+            ========================== */
+            $appPgStatus = 'error';
+            $appPgMsg    = $pushErr ?: 'Unknown error';
+
+            $appDecoded = json_decode($pushResp, true);
+            if (is_array($appDecoded)) {
+                $rawStatus = strtolower(trim((string)($appDecoded['status'] ?? '')));
+                if ($rawStatus === 'success') {
+                    $appPgStatus = 'success';
+                    $appPgMsg    = (string)($appDecoded['message'] ?? 'Application created successfully.');
+                } else {
+                    $appPgStatus = 'error';
+                    $appPgMsg    = (string)($appDecoded['message'] ?? ('HTTP ' . $pushCode));
+                }
+            } elseif ($pushCode >= 200 && $pushCode < 300) {
+                $appPgStatus = 'success';
+                $appPgMsg    = 'OK (HTTP ' . $pushCode . ')';
+            } else {
+                $appPgStatus = 'error';
+                $appPgMsg    = $pushErr ?: ('HTTP ' . $pushCode);
+            }
+
+            try {
+                $upApp = $mysqli->prepare("
+                    UPDATE business_applications
+                       SET application_create_pg     = ?,
+                           application_create_pg_msg = ?,
+                           application_create_pg_at  = NOW()
+                     WHERE id = ?
+                     LIMIT 1
+                ");
+                if ($upApp) {
+                    $upApp->bind_param("sss", $appPgStatus, $appPgMsg, $id);
+                    $upApp->execute();
+                    $upApp->close();
+                }
+            } catch (\Throwable $e) {
+                error_log('[APP-PUSH save status] ' . $e->getMessage());
+            }
         }
 
     } catch (\Throwable $e) {
@@ -378,6 +421,49 @@ include "send_onboarding_sms.php";
             curl_close($techCh);
 
             error_log("[TECH-PUSH] id=$id code=$techCode err=$techErr resp=" . substr((string)$techResp, 0, 500));
+
+            /* =========================
+               💾 SAVE TECH-PUSH (merchant create) STATUS to business_applications
+               columns: merchant_on_pg / _msg / _at
+            ========================== */
+            $techPgStatus = 'error';
+            $techPgMsg    = $techErr ?: 'Unknown error';
+
+            $techDecoded = json_decode($techResp, true);
+            if (is_array($techDecoded)) {
+                $rawStatus = strtolower(trim((string)($techDecoded['status'] ?? '')));
+                if ($rawStatus === 'success') {
+                    $techPgStatus = 'success';
+                    $techPgMsg    = (string)($techDecoded['message'] ?? 'Merchant created successfully.');
+                } else {
+                    $techPgStatus = 'error';
+                    $techPgMsg    = (string)($techDecoded['message'] ?? ('HTTP ' . $techCode));
+                }
+            } elseif ($techCode >= 200 && $techCode < 300) {
+                $techPgStatus = 'success';
+                $techPgMsg    = 'OK (HTTP ' . $techCode . ')';
+            } else {
+                $techPgStatus = 'error';
+                $techPgMsg    = $techErr ?: ('HTTP ' . $techCode);
+            }
+
+            try {
+                $upTech = $mysqli->prepare("
+                    UPDATE business_applications
+                       SET merchant_on_pg     = ?,
+                           merchant_on_pg_msg = ?,
+                           merchant_on_pg_at  = NOW()
+                     WHERE id = ?
+                     LIMIT 1
+                ");
+                if ($upTech) {
+                    $upTech->bind_param("sss", $techPgStatus, $techPgMsg, $id);
+                    $upTech->execute();
+                    $upTech->close();
+                }
+            } catch (\Throwable $e) {
+                error_log('[TECH-PUSH save status] ' . $e->getMessage());
+            }
         }
 
     } catch (\Throwable $e) {
