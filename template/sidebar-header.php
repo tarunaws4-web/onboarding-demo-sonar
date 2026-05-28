@@ -436,7 +436,14 @@ function isActive($file, $cur) {
             <li class="nav-rejected">
                 <a href="rejected_application.php" class="<?= isActive('rejected_application.php', $__currentPage) ?>">
                     <div class="parent-icon"><i class='bx bx-x-circle'></i></div>
-                    <div class="menu-title">Rejected Applications</div>
+                    <div class="menu-title">Inactive Applications</div>
+                </a>
+            </li>
+            <li>
+                <a href="logs_view.php" class="<?= isActive('logs_view.php', $__currentPage) ?>">
+                    <div class="parent-icon"><i class='bx bx-file-find'></i></div>
+                    <div class="menu-title">View Logs</div>
+                    <span class="nav-badge">NEW</span>
                 </a>
             </li>
         </ul>

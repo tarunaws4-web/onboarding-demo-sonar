@@ -531,6 +531,10 @@
             <i class="bx bx-user"></i>
             <span>Proprietorship</span>
         </button>
+        <button class="biz-card" data-value="Trust" onclick="selectEntity(this,'Trust',8)">
+                <i class="bx bx-building"></i>
+                <span>Trust</span>
+            </button>
 
     </div>
 

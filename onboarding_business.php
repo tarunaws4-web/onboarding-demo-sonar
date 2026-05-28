@@ -515,6 +515,7 @@
         'Partnership'    => 'bx-group',
         'LLP'            => 'bx-briefcase',
         'Proprietorship' => 'bx-user',
+        'Trust' => 'bx-building',
     ];
     $lockedIcon = $entityIcons[$entitySaved] ?? 'bx-buildings';
     ?>
@@ -719,6 +720,10 @@
             <button class="biz-card" data-value="Proprietorship" onclick="selectEntity(this,'Proprietorship',8)">
                 <i class="bx bx-user"></i>
                 <span>Proprietorship</span>
+            </button>
+            <button class="biz-card" data-value="Trust" onclick="selectEntity(this,'Trust',8)">
+                <i class="bx bx-building"></i>
+                <span>Trust</span>
             </button>
 
         </div>
