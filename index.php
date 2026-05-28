@@ -128,6 +128,196 @@ if (
     header("Location: merchants/merchant_login.php");
     exit;
 }
+
+/* =========================
+   🚫 BLOCK + SESSION GUARD (merchant side only)
+   - If merchant is blocked → render full-page "You're Blocked" screen and exit
+   - If their session is force-logged-out → kill session + redirect to login
+   Admin role bypasses this entirely.
+========================= */
+if (
+    isset($_SESSION['merchant_info']) &&
+    !empty($_SESSION['merchant_info']['merchant_id']) &&
+    (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin')
+) {
+    $__guard_mid = $_SESSION['merchant_info']['merchant_id'];
+    $__guard_tok = $_SESSION['session_token'] ?? '';
+
+    /* (a) session-token still active? */
+    if ($__guard_tok !== '') {
+        if ($__gs = $mysqli->prepare("SELECT status FROM user_sessions WHERE merchant_id = ? AND session_token = ? ORDER BY id DESC LIMIT 1")) {
+            $__gs->bind_param("ss", $__guard_mid, $__guard_tok);
+            $__gs->execute();
+            $__gsr = $__gs->get_result()->fetch_assoc();
+            $__gs->close();
+            $__gss = $__gsr ? strtolower(trim((string)($__gsr['status'] ?? ''))) : 'logged_out';
+            if (!$__gsr || $__gss !== 'active') {
+                session_unset();
+                session_destroy();
+                header("Location: merchants/merchant_login.php?reason=logged_out");
+                exit;
+            }
+        }
+    }
+
+    /* (b) merchant blocked? → render block screen */
+    if ($__gb = $mysqli->prepare("SELECT merchant_blocked, block_reason FROM merchant_info WHERE merchant_id = ? LIMIT 1")) {
+        $__gb->bind_param("s", $__guard_mid);
+        $__gb->execute();
+        $__gbr = $__gb->get_result()->fetch_assoc();
+        $__gb->close();
+
+        if ($__gbr && strtolower(trim((string)($__gbr['merchant_blocked'] ?? 'no'))) === 'yes') {
+            $__blockReason = trim((string)($__gbr['block_reason'] ?? ''));
+            ?>
+            <!doctype html>
+            <html lang="en">
+            <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width,initial-scale=1">
+                <title>Account Blocked — iMoneyPG</title>
+                <link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png" />
+                <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+                <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+                <style>
+                    * { box-sizing: border-box; }
+                    html, body {
+                        margin: 0; padding: 0;
+                        min-height: 100vh;
+                        font-family: 'Inter', -apple-system, sans-serif;
+                        background: linear-gradient(135deg, #0a1929 0%, #1e1b4b 60%, #0f172a 100%);
+                        color: #fff;
+                        display: grid; place-items: center;
+                    }
+                    .blk-card {
+                        max-width: 480px;
+                        width: 92%;
+                        background: rgba(255,255,255,0.06);
+                        backdrop-filter: blur(20px);
+                        -webkit-backdrop-filter: blur(20px);
+                        border: 1px solid rgba(255,255,255,0.12);
+                        border-radius: 22px;
+                        padding: 40px 36px 32px;
+                        text-align: center;
+                        box-shadow: 0 30px 80px rgba(0,0,0,0.40);
+                        animation: blkIn 0.35s ease;
+                    }
+                    @keyframes blkIn {
+                        from { opacity: 0; transform: translateY(20px); }
+                        to   { opacity: 1; transform: translateY(0); }
+                    }
+                    .blk-icon {
+                        width: 84px; height: 84px;
+                        margin: 0 auto 18px;
+                        border-radius: 50%;
+                        background: linear-gradient(135deg, rgba(239,68,68,0.30), rgba(220,38,38,0.20));
+                        color: #fee2e2;
+                        display: grid; place-items: center;
+                        font-size: 44px;
+                        box-shadow: 0 10px 30px rgba(239,68,68,0.25);
+                    }
+                    .blk-title {
+                        font-size: 26px;
+                        font-weight: 800;
+                        letter-spacing: -0.6px;
+                        margin: 0 0 8px;
+                    }
+                    .blk-sub {
+                        font-size: 14px;
+                        color: #cbd5e1;
+                        line-height: 1.55;
+                        margin: 0 0 18px;
+                    }
+                    .blk-reason {
+                        background: rgba(239,68,68,0.10);
+                        border: 1px solid rgba(252,165,165,0.30);
+                        border-radius: 12px;
+                        padding: 12px 14px;
+                        margin-bottom: 22px;
+                        font-size: 13px;
+                        color: #fecaca;
+                        text-align: left;
+                    }
+                    .blk-reason b {
+                        display: block;
+                        font-size: 10.5px;
+                        color: #fca5a5;
+                        text-transform: uppercase;
+                        letter-spacing: 0.6px;
+                        margin-bottom: 4px;
+                        font-weight: 700;
+                    }
+                    .blk-actions {
+                        display: flex;
+                        gap: 10px;
+                        justify-content: center;
+                        flex-wrap: wrap;
+                    }
+                    .blk-btn {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        padding: 11px 22px;
+                        border-radius: 100px;
+                        font-size: 13px;
+                        font-weight: 600;
+                        text-decoration: none !important;
+                        transition: 0.2s ease;
+                        cursor: pointer;
+                        border: none;
+                    }
+                    .blk-btn-primary {
+                        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+                        color: #fff !important;
+                        box-shadow: 0 8px 22px rgba(59,130,246,0.40);
+                    }
+                    .blk-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(59,130,246,0.50); }
+                    .blk-btn-ghost {
+                        background: rgba(255,255,255,0.08);
+                        color: #cbd5e1 !important;
+                        border: 1px solid rgba(255,255,255,0.12);
+                    }
+                    .blk-btn-ghost:hover { background: rgba(255,255,255,0.14); color: #fff !important; }
+                    .blk-foot {
+                        margin-top: 18px;
+                        font-size: 11.5px;
+                        color: #64748b;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="blk-card">
+                    <div class="blk-icon"><i class='bx bx-block'></i></div>
+                    <h1 class="blk-title">You're Blocked</h1>
+                    <p class="blk-sub">
+                        Your account has been blocked by the administrator.<br>
+                        Onboarding cannot continue from this point.
+                    </p>
+                    <?php if ($__blockReason !== ''): ?>
+                        <div class="blk-reason">
+                            <b>Reason</b>
+                            <?= htmlspecialchars($__blockReason) ?>
+                        </div>
+                    <?php endif; ?>
+                    <div class="blk-actions">
+                        <a class="blk-btn blk-btn-primary" href="https://www.imoneypay.in/contact-us" target="_blank">
+                            <i class='bx bx-support'></i> Contact Support
+                        </a>
+                        <a class="blk-btn blk-btn-ghost" href="merchants/merchant_logout.php">
+                            <i class='bx bx-log-out'></i> Logout
+                        </a>
+                    </div>
+                    <p class="blk-foot">
+                        If you believe this is a mistake, please reach out to support with your application ID.
+                    </p>
+                </div>
+            </body>
+            </html>
+            <?php
+            exit;
+        }
+    }
+}
 /* =========================
    ✅ ROLE HANDLING
 ========================= */

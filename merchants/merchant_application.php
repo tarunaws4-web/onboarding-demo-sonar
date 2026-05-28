@@ -18,6 +18,10 @@ if (
 
 // Merchant
 if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username'])) {
+
+    /* 🔐 Block + session-validity guard (force-logout aware + block aware) */
+    require_once __DIR__ . '/_block_session_guard.php';
+
     $stmt = $mysqli->prepare("SELECT last_activity FROM user_sessions WHERE session_token=? AND status='active'");
     $stmt->bind_param("s", $token);
     $stmt->execute();

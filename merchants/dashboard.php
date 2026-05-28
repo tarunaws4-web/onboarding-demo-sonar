@@ -132,6 +132,10 @@ if (!isset($_SESSION['merchant_info']) || !isset($_SESSION['merchant_info']['use
     exit();
 }
 
+/* 🔐 Block + session-validity guard (handles force-logout + block) */
+require_once __DIR__ . '/_block_session_guard.php';
+$IS_BLOCKED = $GLOBALS['MERCHANT_BLOCKED'] ?? false;
+
 /* =========================
    🔥 SESSION DATA
 ========================= */
@@ -1677,19 +1681,54 @@ if ($application_id != '') {
                     <h1 class="welcome-title">
                         Hi, <span class="accent"><?php echo htmlspecialchars($username); ?></span> 👋
                     </h1>
-                    <p class="welcome-sub">
-                        Complete your onboarding to start accepting secure payments with iMoneyPG.
-                    </p>
 
-                    <div class="progress-mini">
-                        <div class="progress-mini-bar">
-                            <div class="progress-mini-fill" style="width: <?php echo $progressPct; ?>%"></div>
+                    <?php if (!empty($IS_BLOCKED)): ?>
+                        <!-- 🚫 BLOCKED BANNER -->
+                        <div style="
+                            margin-top: 14px;
+                            padding: 14px 18px;
+                            background: linear-gradient(135deg, rgba(239,68,68,0.18), rgba(220,38,38,0.10));
+                            border: 1px solid rgba(252,165,165,0.55);
+                            border-radius: 14px;
+                            color: #fff;
+                            display: flex;
+                            align-items: center;
+                            gap: 14px;
+                        ">
+                            <div style="
+                                width: 44px; height: 44px;
+                                border-radius: 50%;
+                                background: rgba(239,68,68,0.25);
+                                display: grid; place-items: center;
+                                font-size: 24px;
+                                color: #fee2e2;
+                                flex-shrink: 0;
+                            "><i class='bx bx-block'></i></div>
+                            <div>
+                                <div style="font-weight: 800; font-size: 16px; letter-spacing: -0.2px;">
+                                    You're Blocked
+                                </div>
+                                <div style="font-size: 12.5px; opacity: 0.88; margin-top: 2px;">
+                                    Your account has been blocked by the administrator. Onboarding cannot continue.
+                                    Please contact support if you believe this is a mistake.
+                                </div>
+                            </div>
                         </div>
-                        <div class="progress-mini-text">
-                            <span>Onboarding Progress</span>
-                            <span><b><?php echo $progressPct; ?>%</b> &nbsp;·&nbsp; <?php echo $appStepLabel; ?></span>
+                    <?php else: ?>
+                        <p class="welcome-sub">
+                            Complete your onboarding to start accepting secure payments with iMoneyPG.
+                        </p>
+
+                        <div class="progress-mini">
+                            <div class="progress-mini-bar">
+                                <div class="progress-mini-fill" style="width: <?php echo $progressPct; ?>%"></div>
+                            </div>
+                            <div class="progress-mini-text">
+                                <span>Onboarding Progress</span>
+                                <span><b><?php echo $progressPct; ?>%</b> &nbsp;·&nbsp; <?php echo $appStepLabel; ?></span>
+                            </div>
                         </div>
-                    </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="welcome-meta">

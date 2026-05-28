@@ -20,6 +20,9 @@ SELECT
     m.merchant_create_pg,
     m.merchant_create_pg_msg,
     m.merchant_create_pg_at,
+    m.merchant_blocked,
+    m.blocked_at,
+    m.block_reason,
     s.device,
     s.browser,
     s.location,
@@ -467,6 +470,124 @@ if ($result) {
     opacity: 0.6;
     cursor: not-allowed;
     transform: none;
+}
+
+/* Force-logout (single merchant) icon — slate */
+.mi-flogout-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    transition: 0.2s ease;
+    font-size: 17px;
+    margin-right: 4px;
+}
+.mi-flogout-btn:hover {
+    background: linear-gradient(135deg, #64748b, #334155);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(71, 85, 105, 0.30);
+    transform: translateY(-1px);
+}
+.mi-flogout-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Block / Unblock toggle button — amber when active, red when blocked */
+.mi-block-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+    cursor: pointer;
+    transition: 0.2s ease;
+    font-size: 17px;
+    margin-right: 4px;
+}
+.mi-block-btn:hover {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(245, 158, 11, 0.30);
+    transform: translateY(-1px);
+}
+.mi-block-btn.is-blocked {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+}
+.mi-block-btn.is-blocked:hover {
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(34, 197, 94, 0.30);
+}
+
+/* Blocked-row indicator (subtle red tint on the avatar) */
+tr.is-blocked .mi-avatar {
+    background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
+}
+.mi-blocked-label {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #b91c1c;
+    background: #fee2e2;
+    padding: 2px 7px;
+    border-radius: 100px;
+    letter-spacing: 0.3px;
+    box-shadow: 0 0 0 1px #fca5a5 inset;
+    vertical-align: middle;
+}
+
+/* Force-Logout-ALL button in toolbar */
+.mi-flogout-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: #fff;
+    color: #b45309;
+    border: 1px solid #fde68a;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+.mi-flogout-all-btn:hover {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.30);
+    transform: translateY(-1px);
+}
+.mi-flogout-all-btn i { font-size: 16px; }
+
+/* Block-reason input in block modal */
+.mi-reason-input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 13px;
+    transition: 0.2s ease;
+    resize: vertical;
+    min-height: 60px;
+    font-family: inherit;
+}
+.mi-reason-input:focus {
+    outline: none;
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.10);
 }
 
 /* Delete action button */
@@ -1028,6 +1149,9 @@ if ($result) {
                 <button class="mi-chip" data-filter="logged_out">Logged Out <span class="mi-chip-count"><?= $stat_loggedout ?></span></button>
                 <button class="mi-chip" data-filter="inactive">Inactive <span class="mi-chip-count"><?= $stat_inactive ?></span></button>
             </div>
+            <button type="button" id="forceLogoutAllBtn" class="mi-flogout-all-btn ms-auto" title="Force-logout every merchant in one go">
+                <i class='bx bx-power-off'></i> Force Logout All
+            </button>
         </div>
 
         <!-- TABLE -->
@@ -1071,13 +1195,23 @@ if ($result) {
                     $initial = strtoupper(substr(trim($name), 0, 1) ?: '?');
                     $last    = $row['last_activity'] ?? null;
                     $lastIso = $last ? date('c', strtotime($last)) : '';
+                    $isBlocked = strtolower(trim((string)($row['merchant_blocked'] ?? 'no'))) === 'yes';
                 ?>
-                    <tr data-status="<?= $status ?>" data-search="<?= strtolower($name . ' ' . ($row['email'] ?? '') . ' ' . ($row['phone'] ?? '') . ' ' . ($row['application_id'] ?? '')) ?>">
+                    <tr data-status="<?= $status ?>"
+                        class="<?= $isBlocked ? 'is-blocked' : '' ?>"
+                        data-search="<?= strtolower($name . ' ' . ($row['email'] ?? '') . ' ' . ($row['phone'] ?? '') . ' ' . ($row['application_id'] ?? '')) ?>">
                         <td>
                             <div class="mi-name-cell">
                                 <div class="mi-avatar"><?= htmlspecialchars($initial) ?></div>
                                 <div>
-                                    <div class="mi-name-text"><?= $name ?></div>
+                                    <div class="mi-name-text">
+                                        <?= $name ?>
+                                        <?php if ($isBlocked): ?>
+                                            <span class="mi-blocked-label" title="<?= htmlspecialchars(($row['block_reason'] ?? '') . ($row['blocked_at'] ? ' · ' . $row['blocked_at'] : ''), ENT_QUOTES) ?>">
+                                                <i class='bx bx-block'></i> BLOCKED
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
                                     <div class="mi-stack">
                                         <span class="mi-sec">ID: <?= htmlspecialchars($row['merchant_id'] ?? '') ?></span>
                                     </div>
@@ -1169,7 +1303,22 @@ if ($result) {
                                 <span class="mi-sec">—</span>
                             <?php endif; ?>
                         </td>
-                        <td style="text-align:center;">
+                        <td style="text-align:center; white-space: nowrap;">
+                            <button type="button"
+                                    class="mi-flogout-btn js-flogout-btn"
+                                    title="Force-logout this merchant (terminates all their active sessions)"
+                                    data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
+                                    data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>">
+                                <i class="bx bx-power-off"></i>
+                            </button>
+                            <button type="button"
+                                    class="mi-block-btn js-block-btn <?= $isBlocked ? 'is-blocked' : '' ?>"
+                                    title="<?= $isBlocked ? 'Unblock merchant' : 'Block merchant' ?>"
+                                    data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
+                                    data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
+                                    data-blocked="<?= $isBlocked ? '1' : '0' ?>">
+                                <i class="bx <?= $isBlocked ? 'bx-lock-open-alt' : 'bx-block' ?>"></i>
+                            </button>
                             <button type="button"
                                     class="mi-action-btn js-del-btn"
                                     title="Delete merchant"
@@ -1254,6 +1403,77 @@ if ($result) {
                 <i class='bx bx-copy'></i> Copy
             </button>
             <button type="button" class="pgview-btn pgview-btn-close" id="pgViewDone">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ BLOCK / UNBLOCK MODAL ============ -->
+<div class="mi-modal-overlay" id="blockMerchantOverlay">
+    <div class="mi-modal" role="dialog" aria-modal="true">
+        <div class="mi-modal-header">
+            <button type="button" class="mi-modal-close" id="blockMerchantClose" aria-label="Close">
+                <i class='bx bx-x'></i>
+            </button>
+            <div class="mi-modal-icon" id="blockMerchantIcon" style="background:linear-gradient(135deg, #fef3c7, #fde68a); color:#b45309;">
+                <i class='bx bx-block'></i>
+            </div>
+            <h3 class="mi-modal-title" id="blockMerchantTitle">Block Merchant?</h3>
+            <p class="mi-modal-sub" id="blockMerchantSub">They will not be able to continue onboarding or access the application page until unblocked.</p>
+        </div>
+
+        <div class="mi-modal-body">
+            <div class="mi-info-card" id="blockMerchantInfo"></div>
+
+            <div id="blockReasonWrap">
+                <label class="mi-pw-label" for="blockReason">Reason (optional)</label>
+                <textarea id="blockReason" class="mi-reason-input" placeholder="e.g. Suspicious activity, KYC mismatch…"></textarea>
+            </div>
+
+            <label class="mi-pw-label" for="blockMerchantPw" style="margin-top:12px;">Confirm with admin password</label>
+            <input type="password" id="blockMerchantPw" class="mi-pw-input" autocomplete="off" placeholder="Enter your password">
+            <div class="mi-modal-error" id="blockMerchantError"></div>
+        </div>
+
+        <div class="mi-modal-footer">
+            <button type="button" class="mi-btn mi-btn-cancel" id="blockMerchantCancel">Cancel</button>
+            <button type="button" class="mi-btn" id="blockMerchantConfirm"
+                    style="background:linear-gradient(135deg, #f59e0b, #d97706); color:#fff; box-shadow:0 6px 16px rgba(245,158,11,0.30);">
+                <i class='bx bx-block'></i> <span id="blockMerchantConfirmLabel">Block</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ FORCE-LOGOUT-ALL MODAL ============ -->
+<div class="mi-modal-overlay" id="flogoutAllOverlay">
+    <div class="mi-modal" role="dialog" aria-modal="true">
+        <div class="mi-modal-header">
+            <button type="button" class="mi-modal-close" id="flogoutAllClose" aria-label="Close">
+                <i class='bx bx-x'></i>
+            </button>
+            <div class="mi-modal-icon" style="background:linear-gradient(135deg, #f1f5f9, #cbd5e1); color:#334155;">
+                <i class='bx bx-power-off'></i>
+            </div>
+            <h3 class="mi-modal-title">Force Logout All Merchants?</h3>
+            <p class="mi-modal-sub">Every merchant with an active session will be logged out immediately. They can sign back in (unless blocked).</p>
+        </div>
+
+        <div class="mi-modal-body">
+            <div class="mi-warn-box">
+                <i class='bx bx-info-circle'></i>
+                <span>This is a global action. Use it sparingly — usually after a security incident or maintenance window.</span>
+            </div>
+            <label class="mi-pw-label" for="flogoutAllPw">Confirm with admin password</label>
+            <input type="password" id="flogoutAllPw" class="mi-pw-input" autocomplete="off" placeholder="Enter your password">
+            <div class="mi-modal-error" id="flogoutAllError"></div>
+        </div>
+
+        <div class="mi-modal-footer">
+            <button type="button" class="mi-btn mi-btn-cancel" id="flogoutAllCancel">Cancel</button>
+            <button type="button" class="mi-btn" id="flogoutAllConfirm"
+                    style="background:linear-gradient(135deg, #64748b, #334155); color:#fff; box-shadow:0 6px 16px rgba(71,85,105,0.30);">
+                <i class='bx bx-power-off'></i> Logout All
+            </button>
         </div>
     </div>
 </div>
@@ -1520,6 +1740,229 @@ const j = JSON.parse(text);
 
             openOverlay();
         });
+    });
+})();
+
+/* ============ BLOCK / UNBLOCK MERCHANT ============ */
+(function () {
+    const overlay   = document.getElementById('blockMerchantOverlay');
+    const closeX    = document.getElementById('blockMerchantClose');
+    const cancel    = document.getElementById('blockMerchantCancel');
+    const confirmBt = document.getElementById('blockMerchantConfirm');
+    const confirmLbl= document.getElementById('blockMerchantConfirmLabel');
+    const title     = document.getElementById('blockMerchantTitle');
+    const sub       = document.getElementById('blockMerchantSub');
+    const icon      = document.getElementById('blockMerchantIcon');
+    const infoBox   = document.getElementById('blockMerchantInfo');
+    const reasonWrap= document.getElementById('blockReasonWrap');
+    const reasonInp = document.getElementById('blockReason');
+    const pwInp     = document.getElementById('blockMerchantPw');
+    const errBox    = document.getElementById('blockMerchantError');
+    const toast     = document.getElementById('miToast');
+
+    let currentId   = null;
+    let currentRow  = null;
+    let currentAction = 'block';
+
+    function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[m]));
+    }
+    function openModal(btn) {
+        currentId   = btn.dataset.merchantId || '';
+        currentRow  = btn.closest('tr');
+        const isBlocked = btn.dataset.blocked === '1';
+        currentAction = isBlocked ? 'unblock' : 'block';
+
+        if (isBlocked) {
+            title.textContent = 'Unblock Merchant?';
+            sub.textContent   = 'They will be able to sign in and continue onboarding again.';
+            icon.style.background = 'linear-gradient(135deg, #dcfce7, #bbf7d0)';
+            icon.style.color = '#15803d';
+            icon.innerHTML = "<i class='bx bx-lock-open-alt'></i>";
+            confirmLbl.textContent = 'Unblock';
+            confirmBt.style.background = 'linear-gradient(135deg, #16a34a, #15803d)';
+            confirmBt.style.boxShadow  = '0 6px 16px rgba(34, 197, 94, 0.30)';
+            reasonWrap.style.display = 'none';
+        } else {
+            title.textContent = 'Block Merchant?';
+            sub.textContent   = 'They will not be able to continue onboarding or access the application page until unblocked.';
+            icon.style.background = 'linear-gradient(135deg, #fef3c7, #fde68a)';
+            icon.style.color = '#b45309';
+            icon.innerHTML = "<i class='bx bx-block'></i>";
+            confirmLbl.textContent = 'Block';
+            confirmBt.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+            confirmBt.style.boxShadow  = '0 6px 16px rgba(245, 158, 11, 0.30)';
+            reasonWrap.style.display = '';
+        }
+
+        infoBox.innerHTML =
+            '<div class="mi-row"><span class="lbl">Merchant ID</span><span class="val">' + escapeHtml(currentId) + '</span></div>' +
+            '<div class="mi-row"><span class="lbl">Name</span><span class="val">' + escapeHtml(btn.dataset.name || '—') + '</span></div>';
+
+        pwInp.value = '';
+        reasonInp.value = '';
+        errBox.textContent = '';
+        confirmBt.disabled = false;
+        overlay.classList.add('show');
+        setTimeout(() => pwInp.focus(), 60);
+    }
+    function closeModal() {
+        overlay.classList.remove('show');
+        currentId = null;
+        currentRow = null;
+        pwInp.value = '';
+        reasonInp.value = '';
+        errBox.textContent = '';
+    }
+    function showToast(msg, type) {
+        toast.textContent = msg;
+        toast.className = 'mi-toast ' + (type || 'ok');
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    document.querySelectorAll('.js-block-btn').forEach(btn => {
+        btn.addEventListener('click', () => openModal(btn));
+    });
+    closeX.addEventListener('click', closeModal);
+    cancel.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal(); });
+    pwInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmBt.click(); });
+
+    confirmBt.addEventListener('click', async () => {
+        const pw = pwInp.value.trim();
+        if (!pw) { errBox.textContent = 'Please enter your password.'; pwInp.focus(); return; }
+        if (!currentId) { errBox.textContent = 'No merchant selected.'; return; }
+
+        confirmBt.disabled = true;
+        const orig = confirmBt.innerHTML;
+        confirmBt.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> " + (currentAction === 'block' ? 'Blocking…' : 'Unblocking…');
+        errBox.textContent = '';
+
+        try {
+            const fd = new FormData();
+            fd.append('merchant_id', currentId);
+            fd.append('password', pw);
+            fd.append('action', currentAction);
+            fd.append('reason', reasonInp.value.trim());
+
+            const res = await fetch('ajax_admin/block_merchant.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+            const j = await res.json();
+
+            if (j.status === 'success') {
+                showToast(j.message || 'Done', 'ok');
+                closeModal();
+                setTimeout(() => window.location.reload(), 700);
+            } else {
+                errBox.textContent = j.message || 'Action failed.';
+                confirmBt.disabled = false;
+                confirmBt.innerHTML = orig;
+            }
+        } catch (err) {
+            errBox.textContent = 'Network error. Please try again.';
+            confirmBt.disabled = false;
+            confirmBt.innerHTML = orig;
+        }
+    });
+})();
+
+/* ============ FORCE-LOGOUT (SINGLE MERCHANT) ============ */
+(function () {
+    const toast = document.getElementById('miToast');
+    function showToast(msg, type) {
+        toast.textContent = msg;
+        toast.className = 'mi-toast ' + (type || 'ok');
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+    document.querySelectorAll('.js-flogout-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (btn.disabled) return;
+            const mid  = btn.dataset.merchantId || '';
+            const name = btn.dataset.name || 'this merchant';
+            if (!mid) return;
+            if (!confirm('Force-logout "' + name + '"? All their active sessions will be terminated immediately.')) return;
+
+            btn.disabled = true;
+            const orig = btn.innerHTML;
+            btn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i>";
+
+            try {
+                const fd = new FormData();
+                fd.append('merchant_id', mid);
+                const res = await fetch('ajax_admin/force_logout_merchant.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+                const j = await res.json();
+                showToast(j.message || (j.status === 'success' ? 'Logged out' : 'Failed'), j.status === 'success' ? 'ok' : 'err');
+                if (j.status === 'success') setTimeout(() => window.location.reload(), 800);
+            } catch (e) {
+                showToast('Network error', 'err');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        });
+    });
+})();
+
+/* ============ FORCE-LOGOUT ALL ============ */
+(function () {
+    const trigger = document.getElementById('forceLogoutAllBtn');
+    const overlay = document.getElementById('flogoutAllOverlay');
+    if (!trigger || !overlay) return;
+
+    const closeX   = document.getElementById('flogoutAllClose');
+    const cancel   = document.getElementById('flogoutAllCancel');
+    const confirm  = document.getElementById('flogoutAllConfirm');
+    const pwInp    = document.getElementById('flogoutAllPw');
+    const errBox   = document.getElementById('flogoutAllError');
+    const toast    = document.getElementById('miToast');
+
+    function openModal()  { overlay.classList.add('show'); setTimeout(() => pwInp.focus(), 60); }
+    function closeModal() { overlay.classList.remove('show'); pwInp.value = ''; errBox.textContent = ''; }
+    function showToast(msg, type) {
+        toast.textContent = msg;
+        toast.className = 'mi-toast ' + (type || 'ok');
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    trigger.addEventListener('click', openModal);
+    closeX.addEventListener('click', closeModal);
+    cancel.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal(); });
+    pwInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirm.click(); });
+
+    confirm.addEventListener('click', async () => {
+        const pw = pwInp.value.trim();
+        if (!pw) { errBox.textContent = 'Please enter your password.'; pwInp.focus(); return; }
+
+        confirm.disabled = true;
+        const orig = confirm.innerHTML;
+        confirm.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Logging out all…";
+        errBox.textContent = '';
+
+        try {
+            const fd = new FormData();
+            fd.append('password', pw);
+            const res = await fetch('ajax_admin/force_logout_all.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+            const j = await res.json();
+
+            if (j.status === 'success') {
+                showToast(j.message || 'All merchants logged out', 'ok');
+                closeModal();
+                setTimeout(() => window.location.reload(), 900);
+            } else {
+                errBox.textContent = j.message || 'Failed';
+                confirm.disabled = false;
+                confirm.innerHTML = orig;
+            }
+        } catch (e) {
+            errBox.textContent = 'Network error.';
+            confirm.disabled = false;
+            confirm.innerHTML = orig;
+        }
     });
 })();
 
