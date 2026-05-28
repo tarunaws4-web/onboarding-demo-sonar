@@ -765,6 +765,8 @@ hr.my-4 {
                         <li id="uppercase"><i class='bx bx-check-circle'></i> At least one uppercase letter</li>
                         <li id="numberRule"><i class='bx bx-check-circle'></i> At least one number</li>
                         <li id="symbol"><i class='bx bx-check-circle'></i> At least one special character</li>
+                        <li id="notIdentity"><i class='bx bx-check-circle'></i> Not your name or email</li>
+                        <li id="notCommon"><i class='bx bx-check-circle'></i> Not a common password</li>
                     </ul>
                 </div>
 
@@ -798,7 +800,7 @@ hr.my-4 {
 </div>
 
 
-<script src="script.js?v=3d334"></script>
+<script src="script.js?v=3d335"></script>
 
 
 <!-- ============ INLINE SCRIPTS (preserved exactly) ============ -->
