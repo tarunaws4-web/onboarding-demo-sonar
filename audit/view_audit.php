@@ -866,8 +866,11 @@ if ($selected_id) {
                 /* URL update */
                 history.pushState(null, null, "?id=" + id);
 
-                /* AJAX */
-                fetch("get_audit_logs.php?id=" + id)
+                /* AJAX — cache-busted with timestamp so browser never re-serves stale html */
+                fetch("get_audit_logs.php?id=" + encodeURIComponent(id) + "&_t=" + Date.now(), {
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache' }
+                })
                     .then(res => res.text())
                     .then(data => {
 
