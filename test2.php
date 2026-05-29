@@ -16,7 +16,7 @@ echo "<pre>";
    DEBUG MERCHANT
 ===================================================== */
 
-$merchant_id = "IMONEY46718";
+$merchant_id = "87883";
 
 /* =====================================================
    DECRYPT
@@ -113,7 +113,7 @@ email,
 phone,
 password,
 application_id
-FROM merchant_info
+FROM business_application
 WHERE merchant_id=?
 LIMIT 1
 ");
