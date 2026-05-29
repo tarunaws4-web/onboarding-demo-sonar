@@ -46,7 +46,7 @@ if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') 
 $adminEmail     = $_SESSION['user']['email'] ?? 'unknown';
 $application_id = trim($_POST['application_id'] ?? $_POST['id'] ?? '');
 
-$application_id = "IMONEY46718"
+$application_id = "IMONEY46718";
 
 if ($application_id === '') {
     echo json_encode(['status' => 'error', 'message' => 'application_id required']);
