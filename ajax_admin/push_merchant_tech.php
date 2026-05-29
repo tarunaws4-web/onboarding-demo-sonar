@@ -142,9 +142,6 @@ $stmt->execute();
 $rowMer = $stmt->get_result()->fetch_assoc() ?: [];
 $stmt->close();
 
-
-print_r($rowMer);
-
 if (empty($rowMer)) {
     echo json_encode(['status' => 'error', 'message' => 'Application or merchant not found']);
     exit;
@@ -226,6 +223,9 @@ curl_setopt_array($ch, [
         'Content-Type: application/json',
         'Accept: application/json'
     ],
+     CURLOPT_HEADER => true,
+
+    CURLOPT_VERBOSE => true,
     CURLOPT_TIMEOUT        => 20
 ]);
 

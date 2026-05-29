@@ -121,6 +121,9 @@ curl_setopt_array($ch, [
         'Content-Type: application/json',
         'Accept: application/json'
     ],
+     CURLOPT_HEADER => true,
+
+    CURLOPT_VERBOSE => true,
     CURLOPT_TIMEOUT        => 20
 ]);
 
