@@ -113,7 +113,7 @@ email,
 phone,
 password,
 application_id
-FROM business_application
+FROM merchant_info
 WHERE merchant_id=?
 LIMIT 1
 ");
