@@ -46,6 +46,9 @@ function decryptData($data)
     }
 }
 
+/* ⚙️ Settings — security flags */
+require_once __DIR__ . '/../lib/settings_helper.php';
+
 /* =========================
    🔐 INPUT VALIDATION
 ========================= */
@@ -63,7 +66,7 @@ if (!$email || !$password) {
 /* =========================
    🔍 FETCH USERS
 ========================= */
-$query = "SELECT id, username, email, password, role FROM users";
+$query = "SELECT id, username, email, password, role, failed_attempts, lockout_until FROM users";
 $result = mysqli_query($mysqli, $query);
 
 if (!$result) {
@@ -83,14 +86,56 @@ while ($row = mysqli_fetch_assoc($result)) {
 
     if ($decEmail === $email) {
 
-        /* 🔐 PASSWORD VERIFY */
-        if (!password_verify($password, $row['password'])) {
+        /* 🔒 LOCKOUT CHECK */
+        $lockUntil = $row['lockout_until'] ?? null;
+        if ($lockUntil && strtotime($lockUntil) > time()) {
+            $mins = ceil((strtotime($lockUntil) - time()) / 60);
             echo json_encode([
-                "status" => "error",
-                "message" => "Incorrect password"
+                "status"  => "error",
+                "message" => "Account locked due to too many failed attempts. Try again in {$mins} min."
             ]);
             exit;
         }
+
+        /* 🔐 PASSWORD VERIFY */
+        if (!password_verify($password, $row['password'])) {
+
+            /* Increment fail counter; lock if exceeded threshold */
+            $maxAttempts  = max(3, (int) setting('failed_login_lockout', '5'));
+            $lockDuration = max(5, (int) setting('failed_login_lockout_mins', '30'));
+            $attempts     = (int)($row['failed_attempts'] ?? 0) + 1;
+
+            if ($attempts >= $maxAttempts) {
+                $lockTill = date('Y-m-d H:i:s', time() + $lockDuration * 60);
+                $u = $mysqli->prepare("UPDATE users SET failed_attempts = ?, lockout_until = ? WHERE id = ?");
+                $u->bind_param("isi", $attempts, $lockTill, $row['id']);
+                $u->execute();
+                $u->close();
+                echo json_encode([
+                    "status"  => "error",
+                    "message" => "Too many failed attempts. Account locked for {$lockDuration} min."
+                ]);
+                exit;
+            }
+
+            $u = $mysqli->prepare("UPDATE users SET failed_attempts = ? WHERE id = ?");
+            $u->bind_param("ii", $attempts, $row['id']);
+            $u->execute();
+            $u->close();
+
+            $left = $maxAttempts - $attempts;
+            echo json_encode([
+                "status"  => "error",
+                "message" => "Incorrect password. {$left} attempt" . ($left === 1 ? '' : 's') . " left."
+            ]);
+            exit;
+        }
+
+        /* ✅ success — reset lockout counters */
+        $u = $mysqli->prepare("UPDATE users SET failed_attempts = 0, lockout_until = NULL, last_activity_at = NOW() WHERE id = ?");
+        $u->bind_param("i", $row['id']);
+        $u->execute();
+        $u->close();
 
         /* 🔥 SECURITY — prevent session fixation */
         session_regenerate_id(true);
@@ -104,15 +149,20 @@ while ($row = mysqli_fetch_assoc($result)) {
 
         /* 🔐 SET SESSION (DECRYPTED) */
         $_SESSION['user'] = [
-            'id' => $row['id'],
+            'id'       => $row['id'],
             'username' => decryptData($row['username']),
-            'email' => $email,
-            'role' => decryptData($row['role'])
+            'email'    => $email,
+            'role'     => decryptData($row['role']),
+            'login_at' => time(),
+            'last_at'  => time()
         ];
 
+        /* Default landing: admin → dashboard, others → merchants-list */
+        $redirectTo = ((decryptData($row['role']) === 'admin')) ? 'admin_dashboard.php' : 'merchants-list.php';
+
         echo json_encode([
-            "status" => "success",
-            "redirect" => "merchants-list.php"
+            "status"   => "success",
+            "redirect" => $redirectTo
         ]);
         exit;
     }

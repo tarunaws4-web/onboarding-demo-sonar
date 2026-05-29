@@ -266,21 +266,33 @@
             <!-- hidden field -->
             <input type="hidden" id="entity" value="<?= $appData['entity'] ?>">
             <div class="business-grid">
-                <button class="biz-btn" data-value="Public Ltd." onclick="selectEntity(this,'Public Ltd.',8)">
-                    Public Limited
-                </button>
-                <button class="biz-btn" data-value="Pvt. Ltd." onclick="selectEntity(this,'Pvt. Ltd.',8)">
-                    Pvt Ltd.
-                </button>
-                <button class="biz-btn" data-value="Partnership" onclick="selectEntity(this,'Partnership',8)">
-                    Partnership
-                </button>
-                <button class="biz-btn" data-value="LLP" onclick="selectEntity(this,'LLP',8)">
-                    LLP
-                </button>
-                <button class="biz-btn" data-value="Proprietorship" onclick="selectEntity(this,'Proprietorship',9)">
-                    Individual / Proprietorship
-                </button>
+                <?php
+                    /* ⚙️ Entity list driven by admin Settings → Entity Types */
+                    require_once __DIR__ . '/lib/settings_helper.php';
+                    $__se_enabled = settings_enabled_entities();
+                    if (empty($__se_enabled)) {
+                        $__se_enabled = ['Public Ltd','Pvt Ltd','Partnership','LLP','Proprietorship'];
+                    }
+                    /* Maps settings-key → form-value (kept exactly as the DB has stored them historically) + label + next-step */
+                    $__se_map = [
+                        'Public Ltd'     => ['Public Ltd.',     'Public Limited',            8],
+                        'Pvt Ltd'        => ['Pvt. Ltd.',       'Pvt Ltd.',                  8],
+                        'Partnership'    => ['Partnership',     'Partnership',               8],
+                        'LLP'            => ['LLP',             'LLP',                       8],
+                        'Proprietorship' => ['Proprietorship',  'Individual / Proprietorship', 9],
+                        'OPC'            => ['OPC',             'One Person Company',        8],
+                        'HUF'            => ['HUF',             'HUF',                       8],
+                        'Trust'          => ['Trust',           'Trust',                     8],
+                        'Society'        => ['Society',         'Society',                   8],
+                    ];
+                    foreach ($__se_enabled as $__ent) {
+                        if (!isset($__se_map[$__ent])) continue;
+                        list($__val, $__label, $__nextStep) = $__se_map[$__ent];
+                        $__valEsc   = htmlspecialchars($__val, ENT_QUOTES);
+                        $__labelEsc = htmlspecialchars($__label);
+                        echo '<button class="biz-btn" data-value="' . $__valEsc . '" onclick="selectEntity(this,\'' . $__valEsc . '\',' . (int)$__nextStep . ')">' . $__labelEsc . '</button>';
+                    }
+                ?>
             </div>
         </div>
 

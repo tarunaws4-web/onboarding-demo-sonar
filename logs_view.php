@@ -18,6 +18,7 @@ if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') 
     exit;
 }
 
+require_once __DIR__ . '/lib/admin_session_guard.php';
 include __DIR__ . '/auth/kms/kms_config.php';
 
 /* ============ safe decrypt with caching ============ */

@@ -22,6 +22,13 @@ if (!isset($_POST['application_id'])) {
 
 $application_id = $_SESSION['merchant_info']['application_id'];
 
+/* ⚙️ Settings — upload limits */
+require_once __DIR__ . '/../lib/settings_helper.php';
+$__uplMaxMb  = max(1, (int) setting('upload_max_size_mb', '5'));
+$__uplMaxB   = $__uplMaxMb * 1024 * 1024;
+$__uplAllow  = array_filter(array_map('trim', array_map('strtolower',
+                  explode(',', setting('upload_allowed_types', 'pdf,jpg,jpeg,png')))));
+
 $uploadedFiles = [];
 
 
@@ -31,6 +38,22 @@ foreach ($_FILES as $field => $file) {
 
         $originalName = basename($file['name']);
         $ext = pathinfo($originalName, PATHINFO_EXTENSION);
+
+        /* 🚫 Enforce admin-set max size + allowed types */
+        if ($file['size'] > $__uplMaxB) {
+            echo json_encode([
+                "status"  => "error",
+                "message" => "File '$originalName' is larger than the {$__uplMaxMb} MB limit."
+            ]);
+            exit;
+        }
+        if (!empty($__uplAllow) && !in_array(strtolower($ext), $__uplAllow, true)) {
+            echo json_encode([
+                "status"  => "error",
+                "message" => "File type .$ext is not allowed. Allowed: " . implode(', ', $__uplAllow) . "."
+            ]);
+            exit;
+        }
 
         $fileName = $application_id . "_" . $field . "." . $ext;
 

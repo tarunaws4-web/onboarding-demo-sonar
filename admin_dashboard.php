@@ -15,6 +15,7 @@ if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') 
     exit;
 }
 
+require_once __DIR__ . '/lib/admin_session_guard.php';
 include __DIR__ . '/auth/kms/kms_config.php';
 
 /* small safe-decrypt for entity etc. */
@@ -383,75 +384,184 @@ $adminName = htmlspecialchars($_SESSION['user']['username'] ?? 'Admin');
 @media (max-width: 1280px) { .ad-grid-3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px)  { .ad-grid-2, .ad-grid-22, .ad-grid-3 { grid-template-columns: 1fr; } }
 
-/* Funnel — minimal */
-.ad-funnel { display: flex; flex-direction: column; gap: 8px; }
+/* Funnel — premium glowing bars */
+.ad-funnel { display: flex; flex-direction: column; gap: 14px; }
 .ad-funnel-row {
     display: grid;
     grid-template-columns: 130px 1fr auto;
     align-items: center;
-    gap: 12px;
-    padding: 4px 0;
+    gap: 14px;
+    padding: 0;
+    position: relative;
 }
-.ad-funnel-row .lbl { font-size: 11.5px; font-weight: 600; color: var(--ad-ink); }
+.ad-funnel-row .lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ad-ink);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: -0.1px;
+}
+.ad-funnel-row .lbl::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.6);
+}
 .ad-funnel-row .bar {
-    height: 8px;
+    height: 10px;
     background: #f1f5f9;
     border-radius: 100px;
     overflow: hidden;
     position: relative;
+    box-shadow: 0 0 0 1px rgba(11,18,32,0.03) inset;
 }
 .ad-funnel-row .fill {
     height: 100%;
     border-radius: 100px;
-    transition: width 0.6s ease;
+    transition: width 0.8s cubic-bezier(.16, 1, .3, 1);
+    position: relative;
+    overflow: hidden;
 }
-.ad-funnel-row.s1 .fill { background: #3b82f6; }
-.ad-funnel-row.s2 .fill { background: #6366f1; }
-.ad-funnel-row.s3 .fill { background: #8b5cf6; }
-.ad-funnel-row.s4 .fill { background: #16a34a; }
-.ad-funnel-row.s5 .fill { background: #d97706; }
-.ad-funnel-row .num { font-size: 12.5px; font-weight: 700; color: var(--ad-ink); min-width: 70px; text-align: right; }
-.ad-funnel-row .num small { color: var(--ad-muted); font-weight: 500; font-size: 10px; margin-left: 4px; }
+/* shimmer sweep across each bar */
+.ad-funnel-row .fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255,255,255,0.45) 50%,
+        transparent 100%);
+    transform: translateX(-100%);
+    animation: funnelShimmer 3.2s ease-in-out infinite;
+}
+@keyframes funnelShimmer {
+    0%   { transform: translateX(-100%); }
+    60%  { transform: translateX(220%); }
+    100% { transform: translateX(220%); }
+}
 
-/* Queue widgets — minimal */
+/* Per-step colors — bar + glow + dot */
+.ad-funnel-row.s1 .lbl::before { background: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.20); }
+.ad-funnel-row.s1 .fill { background: linear-gradient(90deg, #60a5fa, #3b82f6 50%, #1d4ed8); box-shadow: 0 4px 14px rgba(59,130,246,0.45), 0 0 18px rgba(59,130,246,0.25); }
+
+.ad-funnel-row.s2 .lbl::before { background: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.20); }
+.ad-funnel-row.s2 .fill { background: linear-gradient(90deg, #818cf8, #6366f1 50%, #4338ca); box-shadow: 0 4px 14px rgba(99,102,241,0.45), 0 0 18px rgba(99,102,241,0.25); }
+
+.ad-funnel-row.s3 .lbl::before { background: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.20); }
+.ad-funnel-row.s3 .fill { background: linear-gradient(90deg, #a78bfa, #8b5cf6 50%, #6d28d9); box-shadow: 0 4px 14px rgba(139,92,246,0.45), 0 0 18px rgba(139,92,246,0.25); }
+
+.ad-funnel-row.s4 .lbl::before { background: #16a34a; box-shadow: 0 0 0 3px rgba(34,197,94,0.20); }
+.ad-funnel-row.s4 .fill { background: linear-gradient(90deg, #4ade80, #22c55e 50%, #15803d); box-shadow: 0 4px 14px rgba(34,197,94,0.45), 0 0 18px rgba(34,197,94,0.25); }
+
+.ad-funnel-row.s5 .lbl::before { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.20); }
+.ad-funnel-row.s5 .fill { background: linear-gradient(90deg, #fbbf24, #f59e0b 50%, #b45309); box-shadow: 0 4px 14px rgba(245,158,11,0.45), 0 0 18px rgba(245,158,11,0.25); }
+
+.ad-funnel-row .num {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ad-ink);
+    min-width: 78px;
+    text-align: right;
+    letter-spacing: -0.3px;
+}
+.ad-funnel-row .num small {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 100px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-weight: 700;
+    font-size: 10px;
+    vertical-align: middle;
+}
+
+/* Action Queue card — give it a soft inner glow header */
+.ad-funnel-card-head-glow {
+    position: relative;
+}
+.ad-funnel-card-head-glow::after {
+    content: '';
+    position: absolute;
+    top: -16px; right: -16px;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(99,102,241,0.10) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Queue widgets — premium polish */
 .ad-queue {
     background: #fafbfc;
     border: 1px solid #eef2f7;
-    border-radius: 10px;
-    padding: 11px 14px;
+    border-radius: 12px;
+    padding: 12px 14px;
     display: flex;
     align-items: center;
     gap: 12px;
-    transition: 0.18s ease;
+    transition: 0.25s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    overflow: hidden;
 }
-.ad-queue:hover { background: #f1f5f9; border-color: #cbd5e1; }
+.ad-queue::after {
+    content: '';
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    opacity: 0;
+    transition: 0.3s ease;
+}
+.ad-queue:hover {
+    background: #fff;
+    border-color: transparent;
+    transform: translateX(2px);
+    box-shadow: 0 8px 22px rgba(11,18,32,0.07);
+}
+.ad-queue:hover::after { opacity: 1; }
+.ad-queue.red:hover::after    { background: radial-gradient(circle, rgba(239,68,68,0.15) 0%, transparent 70%); }
+.ad-queue.amber:hover::after  { background: radial-gradient(circle, rgba(245,158,11,0.15) 0%, transparent 70%); }
+.ad-queue.cyan:hover::after   { background: radial-gradient(circle, rgba(6,182,212,0.15) 0%, transparent 70%); }
+.ad-queue.indigo:hover::after { background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%); }
+.ad-queue > * { position: relative; z-index: 1; }
+
 .ad-queue .qic {
-    width: 32px; height: 32px;
-    border-radius: 8px;
+    width: 36px; height: 36px;
+    border-radius: 10px;
     display: grid; place-items: center;
-    font-size: 16px;
+    font-size: 18px;
     flex-shrink: 0;
+    transition: 0.25s ease;
 }
-.ad-queue.red    .qic { background: #fef2f2; color: #b91c1c; }
-.ad-queue.amber  .qic { background: #fffbeb; color: #b45309; }
-.ad-queue.cyan   .qic { background: #ecfeff; color: #0e7490; }
-.ad-queue.indigo .qic { background: #eef2ff; color: #4338ca; }
-.ad-queue .qbody { flex: 1; }
-.ad-queue .qcount { font-size: 17px; font-weight: 700; color: var(--ad-ink); line-height: 1; letter-spacing: -0.3px; }
-.ad-queue .qlbl { font-size: 11px; color: var(--ad-muted); margin-top: 2px; font-weight: 500; }
+.ad-queue:hover .qic { transform: scale(1.08); }
+.ad-queue.red    .qic { background: linear-gradient(135deg, #fee2e2, #fecaca); color: #b91c1c; box-shadow: 0 4px 12px rgba(239,68,68,0.18); }
+.ad-queue.amber  .qic { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #b45309; box-shadow: 0 4px 12px rgba(245,158,11,0.18); }
+.ad-queue.cyan   .qic { background: linear-gradient(135deg, #cffafe, #a5f3fc); color: #0e7490; box-shadow: 0 4px 12px rgba(6,182,212,0.18); }
+.ad-queue.indigo .qic { background: linear-gradient(135deg, #eef2ff, #c7d2fe); color: #4338ca; box-shadow: 0 4px 12px rgba(99,102,241,0.18); }
+
+.ad-queue .qbody { flex: 1; min-width: 0; }
+.ad-queue .qcount { font-size: 19px; font-weight: 800; color: var(--ad-ink); line-height: 1; letter-spacing: -0.4px; }
+.ad-queue .qlbl { font-size: 11px; color: var(--ad-muted); margin-top: 3px; font-weight: 600; }
 .ad-queue .qbtn {
-    padding: 5px 10px;
-    border-radius: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
     background: #fff;
     border: 1px solid #e2e8f0;
     color: #475569;
-    font-size: 10.5px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 700;
     cursor: pointer;
     text-decoration: none !important;
-    transition: 0.15s ease;
+    transition: 0.2s ease;
 }
-.ad-queue .qbtn:hover { background: #0f172a; color: #fff !important; border-color: transparent; }
+.ad-queue.red:hover    .qbtn { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff !important; border-color: transparent; box-shadow: 0 4px 12px rgba(239,68,68,0.30); }
+.ad-queue.amber:hover  .qbtn { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff !important; border-color: transparent; box-shadow: 0 4px 12px rgba(245,158,11,0.30); }
+.ad-queue.cyan:hover   .qbtn { background: linear-gradient(135deg, #06b6d4, #0e7490); color: #fff !important; border-color: transparent; box-shadow: 0 4px 12px rgba(6,182,212,0.30); }
+.ad-queue.indigo:hover .qbtn { background: linear-gradient(135deg, #6366f1, #4338ca); color: #fff !important; border-color: transparent; box-shadow: 0 4px 12px rgba(99,102,241,0.30); }
 
 /* Activity feed — minimal */
 .ad-act { display: flex; flex-direction: column; gap: 2px; }
@@ -625,9 +735,14 @@ canvas { max-width: 100%; }
 
     <!-- ============ FUNNEL + REVIEW QUEUES ============ -->
     <div class="ad-grid-2">
-        <div class="ad-card">
-            <div class="ad-card-head">
-                <h3><span class="pin"><i class='bx bx-stats'></i></span> Onboarding Funnel</h3>
+        <div class="ad-card ad-funnel-card-head-glow" style="position:relative;overflow:hidden;">
+            <div class="ad-card-head" style="position:relative;z-index:1;">
+                <h3>
+                    <span class="pin" style="background:linear-gradient(135deg,#dbeafe,#c7d2fe);color:#1d4ed8;box-shadow:0 4px 12px rgba(99,102,241,0.20);">
+                        <i class='bx bx-stats'></i>
+                    </span>
+                    Onboarding Funnel
+                </h3>
                 <span class="meta">Drop-off across stages</span>
             </div>
             <?php

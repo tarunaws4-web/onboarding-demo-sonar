@@ -427,21 +427,31 @@ function pushApplicationToPG($mysqli, $application_id)
         $errors[] = $gstReturnCheck['reason'];
     }
 
-    /* 9️⃣ PEP flag — neither signatory should be flagged */
-    if ($pepFlagS1 === 'flagged') {
-        $errors[] = 'Signatory 1 flagged as PEP';
-    }
-    if ($pepFlagS2 === 'flagged') {
-        $errors[] = 'Signatory 2 flagged as PEP';
+    /* 9️⃣ PEP flag — gated by pep_screening_enabled setting.
+       When PEP is disabled (e.g. testing), don't block on PEP flags. */
+    require_once __DIR__ . '/../lib/settings_helper.php';
+    if (setting_is_on('pep_screening_enabled')) {
+        if ($pepFlagS1 === 'flagged') {
+            $errors[] = 'Signatory 1 flagged as PEP';
+        }
+        if ($pepFlagS2 === 'flagged') {
+            $errors[] = 'Signatory 2 flagged as PEP';
+        }
     }
 
-    /* 🔟 PAN ↔ GSTIN cross-match (PAN must be embedded in GSTIN positions 3-12) */
-    if ($panPlain !== '' && $panFromGstin !== '') {
-        if ($panPlain !== $panFromGstin) {
-            $errors[] = "PAN does not match GSTIN's embedded PAN (PAN=$panPlain vs GSTIN-PAN=$panFromGstin)";
+    /* 🔟 PAN ↔ GSTIN cross-match — gated by pan_gstin_match_strict setting
+          strict → require exact match (default)
+          loose  → only warn if both are present and mismatch (still error)
+          skip   → don't check at all */
+    $__pangstMode = setting('pan_gstin_match_strict', 'strict');
+    if ($__pangstMode !== 'skip') {
+        if ($panPlain !== '' && $panFromGstin !== '') {
+            if ($panPlain !== $panFromGstin) {
+                $errors[] = "PAN does not match GSTIN's embedded PAN (PAN=$panPlain vs GSTIN-PAN=$panFromGstin)";
+            }
+        } elseif ($__pangstMode === 'strict' && $panFromGstin === '' && $gstinPlain !== '') {
+            $errors[] = 'GSTIN format invalid (cannot extract PAN)';
         }
-    } elseif ($panFromGstin === '' && $gstinPlain !== '') {
-        $errors[] = 'GSTIN format invalid (cannot extract PAN)';
     }
 
     /* 1️⃣1️⃣ business_pan_name MUST equal businessname — SKIP for Proprietorship */

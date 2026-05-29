@@ -694,38 +694,34 @@
 
     <?php else: ?>
 
-        <!-- ===== ORIGINAL SELECTION GRID ===== -->
+        <!-- ===== SELECTION GRID — driven by admin Settings → Entity Types ===== -->
         <div class="business-grid">
-
-            <button class="biz-card" data-value="Public Ltd." onclick="selectEntity(this,'Public Ltd.',8)">
-                <i class="bx bx-buildings"></i>
-                <span>Public Ltd.</span>
-            </button>
-
-            <button class="biz-card" data-value="Pvt. Ltd." onclick="selectEntity(this,'Pvt. Ltd.',8)">
-                <i class="bx bx-building-house"></i>
-                <span>Pvt Ltd.</span>
-            </button>
-
-            <button class="biz-card" data-value="Partnership" onclick="selectEntity(this,'Partnership',8)">
-                <i class="bx bx-group"></i>
-                <span>Partnership</span>
-            </button>
-
-            <button class="biz-card" data-value="LLP" onclick="selectEntity(this,'LLP',8)">
-                <i class="bx bx-briefcase"></i>
-                <span>LLP</span>
-            </button>
-
-            <button class="biz-card" data-value="Proprietorship" onclick="selectEntity(this,'Proprietorship',8)">
-                <i class="bx bx-user"></i>
-                <span>Proprietorship</span>
-            </button>
-            <button class="biz-card" data-value="Trust" onclick="selectEntity(this,'Trust',8)">
-                <i class="bx bx-building"></i>
-                <span>Trust</span>
-            </button>
-
+            <?php
+                require_once __DIR__ . '/lib/settings_helper.php';
+                $__ob_enabled = settings_enabled_entities();
+                if (empty($__ob_enabled)) {
+                    $__ob_enabled = ['Public Ltd','Pvt Ltd','Partnership','LLP','Proprietorship','Trust'];
+                }
+                /* settings-key → [form value (kept as historic DB value), icon, label, next-step] */
+                $__ob_map = [
+                    'Public Ltd'     => ['Public Ltd.',    'bx-buildings',      'Public Ltd.',    8],
+                    'Pvt Ltd'        => ['Pvt. Ltd.',      'bx-building-house', 'Pvt Ltd.',       8],
+                    'Partnership'    => ['Partnership',    'bx-group',          'Partnership',    8],
+                    'LLP'            => ['LLP',            'bx-briefcase',      'LLP',            8],
+                    'Proprietorship' => ['Proprietorship', 'bx-user',           'Proprietorship', 8],
+                    'Trust'          => ['Trust',          'bx-building',       'Trust',          8],
+                
+                    // 'Society'        => ['Society',        'bx-group',          'Society',        8],
+                ];
+                foreach ($__ob_enabled as $__ent) {
+                    if (!isset($__ob_map[$__ent])) continue;
+                    list($__val, $__icon, $__lbl, $__nxt) = $__ob_map[$__ent];
+                    $__vEsc = htmlspecialchars($__val, ENT_QUOTES);
+                    $__lEsc = htmlspecialchars($__lbl);
+                    echo '<button class="biz-card" data-value="' . $__vEsc . '" onclick="selectEntity(this,\'' . $__vEsc . '\',' . (int)$__nxt . ')">'
+                       . '<i class="bx ' . $__icon . '"></i><span>' . $__lEsc . '</span></button>';
+                }
+            ?>
         </div>
 
     <?php endif; ?>
@@ -1527,7 +1523,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             <div id="pan-error" class="text-danger small d-none">
                 <small class="text-muted">
-                    Allowed: Company (C), Firm/LLP (F), Trust (T), HUF (H)
+                    Allowed: Company (C), Firm/LLP (F), Trust (T)
                 </small>
             </div>
 

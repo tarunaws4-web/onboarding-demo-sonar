@@ -4761,8 +4761,7 @@ function validateDocsByEntity(entity) {
     else if (
         entity === "LLP" ||
         entity === "Pvt. Ltd." ||
-        entity === "Public Ltd." ||
-        entity === "Trust"
+        entity === "Public Ltd."
     ) {
 
         check("coifile");
@@ -4772,6 +4771,12 @@ function validateDocsByEntity(entity) {
         check("rentfile");
         check('annexurebfile');
 
+    }
+
+    else if(entity === "Trust"){
+        check("bofile");
+        check("rentfile");
+        check('annexurebfile');
     }
 
     return errors;
@@ -5556,7 +5561,7 @@ function saveCategoryAndPlatform() {
 
 document.getElementById("entity").addEventListener("change", loadEntityDocuments);
 
-// entity based document
+// entity based document shown
 
 function loadEntityDocuments() {
 
@@ -5593,7 +5598,7 @@ function loadEntityDocuments() {
 
     }
 
-    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Public Ltd." || entity === "Trust" ) {
+    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Public Ltd." ) {
 
         docs.br = true;
         docs.coi = true;
@@ -5602,6 +5607,14 @@ function loadEntityDocuments() {
         docs.bo = true;
         docs.rent = true;
 
+    }
+
+    else if (entity === "Trust"){
+
+        
+        docs.coi = true;
+        docs.bo = true;
+        docs.rent = true;
     }
     
 

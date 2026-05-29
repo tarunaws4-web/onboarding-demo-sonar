@@ -37,30 +37,41 @@
             <div class="col-md-6">
                 <label class="form-label">Type of Entity</label>
 
+                <?php
+                    /* ⚙️ Entity options driven by admin settings (settings.php → Entity Types) */
+                    require_once __DIR__ . '/lib/settings_helper.php';
+                    $__enabledEntities = settings_enabled_entities();
+                    /* Form historically saved "Pvt. Ltd." and "Public Ltd." with dots — keep those
+                       as the option values so existing DB rows still match, but use the settings
+                       array (without dots) to decide which entries to render. */
+                    $__entityMap = [
+                        'Proprietorship' => 'Proprietorship',
+                        'Partnership'    => 'Partnership',
+                        'Pvt Ltd'        => 'Pvt. Ltd.',
+                        'Public Ltd'     => 'Public Ltd.',
+                        'LLP'            => 'LLP',
+                        'OPC'            => 'OPC',
+                        'HUF'            => 'HUF',
+                        'Trust'          => 'Trust',
+                        'Society'        => 'Society',
+                    ];
+                    /* Fallback: if no settings exist, show the original 5 entities */
+                    if (empty($__enabledEntities)) {
+                        $__enabledEntities = ['Proprietorship','Partnership','Pvt Ltd','LLP','Public Ltd'];
+                    }
+                ?>
                 <select class="form-select" name="entity" onblur="setPreviewValue(this, 'entityvalue')">
 
                     <option disabled <?= empty($appData['entity']) ? 'selected' : '' ?>>
                         --Select--</option>
 
-                    <option value="Proprietorship" <?= ($appData['entity'] == "Proprietorship") ? 'selected' : '' ?>>
-                        Proprietorship
-                    </option>
-
-                    <option value="Partnership" <?= ($appData['entity'] == "Partnership") ? 'selected' : '' ?>>
-                        Partnership
-                    </option>
-
-                    <option value="Pvt. Ltd." <?= ($appData['entity'] == "Pvt. Ltd.") ? 'selected' : '' ?>>
-                        Pvt. Ltd.
-                    </option>
-
-                    <option value="LLP" <?= ($appData['entity'] == "LLP") ? 'selected' : '' ?>>
-                        LLP
-                    </option>
-
-                    <option value="Public Ltd." <?= ($appData['entity'] == "Public Ltd.") ? 'selected' : '' ?>>
-                        Public Ltd.
-                    </option>
+                    <?php foreach ($__enabledEntities as $__entKey):
+                        $__entVal = $__entityMap[$__entKey] ?? $__entKey;
+                    ?>
+                        <option value="<?= htmlspecialchars($__entVal) ?>" <?= ($appData['entity'] ?? '') === $__entVal ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($__entVal) ?>
+                        </option>
+                    <?php endforeach; ?>
 
                 </select>
             </div>

@@ -242,9 +242,14 @@ include "send_onboarding_sms.php";
     $pgResult = pushApplicationToPG($mysqli, $id);
     error_log('[PG-PUSH-RESULT] id=' . $id . ' result=' . json_encode($pgResult));
 
+    /* ⚙️ Settings — feature flags */
+    require_once __DIR__ . '/../lib/settings_helper.php';
+
     /* ============================================================
        🚀 SEND FULL APPLICATION TO AUTH SERVER (KMS encrypted)
+       Gated by auto_push_application setting.
     ============================================================ */
+    if (setting_is_on('auto_push_application')):
     try {
 
         /* fetch full application row */
@@ -340,13 +345,14 @@ include "send_onboarding_sms.php";
     } catch (\Throwable $e) {
         error_log("[APP-PUSH] exception: " . $e->getMessage());
     }
+    endif; /* end auto_push_application gate */
 
 
     /* ============================================================
-       🚀 SECOND PAYLOAD — Merchant tech push (UNCONDITIONAL)
-       Same encryption pattern as merchants/registration.php
-       Sends compact merchant profile to dev/tech endpoint
+       🚀 SECOND PAYLOAD — Merchant tech push
+       Gated by auto_push_merchant_tech setting.
     ============================================================ */
+    if (setting_is_on('auto_push_merchant_tech')):
     try {
 
         /* fetch latest business + merchant info */
@@ -469,6 +475,7 @@ include "send_onboarding_sms.php";
     } catch (\Throwable $e) {
         error_log("[TECH-PUSH] exception: " . $e->getMessage());
     }
+    endif; /* end auto_push_merchant_tech gate */
 
 
     echo json_encode([

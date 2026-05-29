@@ -57,7 +57,9 @@ $stmt->close();
 ========================= */
 $otp    = (string)random_int(100000,999999);
 $hash   = password_hash($otp, PASSWORD_BCRYPT);
-$expiry = date("Y-m-d H:i:s", time() + 600);
+require_once __DIR__ . '/../lib/settings_helper.php';
+$__otpSec = max(60, (int) setting('otp_validity_seconds', '300'));
+$expiry = date("Y-m-d H:i:s", time() + $__otpSec);
 
 $token = bin2hex(random_bytes(32)); // 🔥 unique token
 

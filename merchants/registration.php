@@ -13,6 +13,21 @@ header('Content-Type: application/json');
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
+/* ⚙️ SETTINGS — feature flags */
+require_once __DIR__ . '/../lib/settings_helper.php';
+
+/* 🚫 If maintenance mode is on, refuse new signups */
+if (setting_is_on('maintenance_mode')) {
+    echo json_encode(["status" => "error", "message" => "We're under maintenance. Please try again shortly."]);
+    exit;
+}
+
+/* 🚫 If registration is closed, refuse */
+if (!setting_is_on('registration_open')) {
+    echo json_encode(["status" => "error", "message" => "Merchant registration is currently closed. Please contact support."]);
+    exit;
+}
+
 /* =========================
    🔐 INPUT
 ========================= */
@@ -308,31 +323,34 @@ if ($stmt->execute()) {
     }
 
     /* =========================
-       📧 SEND WELCOME EMAIL
+       📧 SEND WELCOME EMAIL  (gated by welcome_email_enabled setting)
     ========================== */
-    $curl = curl_init();
+    if (setting_is_on('welcome_email_enabled')) {
 
-    $data = [
-        "template_key" => $_ENV['ZEPTO_WELCOME_EMAIL_OTP'],
-        "from" => [
-            "address" => "no-reply@imoneypg.com",
-            "name" => "iMoneyPG"
-        ],
-        "to" => [[
-            "email_address" => [
-                "address" => $email,
-                "name" => $name
+        $curl = curl_init();
+
+        $data = [
+            "template_key" => $_ENV['ZEPTO_WELCOME_EMAIL_OTP'],
+            "from" => [
+                "address" => "no-reply@imoneypg.com",
+                "name" => "iMoneyPG"
+            ],
+            "to" => [[
+                "email_address" => [
+                    "address" => $email,
+                    "name" => $name
+                ]
+            ]],
+            "merge_info" => [
+                "NAME" => $name,
+                "PHONE" => $phone
             ]
-        ]],
-        "merge_info" => [
-            "NAME" => $name,
-            "PHONE" => $phone
-        ]
-    ];
+        ];
 
-    include("curl_mail_zepto.php");
+        include("curl_mail_zepto.php");
 
-    curl_close($curl);
+        curl_close($curl);
+    }
 
     ob_clean();
     echo json_encode([

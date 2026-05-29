@@ -475,6 +475,13 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>
+                <li>
+                    <a href="settings.php" class="<?= isActive('settings.php', $__currentPage) ?>">
+                        <div class="parent-icon"><i class='bx bx-cog'></i></div>
+                        <div class="menu-title">Settings</div>
+                        <span class="nav-badge">NEW</span>
+                    </a>
+                </li>
             </ul>
 
             <?php endif; ?>

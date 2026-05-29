@@ -14,6 +14,57 @@ $kyc = $_SESSION['kyc'][$kid] ?? [];
 include 'auth/kms/kms_config.php';
 session_start();
 
+/* ⚙️ Settings — feature flags */
+require_once __DIR__ . '/lib/settings_helper.php';
+
+/* 🔒 Force HTTPS (skip for localhost / CLI) */
+if (
+    setting_is_on('force_https') &&
+    php_sapi_name() !== 'cli' &&
+    empty($_SERVER['HTTPS']) &&
+    !in_array(($_SERVER['HTTP_HOST'] ?? ''), ['localhost','127.0.0.1'], true) &&
+    strpos(($_SERVER['HTTP_HOST'] ?? ''), 'localhost') === false
+) {
+    $url = 'https://' . ($_SERVER['HTTP_HOST'] ?? '') . ($_SERVER['REQUEST_URI'] ?? '/');
+    header("Location: $url", true, 301);
+    exit;
+}
+
+/* 🚧 Maintenance mode — show full-page for non-admins */
+if (
+    setting_is_on('maintenance_mode') &&
+    (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin')
+) {
+    $__mAppName = htmlspecialchars(setting('app_name', 'iMoneyPG'));
+    $__mSupport = htmlspecialchars(setting('support_email', 'support@imoneypg.com'));
+    ?><!doctype html><html><head>
+        <meta charset="utf-8">
+        <title>Under Maintenance — <?= $__mAppName ?></title>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+        <style>
+            body { margin:0; min-height:100vh; display:grid; place-items:center;
+                background: linear-gradient(135deg, #0a1929, #1e1b4b); color:#fff;
+                font-family: 'Inter', sans-serif; }
+            .mb { max-width: 460px; width: 92%; text-align:center; padding: 40px 30px;
+                background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.10);
+                border-radius: 20px; backdrop-filter: blur(20px); }
+            .mb i { font-size: 56px; color: #fbbf24; margin-bottom: 14px; }
+            .mb h1 { font-size: 24px; margin: 0 0 8px; letter-spacing: -0.5px; }
+            .mb p  { font-size: 13.5px; color: #cbd5e1; line-height: 1.6; }
+            .mb a  { color: #60a5fa; text-decoration: none; font-weight: 600; }
+        </style>
+    </head><body>
+        <div class="mb">
+            <i class='bx bx-wrench'></i>
+            <h1>We'll be right back</h1>
+            <p><?= $__mAppName ?> is under planned maintenance.<br>Please check back in a little while.</p>
+            <p style="margin-top:16px;font-size:12px;">Questions? <a href="mailto:<?= $__mSupport ?>"><?= $__mSupport ?></a></p>
+        </div>
+    </body></html><?php
+    exit;
+}
+
 // KMS AWS Dec
 function decryptData($data)
 {
