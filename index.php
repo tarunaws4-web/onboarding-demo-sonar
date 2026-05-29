@@ -15,7 +15,7 @@ include 'auth/kms/kms_config.php';
 session_start();
 
 /* ⚙️ Settings — feature flags */
-require_once __DIR__ . '/lib/settings_helper.php';
+include 'lib/settings_helper.php';
 
 /* 🔒 Force HTTPS (skip for localhost / CLI) */
 if (
