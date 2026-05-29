@@ -18,7 +18,7 @@ include 'auth/kms/kms_helper.php';
 ========================================= */
 
 $name     = "Suraj Testing";
-$email    = "suraj4028pandey@admin.com";
+$email    = "surajp4028@gmail.com";
 $phone    = "7982624500";
 $password = "Password555@";
 $tech_business = "Mahindra Tech Pvt Ltd";
