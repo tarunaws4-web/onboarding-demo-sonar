@@ -46,7 +46,6 @@ if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') 
 $adminEmail     = $_SESSION['user']['email'] ?? 'unknown';
 $application_id = trim($_POST['application_id'] ?? $_POST['id'] ?? '');
 
-$application_id = "IMONEY46718";
 
 if ($application_id === '') {
     echo json_encode(['status' => 'error', 'message' => 'application_id required']);
@@ -143,6 +142,9 @@ $stmt->execute();
 $rowMer = $stmt->get_result()->fetch_assoc() ?: [];
 $stmt->close();
 
+
+print_r($rowMer);
+
 if (empty($rowMer)) {
     echo json_encode(['status' => 'error', 'message' => 'Application or merchant not found']);
     exit;
@@ -177,6 +179,7 @@ $tech_first_name = $parts[0] ?? '';
 $tech_last_name  = $parts[1] ?? '';
 if ($tech_last_name === '') $tech_last_name = $tech_first_name;
 
+
 /* ============ Build same payload as final_submit.php ============ */
 $techPayload = [
     "email"         => $tech_email,
@@ -192,7 +195,11 @@ $techPayload = [
     "service_slugs" => [9819, 7314]       /* placeholder array */
 ];
 
+
+
 $techEncrypted = encryptFullPayloadTechPush($techPayload);
+
+
 if ($techEncrypted === '') {
     echo json_encode(['status' => 'error', 'message' => 'Failed to encrypt payload (KMS)']);
     exit;
