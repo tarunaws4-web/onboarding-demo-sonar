@@ -28,7 +28,7 @@ $db   = $_ENV['DB_BASE'] ?? '';
 // exit;
 
 
-// connection
+// connections
 
 // $mysqli = new mysqli("localhost", "root", "", "onboarding");
 // 
