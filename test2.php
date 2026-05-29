@@ -11,6 +11,13 @@ require_once 'auth/kms/kms_config.php';
 require_once 'auth/kms/kms_helper.php';
 
 echo "<pre>";
+echo "SERVER IP = " . $_SERVER['SERVER_ADDR'] . "\n";
+echo "OUTBOUND URL = " . $_ENV['IMONEYPG_CALLBACK_URL'] . "\n";
+echo "</pre>";
+
+echo "<pre>";
+
+
 
 /* =====================================================
    DEBUG MERCHANT
