@@ -101,5 +101,7 @@ try {
 
 } catch (\Throwable $e) {
     $mysqli->rollback();
-    echo json_encode(['status' => 'error', 'message' => 'Delete failed: ' . $e->getMessage()]);
+    /* F-14: no raw exception to client */
+    error_log('[delete_reject_application] ' . $e->getMessage());
+    echo json_encode(['status' => 'error', 'message' => 'Delete failed. Please try again.']);
 }

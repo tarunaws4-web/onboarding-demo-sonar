@@ -67,9 +67,12 @@ if (!isset($_POST['id'])) {
 
 $id = $_SESSION['merchant_info']['application_id'];
 
-/* BUSINESS DATA */
-$q = mysqli_query($mysqli, "SELECT * FROM business_applications WHERE id='$id'");
-$app = mysqli_fetch_assoc($q);
+/* F-31: prepared statements — SQLi defence on KYC tables */
+$qStmt = $mysqli->prepare("SELECT * FROM business_applications WHERE id = ? LIMIT 1");
+$qStmt->bind_param("s", $id);
+$qStmt->execute();
+$app = $qStmt->get_result()->fetch_assoc();
+$qStmt->close();
 
 if (!$app) {
     echo json_encode(["status" => "error", "message" => "Application not found"]);
@@ -77,7 +80,10 @@ if (!$app) {
 }
 
 /* DOCUMENT DATA */
-$d = mysqli_query($mysqli, "SELECT * FROM business_documents WHERE application_id='$id'");
+$dStmt = $mysqli->prepare("SELECT * FROM business_documents WHERE application_id = ? LIMIT 1");
+$dStmt->bind_param("s", $id);
+$dStmt->execute();
+$d = $dStmt->get_result();
 
 if (!$d) {
     echo json_encode([

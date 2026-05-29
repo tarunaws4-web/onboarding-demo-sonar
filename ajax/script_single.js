@@ -967,7 +967,7 @@ const fieldLabelMap = {
     bofile: "Beneficial Owner Document",
     rentfile: "Rent Agreement",
 
-    annexurebfile: "Annexure B",
+    annexurebfile: "Annexure B (Declarations)",
 
     fullnameadn: "Director Name",
     numberadn: "Director Mobile",

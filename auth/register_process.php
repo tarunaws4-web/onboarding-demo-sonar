@@ -1,8 +1,8 @@
 <?php
-// error_reporting(0);
-
+/* F-13: production-safe error handling */
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
 
 session_start();
 require_once '../db.php';
@@ -11,7 +11,9 @@ include 'kms/kms_helper.php';
 
 header('Content-Type: application/json');
 
-$createdBy = $_SESSION['user']['email'] ?? '';
+/* F-5: ADMIN GATE — only an existing logged-in admin can create another admin */
+$loggedAdmin = isset($_SESSION['user']) && (($_SESSION['user']['role'] ?? '') === 'admin');
+$createdBy   = $_SESSION['user']['email'] ?? '';
 $encCreatedBy = encryptData($createdBy);
 
 function decryptData($data)
@@ -77,6 +79,16 @@ if (!in_array($role, ['user', 'admin'])) {
     exit;
 }
 
+/* F-5: only an existing admin may create another admin */
+if ($role === 'admin' && !$loggedAdmin) {
+    http_response_code(403);
+    echo json_encode([
+        "status"  => "error",
+        "message" => "Forbidden — admin privileges required to create an admin account."
+    ]);
+    exit;
+}
+
 /* =========================
    🔐 ENCRYPT (KMS)
 ========================= */
@@ -123,23 +135,30 @@ $stmt->bind_param("sssss", $encUsername, $encEmail, $hashedPass, $role, $encCrea
 
 if ($stmt->execute()) {
 
-    $_SESSION['user'] = [
-        'id' => $mysqli->insert_id,
-        'username' => $username, // decrypted hi store karo session me
-        'email' => $email,
-        'role' => $role
-    ];
+    /* F-5: when an admin creates an account from the admin panel, do NOT
+       hijack the admin's own session — keep the admin logged in. Only
+       sign-in the new user if there's no admin session present. */
+    if (!$loggedAdmin) {
+        $_SESSION['user'] = [
+            'id'       => $mysqli->insert_id,
+            'username' => $username,
+            'email'    => $email,
+            'role'     => $role
+        ];
+    }
 
     echo json_encode([
-        "status" => "success",
+        "status"  => "success",
         "message" => "Registration successful 🚀",
-        "redirect" => "merchants-list.php"
+        "redirect" => $loggedAdmin ? "user.php" : "merchants-list.php"
     ]);
     exit;
 
 } else {
+    /* F-14: never echo raw DB error to the client */
+    error_log('[register_process] DB error: ' . $mysqli->error);
     echo json_encode([
-        "status" => "error",
-        "message" => "DB Error"
+        "status"  => "error",
+        "message" => "Registration failed. Please try again."
     ]);
 }

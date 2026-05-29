@@ -471,13 +471,19 @@ if (empty($application_id) && ($_SESSION['merchant_info'])) {
 
     $prefix = "IMONEY";
 
+    /* F-29: prepared statement for the duplicate-id check */
     do {
 
-        $randomNumber = str_pad(mt_rand(0, 99999), 5, '0', STR_PAD_LEFT);
+        $randomNumber = str_pad((string) random_int(0, 99999), 5, '0', STR_PAD_LEFT);
         $uniqueID = $prefix . $randomNumber;
 
-        $check = mysqli_query($mysqli, "SELECT id FROM business_applications WHERE id='$uniqueID'");
-    } while (mysqli_num_rows($check) > 0);
+        $chkStmt = $mysqli->prepare("SELECT id FROM business_applications WHERE id = ? LIMIT 1");
+        $chkStmt->bind_param("s", $uniqueID);
+        $chkStmt->execute();
+        $chkRes = $chkStmt->get_result();
+        $exists = ($chkRes && $chkRes->num_rows > 0);
+        $chkStmt->close();
+    } while ($exists);
 
     $application_id = $uniqueID;
     // echo $application_id;

@@ -708,26 +708,133 @@ if ($application_id != '') {
         @keyframes rise { to { opacity:1; transform:translateY(0); } }
 
         /* ===============================
-           📱 RESPONSIVE — new compact layout
+           📱 RESPONSIVE — full mobile layout
         =============================== */
+
+        /* Tablet — 2-col content, hero meta wraps */
         @media (max-width: 1100px) {
-            .grid-3 { grid-template-columns: 1fr 1fr; }
+            .grid-3 { grid-template-columns: 1fr 1fr; gap: 12px; }
             .grid-3 .panel:nth-child(1) { grid-column: 1 / -1; }
         }
-        @media (max-width: 768px) {
-            .dark-header { margin: 8px 8px 0; border-radius: 0 0 16px 16px; }
-            .dh-inner { padding: 12px 16px 14px; }
-            .welcome-strip { flex-direction: column; align-items: flex-start; gap: 10px; }
-            .welcome-title { font-size: 19px; }
-            .stat-row { grid-template-columns: repeat(2, 1fr); }
-            .main-wrap { padding: 0 12px 14px; }
-            .grid-3 { grid-template-columns: 1fr; }
-            .topnav { display: none !important; }
+
+        /* Tablet portrait + small laptops */
+        @media (max-width: 900px) {
+            .dh-inner    { padding: 12px 18px 16px; }
+            .main-wrap   { padding: 0 16px 14px; margin-top: 12px; }
+            .stat-row    { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .topnav      { gap: 0; }
+            .topnav a    { padding: 6px 10px; font-size: 12px; }
+            .welcome-title { font-size: 20px; }
         }
+
+        /* Phone — single column, hero compacts, profile right-aligns */
+        @media (max-width: 768px) {
+            html, body { overflow-x: hidden; }
+            * { -webkit-tap-highlight-color: transparent; }
+
+            /* Hero block */
+            .dark-header { margin: 0; border-radius: 0 0 18px 18px; box-shadow: 0 14px 32px rgba(11,18,32,0.20); }
+            .dh-inner    { padding: 12px 14px 14px; }
+
+            /* Top bar */
+            .topbar-inner {
+                gap: 10px;
+                padding-bottom: 10px;
+                flex-wrap: wrap;
+            }
+            .brand img { height: 20px; }
+            .topnav { display: none !important; }
+
+            /* Welcome strip stacks */
+            .welcome-strip {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                padding: 10px 0 4px;
+            }
+            .welcome-eyebrow { font-size: 9.5px; letter-spacing: 1.2px; }
+            .welcome-title   { font-size: 19px; line-height: 1.25; }
+            .welcome-sub     { font-size: 11.5px; max-width: 100%; }
+            .progress-mini   { margin-top: 8px; max-width: 100%; }
+            .progress-mini-text { font-size: 10px; }
+
+            /* Welcome meta: row of 2 mini cards full-width */
+            .welcome-meta {
+                width: 100%;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 8px 12px;
+            }
+            .welcome-meta .divider { display: none; }
+            .welcome-meta > div   { flex: 1; }
+            .welcome-meta .lbl    { font-size: 9px; }
+            .welcome-meta .val    { font-size: 12px; }
+
+            /* Stat row: 2x2 grid */
+            .stat-row {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            .stat-card { padding: 9px 10px; gap: 8px; }
+            .stat-card .ic { width: 30px; height: 30px; font-size: 15px; border-radius: 8px; }
+            .stat-card .lbl { font-size: 9px; }
+            .stat-card .val { font-size: 12px; }
+
+            /* Main wrap */
+            .main-wrap { padding: 0 10px 14px; margin-top: 10px; }
+
+            /* All panels stack */
+            .grid-3 { grid-template-columns: 1fr !important; gap: 10px; }
+            .grid-3 .panel:nth-child(1) { grid-column: auto !important; }
+            .panel { padding: 12px; border-radius: 12px; }
+            .panel-head h3 { font-size: 12.5px; }
+            .panel-head .sub-link { font-size: 11px; }
+
+            /* Onboard card on mobile */
+            .panel .onboard-card {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 12px !important;
+                padding: 12px !important;
+            }
+            .panel .onboard-card .photo-wrapper { width: 50px !important; height: 50px !important; }
+            .panel .onboard-card .business-name { font-size: 15px !important; }
+            .panel .btn-primary-modern { width: 100%; justify-content: center; }
+
+            /* Info grid: keep 2-col but tighter */
+            .info-grid { grid-template-columns: 1fr 1fr; gap: 5px; }
+            .info-item { padding: 6px 8px; gap: 6px; }
+            .info-item .ic-mini { width: 22px; height: 22px; font-size: 13px; }
+            .info-item .info-text small { font-size: 8.5px; }
+            .info-item .info-text b { font-size: 11px; }
+
+            /* Timeline */
+            .timeline-item { padding: 7px 0; gap: 10px; }
+            .timeline-dot { width: 28px; height: 28px; font-size: 14px; }
+            .timeline-item::before { left: 13px; top: 34px; }
+            .timeline-title { font-size: 12px; }
+            .timeline-meta { font-size: 10px; }
+
+            /* Footer stack */
+            footer { padding: 10px 16px !important; font-size: 10.5px !important; }
+            footer .d-flex { flex-direction: column !important; gap: 6px !important; text-align: center; }
+        }
+
+        /* Small phones (≤ 380px) — tighter */
         @media (max-width: 480px) {
-            .welcome-title { font-size: 17px; }
+            .welcome-title { font-size: 17.5px; }
+            .stat-row { grid-template-columns: repeat(2, 1fr); }
+            .stat-card { padding: 8px 9px; }
+            .stat-card .val { font-size: 11.5px; }
+            .info-grid { grid-template-columns: 1fr; }   /* single col labels too tight at <380px */
+        }
+
+        /* Ultra-small (≤ 360px) */
+        @media (max-width: 360px) {
+            .welcome-title { font-size: 16px; }
+            .welcome-meta { padding: 7px 10px; }
             .stat-row { grid-template-columns: 1fr; }
-            .welcome-meta { width: 100%; justify-content: space-between; }
+            .panel { padding: 10px; }
         }
 
         /* keep profile dropdown above */

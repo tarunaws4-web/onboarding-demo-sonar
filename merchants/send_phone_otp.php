@@ -104,8 +104,10 @@ unset($_SESSION['phone_verified']);
 
 /* =========================
    🔥 DELETE OLD OTP (ONLY PHONE)
+   F-19: scope to this phone only — global wipe was a platform-wide DoS vector.
 ========================= */
-$stmt = $mysqli->prepare("DELETE FROM otp_control WHERE type='phone'");
+$stmt = $mysqli->prepare("DELETE FROM otp_control WHERE type='phone' AND identifier=?");
+$stmt->bind_param("s", $phone);
 $stmt->execute();
 $stmt->close();
 

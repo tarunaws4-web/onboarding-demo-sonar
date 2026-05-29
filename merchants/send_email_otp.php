@@ -47,8 +47,11 @@ $stmt->close();
 
 /* =========================
    🔥 DELETE OLD OTP (KEY LOGIC)
+   F-19: scope to this email only — earlier code wiped EVERY merchant's
+   pending email OTP, which was a platform-wide DoS vector.
 ========================= */
-$stmt = $mysqli->prepare("DELETE FROM otp_control WHERE type='email'");
+$stmt = $mysqli->prepare("DELETE FROM otp_control WHERE type='email' AND identifier=?");
+$stmt->bind_param("s", $email);
 $stmt->execute();
 $stmt->close();
 

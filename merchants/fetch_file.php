@@ -47,15 +47,14 @@ if (!in_array(strtolower($parts['scheme']), ['https'], true)) {
     exit('Only https allowed');
 }
 
-/* 🔒 HOST WHITELIST */
+/* 🔒 HOST WHITELIST — F-49: bare hostnames only (no schemes/paths).
+   The earlier 'http://...' entries were dead code AND signalled that http
+   was acceptable; both removed. The scheme guard above is now the single
+   source of truth (https-only). */
 $allowedHosts = [
     'imoneypg-uat-static-onboarding.s3.ap-south-1.amazonaws.com',
-    'kyc.imoneypg.com',
-    'https://kyc.imoneypg.com/',
-    'https://kyc.imoneypg.com/onboarding-data/',
-    'https://kyc.imoneypg.com/onboarding-data',
-'http://kyc.imoneypg.com/onboarding-data/',
     'imoneypg-uat-static-onboarding.s3.amazonaws.com',
+    'kyc.imoneypg.com',
     'uat-static.imoneypg.com',
     'static.imoneypg.com',
 ];

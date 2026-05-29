@@ -61,22 +61,31 @@ foreach ($_FILES as $field => $file) {
 
         try {
 
-            $result = $s3->putObject([
-                'Bucket' => $bucket,
-                'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $fileName,
-                'SourceFile' => $tmpPath,
-                'ACL' => 'public-read',
+            /* F-46: remove ACL=public-read; switch SSE to aws:kms.
+               Public-read on KYC documents (Aadhaar, PAN, cheque, etc.)
+               is a DPDP + RBI breach — they must be private and served
+               via short-lived presigned URLs. */
+            $putParams = [
+                'Bucket'      => $bucket,
+                'Key'         => $_ENV['AWS_BUCKET_FOLDER'] . $fileName,
+                'SourceFile'  => $tmpPath,
                 'ContentType' => mime_content_type($tmpPath),
-                'ServerSideEncryption' => 'AES256'
-            ]);
+                'ServerSideEncryption' => 'aws:kms',
+            ];
+            if (!empty($_ENV['AWS_KMS_KEY_ID'])) {
+                $putParams['SSEKMSKeyId'] = $_ENV['AWS_KMS_KEY_ID'];
+            }
+            $result = $s3->putObject($putParams);
 
             $uploadedFiles[$field] = $result['ObjectURL'];
 
         } catch (AwsException $e) {
 
+            /* F-14: don't leak AWS error to the client */
+            error_log('[save_documents AWS] ' . $e->getMessage());
             echo json_encode([
-                "status" => "error",
-                "message" => $e->getMessage()
+                "status"  => "error",
+                "message" => "File upload failed. Please try again."
             ]);
             exit;
 
@@ -87,28 +96,56 @@ foreach ($_FILES as $field => $file) {
 }
 
 
+/* F-34: whitelist allowed document columns + prepared UPDATE.
+   Previously, both column name AND value were interpolated into raw SQL —
+   anyone who could control a $_FILES field name owned an SQL identifier
+   slot. */
+$ALLOWED_DOC_COLUMNS = [
+    'aadhaarfile','personalpanfile','photograph','addressfile',
+    'coifile','moafile','aoafile','brfile','udyamfile','gstinfile','businesspanfile',
+    'bofile','rentfile','annexurebfile','cancelledchequefile',
+    'aadhaaradnfile','personalpanadnfile','signatoryphotoadnfile','addressadnfile',
+    'signatorysignfile','signatorysignadnfile','app_file'
+];
+
 if (!empty($uploadedFiles)) {
 
-    $set = [];
+    $setParts = [];
+    $bindVals = [];
+    $bindTypes = '';
 
     foreach ($uploadedFiles as $column => $url) {
-
-        $set[] = "$column='" . $url . "'";
-
+        if (!in_array($column, $ALLOWED_DOC_COLUMNS, true)) {
+            error_log('[save_documents] unknown column skipped: ' . $column);
+            continue;
+        }
+        $setParts[]  = "`$column` = ?";
+        $bindVals[]  = $url;
+        $bindTypes  .= 's';
     }
 
-    $sql = "UPDATE business_documents SET " . implode(",", $set) . " WHERE application_id='$application_id'";
+    if (!empty($setParts)) {
+        $bindTypes .= 's';
+        $bindVals[] = $application_id;
 
-    mysqli_query($mysqli, $sql);
-
+        $sql  = "UPDATE business_documents SET " . implode(',', $setParts) . " WHERE application_id = ?";
+        $stmt = $mysqli->prepare($sql);
+        if ($stmt) {
+            $stmt->bind_param($bindTypes, ...$bindVals);
+            $stmt->execute();
+            $stmt->close();
+        } else {
+            error_log('[save_documents] prepare failed: ' . $mysqli->error);
+        }
+    }
 }
 
-
-mysqli_query($mysqli, "
-UPDATE business_applications
-SET onboarding_step=4
-WHERE id='$application_id'
-");
-
+/* prepared update for onboarding_step */
+$stepStmt = $mysqli->prepare("UPDATE business_applications SET onboarding_step = 4 WHERE id = ?");
+if ($stepStmt) {
+    $stepStmt->bind_param("s", $application_id);
+    $stepStmt->execute();
+    $stepStmt->close();
+}
 
 echo json_encode(["status" => "success"]);

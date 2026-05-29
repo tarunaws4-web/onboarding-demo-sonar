@@ -63,6 +63,16 @@ if (!$email || !$password) {
     exit;
 }
 
+/* F-23: reject obviously-malformed email up-front (also blocks the
+   ''-matches-blank-decrypt-rows bypass). */
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo json_encode([
+        "status"  => "error",
+        "message" => "Invalid credentials"
+    ]);
+    exit;
+}
+
 /* =========================
    🔍 FETCH USERS
 ========================= */
@@ -84,6 +94,9 @@ while ($row = mysqli_fetch_assoc($result)) {
 
     $decEmail = decryptData($row['email']);
 
+    /* F-23: skip rows whose decrypt failed (blank) to prevent
+       blank-input → blank-decrypt accidental match. */
+    if ($decEmail === '' || $decEmail === null) continue;
     if ($decEmail === $email) {
 
         /* 🔒 LOCKOUT CHECK */

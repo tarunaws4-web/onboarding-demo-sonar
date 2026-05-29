@@ -53,14 +53,18 @@ foreach ($_FILES as $field => $file) {
     $tmpPath      = $file['tmp_name'];
 
     try {
-        $result = $s3->putObject([
+        /* F-46: private + KMS encryption */
+        $putParams = [
             'Bucket'               => $bucket,
             'Key'                  => $_ENV['AWS_BUCKET_FOLDER'] . $fileName,
             'SourceFile'           => $tmpPath,
-            'ACL'                  => 'public-read',
             'ContentType'          => mime_content_type($tmpPath),
-            'ServerSideEncryption' => 'AES256'
-        ]);
+            'ServerSideEncryption' => 'aws:kms',
+        ];
+        if (!empty($_ENV['AWS_KMS_KEY_ID'])) {
+            $putParams['SSEKMSKeyId'] = $_ENV['AWS_KMS_KEY_ID'];
+        }
+        $result = $s3->putObject($putParams);
 
         $uploadedFiles[$field] = $result['ObjectURL'];
 

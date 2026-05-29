@@ -20,7 +20,12 @@ $curl = curl_init();
         CURLOPT_HTTPHEADER => [
             "authorization: $fas2key",
             "content-type: application/json"
-        ]
+        ],
+        /* F-59: timeouts to avoid hung PHP-FPM workers */
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
     ]);
 
     $response = curl_exec($curl);

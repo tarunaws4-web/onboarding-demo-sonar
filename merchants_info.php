@@ -595,6 +595,187 @@ tr.is-blocked .mi-avatar {
     box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.10);
 }
 
+/* Info (eye) action button */
+.mi-info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    cursor: pointer;
+    transition: 0.2s ease;
+    font-size: 17px;
+    margin-right: 4px;
+}
+.mi-info-btn:hover {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(59, 130, 246, 0.30);
+    transform: translateY(-1px);
+}
+
+/* ============ MERCHANT-INFO POPUP ============ */
+.mi-info-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10001;
+}
+.mi-info-overlay.show { display: flex; }
+.mi-info-modal {
+    background: #fff;
+    border-radius: 18px;
+    width: 96%;
+    max-width: 720px;
+    max-height: 88vh;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.30);
+    animation: miSlide 0.25s ease;
+}
+.mi-info-head {
+    padding: 22px 26px 18px;
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #4338ca 100%);
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+}
+.mi-info-head::after {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(255,255,255,0.12), transparent 70%);
+    border-radius: 50%;
+}
+.mi-info-head > * { position: relative; z-index: 1; }
+.mi-info-head .mi-i-avatar {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+    display: grid; place-items: center;
+    margin-bottom: 10px;
+}
+.mi-info-head h3 { font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.3px; color: #fff !important; }
+.mi-info-head .sub { font-size: 12.5px; color: #cbd5e1 !important; margin-top: 3px; }
+.mi-info-head .mi-i-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-size: 18px;
+    display: grid; place-items: center;
+    z-index: 2;
+    transition: 0.2s;
+}
+.mi-info-head .mi-i-close:hover { background: rgba(255,255,255,0.30); transform: rotate(90deg); }
+
+.mi-info-body {
+    padding: 18px 26px 22px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.mi-i-section {
+    margin-bottom: 16px;
+}
+.mi-i-section-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.mi-i-section-title i { font-size: 13px; }
+.mi-i-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px 14px;
+}
+.mi-i-row {
+    background: #f8fafc;
+    border: 1px solid #eef2f7;
+    border-radius: 9px;
+    padding: 8px 12px;
+}
+.mi-i-row .lbl {
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+.mi-i-row .val {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0e1726;
+    word-break: break-word;
+    margin-top: 2px;
+}
+.mi-i-row .val.mono {
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 11.5px;
+    color: #1d4ed8;
+}
+.mi-i-row .val.muted { color: #94a3b8; font-weight: 500; }
+
+.mi-i-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+.mi-i-pill.ok    { background: #dcfce7; color: #15803d; box-shadow: 0 0 0 1px #86efac inset; }
+.mi-i-pill.warn  { background: #fef3c7; color: #92400e; box-shadow: 0 0 0 1px #fde68a inset; }
+.mi-i-pill.fail  { background: #fee2e2; color: #b91c1c; box-shadow: 0 0 0 1px #fca5a5 inset; }
+.mi-i-pill.slate { background: #f1f5f9; color: #475569; }
+
+.mi-i-loading { text-align:center; padding:34px; color:#64748b; font-size:13px; }
+.mi-i-loading i { font-size: 28px; color: #cbd5e1; display:block; margin-bottom:8px; animation: miSpin 0.9s linear infinite; }
+@keyframes miSpin { to { transform: rotate(360deg); } }
+
+.mi-info-foot {
+    padding: 12px 26px 18px;
+    text-align: right;
+    border-top: 1px solid #f1f5f9;
+    background: #fafbfc;
+}
+.mi-info-foot .btn-close {
+    padding: 9px 22px;
+    border: none;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+.mi-info-foot .btn-close:hover { background: #e2e8f0; }
+
 /* Delete action button */
 .mi-action-btn {
     display: inline-flex;
@@ -1322,6 +1503,13 @@ tr.is-blocked .mi-avatar {
                         </td>
                         <td style="text-align:center; white-space: nowrap;">
                             <button type="button"
+                                    class="mi-info-btn js-info-btn"
+                                    title="View merchant info"
+                                    data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
+                                    data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>">
+                                <i class="bx bx-show"></i>
+                            </button>
+                            <button type="button"
                                     class="mi-flogout-btn js-flogout-btn"
                                     title="Force-logout this merchant (terminates all their active sessions)"
                                     data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
@@ -1511,6 +1699,26 @@ tr.is-blocked .mi-avatar {
         </div>
         <div class="pg-result-footer">
             <button type="button" class="pg-result-close-btn" id="pgResultDone" style="display:none;">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ MERCHANT INFO POPUP ============ -->
+<div class="mi-info-overlay" id="miInfoOverlay">
+    <div class="mi-info-modal" role="dialog" aria-modal="true">
+        <div class="mi-info-head">
+            <button type="button" class="mi-i-close" id="miInfoClose" aria-label="Close">
+                <i class='bx bx-x'></i>
+            </button>
+            <div class="mi-i-avatar" id="miInfoAvatar">?</div>
+            <h3 id="miInfoTitle">Merchant Details</h3>
+            <div class="sub" id="miInfoSub">Loading…</div>
+        </div>
+        <div class="mi-info-body" id="miInfoBody">
+            <div class="mi-i-loading"><i class='bx bx-loader-alt'></i>Loading merchant info…</div>
+        </div>
+        <div class="mi-info-foot">
+            <button type="button" class="btn-close" id="miInfoDone">Close</button>
         </div>
     </div>
 </div>
@@ -1980,6 +2188,198 @@ const j = JSON.parse(text);
             confirm.disabled = false;
             confirm.innerHTML = orig;
         }
+    });
+})();
+
+/* ============ MERCHANT INFO POPUP (eye button) ============ */
+(function () {
+    const overlay  = document.getElementById('miInfoOverlay');
+    const closeX   = document.getElementById('miInfoClose');
+    const doneBtn  = document.getElementById('miInfoDone');
+    const titleEl  = document.getElementById('miInfoTitle');
+    const subEl    = document.getElementById('miInfoSub');
+    const avatarEl = document.getElementById('miInfoAvatar');
+    const bodyEl   = document.getElementById('miInfoBody');
+
+    function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'
+        }[m]));
+    }
+    function openOverlay() { overlay.classList.add('show'); }
+    function closeOverlay() { overlay.classList.remove('show'); }
+
+    if (closeX)  closeX.addEventListener('click', closeOverlay);
+    if (doneBtn) doneBtn.addEventListener('click', closeOverlay);
+    if (overlay) overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overlay && overlay.classList.contains('show')) closeOverlay();
+    });
+
+    function fmt(v, fallback) {
+        if (v === null || v === undefined || v === '') return fallback || '—';
+        return String(v);
+    }
+    function fmtDate(v) {
+        if (!v) return '—';
+        try {
+            const d = new Date(v.replace(' ', 'T'));
+            if (isNaN(d.getTime())) return v;
+            return d.toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+        } catch (e) { return v; }
+    }
+    function row(label, value, opts) {
+        opts = opts || {};
+        const cls = opts.mono ? 'val mono' : (opts.muted ? 'val muted' : 'val');
+        return '<div class="mi-i-row"><div class="lbl">' + escapeHtml(label) + '</div><div class="' + cls + '">' + (opts.html ? value : escapeHtml(value || '—')) + '</div></div>';
+    }
+    function pill(label, kind) {
+        return '<span class="mi-i-pill ' + (kind || 'slate') + '">' + escapeHtml(label) + '</span>';
+    }
+    function section(title, icon, html) {
+        return '<div class="mi-i-section">' +
+                 '<div class="mi-i-section-title"><i class="bx ' + icon + '"></i>' + escapeHtml(title) + '</div>' +
+                 '<div class="mi-i-grid">' + html + '</div>' +
+               '</div>';
+    }
+
+    function pillFor(value, okSet, warnSet) {
+        const v = String(value || '').toLowerCase().trim();
+        if (!v || v === '—') return pill('—', 'slate');
+        if ((okSet   || ['success','approved','verified','yes','active','on']).includes(v)) return pill(value, 'ok');
+        if ((warnSet || ['in review','pending','under_review','review']).includes(v))      return pill(value, 'warn');
+        if (['error','failed','rejected','no','flagged','blocked','logged_out'].includes(v)) return pill(value, 'fail');
+        return pill(value, 'slate');
+    }
+
+    function renderPopup(data) {
+        const m   = data.merchant     || {};
+        const app = data.application  || null;
+        const sess= data.last_session || null;
+
+        const initial = (m.username || '?').toString().trim().substring(0, 1).toUpperCase();
+        avatarEl.textContent = initial;
+        titleEl.textContent  = m.username || '—';
+        subEl.textContent    = (m.email ? m.email + ' · ' : '') + (m.application_id ? 'App #' + m.application_id : 'No application');
+
+        let html = '';
+
+        /* ==== 1. Merchant Account ==== */
+        let s1 = '';
+        s1 += row('Merchant ID', m.merchant_id, { mono: true });
+        s1 += row('Username', m.username);
+        s1 += row('Email', m.email);
+        s1 += row('Phone', m.phone, { mono: true });
+        s1 += row('Application ID', m.application_id || '—', { mono: true });
+        s1 += row('Registered On', fmtDate(m.date));
+        html += section('Merchant Account', 'bx-user', s1);
+
+        /* ==== 2. Access / Block status ==== */
+        let s2 = '';
+        const blocked = String(m.merchant_blocked || 'no').toLowerCase() === 'yes';
+        const isAuto  = ((m.blocked_by_admin || '').indexOf('SYSTEM_AUTO') !== -1);
+        s2 += '<div class="mi-i-row"><div class="lbl">Status</div><div class="val">' +
+              (blocked ? pill(isAuto ? 'AUTO-BLOCKED' : 'BLOCKED', 'fail') : pill('Active', 'ok')) + '</div></div>';
+        if (blocked) {
+            s2 += row('Block Reason', m.block_reason || '—');
+            s2 += row('Blocked By', m.blocked_by_admin || '—');
+            s2 += row('Blocked At', fmtDate(m.blocked_at));
+        }
+        if (m.unblocked_at) s2 += row('Last Unblocked', fmtDate(m.unblocked_at));
+        s2 += row('Failed Login Attempts', fmt(m.failed_login_attempts, '0'));
+        if (m.login_lockout_until)   s2 += row('Lockout Until', fmtDate(m.login_lockout_until));
+        if (m.last_failed_login_at)  s2 += row('Last Failed Login', fmtDate(m.last_failed_login_at));
+        if (m.last_failed_login_ip)  s2 += row('Last Failed IP', m.last_failed_login_ip, { mono: true });
+        html += section('Access & Security', 'bx-shield-quarter', s2);
+
+        /* ==== 3. PG Create Status ==== */
+        let s3 = '';
+        s3 += '<div class="mi-i-row"><div class="lbl">PG Auth Create</div><div class="val">' + pillFor(m.merchant_create_pg) + '</div></div>';
+        if (m.merchant_create_pg_at)  s3 += row('Pushed At', fmtDate(m.merchant_create_pg_at));
+        if (m.merchant_create_pg_msg) s3 += row('Response', m.merchant_create_pg_msg);
+        html += section('PG Auth — Merchant Create', 'bx-cloud-upload', s3);
+
+        /* ==== 4. Linked Application ==== */
+        if (app) {
+            let s4 = '';
+            s4 += row('Business Name', app.businessname);
+            s4 += row('Signatory', app.fullname);
+            s4 += row('Entity', app.entity);
+            s4 += row('GSTIN', app.gstin, { mono: true });
+            s4 += row('PAN', app.pan, { mono: true });
+            s4 += '<div class="mi-i-row"><div class="lbl">Status</div><div class="val">' + pillFor(app.status) + '</div></div>';
+            s4 += row('Onboarding Step', fmt(app.onboarding_step, '0') + ' / 5');
+            s4 += '<div class="mi-i-row"><div class="lbl">KYC</div><div class="val">' + pillFor(app.kycverification) + '</div></div>';
+            s4 += '<div class="mi-i-row"><div class="lbl">Bank Verification</div><div class="val">' + pillFor(app.bankverification) + '</div></div>';
+            s4 += '<div class="mi-i-row"><div class="lbl">Documents</div><div class="val">' + pillFor(app.documentsverification) + '</div></div>';
+            s4 += '<div class="mi-i-row"><div class="lbl">GST Verified</div><div class="val">' + pillFor(app.gst_verified) + '</div></div>';
+            s4 += '<div class="mi-i-row"><div class="lbl">PAN Status</div><div class="val">' + pillFor(app.pan_status) + '</div></div>';
+            if (app.created_at)   s4 += row('Started', fmtDate(app.created_at));
+            if (app.submitted_at) s4 += row('Submitted', fmtDate(app.submitted_at));
+            html += section('Linked Application', 'bx-building', s4);
+
+            /* ==== 5. PG App Push ==== */
+            let s5 = '';
+            s5 += '<div class="mi-i-row"><div class="lbl">Application Push</div><div class="val">' + pillFor(app.application_create_pg) + '</div></div>';
+            if (app.application_create_pg_at) s5 += row('Pushed At', fmtDate(app.application_create_pg_at));
+            s5 += '<div class="mi-i-row"><div class="lbl">Merchant on PG</div><div class="val">' + pillFor(app.merchant_on_pg) + '</div></div>';
+            if (app.merchant_on_pg_at) s5 += row('Pushed At', fmtDate(app.merchant_on_pg_at));
+            if (String(app.rejected_application || '').toLowerCase() === 'yes') {
+                s5 += '<div class="mi-i-row"><div class="lbl">Rejected</div><div class="val">' + pill('YES', 'fail') + '</div></div>';
+                if (app.rejected_at) s5 += row('Rejected At', fmtDate(app.rejected_at));
+            }
+            html += section('PG Push Status', 'bx-rocket', s5);
+        }
+
+        /* ==== 6. Last Session ==== */
+        if (sess) {
+            let s6 = '';
+            s6 += row('Device', sess.device);
+            s6 += row('Browser', sess.browser);
+            s6 += row('Location', sess.location);
+            s6 += row('IP Address', sess.ip_address, { mono: true });
+            s6 += '<div class="mi-i-row"><div class="lbl">Status</div><div class="val">' + pillFor(sess.status) + '</div></div>';
+            s6 += row('Last Activity', fmtDate(sess.last_activity));
+            s6 += row('Session Created', fmtDate(sess.created_at));
+            html += section('Last Session', 'bx-devices', s6);
+        }
+
+        bodyEl.innerHTML = html;
+    }
+
+    document.querySelectorAll('.js-info-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (btn.disabled) return;
+            const mid  = btn.dataset.merchantId || '';
+            const name = btn.dataset.name || 'Merchant';
+            if (!mid) return;
+
+            /* reset popup state */
+            avatarEl.textContent = (name.trim().substring(0,1) || '?').toUpperCase();
+            titleEl.textContent  = name;
+            subEl.textContent    = 'Loading merchant info…';
+            bodyEl.innerHTML     = '<div class="mi-i-loading"><i class="bx bx-loader-alt"></i>Loading merchant info…</div>';
+            openOverlay();
+
+            try {
+                const fd = new FormData();
+                fd.append('merchant_id', mid);
+                const res = await fetch('ajax_admin/get_merchant_info.php', {
+                    method: 'POST',
+                    body: fd,
+                    credentials: 'same-origin'
+                });
+                const j = await res.json();
+                if (j.status !== 'success') {
+                    bodyEl.innerHTML = '<div class="mi-i-loading" style="color:#b91c1c;"><i class="bx bx-error"></i>' +
+                                       escapeHtml(j.message || 'Failed to load merchant info') + '</div>';
+                    return;
+                }
+                renderPopup(j);
+            } catch (err) {
+                bodyEl.innerHTML = '<div class="mi-i-loading" style="color:#b91c1c;"><i class="bx bx-error"></i>Network error. Please try again.</div>';
+            }
+        });
     });
 })();
 

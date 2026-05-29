@@ -10,7 +10,7 @@ if (!$aadhaar) {
 }
 
 /* DEMO OTP */
-$otp = rand(100000, 999999);
+$otp = random_int(100000, 999999);
 
 /* STORE SESSION */
 $_SESSION['aadhaar_otp'] = [

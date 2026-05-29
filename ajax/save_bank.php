@@ -50,14 +50,18 @@ if (!empty($_FILES['cancelledchequefile']['name'])) {
 
     try {
 
-        $result = $s3->putObject([
-            'Bucket' => $bucket,
-            'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $fileName,
-            'SourceFile' => $tmpPath,
-            'ACL' => 'public-read',
+        /* F-46: private + KMS-encrypted */
+        $putParams = [
+            'Bucket'      => $bucket,
+            'Key'         => $_ENV['AWS_BUCKET_FOLDER'] . $fileName,
+            'SourceFile'  => $tmpPath,
             'ContentType' => mime_content_type($tmpPath),
-            'ServerSideEncryption' => 'AES256'
-        ]);
+            'ServerSideEncryption' => 'aws:kms',
+        ];
+        if (!empty($_ENV['AWS_KMS_KEY_ID'])) {
+            $putParams['SSEKMSKeyId'] = $_ENV['AWS_KMS_KEY_ID'];
+        }
+        $result = $s3->putObject($putParams);
 
         $cancelledcheque = $result['ObjectURL'];
 

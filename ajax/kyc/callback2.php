@@ -9,11 +9,8 @@ $status      = $_GET['status'] ?? '';
 $request_id  = $_GET['digio_doc_id'] ?? '';
 $message     = $_GET['message'] ?? '';
 
-/* 🔥 LOG (VERY IMPORTANT) */
-file_put_contents("callback_log.txt",
-    date("Y-m-d H:i:s") . " => " . json_encode($_GET) . "\n",
-    FILE_APPEND
-);
+/* 🔥 LOG (F-57: out of webroot via error_log) */
+error_log('[DIGIO-CALLBACK2] ' . json_encode($_GET, JSON_UNESCAPED_SLASHES));
 
 /* ❌ FAIL CASE */
 if ($status !== "success" || !$request_id) {

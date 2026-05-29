@@ -29,13 +29,18 @@ $db   = $_ENV['DB_BASE'] ?? 'onboarding';
 
 
 // connection
-
-// $mysqli = new mysqli("localhost", "root", "", "onboarding");
-// 
 $mysqli = new mysqli($host, $user, $pass, $db);
 
-// error check
+/* F-35: don't echo DB internals to the client. Log + return generic 503. */
 if ($mysqli->connect_error) {
-    die("DB Error: " . $mysqli->connect_error);
+    error_log('[db.php] connect_error: ' . $mysqli->connect_error);
+    http_response_code(503);
+    die('Service temporarily unavailable. Please try again.');
 }
-// error_reporting(0);
+
+/* F-35 / F-41: pin charset to utf8mb4 — defends against GBK / multi-byte
+   SQLi bypass tricks and lets emoji + full UTF-8 PII round-trip cleanly. */
+@$mysqli->set_charset('utf8mb4');
+
+/* F-35: stricter SQL mode catches NULL/zero-date silently-accepted bugs */
+@$mysqli->query("SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO'");

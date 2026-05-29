@@ -98,7 +98,15 @@ function prettyLabel($col) {
 }
 
 /* ============ Detect available columns for a table ============ */
+/* F-33: whitelist the tables this helper will run against.
+   Even though all calls are hard-coded today, this prevents future
+   user-input pivots from becoming RCE-via-SQL. */
 function tableColumns(mysqli $db, string $table): array {
+    static $ALLOWED = ['business_applications', 'business_documents', 'merchant_info', 'gst_return_json'];
+    if (!in_array($table, $ALLOWED, true)) {
+        error_log('[export tableColumns] rejected table: ' . $table);
+        return [];
+    }
     $cols = [];
     $res = mysqli_query($db, "SHOW COLUMNS FROM `$table`");
     if ($res) {

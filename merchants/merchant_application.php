@@ -217,6 +217,27 @@ if (empty($application_id)) {
 }
 
 /* =========================
+   🔐 IDOR GUARD — merchant can only ever view their OWN application.
+   If the ?id= in the URL differs from the session's application_id,
+   silently rewrite the URL to the merchant's own application_id.
+   Admin role bypasses (admins legitimately view any application).
+========================= */
+$__isAdminRole = isset($_SESSION['user']) && (($_SESSION['user']['role'] ?? '') === 'admin');
+if (!$__isAdminRole && isset($_SESSION['merchant_info'])) {
+    $__ownAppId = (string)($_SESSION['merchant_info']['application_id'] ?? '');
+    if ($__ownAppId !== '' && $__ownAppId !== $application_id) {
+        /* preserve any other query params (eg cache-buster) the page expects */
+        $qs = $_GET;
+        $qs['id'] = $__ownAppId;
+        $redirect = 'merchant_application.php?' . http_build_query($qs);
+        header("Location: " . $redirect);
+        exit;
+    }
+    /* if the merchant has no application_id in session yet, fall through —
+       the page's own "fetch by application_id" will handle the empty case */
+}
+
+/* =========================
    🔒 FETCH MERCHANT
 ========================= */
 $stmt = $mysqli->prepare("SELECT * FROM merchant_info WHERE application_id = ?");
@@ -224,7 +245,7 @@ $stmt->bind_param("s", $application_id);
 $stmt->execute();
 $merData = $stmt->get_result()->fetch_assoc();
 
-if (!$merData && $_SESSION['user']['role'] !== 'admin')  {
+if (!$merData && $_SESSION['user']['role'] !== 'admin') {
     die("❌ Application not found");
 }
 
@@ -1482,6 +1503,10 @@ $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
             .ios-merchant-info {
                 max-width: 100%;
             }
+
+            .card .card-body {
+                    padding: 0px 0px !important;
+                }
         }
 
         /* ============================================================
@@ -1632,7 +1657,7 @@ $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
 
         /* re-apply after !important override */
         .autth-img-cover-login {
-           background: linear-gradient(135deg, rgb(6 52 227 / 90%) 0%, rgba(220, 38, 38, 0.0) 55%), linear-gradient(135deg, rgba(29, 78, 216, 0.0) 45%, rgb(155 250 248 / 65%) 100%), radial-gradient(circle 700px at 5% 5%, rgba(68, 239, 228, 0.34) 0%, transparent 50%), radial-gradient(circle 700px at 95% 95%, rgb(170 37 235 / 0%) 0%, transparent 50%), linear-gradient(135deg, #fff5f5 0%, #fef3f2 30%, #f5f3ff 60%, #eff6ff 100%) !important;
+            background: linear-gradient(135deg, rgb(6 52 227 / 90%) 0%, rgba(220, 38, 38, 0.0) 55%), linear-gradient(135deg, rgba(29, 78, 216, 0.0) 45%, rgb(155 250 248 / 65%) 100%), radial-gradient(circle 700px at 5% 5%, rgba(68, 239, 228, 0.34) 0%, transparent 50%), radial-gradient(circle 700px at 95% 95%, rgb(170 37 235 / 0%) 0%, transparent 50%), linear-gradient(135deg, #fff5f5 0%, #fef3f2 30%, #f5f3ff 60%, #eff6ff 100%) !important;
 
             /* bs-stepper-content — transparent (let the parent gradient show) */
             .bs-stepper-content {
@@ -1730,6 +1755,19 @@ $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
                     margin: 0 !important;
                 }
 
+                .container,
+                .container-fluid,
+                .wrapper .container,
+                .wrapper>div:not(.topbaar) {
+                    max-width: 1200px;
+                    margin: 0 auto;
+                    padding: 0px 0px 0px;
+                }
+
+                .card .card-body {
+                    padding: 0px 0px !important;
+                }
+
                 /* TABLES — drop fixed layout + max-width:0 trick on mobile */
                 #kycPreview table {
                     table-layout: auto !important;
@@ -1771,6 +1809,10 @@ $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
                 .ios-sub,
                 .ios-status {
                     font-size: 10px !important;
+                }
+
+                .card .card-body {
+                    padding: 0px 0px !important;
                 }
 
                 .ios-merchant-name {
@@ -1830,6 +1872,11 @@ $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
                 .table-responsive {
                     overflow-x: auto !important;
                     -webkit-overflow-scrolling: touch;
+                }
+
+                .bs-stepper-content {
+                    background: transparent !important;
+                    padding: 0px !important;
                 }
             }
 
@@ -2681,6 +2728,278 @@ MOBILE RESPONSIVE
 
                                             </div>
 
+                                            <!-- 📄 Download KYC — desktop-only premium gradient button -->
+                                            <style>
+                                                .dl-kyc-wrap {
+                                                    margin: 4px 0 16px;
+                                                    width: 100%;
+                                                }
+
+                                                .btn-dl-kyc {
+                                                    width: 100%;
+                                                    display: inline-flex;
+                                                    align-items: center;
+                                                    justify-content: center;
+                                                    gap: 9px;
+                                                    padding: 12px 16px;
+                                                    border: none;
+                                                    border-radius: 14px;
+                                                    color: #fff;
+                                                    font-size: 13.5px;
+                                                    font-weight: 700;
+                                                    letter-spacing: 0.2px;
+                                                    cursor: pointer;
+                                                    background: linear-gradient(135deg, #6366f1 0%, #3b82f6 45%, #14b8a6 100%);
+                                                    background-size: 200% 200%;
+                                                    box-shadow:
+                                                        0 10px 24px rgba(99, 102, 241, 0.32),
+                                                        0 4px 10px rgba(20, 184, 166, 0.18),
+                                                        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+                                                    transition: 0.3s cubic-bezier(.4, 0, .2, 1);
+                                                    position: relative;
+                                                    overflow: hidden;
+                                                }
+
+                                                .btn-dl-kyc::before {
+                                                    content: '';
+                                                    position: absolute;
+                                                    inset: 0;
+                                                    background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.18) 45%, transparent 70%);
+                                                    transform: translateX(-100%);
+                                                    transition: 0.6s ease;
+                                                }
+
+                                                .btn-dl-kyc:hover {
+                                                    transform: translateY(-2px);
+                                                    background-position: 100% 100%;
+                                                    box-shadow:
+                                                        0 14px 32px rgba(99, 102, 241, 0.45),
+                                                        0 6px 14px rgba(20, 184, 166, 0.25);
+                                                }
+
+                                                .btn-dl-kyc:hover::before {
+                                                    transform: translateX(100%);
+                                                }
+
+                                                .btn-dl-kyc:active {
+                                                    transform: translateY(0);
+                                                }
+
+                                                .btn-dl-kyc i {
+                                                    font-size: 17px;
+                                                }
+
+                                                .btn-dl-kyc .dl-spin {
+                                                    width: 14px;
+                                                    height: 14px;
+                                                    border: 2px solid rgba(255, 255, 255, 0.35);
+                                                    border-top-color: #fff;
+                                                    border-radius: 50%;
+                                                    animation: dlSpin 0.7s linear infinite;
+                                                    display: none;
+                                                }
+
+                                                .btn-dl-kyc.is-loading .dl-spin {
+                                                    display: inline-block;
+                                                }
+
+                                                .btn-dl-kyc.is-loading i.bx-download {
+                                                    display: none;
+                                                }
+
+                                                @keyframes dlSpin {
+                                                    to {
+                                                        transform: rotate(360deg);
+                                                    }
+                                                }
+
+                                                /* Mobile hint card — replaces button below 768px */
+                                                .dl-kyc-mobile-hint {
+                                                    display: none;
+                                                    padding: 12px 14px;
+                                                    border-radius: 14px;
+                                                    background: linear-gradient(135deg, #eef2ff, #ecfdf5);
+                                                    border: 1px dashed #c7d2fe;
+                                                    color: #4338ca;
+                                                    font-size: 12px;
+                                                    font-weight: 600;
+                                                    line-height: 1.5;
+                                                    display: flex;
+                                                    align-items: flex-start;
+                                                    gap: 9px;
+                                                }
+
+                                                .dl-kyc-mobile-hint i {
+                                                    font-size: 18px;
+                                                    color: #6366f1;
+                                                    flex-shrink: 0;
+                                                    margin-top: 1px;
+                                                }
+
+                                                .dl-kyc-mobile-hint b {
+                                                    display: block;
+                                                    font-size: 11.5px;
+                                                    text-transform: uppercase;
+                                                    letter-spacing: 0.5px;
+                                                    margin-bottom: 2px;
+                                                    color: #312e81;
+                                                }
+
+                                                /* Hide button on mobile, show hint */
+                                                @media (max-width: 900px) {
+                                                    .btn-dl-kyc {
+                                                        display: none !important;
+                                                    }
+
+                                                    .dl-kyc-mobile-hint {
+                                                        display: flex !important;
+                                                    }
+
+                                                    /* Also hide the in-preview "Download KYC PDF" button */
+                                                    #downloadBtn {
+                                                        display: none !important;
+                                                    }
+                                                }
+
+                                                /* Hide hint on desktop */
+                                                @media (min-width: 901px) {
+                                                    .dl-kyc-mobile-hint {
+                                                        display: none !important;
+                                                    }
+                                                }
+
+                                                /* =========================================================
+                                                   📱 GLOBAL MOBILE RESPONSIVE — form sections + page padding
+                                                   ========================================================= */
+                                                @media (max-width: 900px) {
+
+                                                    html,
+                                                    body {
+                                                        overflow-x: hidden !important;
+                                                    }
+
+                                                    /* main page wrappers */
+                                                    .wrapper,
+                                                    .container,
+                                                    .container-fluid,
+                                                    .page-wrapper,
+                                                    .page-content,
+                                                    .autth-img-cover-login {
+                                                        max-width: 100% !important;
+                                                        padding-left: 12px !important;
+                                                        padding-right: 12px !important;
+                                                        margin-left: 0 !important;
+                                                        margin-right: 0 !important;
+                                                    }
+
+                                                    /* stepper content + scrollers — let height grow naturally */
+                                                    .bs-stepper-content,
+                                                    .bs-stepper-pane,
+                                                    .bs-stepper-pane.wrapper {
+                                                        height: auto !important;
+                                                        max-height: none !important;
+                                                        overflow-y: visible !important;
+                                                        padding: 12px 0 !important;
+                                                    }
+
+                                                    /* form rows: stack tightly */
+                                                    .row,
+                                                    .row.g-3,
+                                                    .row.g-2,
+                                                    .row.gx-3,
+                                                    .row.gy-3 {
+                                                        margin-left: 0 !important;
+                                                        margin-right: 0 !important;
+                                                    }
+
+                                                    .col,
+                                                    [class*='col-md-'],
+                                                    [class*='col-lg-'],
+                                                    [class*='col-xl-'] {
+                                                        padding-left: 4px !important;
+                                                        padding-right: 4px !important;
+                                                        flex: 0 0 100% !important;
+                                                        max-width: 100% !important;
+                                                    }
+
+                                                    /* form-control sizes */
+                                                    .form-control,
+                                                    .form-select {
+                                                        font-size: 13.5px !important;
+                                                        padding: 11px 12px !important;
+                                                    }
+
+                                                    /* prevent left/right gutter overflow */
+                                                    .step-section,
+                                                    .review-card,
+                                                    .ios-card {
+                                                        max-width: 100% !important;
+                                                        margin-left: 0 !important;
+                                                        margin-right: 0 !important;
+                                                        padding-left: 12px !important;
+                                                        padding-right: 12px !important;
+                                                    }
+
+                                                    /* avoid double-scroll inside sidebar columns */
+                                                    .col-md-4>.card,
+                                                    .col-md-4>.card>.card-body {
+                                                        height: auto !important;
+                                                        overflow: visible !important;
+                                                    }
+
+                                                    /* footer compact */
+                                                    footer {
+                                                        padding: 10px 12px !important;
+                                                    }
+                                                }
+
+                                                /* Tighter still on small phones */
+                                                @media (max-width: 480px) {
+
+                                                    .form-control,
+                                                    .form-select {
+                                                        font-size: 13px !important;
+                                                        padding: 10px 10px !important;
+                                                    }
+
+                                                    .step-section,
+                                                    .review-card,
+                                                    .ios-card {
+                                                        padding-left: 10px !important;
+                                                        padding-right: 10px !important;
+                                                    }
+                                                }
+                                            </style>
+
+                                            <div class="dl-kyc-wrap">
+                                                <button type="button" class="btn-dl-kyc" id="sidebarDownloadKycBtn"
+                                                    onclick="(function(b){
+                                                            if (typeof downloadKYC !== 'function') return;
+                                                            b.classList.add('is-loading');
+                                                            b.disabled = true;
+                                                            try {
+                                                                const p = downloadKYC();
+                                                                if (p && typeof p.then === 'function') {
+                                                                    p.finally(()=>{ b.classList.remove('is-loading'); b.disabled=false; });
+                                                                } else {
+                                                                    setTimeout(()=>{ b.classList.remove('is-loading'); b.disabled=false; }, 3500);
+                                                                }
+                                                            } catch(e) { b.classList.remove('is-loading'); b.disabled=false; }
+                                                        })(this)">
+                                                    <i class='bx bx-download'></i>
+                                                    <span>Download KYC PDF</span>
+                                                    <span class="dl-spin"></span>
+                                                </button>
+
+                                                <div class="dl-kyc-mobile-hint">
+                                                    <i class='bx bx-laptop'></i>
+                                                    <div>
+                                                        <b>Download on Desktop</b>
+                                                        KYC PDF download works best on a laptop / desktop. Please open this page on a larger screen to download your KYC documents.
+                                                    </div>
+                                                </div>
+                                            </div>
+
                                         </div>
                                     </div>
                                 </div>
@@ -2819,7 +3138,7 @@ MOBILE RESPONSIVE
                                                     <td><span id="gstin"></span></td>
                                                 </tr>
                                                 <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
-                                                    <td >Business PAN Number</td>
+                                                    <td>Business PAN Number</td>
                                                     <td><span id="pan"></span></td>
                                                 </tr>
                                                 <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
@@ -2864,7 +3183,7 @@ MOBILE RESPONSIVE
                                                     <td>Business Contact Number</td>
                                                     <td><span id="businessnumber"></span></td>
                                                 </tr>
-                                                <tr >
+                                                <tr>
                                                     <td>Support Email ID</td>
                                                     <td><span id="supportemail"></span></td>
                                                 </tr>
@@ -2890,9 +3209,9 @@ MOBILE RESPONSIVE
                                                     <tr>
                                                         <td>Designation</td>
                                                         <td><span id="designation"><?= strtolower(trim($appData['entity'])) == 'proprietorship'
-    ? 'Proprietor'
-    : (!empty($app['designation']) ? decryptData($app['designation']) : 'Not added')
-?></span></td>
+                                                                                        ? 'Proprietor'
+                                                                                        : (!empty($app['designation']) ? decryptData($app['designation']) : 'Not added')
+                                                                                    ?></span></td>
                                                     </tr>
                                                     <tr>
                                                         <td>Mobile Number</td>
@@ -3454,7 +3773,7 @@ MOBILE RESPONSIVE
                                                     </tr>
                                                     </tr>
 
-                                                    <tr >
+                                                    <tr>
                                                         <td>Rent Agreement / Lease Agreement / Property Tax Receipt
                                                             (Mandatory if there is a change in address of Principal
                                                             Place Of Business ) *</td>
@@ -4625,7 +4944,10 @@ MOBILE RESPONSIVE
                 const htmlBlob = await html2pdf()
                     .set({
                         margin: [3, 4, 4, 4],
-                        image: { type: 'jpeg', quality: 0.98 },
+                        image: {
+                            type: 'jpeg',
+                            quality: 0.98
+                        },
                         html2canvas: {
                             scale: 2,
                             useCORS: true,
@@ -4661,7 +4983,9 @@ MOBILE RESPONSIVE
                         // ✅ PROXY USE (NO CORS ISSUE)
                         const proxyUrl = toFileProxyUrl(fileUrl);
 
-                        const response = await fetch(proxyUrl, { cache: 'no-store' });
+                        const response = await fetch(proxyUrl, {
+                            cache: 'no-store'
+                        });
 
                         if (!response.ok) {
                             console.error("❌ Fetch failed:", key, response.status);
@@ -4694,7 +5018,9 @@ MOBILE RESPONSIVE
                         // ====================
                         if (mimeType.includes("pdf")) {
 
-                            const extDoc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+                            const extDoc = await PDFLib.PDFDocument.load(bytes, {
+                                ignoreEncryption: true
+                            });
                             const extPages = await finalPdf.copyPages(extDoc, extDoc.getPageIndices());
                             extPages.forEach(p => finalPdf.addPage(p));
 
@@ -4715,7 +5041,10 @@ MOBILE RESPONSIVE
                             }
 
                             const page = finalPdf.addPage();
-                            const { width, height } = page.getSize();
+                            const {
+                                width,
+                                height
+                            } = page.getSize();
 
                             const margin = 50;
                             const maxWidth = width - margin * 2;
@@ -4757,8 +5086,10 @@ MOBILE RESPONSIVE
                 // ⬇️ DOWNLOAD FINAL PDF
                 // ================================
                 const finalBytes = await finalPdf.save();
-                const blob       = new Blob([finalBytes], { type: 'application/pdf' });
-                const pdfName    = `${cleanName}-KYC-Onboarding.pdf`;
+                const blob = new Blob([finalBytes], {
+                    type: 'application/pdf'
+                });
+                const pdfName = `${cleanName}-KYC-Onboarding.pdf`;
 
                 /* 🔥 UPLOAD MODE (called from pgonboard iframe) */
                 if (mode === 'upload') {
@@ -4767,17 +5098,17 @@ MOBILE RESPONSIVE
                         fd.append('pdf', blob, applicationid + '_application.pdf');
                         fd.append('application_id', applicationid);
 
-                        const res  = await fetch('../ajax_admin/upload_kyc_pdf.php', {
+                        const res = await fetch('../ajax_admin/upload_kyc_pdf.php', {
                             method: 'POST',
-                            body:   fd
+                            body: fd
                         });
                         const data = await res.json();
 
                         if (window.parent && window.parent !== window) {
                             window.parent.postMessage({
-                                type:    'kyc_pdf_uploaded',
-                                status:  data.status,
-                                url:     data.url || '',
+                                type: 'kyc_pdf_uploaded',
+                                status: data.status,
+                                url: data.url || '',
                                 message: data.message || ''
                             }, '*');
                         }
@@ -4788,8 +5119,8 @@ MOBILE RESPONSIVE
                     } catch (e) {
                         if (window.parent && window.parent !== window) {
                             window.parent.postMessage({
-                                type:    'kyc_pdf_uploaded',
-                                status:  'error',
+                                type: 'kyc_pdf_uploaded',
+                                status: 'error',
                                 message: 'Upload failed'
                             }, '*');
                         }
@@ -4798,9 +5129,9 @@ MOBILE RESPONSIVE
                 }
 
                 /* 🔥 DOWNLOAD MODE (default — original behaviour) */
-                const url  = URL.createObjectURL(blob);
+                const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
-                link.href     = url;
+                link.href = url;
                 link.download = pdfName;
 
                 document.body.appendChild(link);

@@ -119,5 +119,7 @@ try {
 
 } catch (\Throwable $e) {
     $mysqli->rollback();
-    echo json_encode(['status' => 'error', 'message' => 'Delete failed: ' . $e->getMessage()]);
+    /* F-66: never leak the underlying exception to the client */
+    error_log('[delete_merchant] ' . $e->getMessage());
+    echo json_encode(['status' => 'error', 'message' => 'Delete failed. Please try again.']);
 }

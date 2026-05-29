@@ -8,14 +8,17 @@ include __DIR__ . '/auth/kms/kms_config.php';
 // error_reporting(E_ALL);
 // ini_set('display_errors', 1);
 
-if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
-
-    // ✅ MERCHANT LOGIN
+/* F-6: explicit role gating — always exit after redirect */
+if (!empty($_SESSION['user']) && !empty($_SESSION['user']['role'])) {
+    /* admin or staff session → let the page render */
+} elseif (!empty($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
+    /* merchant session → goes to merchant dashboard */
     header("Location: merchants/dashboard.php");
     exit;
-}
-elseif(!isset($_SESSION['user'])){
-    header("Location: merchants/dashboard.php");
+} else {
+    /* no session at all → admin login */
+    header("Location: admin_login.php");
+    exit;
 }
 
 // echo "<pre>";

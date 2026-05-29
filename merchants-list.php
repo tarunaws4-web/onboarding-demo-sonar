@@ -23,14 +23,9 @@ if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['emai
 	exit;
 }
 
-if (isset($_SESSION['user']) && ($_SESSION['user']['role']) == "") {
-	// ✅ MERCHANT LOGIN
-	header("Location: logout.php");
-	exit;
-}
-
-if($_SESSION['user']['role'] == ""){
-	header("Location: logout.php");
+/* F-26: positive role whitelist — only 'admin' may view merchants-list */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
+	header("Location: admin_login.php");
 	exit;
 }
 

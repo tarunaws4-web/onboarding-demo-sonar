@@ -9,11 +9,9 @@ $status      = $_GET['status'] ?? '';
 $request_id  = $_GET['digio_doc_id'] ?? '';
 $message     = $_GET['message'] ?? '';
 
-/* 🔥 LOG (VERY IMPORTANT) */
-file_put_contents("callback_log.txt",
-    date("Y-m-d H:i:s") . " => " . json_encode($_GET) . "\n",
-    FILE_APPEND
-);
+/* 🔥 LOG (F-57: routed through PHP error_log so it lands in the configured
+   server log path, NOT in ajax/kyc/callback_log.txt under the webroot). */
+error_log('[DIGIO-CALLBACK] ' . json_encode($_GET, JSON_UNESCAPED_SLASHES));
 
 /* ❌ FAIL CASE */
 if ($status !== "success" || !$request_id) {
