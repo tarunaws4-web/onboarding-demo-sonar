@@ -165,13 +165,13 @@ echo "<pre>";
 print_r([
 
     'curl_command' => "
-curl --location --request POST '{$_ENV['IMONEYPG_CALLBACK_URL']}' \\
+curl --location --request POST '{$_ENV['IMONEYPG_MERCHANT_CREATE']}' \\
 --header 'Content-Type: application/json' \\
 --header 'Accept: application/json' \\
 --data '" . json_encode($apiBody) . "'
 ",
 
-    'url' => $_ENV['IMONEYPG_CALLBACK_URL'],
+    'url' => $_ENV['IMONEYPG_MERCHANT_CREATE'],
 
     'payload' => $authPayload,
 
