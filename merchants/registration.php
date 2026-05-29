@@ -16,6 +16,9 @@ include '../auth/kms/kms_helper.php';
 /* ⚙️ SETTINGS — feature flags */
 require_once __DIR__ . '/../lib/settings_helper.php';
 
+/* 🔐 Security — IP block + registration throttle */
+require_once __DIR__ . '/../lib/security_helper.php';
+
 /* 🚫 If maintenance mode is on, refuse new signups */
 if (setting_is_on('maintenance_mode')) {
     echo json_encode(["status" => "error", "message" => "We're under maintenance. Please try again shortly."]);
@@ -25,6 +28,39 @@ if (setting_is_on('maintenance_mode')) {
 /* 🚫 If registration is closed, refuse */
 if (!setting_is_on('registration_open')) {
     echo json_encode(["status" => "error", "message" => "Merchant registration is currently closed. Please contact support."]);
+    exit;
+}
+
+/* 🚫 IP-level block check (set when too many attempts from same IP) */
+$__regIp = sec_client_ip();
+$__ipB   = sec_is_ip_blocked($__regIp);
+if (!empty($__ipB['blocked'])) {
+    sec_log_registration_attempt('blocked', 'IP already blocked: ' . $__ipB['reason']);
+    echo json_encode([
+        "status"  => "error",
+        "blocked" => true,
+        "message" => "Suspicious activity detected from your network. Registration temporarily blocked. Please contact support."
+    ]);
+    exit;
+}
+
+/* 🚫 Throttle: more than N registrations from same IP within last hour → auto-block */
+$__regMax   = sec_max_registrations_per_ip_per_hour();
+$__regCount = sec_count_recent_registrations($__regIp, 60);
+if ($__regCount >= $__regMax) {
+    /* Auto-block this IP */
+    sec_block_ip(
+        $__regIp,
+        "Suspicious activity: $__regCount registrations from this IP within the last hour (limit $__regMax).",
+        sec_ip_block_duration_hours() * 60,
+        'SYSTEM_AUTO'
+    );
+    sec_log_registration_attempt('blocked', 'IP throttle: exceeded ' . $__regMax . '/hr');
+    echo json_encode([
+        "status"  => "error",
+        "blocked" => true,
+        "message" => "Suspicious activity detected — multiple registrations from your network. You have been temporarily blocked. Please contact support."
+    ]);
     exit;
 }
 
@@ -108,6 +144,7 @@ $stmt->execute();
 $stmt->store_result();
 
 if ($stmt->num_rows > 0) {
+    sec_log_registration_attempt('duplicate', 'Already registered', $emailHash, $phoneHash);
     echo json_encode([
         "status" => "error",
         "message" => "Already registered"
@@ -143,6 +180,9 @@ if ($stmt->execute()) {
 
     /* 🔥 newly-created merchant_id (used to save PG-create status later) */
     $newMerchantId = (int) $mysqli->insert_id;
+
+    /* 📊 record this successful signup for IP throttling */
+    sec_log_registration_attempt('success', '', $emailHash, $phoneHash);
 
     /* =========================
        🔥 CLEAN SESSION (IMPORTANT)

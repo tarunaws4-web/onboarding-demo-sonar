@@ -56,6 +56,7 @@ $DEFAULTS = [
 
     // Notifications
     'welcome_email_enabled'     => 'on',
+    'successful_kyc_sms_enabled'=> 'on',
     'admin_daily_digest'        => 'off',
     'admin_alert_email'         => '',
     'otp_validity_seconds'      => '300',
@@ -98,7 +99,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (in_array($k, [
             'maintenance_mode','registration_open','pan_verification_required','gst_verification_required',
             'pep_screening_enabled','auto_flag_pep_review','auto_push_application','auto_push_merchant_tech',
-            'auto_retry_failed_push','admin_2fa_required','force_https','welcome_email_enabled','admin_daily_digest'
+            'auto_retry_failed_push','admin_2fa_required','force_https','welcome_email_enabled',
+            'successful_kyc_sms_enabled','admin_daily_digest'
         ], true)) {
             $newVal = isset($_POST[$k]) ? 'on' : 'off';
         }
@@ -833,6 +835,17 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                         </div>
                         <label class="st-switch">
                             <input type="checkbox" name="welcome_email_enabled" <?= isOn($current['welcome_email_enabled']) ? 'checked' : '' ?>>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Successful Onboarding / KYC SMS</div>
+                            <div class="hint">When ON, an SMS is sent to the merchant after their application is submitted (fires from <code>ajax/final_submit.php</code>).</div>
+                        </div>
+                        <label class="st-switch">
+                            <input type="checkbox" name="successful_kyc_sms_enabled" <?= isOn($current['successful_kyc_sms_enabled']) ? 'checked' : '' ?>>
                             <span class="slider"></span>
                         </label>
                     </div>

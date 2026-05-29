@@ -629,6 +629,21 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
+
+                /* 🔒 If locked → disable button + show countdown info */
+                if (res.locked) {
+                    showError(res.message || "Account locked. Try again later.");
+                    btn.disabled = true;
+                    btn.innerHTML = `<i class='bx bx-lock'></i> Locked — retry in ${res.mins_left || '?' } min`;
+                    return;
+                }
+
+                /* ⚠️ If we have attempts_left info, surface it prominently */
+                if (typeof res.attempts_left !== 'undefined') {
+                    showError(res.message);
+                    return;
+                }
+
                 showError(res.message || "Login failed");
             }
         })

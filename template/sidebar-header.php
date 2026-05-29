@@ -476,6 +476,13 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     </a>
                 </li>
                 <li>
+                    <a href="security_view.php" class="<?= isActive('security_view.php', $__currentPage) ?>">
+                        <div class="parent-icon"><i class='bx bx-shield-quarter'></i></div>
+                        <div class="menu-title">Security Center</div>
+                        <span class="nav-badge">NEW</span>
+                    </a>
+                </li>
+                <li>
                     <a href="settings.php" class="<?= isActive('settings.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-cog'></i></div>
                         <div class="menu-title">Settings</div>

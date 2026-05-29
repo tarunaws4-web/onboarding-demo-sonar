@@ -51,6 +51,11 @@ $rows = [];
 if ($result) {
     while ($r = mysqli_fetch_assoc($result)) {
         $r = autoDecryptRow($r);
+        /* manually decrypt block-reason + blocked_by (not in autoDecrypt whitelist) */
+        if (function_exists('safe')) {
+            $r['block_reason']     = safe($r['block_reason']     ?? '');
+            $r['blocked_by_admin'] = safe($r['blocked_by_admin'] ?? '');
+        }
         $rows[] = $r;
         $stat_total++;
         $s = strtolower(trim((string)($r['status'] ?? '')));
@@ -1206,14 +1211,26 @@ tr.is-blocked .mi-avatar {
                                 <div>
                                     <div class="mi-name-text">
                                         <?= $name ?>
-                                        <?php if ($isBlocked): ?>
-                                            <span class="mi-blocked-label" title="<?= htmlspecialchars(($row['block_reason'] ?? '') . ($row['blocked_at'] ? ' · ' . $row['blocked_at'] : ''), ENT_QUOTES) ?>">
-                                                <i class='bx bx-block'></i> BLOCKED
+                                        <?php if ($isBlocked):
+                                            $__blockBy = (string)($row['blocked_by_admin'] ?? '');
+                                            $__isAuto  = (stripos($__blockBy, 'SYSTEM_AUTO') !== false);
+                                            $__blockReason = (string)($row['block_reason'] ?? '');
+                                            $__tip = $__blockReason . ($row['blocked_at'] ? ' · ' . $row['blocked_at'] : '');
+                                        ?>
+                                            <span class="mi-blocked-label" title="<?= htmlspecialchars($__tip, ENT_QUOTES) ?>">
+                                                <i class='bx <?= $__isAuto ? 'bx-shield-x' : 'bx-block' ?>'></i>
+                                                <?= $__isAuto ? 'AUTO-BLOCKED' : 'BLOCKED' ?>
                                             </span>
                                         <?php endif; ?>
                                     </div>
                                     <div class="mi-stack">
                                         <span class="mi-sec">ID: <?= htmlspecialchars($row['merchant_id'] ?? '') ?></span>
+                                        <?php if ($isBlocked && !empty($__blockReason)): ?>
+                                            <div style="margin-top:4px;font-size:10.5px;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 7px;max-width:280px;line-height:1.4;">
+                                                <b style="font-size:9.5px;text-transform:uppercase;letter-spacing:0.4px;color:#7f1d1d;">Reason</b>
+                                                <div><?= htmlspecialchars($__blockReason) ?></div>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </div>

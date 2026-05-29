@@ -17,6 +17,60 @@ session_start();
 /* ⚙️ Settings — feature flags */
 include 'lib/settings_helper.php';
 
+/* 🔐 Security helpers (IP block) */
+require_once __DIR__ . '/lib/security_helper.php';
+
+/* 🚫 IP block — show suspicious-activity page (admins bypass) */
+$__idxIp = sec_client_ip();
+$__idxIpB = sec_is_ip_blocked($__idxIp);
+if (
+    !empty($__idxIpB['blocked']) &&
+    (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin')
+) {
+    $__susReason  = htmlspecialchars($__idxIpB['reason']);
+    $__susAppName = htmlspecialchars(setting('app_name', 'iMoneyPG'));
+    $__susSupport = htmlspecialchars(setting('support_email', 'support@imoneypg.com'));
+    ?><!doctype html><html><head>
+        <meta charset="utf-8">
+        <title>Access Blocked — <?= $__susAppName ?></title>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+        <style>
+            body { margin:0;min-height:100vh;display:grid;place-items:center;
+                background:linear-gradient(135deg,#0a1929,#3f0e0e);color:#fff;
+                font-family:'Inter',sans-serif; }
+            .sb { max-width:480px;width:92%;text-align:center;padding:40px 30px;
+                background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);
+                border-radius:20px;backdrop-filter:blur(20px); }
+            .sb i { font-size:54px;color:#fca5a5;margin-bottom:14px; }
+            .sb h1 { font-size:24px;margin:0 0 8px;letter-spacing:-0.5px; }
+            .sb p  { font-size:13px;color:#cbd5e1;line-height:1.55;margin:6px 0 0; }
+            .sb a  { color:#60a5fa;text-decoration:none;font-weight:600; }
+            .sb .reason {
+                background: rgba(239,68,68,0.12);
+                border: 1px solid rgba(252,165,165,0.30);
+                border-radius: 10px;
+                padding: 10px 12px;
+                margin-top: 14px;
+                font-size: 12.5px;
+                color: #fecaca;
+                text-align: left;
+            }
+        </style>
+    </head><body>
+        <div class="sb">
+            <i class='bx bx-shield-x'></i>
+            <h1>Suspicious Activity Detected</h1>
+            <p>Multiple suspicious requests from your network have triggered an automatic block. Onboarding is paused for safety.</p>
+            <?php if ($__susReason !== ''): ?>
+                <div class="reason"><b style="color:#fca5a5;text-transform:uppercase;font-size:10.5px;letter-spacing:0.6px;">Reason</b><br><?= $__susReason ?></div>
+            <?php endif; ?>
+            <p style="margin-top:16px;font-size:12px;">Need help? <a href="mailto:<?= $__susSupport ?>"><?= $__susSupport ?></a></p>
+        </div>
+    </body></html><?php
+    exit;
+}
+
 /* 🔒 Force HTTPS (skip for localhost / CLI) */
 if (
     setting_is_on('force_https') &&

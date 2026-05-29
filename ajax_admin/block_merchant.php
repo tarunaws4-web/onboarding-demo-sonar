@@ -131,8 +131,10 @@ try {
 
         $u1 = $mysqli->prepare("
             UPDATE merchant_info
-               SET merchant_blocked = 'no',
-                   unblocked_at     = NOW()
+               SET merchant_blocked       = 'no',
+                   unblocked_at           = NOW(),
+                   failed_login_attempts  = 0,
+                   login_lockout_until    = NULL
              WHERE merchant_id = ?
              LIMIT 1
         ");

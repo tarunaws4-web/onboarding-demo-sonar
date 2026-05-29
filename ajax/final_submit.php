@@ -228,10 +228,16 @@ WHERE id = '$id'
 
 if($q){
 
-include "send_onboarding_sms.php";
+/* ⚙️ Settings — feature flags (also gates auto-push blocks below) */
+require_once __DIR__ . '/../lib/settings_helper.php';
 
- // 🔥 YE MISSING THA
+/* 📩 Successful onboarding/KYC SMS — gated by setting */
+if (setting_is_on('successful_kyc_sms_enabled')) {
+    include "send_onboarding_sms.php";
     sendOnboardingSMS($phone, $name);
+} else {
+    error_log("[SMS] Skipped sendOnboardingSMS — disabled in admin Settings.");
+}
 
     /* ============================================================
        🔁 OPTIONAL — Push full application to PG (KMS encrypted)
