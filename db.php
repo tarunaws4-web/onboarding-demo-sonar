@@ -14,9 +14,9 @@ $dotenv->load();
 
 // env values
 $host = $_ENV['DB_HOST'] ?? 'localhost';
-$user = $_ENV['DB_USER'] ?? '';
+$user = $_ENV['DB_USER'] ?? 'root';
 $pass = $_ENV['DB_PASS'] ?? '';
-$db   = $_ENV['DB_BASE'] ?? '';
+$db   = $_ENV['DB_BASE'] ?? 'onboarding';
 
 // echo "hello";
 // echo $user;
