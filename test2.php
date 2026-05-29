@@ -6,9 +6,9 @@ error_reporting(E_ALL);
 
 session_start();
 
-require_once '../db.php';
-require_once '../auth/kms/kms_config.php';
-require_once '../auth/kms/kms_helper.php';
+require_once 'db.php';
+require_once 'auth/kms/kms_config.php';
+require_once 'auth/kms/kms_helper.php';
 
 echo "<pre>";
 
