@@ -1,6 +1,8 @@
 <?php
 include 'middleware.php';
 include 'db.php';
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
 include __DIR__ . '/auth/kms/kms_config.php';
 include __DIR__ . '/auth/kms/kms_helper.php';
 include __DIR__ . '/audit/audit_helper.php';
@@ -17,9 +19,14 @@ if (
 
     header('Content-Type: application/json');
 
-    /* must be logged-in admin */
-    if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
+    /* must be logged-in + have restore-trash permission (admins bypass) */
+    if (!isset($_SESSION['user'])) {
         echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
+        exit;
+    }
+    if (!has_perm('act_restore_trash')) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => "You don't have permission to permanently delete merchants."]);
         exit;
     }
 
@@ -113,6 +120,10 @@ if (
 
     exit;
 }
+
+/* 🔐 PAGE GATE — viewing the Trash list */
+require_perm('view_trash', 'merchants-list.php');
+$canRestoreTrash = has_perm('act_restore_trash');
 ?>
 
 <?php include 'template/header.php'; ?>
@@ -494,7 +505,7 @@ if (
                                                 <i class="bx bxs-file-pdf"></i> PDF
                                             </a>
 
-                                            <?php if ($isAdmin): ?>
+                                            <?php if ($canRestoreTrash): ?>
                                                 <a href="archive.php?id=<?= urlencode($id) ?>"
                                                    class="tr-act tr-act-restore"
                                                    onclick="return confirm('Restore this application?')">

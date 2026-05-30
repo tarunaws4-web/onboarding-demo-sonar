@@ -34,7 +34,7 @@
 
         $allowedDocs = ['brfile', 'bofile', 'rentfile'];
 
-    } elseif (in_array($entity, ["LLP", "Pvt. Ltd.", "Public Ltd."])) {
+    } elseif (in_array($entity, ["LLP", "Pvt. Ltd.", "Public Ltd.", "Trust"])) {
 
         $allowedDocs = ['coifile', 'moafile', 'aoafile', 'bofile', 'rentfile', 'annexurebfile'];
 
@@ -368,7 +368,11 @@
 
             <h5 class="doc_title">Upload Directors / Partners List</h5>
 
-            <label class="form-label">Directors / Partners / BO</label>
+            <label class="form-label"><?= (strtolower($entity) == "trust") 
+
+    ? "Trustees / Settlor / Beneficiaries" 
+
+    : "Directors / Partners / BO"; ?> </label>
 
             <div class="docui-row">
 

@@ -104,8 +104,10 @@ unset($_SESSION['phone_verified']);
 
 /* =========================
    🔥 DELETE OLD OTP (ONLY PHONE)
+   F-19: scope to this phone only — global wipe was a platform-wide DoS vector.
 ========================= */
-$stmt = $mysqli->prepare("DELETE FROM otp_control WHERE type='phone'");
+$stmt = $mysqli->prepare("DELETE FROM otp_control WHERE type='phone' AND identifier=?");
+$stmt->bind_param("s", $phone);
 $stmt->execute();
 $stmt->close();
 
@@ -114,7 +116,9 @@ $stmt->close();
 ========================= */
 $otp    = (string)random_int(100000,999999);
 $hash   = password_hash($otp, PASSWORD_BCRYPT);
-$expiry = date("Y-m-d H:i:s", time() + 600);
+require_once __DIR__ . '/../lib/settings_helper.php';
+$__otpSec = max(60, (int) setting('otp_validity_seconds', '300'));
+$expiry = date("Y-m-d H:i:s", time() + $__otpSec);
 
 $token = bin2hex(random_bytes(32));
 

@@ -1,3 +1,7 @@
+<?php
+/* F-69: PII masking helpers */
+require_once __DIR__ . '/../lib/mask_helper.php';
+?>
 <script>
     const entityFromPHP = <?= json_encode($appData['entity'] ?? '') ?>;
 </script>
@@ -303,12 +307,12 @@
 
     <hr>
 
-    <!-- AADHAAR -->
+    <!-- AADHAAR (F-69: masked) -->
     <div class="review-item">
         <div>
             <label class="review-label">Aadhaar Number</label>
-            <div class="review-value" id="preview_aadhaarnumber">
-                <?= $appData['aadhaarnumber'] ?>
+            <div class="review-value" id="preview_aadhaarnumber" title="Aadhaar is masked for compliance">
+                <?= htmlspecialchars(mask_aadhaar($appData['aadhaarnumber'] ?? '')) ?>
             </div>
         </div>
         <!-- <a onclick="goPrev(12)">✏</a> -->
@@ -531,6 +535,10 @@
             <i class="bx bx-user"></i>
             <span>Proprietorship</span>
         </button>
+        <button class="biz-card" data-value="Trust" onclick="selectEntity(this,'Trust',8)">
+                <i class="bx bx-building"></i>
+                <span>Trust</span>
+            </button>
 
     </div>
 

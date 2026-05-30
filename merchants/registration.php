@@ -13,6 +13,57 @@ header('Content-Type: application/json');
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
+/* ⚙️ SETTINGS — feature flags */
+require_once __DIR__ . '/../lib/settings_helper.php';
+
+/* 🔐 Security — IP block + registration throttle */
+require_once __DIR__ . '/../lib/security_helper.php';
+
+/* 🚫 If maintenance mode is on, refuse new signups */
+if (setting_is_on('maintenance_mode')) {
+    echo json_encode(["status" => "error", "message" => "We're under maintenance. Please try again shortly."]);
+    exit;
+}
+
+/* 🚫 If registration is closed, refuse */
+if (!setting_is_on('registration_open')) {
+    echo json_encode(["status" => "error", "message" => "Merchant registration is currently closed. Please contact support."]);
+    exit;
+}
+
+/* 🚫 IP-level block check (set when too many attempts from same IP) */
+$__regIp = sec_client_ip();
+$__ipB   = sec_is_ip_blocked($__regIp);
+if (!empty($__ipB['blocked'])) {
+    sec_log_registration_attempt('blocked', 'IP already blocked: ' . $__ipB['reason']);
+    echo json_encode([
+        "status"  => "error",
+        "blocked" => true,
+        "message" => "Suspicious activity detected from your network. Registration temporarily blocked. Please contact support."
+    ]);
+    exit;
+}
+
+/* 🚫 Throttle: more than N registrations from same IP within last hour → auto-block */
+$__regMax   = sec_max_registrations_per_ip_per_hour();
+$__regCount = sec_count_recent_registrations($__regIp, 60);
+if ($__regCount >= $__regMax) {
+    /* Auto-block this IP */
+    sec_block_ip(
+        $__regIp,
+        "Suspicious activity: $__regCount registrations from this IP within the last hour (limit $__regMax).",
+        sec_ip_block_duration_hours() * 60,
+        'SYSTEM_AUTO'
+    );
+    sec_log_registration_attempt('blocked', 'IP throttle: exceeded ' . $__regMax . '/hr');
+    echo json_encode([
+        "status"  => "error",
+        "blocked" => true,
+        "message" => "Suspicious activity detected — multiple registrations from your network. You have been temporarily blocked. Please contact support."
+    ]);
+    exit;
+}
+
 /* =========================
    🔐 INPUT
 ========================= */
@@ -60,9 +111,13 @@ if(
 }
 
 /* =========================
-   🔐 PASSWORD HASH
+   🔐 PASSWORD — KMS ENCRYPT (reversible)
+   NOTE: bcrypt has been replaced with AWS-KMS envelope encryption
+         so the password can be decrypted server-side (e.g. for
+         pushing the merchant to the PG auth server). Verification
+         happens via decrypt + hash_equals() in loginprocess.php.
 ========================= */
-$hashed = password_hash($password, PASSWORD_DEFAULT);
+$hashed = encryptData($password);
 
 /* =========================
    🔐 EMAIL HASH
@@ -89,6 +144,7 @@ $stmt->execute();
 $stmt->store_result();
 
 if ($stmt->num_rows > 0) {
+    sec_log_registration_attempt('duplicate', 'Already registered', $emailHash, $phoneHash);
     echo json_encode([
         "status" => "error",
         "message" => "Already registered"
@@ -106,9 +162,10 @@ $encPhone = encryptData($phone);
 
 /* =========================
    💾 INSERT USER
+   - password → KMS-encrypted (envelope AES-256-GCM)
 ========================= */
 $stmt = $mysqli->prepare("
-    INSERT INTO merchant_info(username,email,phone,password,email_hash,phone_hash) 
+    INSERT INTO merchant_info(username,email,phone,password,email_hash,phone_hash)
     VALUES(?,?,?,?,?,?)
 ");
 
@@ -120,6 +177,12 @@ if (!$stmt) {
 $stmt->bind_param("ssssss", $encName, $encEmail, $encPhone, $hashed, $emailHash, $phoneHash);
 
 if ($stmt->execute()) {
+
+    /* 🔥 newly-created merchant_id (used to save PG-create status later) */
+    $newMerchantId = (int) $mysqli->insert_id;
+
+    /* 📊 record this successful signup for IP throttling */
+    sec_log_registration_attempt('success', '', $emailHash, $phoneHash);
 
     /* =========================
        🔥 CLEAN SESSION (IMPORTANT)
@@ -226,7 +289,7 @@ if ($stmt->execute()) {
 
     /* final API body */
     $apiBody = [
-        "data" => $encryptedPayload
+        "encrypted_data" => $encryptedPayload
     ];
 
     /* 🔥 ⚠️ token .env se utha lo ideally */
@@ -240,7 +303,6 @@ if ($stmt->execute()) {
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => json_encode($apiBody),
         CURLOPT_HTTPHEADER     => [
-            'Authorization: Bearer ' . $authToken,
             'Content-Type: application/json',
             'Accept: application/json'
         ],
@@ -256,31 +318,79 @@ if ($stmt->execute()) {
     error_log("[AUTH-ADD] code=$authCode err=$authErr resp=" . substr($authResponse, 0, 500));
 
     /* =========================
-       📧 SEND WELCOME EMAIL
+       💾 SAVE PG-CREATE STATUS to merchant_info
+       expected response shape:
+       { "status": "success"|"error", "message": "...", "data": { ... } }
     ========================== */
-    $curl = curl_init();
+    $pgStatus = 'error';
+    $pgMsg    = $authErr ?: 'Unknown error';
 
-    $data = [
-        "template_key" => $_ENV['ZEPTO_WELCOME_EMAIL_OTP'],
-        "from" => [
-            "address" => "no-reply@imoneypg.com",
-            "name" => "iMoneyPG"
-        ],
-        "to" => [[
-            "email_address" => [
-                "address" => $email,
-                "name" => $name
+    $decodedResp = json_decode($authResponse, true);
+    if (is_array($decodedResp)) {
+        $rawStatus = strtolower(trim((string)($decodedResp['status'] ?? '')));
+        if ($rawStatus === 'success') {
+            $pgStatus = 'success';
+            $pgMsg    = (string)($decodedResp['message'] ?? 'User created successfully.');
+        } else {
+            $pgStatus = 'error';
+            $pgMsg    = (string)($decodedResp['message'] ?? ('HTTP ' . $authCode));
+        }
+    } elseif ($authCode >= 200 && $authCode < 300) {
+        // server returned non-JSON but 2xx — treat as success-ish
+        $pgStatus = 'success';
+        $pgMsg    = 'OK (HTTP ' . $authCode . ')';
+    } else {
+        $pgStatus = 'error';
+        $pgMsg    = $authErr ?: ('HTTP ' . $authCode);
+    }
+
+    try {
+        $upStmt = $mysqli->prepare("
+            UPDATE merchant_info
+               SET merchant_create_pg     = ?,
+                   merchant_create_pg_msg = ?,
+                   merchant_create_pg_at  = NOW()
+             WHERE merchant_id = ?
+             LIMIT 1
+        ");
+        if ($upStmt) {
+            $upStmt->bind_param("ssi", $pgStatus, $pgMsg, $newMerchantId);
+            $upStmt->execute();
+            $upStmt->close();
+        }
+    } catch (\Throwable $e) {
+        error_log('[AUTH-ADD save pg status] ' . $e->getMessage());
+    }
+
+    /* =========================
+       📧 SEND WELCOME EMAIL  (gated by welcome_email_enabled setting)
+    ========================== */
+    if (setting_is_on('welcome_email_enabled')) {
+
+        $curl = curl_init();
+
+        $data = [
+            "template_key" => $_ENV['ZEPTO_WELCOME_EMAIL_OTP'],
+            "from" => [
+                "address" => "no-reply@imoneypg.com",
+                "name" => "iMoneyPG"
+            ],
+            "to" => [[
+                "email_address" => [
+                    "address" => $email,
+                    "name" => $name
+                ]
+            ]],
+            "merge_info" => [
+                "NAME" => $name,
+                "PHONE" => $phone
             ]
-        ]],
-        "merge_info" => [
-            "NAME" => $name,
-            "PHONE" => $phone
-        ]
-    ];
+        ];
 
-    include("curl_mail_zepto.php");
+        include("curl_mail_zepto.php");
 
-    curl_close($curl);
+        curl_close($curl);
+    }
 
     ob_clean();
     echo json_encode([

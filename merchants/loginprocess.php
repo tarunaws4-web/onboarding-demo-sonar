@@ -9,6 +9,10 @@ header('Content-Type: application/json');
 
 /* 🔥 KMS */
 include '../auth/kms/kms_config.php';
+require_once __DIR__ . '/../auth/kms/kms_helper.php';
+
+/* 🔐 Security helpers (lockout + IP block) */
+require_once __DIR__ . '/../lib/security_helper.php';
 
 $lat = $_POST['lat'] ?? '';
 $lng = $_POST['lng'] ?? '';
@@ -105,14 +109,54 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit;
     }
 
-    /* 🔐 PASSWORD CHECK */
-    if (!password_verify($password, $foundUser['password'])) {
+    /* 🔒 LOCKOUT CHECK — before we even attempt the password */
+    $__merchantId = $foundUser['merchant_id'];
+    $__lockState = sec_get_lockout_state($__merchantId);
+    if (!empty($__lockState['locked'])) {
+        $mins = $__lockState['mins_left'];
         echo json_encode([
-            "status" => "error",
-            "message" => "Incorrect password"
+            "status"   => "error",
+            "locked"   => true,
+            "mins_left"=> $mins,
+            "message"  => "Account locked due to too many failed attempts. Try again in {$mins} min."
         ]);
         exit;
     }
+
+    /* 🔐 PASSWORD CHECK
+       Passwords are now stored as AWS-KMS envelope-encrypted blobs
+       (not bcrypt). Decrypt the stored blob and timing-safe compare. */
+    $storedPlain = decryptValue($foundUser['password'] ?? '');
+
+    if ($storedPlain === false || $storedPlain === null || $storedPlain === '' ||
+        !hash_equals((string)$storedPlain, (string)$password)) {
+
+        /* Record the failed attempt; if threshold reached, auto-lock + auto-block */
+        $__rec = sec_record_failed_login($__merchantId, sec_client_ip());
+        $__maxAttempts = sec_merchant_max_attempts();
+        $__attemptsLeft = max(0, $__maxAttempts - (int)$__rec['attempts']);
+
+        if (!empty($__rec['locked'])) {
+            $mins = sec_merchant_lockout_mins();
+            echo json_encode([
+                "status"   => "error",
+                "locked"   => true,
+                "mins_left"=> $mins,
+                "message"  => "Account locked after $__maxAttempts failed attempts. Try again in {$mins} min."
+            ]);
+            exit;
+        }
+
+        echo json_encode([
+            "status"        => "error",
+            "attempts_left" => $__attemptsLeft,
+            "message"       => "Incorrect password. You have $__attemptsLeft attempt" . ($__attemptsLeft === 1 ? '' : 's') . " left."
+        ]);
+        exit;
+    }
+
+    /* ✅ Login successful — clear lockout counters */
+    sec_clear_failed_login($__merchantId);
 
     /* =========================
        🔥 SESSION TRACKING START

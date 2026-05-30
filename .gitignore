@@ -25,7 +25,9 @@ db.php
 kotak/
 
 # Virtual environment
-
+auth/
+auth/kms/kms_config.php
+auth/aws_config.php
 venv/
 env/
 ENV/
@@ -40,7 +42,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
 lib64/
 parts/
 sdist/
@@ -129,3 +130,5 @@ db.php
 aws.php
 aws1.php
 view.php
+
+.github/*

@@ -78,11 +78,11 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                 <td><span id="gstinvalue"></span></td>
             </tr>
 
-            <tr>
+            <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                 <td>Business PAN Number</td>
                 <td><span id="businesspanvalue"></span></td>
             </tr>
-            <tr>
+            <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                 <td>Business PAN Name</td>
                 <td><span id="business_pan_namevalue"></span></td>
             </tr>
@@ -137,7 +137,10 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                 </tr>
                 <tr>
                     <td>Designation</td>
-                    <td><span id="designationvalue"></span></td>
+                    <td><span id="designationvalue"><?= strtolower(trim($appData['entity'])) == 'proprietorship'
+    ? 'Proprietor'
+    : (!empty($app['designation']) ? decryptData($app['designation']) : 'Not added')
+?></span></td>
                 </tr>
                 <tr>
                     <td>Mobile Number</td>
@@ -174,9 +177,10 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
 
         <!-- 3. Authorized Signatory 2 -->
 
-        <h5 class="fw-bold mt-2" style="color:rgb(3, 106, 216);">3. Authorized
+        
+        <h5 class="fw-bold mt-2" style="color:rgb(3, 106, 216); <?= $isProprietorship ? 'display:none;' : '' ?>" >3. Authorized
             Signatory Details 2 (If any)</h5>
-        <table class="table table-bordered align-middle">
+        <table class="table table-bordered align-middle" style="<?= $isProprietorship ? 'display:none;' : '' ?>">
             <tr>
                 <td>Full Name</td>
                 <td><span id="fullnameadnvalue"></span></td>
@@ -313,33 +317,33 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
 
                 <!-- for signatory 2 -->
                 <tr>
-                    <td colspan="2" class="text-primary" style="margin-bottom: -10px;">Authorized Director 2</td>
+                    <td colspan="2" class="text-primary" style="margin-bottom: -10px; <?= $isProprietorship ? 'display:none;' : '' ?>">Authorized Director 2</td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Aadhaar Card</td>
                     <td>
                         <div id="aadhaaradnfilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>PAN Card</td>
                     <td>
                         <div id="personalpanadnfilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Photograph</td>
                     <td>
                         <div id="signatoryphotoadnfilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Signature</td>
                     <td>
                         <div id="signatorysignadnfilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Address (Aadhaar Card/ Electricity Bill / Telephonic
                         Bill / Proof of gas connection / Water Bi/ Voter ID
                         Card)</td>
@@ -351,26 +355,26 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                 <tr>
                     <td colspan="2" class="text-primary" style="margin-bottom: -10px;">Business Documents</td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Certificate of Incorporation (COI) / Business
                         Registration Certificate</td>
                     <td>
                         <div id="coifilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Memorandum of Association (MOA)</td>
                     <td>
                         <div id="moafilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Articles of Association (AOA) </td>
                     <td>
                         <div id="aoafilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Board Resolution (BR) / Letter of Authorization for
                         Signatory</td>
                     <td>
@@ -389,13 +393,13 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                         <div id="gstinfilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>Business Pan Card</td>
                     <td>
                         <div id="businesspanfile_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                     <td>List of Directors/Partners/Beneficial Ownership (BO)
                     </td>
                     <td>

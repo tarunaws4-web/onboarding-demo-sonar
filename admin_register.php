@@ -7,6 +7,15 @@ if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['emai
 }
 
 require_once './db.php';
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+
+/* If an admin is signed in, this page is the "Add User" form (gate it).
+   If no one is signed in (first-time setup / public register), allow as-is. */
+$ar_isAdminCreating = isset($_SESSION['user']) && (($_SESSION['user']['role'] ?? '') === 'admin');
+if ($ar_isAdminCreating) {
+    require_perm('act_manage_users', 'user.php');
+}
 ?>
 
 <?php include 'template/header.php'; ?>
@@ -152,7 +161,7 @@ require_once './db.php';
     }
     .ar-form-wrap {
         width: 100%;
-        max-width: 420px;
+        max-width: 520px;
     }
     .ar-form-head {
         text-align: center;
@@ -488,6 +497,17 @@ require_once './db.php';
                         </select>
                     </div>
                 </div>
+
+                <?php
+                    /* Permission picker — only meaningful when role=user.
+                       The partial auto-hides when role=admin. */
+                    $pp_selected_role    = 'user';
+                    $pp_selected_perms   = [];                 // defaults: all views on
+                    $pp_role_select_id   = 'inputRole';
+                    $pp_field_name       = 'permissions[]';
+                    $pp_default_views_on = true;
+                    include __DIR__ . '/template/permission_picker.php';
+                ?>
 
                 <button type="submit" class="ar-btn" id="submitBtn">
                     <span>Create Account</span>

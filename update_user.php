@@ -9,21 +9,21 @@ if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
     exit();
 }
 
-if ($_SESSION['user']['role'] !== 'admin') {
-    echo "❌ Access Denied: Only Admins can change the access.";
-    exit();
-}
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('act_manage_users', 'user.php');
 
 $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 $currentAdminId = (int)($_SESSION['user']['id'] ?? 0);
 $isSelfEdit = ($id > 0 && $id === $currentAdminId);
 
 $username = $email = $password = $role = "";
+$permsJsonExisting = null;
 if ($id > 0) {
-    $stmt = $mysqli->prepare("SELECT username, email, password, role FROM users WHERE id = ?");
+    $stmt = $mysqli->prepare("SELECT username, email, password, role, permissions FROM users WHERE id = ?");
     $stmt->bind_param("i", $id);
     $stmt->execute();
-    $stmt->bind_result($username, $email, $password, $role);
+    $stmt->bind_result($username, $email, $password, $role, $permsJsonExisting);
     $stmt->fetch();
     $stmt->close();
 }
@@ -31,6 +31,11 @@ if ($id > 0) {
 /* 🔥 KMS auto-decrypt */
 $username = safe($username);
 $email    = safe($email);
+
+/* permissions for the target user → array for the picker. Admin role = no toggles
+   needed (admin bypasses), but we still default the picker to all-views-on so
+   if you flip role → user, sane defaults show up. */
+$existingPerms = perm_decode($permsJsonExisting ?? '');
 ?>
 
 <?php include 'template/header.php'; ?>
@@ -79,7 +84,7 @@ $email    = safe($email);
     .uu-bottom { font-size: 11.5px; color: #64748b; }
 
     .uu-form-side { display: flex; align-items: center; justify-content: center; padding: 40px 50px; }
-    .uu-form-wrap { width: 100%; max-width: 460px; }
+    .uu-form-wrap { width: 100%; max-width: 540px; }
     .uu-form-head { text-align: center; margin-bottom: 24px; }
     .uu-form-head .badge-edit {
         display: inline-flex; align-items: center; gap: 6px;
@@ -362,6 +367,17 @@ $email    = safe($email);
                         </select>
                     </div>
                 </div>
+
+                <?php
+                    /* Permission picker — same partial as admin_register.php.
+                       Hidden automatically when role=admin. */
+                    $pp_selected_role    = $role ?: 'user';
+                    $pp_selected_perms   = $existingPerms;
+                    $pp_role_select_id   = 'inputRole';
+                    $pp_field_name       = 'permissions[]';
+                    $pp_default_views_on = empty($existingPerms);  // only seed defaults if blank
+                    include __DIR__ . '/template/permission_picker.php';
+                ?>
 
                 <!-- 🔑 OPTIONAL PASSWORD CHANGE -->
                 <div class="uu-divider">Change Password (optional)</div>

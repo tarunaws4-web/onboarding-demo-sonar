@@ -39,6 +39,42 @@ if (strlen($encrypted) > 8192) {
     exit;
 }
 
+/* F-47: ownership binding — only decrypt blobs that actually live in a row
+   the caller can see. For merchants that's their own application_id row in
+   business_documents. Admins bypass (they may legitimately view anyone's
+   docs). This kills the KMS-oracle for cross-merchant blobs even if an
+   attacker can read a blob via some other channel. */
+$__isAdmin = isset($_SESSION['user']) && (($_SESSION['user']['role'] ?? '') === 'admin');
+
+if (!$__isAdmin && strpos($encrypted, 'http') !== 0) {
+    $appId = $_SESSION['merchant_info']['application_id'] ?? '';
+    if ($appId === '') {
+        http_response_code(403); echo json_encode(["status"=>"error","message"=>"Forbidden"]); exit;
+    }
+    /* Pull the merchant's own document row and verify the encrypted value
+       matches one of its columns. */
+    $oStmt = $mysqli->prepare("SELECT * FROM business_documents WHERE application_id = ? LIMIT 1");
+    $oStmt->bind_param("s", $appId);
+    $oStmt->execute();
+    $oRow = $oStmt->get_result()->fetch_assoc();
+    $oStmt->close();
+
+    $ownsBlob = false;
+    if ($oRow) {
+        foreach ($oRow as $colVal) {
+            if (is_string($colVal) && $colVal !== '' && hash_equals((string)$colVal, $encrypted)) {
+                $ownsBlob = true;
+                break;
+            }
+        }
+    }
+    if (!$ownsBlob) {
+        http_response_code(403);
+        echo json_encode(["status"=>"error","message"=>"Forbidden"]);
+        exit;
+    }
+}
+
 /* 🔐 KMS DECRYPT FUNCTION */
 function decryptFile($data)
 {

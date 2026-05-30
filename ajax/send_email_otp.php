@@ -135,7 +135,7 @@ $stmt2->close();
 // echo "2";
 
 /* 🔥 GENERATE OTP */
-$otp = rand(100000,999999);
+$otp = random_int(100000, 999999);
 
 /* 🔥 STORE SESSION */
 $_SESSION['otp_data'] = [

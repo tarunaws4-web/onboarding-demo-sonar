@@ -62,7 +62,7 @@ try {
         'ServerSideEncryption' => 'AES256'
     ]);
 
-    $fileUrl = "https://uat-static.imoneypg.com/" . $key;
+    $fileUrl = $_ENV['AWS_BASE_URL'] . $key;
 
     /* 🔐 ENCRYPT URL via KMS */
     $encUrl = encryptData($fileUrl);

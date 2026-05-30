@@ -8,8 +8,8 @@ include '../../auth/aws_config.php';
 
 use Aws\S3\S3Client;
 
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 /* 🔥 GET DATA */
 $kid = $_GET['request_id'] ?? '';

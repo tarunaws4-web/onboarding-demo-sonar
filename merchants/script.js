@@ -693,45 +693,117 @@ document.querySelectorAll(".otp").forEach((input, i, arr) => {
 // ==========================
 let isPasswordStrong = false
 
-document.getElementById("inputChoosePassword").addEventListener("input", function () {
+// 🚫 commonly-used / leaked password fragments (lowercase)
+const COMMON_PASSWORDS = [
+    "password", "passw0rd", "pass1234", "p@ssword", "p@ssw0rd",
+    "qwerty", "qwerty123", "asdfgh", "zxcvbn",
+    "12345678", "123456789", "1234567890", "11111111", "00000000",
+    "abcdefgh", "letmein", "iloveyou", "welcome", "welcome123",
+    "admin", "admin123", "administrator", "root", "rootroot",
+    "merchant", "imoneypg", "imoneypay",
+    "test1234", "test@1234", "demo1234", "user1234", "login123",
+    "monkey", "dragon", "football", "sunshine", "princess",
+    "changeme", "default", "secret123"
+]
 
-    let value = this.value
+function isCommonPassword(pwLower) {
+    if (!pwLower) return false
+    // direct match OR password contains a known common stem as a big chunk
+    for (let i = 0; i < COMMON_PASSWORDS.length; i++) {
+        const c = COMMON_PASSWORDS[i]
+        if (pwLower === c) return true
+        // contains a long common stem (>=6 chars) — flags variants like "Password@123"
+        if (c.length >= 6 && pwLower.includes(c)) return true
+    }
+    // sequential or repeated patterns
+    if (/^(.)\1{5,}$/.test(pwLower))           return true   // aaaaaaa
+    if (/0123456|1234567|2345678|3456789/.test(pwLower)) return true
+    if (/abcdef|bcdefg|cdefgh|defghi/.test(pwLower))     return true
+    if (/qwerty|asdfgh|zxcvbn/.test(pwLower))            return true
+    return false
+}
+
+function evaluatePasswordStrength() {
+
+    const pwEl = document.getElementById("inputChoosePassword")
+    if (!pwEl) return
+    let value = pwEl.value
 
     let lengthValid = value.length >= 12
-    let upperValid = /[A-Z]/.test(value)
+    let upperValid  = /[A-Z]/.test(value)
     let numberValid = /[0-9]/.test(value)
     let symbolValid = /[!@#$%^&*(),.?":{}|<>]/.test(value)
 
-    document.getElementById("length").className = lengthValid ? "text-success" : "text-muted"
-    document.getElementById("uppercase").className = upperValid ? "text-success" : "text-muted"
-    document.getElementById("numberRule").className = numberValid ? "text-success" : "text-muted"
-    document.getElementById("symbol").className = symbolValid ? "text-success" : "text-muted"
+    // 🆕 password should not match / contain user's name or email
+    let nameVal      = (document.getElementById("applicantname")?.value || "").trim()
+    let emailVal     = (document.getElementById("email")?.value || "").trim()
+    let emailLocal   = emailVal.split("@")[0] || ""
+    let pwLower      = value.toLowerCase()
+    let nameLower    = nameVal.toLowerCase()
+    let emailLower   = emailVal.toLowerCase()
+    let emailLLower  = emailLocal.toLowerCase()
 
-    let strength = [lengthValid, upperValid, numberValid, symbolValid].filter(Boolean).length
+    // identity rule passes only when password has enough length AND
+    // doesn't contain (or equal) the name / email / email-local-part
+    let notIdentityValid = value.length >= 4 && (
+        (nameLower    === ""  || !pwLower.includes(nameLower)) &&
+        (emailLower   === ""  || !pwLower.includes(emailLower)) &&
+        (emailLLower  === ""  || !pwLower.includes(emailLLower)) &&
+        pwLower !== nameLower &&
+        pwLower !== emailLower &&
+        pwLower !== emailLLower
+    )
+
+    // 🆕 password should not be a common / normal password
+    let notCommonValid = value.length >= 4 && !isCommonPassword(pwLower)
+
+    document.getElementById("length").className      = lengthValid      ? "text-success" : "text-muted"
+    document.getElementById("uppercase").className   = upperValid       ? "text-success" : "text-muted"
+    document.getElementById("numberRule").className  = numberValid      ? "text-success" : "text-muted"
+    document.getElementById("symbol").className      = symbolValid      ? "text-success" : "text-muted"
+    document.getElementById("notIdentity").className = notIdentityValid ? "text-success" : "text-muted"
+    document.getElementById("notCommon").className   = notCommonValid   ? "text-success" : "text-muted"
+
+    let rules = [lengthValid, upperValid, numberValid, symbolValid, notIdentityValid, notCommonValid]
+    let strength = rules.filter(Boolean).length
 
     let bar = document.getElementById("strengthBar")
-    bar.style.width = (strength * 25) + "%"
+    bar.style.width = Math.round((strength / rules.length) * 100) + "%"
 
-    // color change
+    // color change (6 rules now)
     bar.className = "progress-bar"
-    if (strength <= 1) bar.classList.add("bg-danger")
-    else if (strength == 2) bar.classList.add("bg-warning")
-    else if (strength == 3) bar.classList.add("bg-info")
-    else bar.classList.add("bg-success")
+    if      (strength <= 2) bar.classList.add("bg-danger")
+    else if (strength == 3) bar.classList.add("bg-warning")
+    else if (strength == 4) bar.classList.add("bg-info")
+    else if (strength == 5) bar.classList.add("bg-info")
+    else                    bar.classList.add("bg-success")
 
-    // final condition
-    isPasswordStrong = (lengthValid && upperValid && numberValid && symbolValid)
+    // final condition — ALL rules must pass
+    isPasswordStrong = (lengthValid && upperValid && numberValid && symbolValid && notIdentityValid && notCommonValid)
 
     // message div
     let msg = document.getElementById("password-error")
 
     if (!isPasswordStrong) {
-        msg.innerText = "Please create a strong password (12+ chars, uppercase, number, symbol)"
+        if (value.length > 0 && !notIdentityValid) {
+            msg.innerText = "Password must not match your name or email"
+        } else if (value.length > 0 && !notCommonValid) {
+            msg.innerText = "Password is too common — please pick something less obvious"
+        } else {
+            msg.innerText = "Please create a strong password (12+ chars, uppercase, number, symbol)"
+        }
         msg.classList.remove("d-none")
     } else {
         msg.classList.add("d-none")
     }
+}
 
+document.getElementById("inputChoosePassword").addEventListener("input", evaluatePasswordStrength)
+
+// 🔁 re-run the checklist if user later changes name or email
+;["applicantname", "email"].forEach(function (id) {
+    const el = document.getElementById(id)
+    if (el) el.addEventListener("input", evaluatePasswordStrength)
 })
 
 function updateRule(id, valid) {

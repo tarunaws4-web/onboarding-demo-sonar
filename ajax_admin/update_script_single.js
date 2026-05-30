@@ -349,6 +349,8 @@ const flowMap = {
         13, // Business Category
 
         // 5, // Website / App
+          // 24, // Registered Address & // Operating Address
+        21, 22,24,
 
         // 24, // Registered Address & // Operating Address
 
@@ -363,6 +365,8 @@ const flowMap = {
         9, // Personal PAN & kyc
         // 10, // PAN Verify
         // 15, // PAN Upload
+
+        
 
         // 6, // Name
 
@@ -677,6 +681,88 @@ const flowMap = {
     ],
 
 
+     /* =========================================================
+     TRUST
+    ========================================================= */
+
+    "Trust": [
+
+        /* BUSINESS */
+
+        8,
+
+        27, 57,
+
+        // 28,
+
+        21, 22, 26,
+        // 23, // doi
+
+        13,
+
+        // 5,
+
+        24,
+
+
+        /* SIGNATORY 1 */
+        1, 2,
+        3, 4,
+
+        9,
+        // 10, 15,
+
+        // 6,
+
+        // 11, 12, 14,
+
+        // 16, 
+        // 17,
+        // 18,
+
+
+        7, // add signatory 2
+
+
+        /* SIGNATORY 2 */
+
+        41,
+        43,
+
+        45,
+        // 46, 49,
+
+        // 40,
+
+        // 47, 48, 50,
+
+        // 52,
+        // 53,
+
+        /* BANK */
+
+        19, 20,
+
+        /* DOCUMENTS */
+
+        29, // all documents
+
+        // 29, // COI
+        // 30, // MOA - skip declaration
+        // 31, // AOA
+        // 32, // Board Resolution
+        // 34, // BO
+        // 35, // Rent
+
+        /* DECLARATION */
+
+        36, 37, 38, 39,
+
+        /* FINAL */
+
+        55, 56
+
+    ],
 
 
     /* =========================================================
@@ -4568,7 +4654,8 @@ function validateDocsByEntity(entity) {
     else if (
         entity === "LLP" ||
         entity === "Pvt. Ltd." ||
-        entity === "Public Ltd."
+        entity === "Public Ltd." ||
+        entity === "Trust"
     ) {
 
         check("coifile");
@@ -5386,7 +5473,7 @@ function loadEntityDocuments() {
 
     }
 
-    else if (entity === "LLP" || entity === "Pvt. Ltd.") {
+    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Trust") {
 
         docs.br = true;
         docs.coi = true;
@@ -5490,6 +5577,12 @@ function validateStep29Docs() {
         check("bofile")
         check("rentfile")
 
+    }
+
+    else if(entity === "Trust"){
+        check("bofile")
+        check("rentfile")
+        check("coifile")
     }
 
     return valid

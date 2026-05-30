@@ -5,7 +5,7 @@
             <?php $bankAlreadyVerified = (strtolower(trim((string)($appData['bankverification'] ?? ''))) === 'verified'); ?>
 
             <h2 class="rz-title">Add your Bank Account Details</h2>
-            <p class="text-muted mb-4">Settlement will be sent to this account.</p>
+            <p class="text-muted mb-4">Please add your bank account details to continue the verification process.</p>
             <hr class="my-4">
 
             <!-- 🔒 SMALL "verified" message — shown only when verified (no form, no extra UI) -->

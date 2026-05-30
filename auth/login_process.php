@@ -3,6 +3,8 @@ error_reporting(0); // ❗ important (JSON break na ho)
 
 session_start();
 require_once '../db.php';
+require_once __DIR__ . '/../lib/permissions_helper.php';
+perm_ensure_schema();
 include 'kms/kms_config.php';
 
 header('Content-Type: application/json');
@@ -46,6 +48,9 @@ function decryptData($data)
     }
 }
 
+/* ⚙️ Settings — security flags */
+require_once __DIR__ . '/../lib/settings_helper.php';
+
 /* =========================
    🔐 INPUT VALIDATION
 ========================= */
@@ -60,10 +65,20 @@ if (!$email || !$password) {
     exit;
 }
 
+/* F-23: reject obviously-malformed email up-front (also blocks the
+   ''-matches-blank-decrypt-rows bypass). */
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo json_encode([
+        "status"  => "error",
+        "message" => "Invalid credentials"
+    ]);
+    exit;
+}
+
 /* =========================
    🔍 FETCH USERS
 ========================= */
-$query = "SELECT id, username, email, password, role FROM users";
+$query = "SELECT id, username, email, password, role, failed_attempts, lockout_until FROM users";
 $result = mysqli_query($mysqli, $query);
 
 if (!$result) {
@@ -81,16 +96,61 @@ while ($row = mysqli_fetch_assoc($result)) {
 
     $decEmail = decryptData($row['email']);
 
+    /* F-23: skip rows whose decrypt failed (blank) to prevent
+       blank-input → blank-decrypt accidental match. */
+    if ($decEmail === '' || $decEmail === null) continue;
     if ($decEmail === $email) {
 
-        /* 🔐 PASSWORD VERIFY */
-        if (!password_verify($password, $row['password'])) {
+        /* 🔒 LOCKOUT CHECK */
+        $lockUntil = $row['lockout_until'] ?? null;
+        if ($lockUntil && strtotime($lockUntil) > time()) {
+            $mins = ceil((strtotime($lockUntil) - time()) / 60);
             echo json_encode([
-                "status" => "error",
-                "message" => "Incorrect password"
+                "status"  => "error",
+                "message" => "Account locked due to too many failed attempts. Try again in {$mins} min."
             ]);
             exit;
         }
+
+        /* 🔐 PASSWORD VERIFY */
+        if (!password_verify($password, $row['password'])) {
+
+            /* Increment fail counter; lock if exceeded threshold */
+            $maxAttempts  = max(3, (int) setting('failed_login_lockout', '5'));
+            $lockDuration = max(5, (int) setting('failed_login_lockout_mins', '30'));
+            $attempts     = (int)($row['failed_attempts'] ?? 0) + 1;
+
+            if ($attempts >= $maxAttempts) {
+                $lockTill = date('Y-m-d H:i:s', time() + $lockDuration * 60);
+                $u = $mysqli->prepare("UPDATE users SET failed_attempts = ?, lockout_until = ? WHERE id = ?");
+                $u->bind_param("isi", $attempts, $lockTill, $row['id']);
+                $u->execute();
+                $u->close();
+                echo json_encode([
+                    "status"  => "error",
+                    "message" => "Too many failed attempts. Account locked for {$lockDuration} min."
+                ]);
+                exit;
+            }
+
+            $u = $mysqli->prepare("UPDATE users SET failed_attempts = ? WHERE id = ?");
+            $u->bind_param("ii", $attempts, $row['id']);
+            $u->execute();
+            $u->close();
+
+            $left = $maxAttempts - $attempts;
+            echo json_encode([
+                "status"  => "error",
+                "message" => "Incorrect password. {$left} attempt" . ($left === 1 ? '' : 's') . " left."
+            ]);
+            exit;
+        }
+
+        /* ✅ success — reset lockout counters */
+        $u = $mysqli->prepare("UPDATE users SET failed_attempts = 0, lockout_until = NULL, last_activity_at = NOW() WHERE id = ?");
+        $u->bind_param("i", $row['id']);
+        $u->execute();
+        $u->close();
 
         /* 🔥 SECURITY — prevent session fixation */
         session_regenerate_id(true);
@@ -103,16 +163,37 @@ while ($row = mysqli_fetch_assoc($result)) {
         unset($_SESSION['otp_data']);
 
         /* 🔐 SET SESSION (DECRYPTED) */
+        $decRole = decryptData($row['role']);
         $_SESSION['user'] = [
-            'id' => $row['id'],
+            'id'       => $row['id'],
             'username' => decryptData($row['username']),
-            'email' => $email,
-            'role' => decryptData($row['role'])
+            'email'    => $email,
+            'role'     => $decRole,
+            'login_at' => time(),
+            'last_at'  => time()
         ];
 
+        /* Load granular permissions into session (admins ignore this, but
+           it's cheap and harmless to populate). */
+        perm_load_for_user((int) $row['id']);
+
+        /* Default landing depends on role + permissions:
+             - admin              → admin dashboard
+             - has view_dashboard → admin dashboard
+             - has view_merchants → merchants list (most common user case)
+             - else               → merchants list anyway as a safe default
+           Pages they can't open will gate themselves. */
+        if ($decRole === 'admin') {
+            $redirectTo = 'admin_dashboard.php';
+        } elseif (has_perm('view_dashboard')) {
+            $redirectTo = 'admin_dashboard.php';
+        } else {
+            $redirectTo = 'merchants-list.php';
+        }
+
         echo json_encode([
-            "status" => "success",
-            "redirect" => "merchants-list.php"
+            "status"   => "success",
+            "redirect" => $redirectTo
         ]);
         exit;
     }

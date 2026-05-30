@@ -5,6 +5,7 @@ require_once '../db.php';
 
 /* 🔥 ADD KMS */
 include '../auth/kms/kms_config.php';
+include '../auth/kms/kms_helper.php';   // for encryptData()
 
 header('Content-Type: application/json');
 
@@ -72,8 +73,8 @@ if ($password == '') {
     exit;
 }
 
-/* 🔐 HASH */
-$newpass = password_hash($password, PASSWORD_DEFAULT);
+/* 🔐 KMS ENCRYPT (reversible — same scheme as registration.php) */
+$newpass = encryptData($password);
 
 /* ============================================================
    🔥 STEP 1: FIND USER (UNCHANGED LOGIC)

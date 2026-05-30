@@ -228,10 +228,16 @@ WHERE id = '$id'
 
 if($q){
 
-include "send_onboarding_sms.php";
+/* ⚙️ Settings — feature flags (also gates auto-push blocks below) */
+require_once __DIR__ . '/../lib/settings_helper.php';
 
- // 🔥 YE MISSING THA
+/* 📩 Successful onboarding/KYC SMS — gated by setting */
+if (setting_is_on('successful_kyc_sms_enabled')) {
+    include "send_onboarding_sms.php";
     sendOnboardingSMS($phone, $name);
+} else {
+    error_log("[SMS] Skipped sendOnboardingSMS — disabled in admin Settings.");
+}
 
     /* ============================================================
        🔁 OPTIONAL — Push full application to PG (KMS encrypted)
@@ -242,9 +248,14 @@ include "send_onboarding_sms.php";
     $pgResult = pushApplicationToPG($mysqli, $id);
     error_log('[PG-PUSH-RESULT] id=' . $id . ' result=' . json_encode($pgResult));
 
+    /* ⚙️ Settings — feature flags */
+    require_once __DIR__ . '/../lib/settings_helper.php';
+
     /* ============================================================
        🚀 SEND FULL APPLICATION TO AUTH SERVER (KMS encrypted)
+       Gated by auto_push_application setting.
     ============================================================ */
+    if (setting_is_on('auto_push_application')):
     try {
 
         /* fetch full application row */
@@ -267,7 +278,7 @@ include "send_onboarding_sms.php";
         if ($encryptedPayload) {
 
             $apiBody = [
-                "data" => $encryptedPayload
+                "encrypted_data" => $encryptedPayload
             ];
 
             $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
@@ -279,7 +290,6 @@ include "send_onboarding_sms.php";
                 CURLOPT_POST           => true,
                 CURLOPT_POSTFIELDS     => json_encode($apiBody),
                 CURLOPT_HTTPHEADER     => [
-                    'Authorization: Bearer ' . $authToken,
                     'Content-Type: application/json',
                     'Accept: application/json'
                 ],
@@ -293,11 +303,186 @@ include "send_onboarding_sms.php";
 
             /* log only — fail ho to bhi user ka submit success hi rahe */
             error_log("[APP-PUSH] id=$id code=$pushCode err=$pushErr resp=" . substr($pushResp, 0, 500));
+
+            /* =========================
+               💾 SAVE APP-PUSH STATUS to business_applications
+               columns: application_create_pg / _msg / _at
+            ========================== */
+            $appPgStatus = 'error';
+            $appPgMsg    = $pushErr ?: 'Unknown error';
+
+            $appDecoded = json_decode($pushResp, true);
+            if (is_array($appDecoded)) {
+                $rawStatus = strtolower(trim((string)($appDecoded['status'] ?? '')));
+                if ($rawStatus === 'success') {
+                    $appPgStatus = 'success';
+                    $appPgMsg    = (string)($appDecoded['message'] ?? 'Application created successfully.');
+                } else {
+                    $appPgStatus = 'error';
+                    $appPgMsg    = (string)($appDecoded['message'] ?? ('HTTP ' . $pushCode));
+                }
+            } elseif ($pushCode >= 200 && $pushCode < 300) {
+                $appPgStatus = 'success';
+                $appPgMsg    = 'OK (HTTP ' . $pushCode . ')';
+            } else {
+                $appPgStatus = 'error';
+                $appPgMsg    = $pushErr ?: ('HTTP ' . $pushCode);
+            }
+
+            try {
+                $upApp = $mysqli->prepare("
+                    UPDATE business_applications
+                       SET application_create_pg     = ?,
+                           application_create_pg_msg = ?,
+                           application_create_pg_at  = NOW()
+                     WHERE id = ?
+                     LIMIT 1
+                ");
+                if ($upApp) {
+                    $upApp->bind_param("sss", $appPgStatus, $appPgMsg, $id);
+                    $upApp->execute();
+                    $upApp->close();
+                }
+            } catch (\Throwable $e) {
+                error_log('[APP-PUSH save status] ' . $e->getMessage());
+            }
         }
 
     } catch (\Throwable $e) {
         error_log("[APP-PUSH] exception: " . $e->getMessage());
     }
+    endif; /* end auto_push_application gate */
+
+
+    /* ============================================================
+       🚀 SECOND PAYLOAD — Merchant tech push
+       Gated by auto_push_merchant_tech setting.
+    ============================================================ */
+    if (setting_is_on('auto_push_merchant_tech')):
+    try {
+
+        /* fetch latest business + merchant info */
+        $rowMer = mysqli_fetch_assoc(mysqli_query(
+            $mysqli,
+            "SELECT
+                ba.businessname, ba.gstin, ba.fullname,
+                mi.email, mi.phone
+             FROM business_applications ba
+             LEFT JOIN merchant_info mi ON mi.application_id = ba.id
+             WHERE ba.id = '$id'"
+        )) ?: [];
+
+        /* decrypt fields (KMS) */
+        $tech_business = trim((string) decryptData($rowMer['businessname'] ?? ''));
+        $tech_gst      = trim((string) decryptData($rowMer['gstin']        ?? ''));
+        $tech_fullname = trim((string) decryptData($rowMer['fullname']     ?? ''));
+        $tech_email    = trim((string) decryptData($rowMer['email']        ?? ''));
+        $tech_phone    = trim((string) decryptData($rowMer['phone']        ?? ''));
+
+        /* split fullname → first + last (same as registration.php) */
+        $parts            = preg_split('/\s+/', $tech_fullname, 2);
+        $tech_first_name  = $parts[0] ?? '';
+        $tech_last_name   = $parts[1] ?? '';
+        if ($tech_last_name === '') {
+            $tech_last_name = $tech_first_name;
+        }
+
+        /* build merchant tech payload */
+        $techPayload = [
+            "email"         => $tech_email,
+            "first_name"    => $tech_first_name,
+            "last_name"     => $tech_last_name,
+            "contact_no"    => $tech_phone,
+            "password"      => "",                 /* auth server already has it */
+            "user_type"     => "merchant",
+            "business_name" => $tech_business,
+            "mpin"          => "1234",                 /* placeholder */
+            "gst_no"        => $tech_gst,
+            "is_prepaid"    => false,
+            "service_slugs" => [9819, 7314]                  /* placeholder array */
+        ];
+
+        /* encrypt full payload (same KMS flow as registration.php) */
+        $techEncrypted = encryptFullPayload($techPayload);
+
+        if ($techEncrypted) {
+
+            $techBody = [
+                "encrypted_data" => $techEncrypted
+            ];
+
+            $techToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
+            $techUrl   = $_ENV['IMONEYPG_MERCHANT_CREATE'];
+
+            $techCh = curl_init();
+            curl_setopt_array($techCh, [
+                CURLOPT_URL            => $techUrl,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => json_encode($techBody),
+                CURLOPT_HTTPHEADER     => [
+                    'Content-Type: application/json',
+                    'Accept: application/json'
+                ],
+                CURLOPT_TIMEOUT        => 20
+            ]);
+
+            $techResp = curl_exec($techCh);
+            $techCode = curl_getinfo($techCh, CURLINFO_HTTP_CODE);
+            $techErr  = curl_error($techCh);
+            curl_close($techCh);
+
+            error_log("[TECH-PUSH] id=$id code=$techCode err=$techErr resp=" . substr((string)$techResp, 0, 500));
+
+            /* =========================
+               💾 SAVE TECH-PUSH (merchant create) STATUS to business_applications
+               columns: merchant_on_pg / _msg / _at
+            ========================== */
+            $techPgStatus = 'error';
+            $techPgMsg    = $techErr ?: 'Unknown error';
+
+            $techDecoded = json_decode($techResp, true);
+            if (is_array($techDecoded)) {
+                $rawStatus = strtolower(trim((string)($techDecoded['status'] ?? '')));
+                if ($rawStatus === 'success') {
+                    $techPgStatus = 'success';
+                    $techPgMsg    = (string)($techDecoded['message'] ?? 'Merchant created successfully.');
+                } else {
+                    $techPgStatus = 'error';
+                    $techPgMsg    = (string)($techDecoded['message'] ?? ('HTTP ' . $techCode));
+                }
+            } elseif ($techCode >= 200 && $techCode < 300) {
+                $techPgStatus = 'success';
+                $techPgMsg    = 'OK (HTTP ' . $techCode . ')';
+            } else {
+                $techPgStatus = 'error';
+                $techPgMsg    = $techErr ?: ('HTTP ' . $techCode);
+            }
+
+            try {
+                $upTech = $mysqli->prepare("
+                    UPDATE business_applications
+                       SET merchant_on_pg     = ?,
+                           merchant_on_pg_msg = ?,
+                           merchant_on_pg_at  = NOW()
+                     WHERE id = ?
+                     LIMIT 1
+                ");
+                if ($upTech) {
+                    $upTech->bind_param("sss", $techPgStatus, $techPgMsg, $id);
+                    $upTech->execute();
+                    $upTech->close();
+                }
+            } catch (\Throwable $e) {
+                error_log('[TECH-PUSH save status] ' . $e->getMessage());
+            }
+        }
+
+    } catch (\Throwable $e) {
+        error_log("[TECH-PUSH] exception: " . $e->getMessage());
+    }
+    endif; /* end auto_push_merchant_tech gate */
+
 
     echo json_encode([
         "status"=>"success",

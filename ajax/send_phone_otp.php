@@ -88,7 +88,7 @@ if ($stmt2->num_rows > 0) {
 
 $stmt2->close();
 
-$otp = rand(100000,999999);
+$otp = random_int(100000, 999999);
 
 $_SESSION['otp_data'] = [
     "type" => "phone",

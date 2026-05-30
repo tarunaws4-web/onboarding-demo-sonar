@@ -6,13 +6,113 @@ $kyc = $_SESSION['kyc'][$kid] ?? [];
 
 
 
-
-
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
-
 include 'auth/kms/kms_config.php';
 session_start();
+
+/* ⚙️ Settings — feature flags */
+include 'lib/settings_helper.php';
+
+/* 🔐 Security helpers (IP block) */
+require_once __DIR__ . '/lib/security_helper.php';
+
+/* 🚫 IP block — show suspicious-activity page (admins bypass) */
+$__idxIp = sec_client_ip();
+$__idxIpB = sec_is_ip_blocked($__idxIp);
+if (
+    !empty($__idxIpB['blocked']) &&
+    (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin')
+) {
+    $__susReason  = htmlspecialchars($__idxIpB['reason']);
+    $__susAppName = htmlspecialchars(setting('app_name', 'iMoneyPG'));
+    $__susSupport = htmlspecialchars(setting('support_email', 'support@imoneypg.com'));
+    ?><!doctype html><html><head>
+        <meta charset="utf-8">
+        <title>Access Blocked — <?= $__susAppName ?></title>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+        <style>
+            body { margin:0;min-height:100vh;display:grid;place-items:center;
+                background:linear-gradient(135deg,#0a1929,#3f0e0e);color:#fff;
+                font-family:'Inter',sans-serif; }
+            .sb { max-width:480px;width:92%;text-align:center;padding:40px 30px;
+                background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);
+                border-radius:20px;backdrop-filter:blur(20px); }
+            .sb i { font-size:54px;color:#fca5a5;margin-bottom:14px; }
+            .sb h1 { font-size:24px;margin:0 0 8px;letter-spacing:-0.5px; }
+            .sb p  { font-size:13px;color:#cbd5e1;line-height:1.55;margin:6px 0 0; }
+            .sb a  { color:#60a5fa;text-decoration:none;font-weight:600; }
+            .sb .reason {
+                background: rgba(239,68,68,0.12);
+                border: 1px solid rgba(252,165,165,0.30);
+                border-radius: 10px;
+                padding: 10px 12px;
+                margin-top: 14px;
+                font-size: 12.5px;
+                color: #fecaca;
+                text-align: left;
+            }
+        </style>
+    </head><body>
+        <div class="sb">
+            <i class='bx bx-shield-x'></i>
+            <h1>Suspicious Activity Detected</h1>
+            <p>Multiple suspicious requests from your network have triggered an automatic block. Onboarding is paused for safety.</p>
+            <?php if ($__susReason !== ''): ?>
+                <div class="reason"><b style="color:#fca5a5;text-transform:uppercase;font-size:10.5px;letter-spacing:0.6px;">Reason</b><br><?= $__susReason ?></div>
+            <?php endif; ?>
+            <p style="margin-top:16px;font-size:12px;">Need help? <a href="mailto:<?= $__susSupport ?>"><?= $__susSupport ?></a></p>
+        </div>
+    </body></html><?php
+    exit;
+}
+
+/* 🔒 Force HTTPS (skip for localhost / CLI) */
+if (
+    setting_is_on('force_https') &&
+    php_sapi_name() !== 'cli' &&
+    empty($_SERVER['HTTPS']) &&
+    !in_array(($_SERVER['HTTP_HOST'] ?? ''), ['localhost','127.0.0.1'], true) &&
+    strpos(($_SERVER['HTTP_HOST'] ?? ''), 'localhost') === false
+) {
+    $url = 'https://' . ($_SERVER['HTTP_HOST'] ?? '') . ($_SERVER['REQUEST_URI'] ?? '/');
+    header("Location: $url", true, 301);
+    exit;
+}
+
+/* 🚧 Maintenance mode — show full-page for non-admins */
+if (
+    setting_is_on('maintenance_mode') &&
+    (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin')
+) {
+    $__mAppName = htmlspecialchars(setting('app_name', 'iMoneyPG'));
+    $__mSupport = htmlspecialchars(setting('support_email', 'support@imoneypg.com'));
+    ?><!doctype html><html><head>
+        <meta charset="utf-8">
+        <title>Under Maintenance — <?= $__mAppName ?></title>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+        <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+        <style>
+            body { margin:0; min-height:100vh; display:grid; place-items:center;
+                background: linear-gradient(135deg, #0a1929, #1e1b4b); color:#fff;
+                font-family: 'Inter', sans-serif; }
+            .mb { max-width: 460px; width: 92%; text-align:center; padding: 40px 30px;
+                background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.10);
+                border-radius: 20px; backdrop-filter: blur(20px); }
+            .mb i { font-size: 56px; color: #fbbf24; margin-bottom: 14px; }
+            .mb h1 { font-size: 24px; margin: 0 0 8px; letter-spacing: -0.5px; }
+            .mb p  { font-size: 13.5px; color: #cbd5e1; line-height: 1.6; }
+            .mb a  { color: #60a5fa; text-decoration: none; font-weight: 600; }
+        </style>
+    </head><body>
+        <div class="mb">
+            <i class='bx bx-wrench'></i>
+            <h1>We'll be right back</h1>
+            <p><?= $__mAppName ?> is under planned maintenance.<br>Please check back in a little while.</p>
+            <p style="margin-top:16px;font-size:12px;">Questions? <a href="mailto:<?= $__mSupport ?>"><?= $__mSupport ?></a></p>
+        </div>
+    </body></html><?php
+    exit;
+}
 
 // KMS AWS Dec
 function decryptData($data)
@@ -128,6 +228,196 @@ if (
     header("Location: merchants/merchant_login.php");
     exit;
 }
+
+/* =========================
+   🚫 BLOCK + SESSION GUARD (merchant side only)
+   - If merchant is blocked → render full-page "You're Blocked" screen and exit
+   - If their session is force-logged-out → kill session + redirect to login
+   Admin role bypasses this entirely.
+========================= */
+if (
+    isset($_SESSION['merchant_info']) &&
+    !empty($_SESSION['merchant_info']['merchant_id']) &&
+    (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin')
+) {
+    $__guard_mid = $_SESSION['merchant_info']['merchant_id'];
+    $__guard_tok = $_SESSION['session_token'] ?? '';
+
+    /* (a) session-token still active? */
+    if ($__guard_tok !== '') {
+        if ($__gs = $mysqli->prepare("SELECT status FROM user_sessions WHERE merchant_id = ? AND session_token = ? ORDER BY id DESC LIMIT 1")) {
+            $__gs->bind_param("ss", $__guard_mid, $__guard_tok);
+            $__gs->execute();
+            $__gsr = $__gs->get_result()->fetch_assoc();
+            $__gs->close();
+            $__gss = $__gsr ? strtolower(trim((string)($__gsr['status'] ?? ''))) : 'logged_out';
+            if (!$__gsr || $__gss !== 'active') {
+                session_unset();
+                session_destroy();
+                header("Location: merchants/merchant_login.php?reason=logged_out");
+                exit;
+            }
+        }
+    }
+
+    /* (b) merchant blocked? → render block screen */
+    if ($__gb = $mysqli->prepare("SELECT merchant_blocked, block_reason FROM merchant_info WHERE merchant_id = ? LIMIT 1")) {
+        $__gb->bind_param("s", $__guard_mid);
+        $__gb->execute();
+        $__gbr = $__gb->get_result()->fetch_assoc();
+        $__gb->close();
+
+        if ($__gbr && strtolower(trim((string)($__gbr['merchant_blocked'] ?? 'no'))) === 'yes') {
+            $__blockReason = trim((string)($__gbr['block_reason'] ?? ''));
+            ?>
+            <!doctype html>
+            <html lang="en">
+            <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width,initial-scale=1">
+                <title>Account Blocked — iMoneyPG</title>
+                <link rel="icon" href="assets/images/imoneypayfav.jpg" type="image/png" />
+                <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+                <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+                <style>
+                    * { box-sizing: border-box; }
+                    html, body {
+                        margin: 0; padding: 0;
+                        min-height: 100vh;
+                        font-family: 'Inter', -apple-system, sans-serif;
+                        background: linear-gradient(135deg, #0a1929 0%, #1e1b4b 60%, #0f172a 100%);
+                        color: #fff;
+                        display: grid; place-items: center;
+                    }
+                    .blk-card {
+                        max-width: 480px;
+                        width: 92%;
+                        background: rgba(255,255,255,0.06);
+                        backdrop-filter: blur(20px);
+                        -webkit-backdrop-filter: blur(20px);
+                        border: 1px solid rgba(255,255,255,0.12);
+                        border-radius: 22px;
+                        padding: 40px 36px 32px;
+                        text-align: center;
+                        box-shadow: 0 30px 80px rgba(0,0,0,0.40);
+                        animation: blkIn 0.35s ease;
+                    }
+                    @keyframes blkIn {
+                        from { opacity: 0; transform: translateY(20px); }
+                        to   { opacity: 1; transform: translateY(0); }
+                    }
+                    .blk-icon {
+                        width: 84px; height: 84px;
+                        margin: 0 auto 18px;
+                        border-radius: 50%;
+                        background: linear-gradient(135deg, rgba(239,68,68,0.30), rgba(220,38,38,0.20));
+                        color: #fee2e2;
+                        display: grid; place-items: center;
+                        font-size: 44px;
+                        box-shadow: 0 10px 30px rgba(239,68,68,0.25);
+                    }
+                    .blk-title {
+                        font-size: 26px;
+                        font-weight: 800;
+                        letter-spacing: -0.6px;
+                        margin: 0 0 8px;
+                    }
+                    .blk-sub {
+                        font-size: 14px;
+                        color: #cbd5e1;
+                        line-height: 1.55;
+                        margin: 0 0 18px;
+                    }
+                    .blk-reason {
+                        background: rgba(239,68,68,0.10);
+                        border: 1px solid rgba(252,165,165,0.30);
+                        border-radius: 12px;
+                        padding: 12px 14px;
+                        margin-bottom: 22px;
+                        font-size: 13px;
+                        color: #fecaca;
+                        text-align: left;
+                    }
+                    .blk-reason b {
+                        display: block;
+                        font-size: 10.5px;
+                        color: #fca5a5;
+                        text-transform: uppercase;
+                        letter-spacing: 0.6px;
+                        margin-bottom: 4px;
+                        font-weight: 700;
+                    }
+                    .blk-actions {
+                        display: flex;
+                        gap: 10px;
+                        justify-content: center;
+                        flex-wrap: wrap;
+                    }
+                    .blk-btn {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        padding: 11px 22px;
+                        border-radius: 100px;
+                        font-size: 13px;
+                        font-weight: 600;
+                        text-decoration: none !important;
+                        transition: 0.2s ease;
+                        cursor: pointer;
+                        border: none;
+                    }
+                    .blk-btn-primary {
+                        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+                        color: #fff !important;
+                        box-shadow: 0 8px 22px rgba(59,130,246,0.40);
+                    }
+                    .blk-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(59,130,246,0.50); }
+                    .blk-btn-ghost {
+                        background: rgba(255,255,255,0.08);
+                        color: #cbd5e1 !important;
+                        border: 1px solid rgba(255,255,255,0.12);
+                    }
+                    .blk-btn-ghost:hover { background: rgba(255,255,255,0.14); color: #fff !important; }
+                    .blk-foot {
+                        margin-top: 18px;
+                        font-size: 11.5px;
+                        color: #64748b;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="blk-card">
+                    <div class="blk-icon"><i class='bx bx-block'></i></div>
+                    <h1 class="blk-title">You're Blocked</h1>
+                    <p class="blk-sub">
+                        Your account has been blocked by the administrator.<br>
+                        Onboarding cannot continue from this point.
+                    </p>
+                    <?php if ($__blockReason !== ''): ?>
+                        <div class="blk-reason">
+                            <b>Reason</b>
+                            <?= htmlspecialchars($__blockReason) ?>
+                        </div>
+                    <?php endif; ?>
+                    <div class="blk-actions">
+                        <a class="blk-btn blk-btn-primary" href="https://www.imoneypay.in/contact-us" target="_blank">
+                            <i class='bx bx-support'></i> Contact Support
+                        </a>
+                        <a class="blk-btn blk-btn-ghost" href="merchants/merchant_logout.php">
+                            <i class='bx bx-log-out'></i> Logout
+                        </a>
+                    </div>
+                    <p class="blk-foot">
+                        If you believe this is a mistake, please reach out to support with your application ID.
+                    </p>
+                </div>
+            </body>
+            </html>
+            <?php
+            exit;
+        }
+    }
+}
 /* =========================
    ✅ ROLE HANDLING
 ========================= */
@@ -176,13 +466,19 @@ if (empty($application_id) && ($_SESSION['merchant_info'])) {
 
     $prefix = "IMONEY";
 
+    /* F-29: prepared statement for the duplicate-id check */
     do {
 
-        $randomNumber = str_pad(mt_rand(0, 99999), 5, '0', STR_PAD_LEFT);
+        $randomNumber = str_pad((string) random_int(0, 99999), 5, '0', STR_PAD_LEFT);
         $uniqueID = $prefix . $randomNumber;
 
-        $check = mysqli_query($mysqli, "SELECT id FROM business_applications WHERE id='$uniqueID'");
-    } while (mysqli_num_rows($check) > 0);
+        $chkStmt = $mysqli->prepare("SELECT id FROM business_applications WHERE id = ? LIMIT 1");
+        $chkStmt->bind_param("s", $uniqueID);
+        $chkStmt->execute();
+        $chkRes = $chkStmt->get_result();
+        $exists = ($chkRes && $chkRes->num_rows > 0);
+        $chkStmt->close();
+    } while ($exists);
 
     $application_id = $uniqueID;
     // echo $application_id;
@@ -358,6 +654,8 @@ $panMasked2 = $pan2;
 
 $email_verified = $appData['email_verified'] ?? 0;
 $phone_verified = $appData['phone_verified'] ?? 0;
+
+$isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
 
 ?>
 

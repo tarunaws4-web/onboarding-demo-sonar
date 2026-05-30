@@ -1,11 +1,14 @@
 <?php
 include 'middleware.php';
 include 'db.php';
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
 
-if ($_SESSION['user']['role'] !== 'admin') {
-    echo "❌ Access Denied: Admins only.";
-    exit();
-}
+/* 🔐 PERMISSION GATE — viewing the admin/user list */
+require_perm('view_admin_list', 'merchants-list.php');
+
+/* Convenience flag for hiding action buttons further down. */
+$canManageUsers = has_perm('act_manage_users');
 
 $query  = "SELECT id, username, email, role, created_at, created_by FROM users ORDER BY id DESC";
 $result = mysqli_query($mysqli, $query);
@@ -515,9 +518,11 @@ $current_email = $_SESSION['user']['email'] ?? '';
                         <button class="us-chip" data-filter="admin">Admin <span class="us-chip-count"><?= $stat_admin ?></span></button>
                         <button class="us-chip" data-filter="user">User <span class="us-chip-count"><?= $stat_user ?></span></button>
                     </div>
+                    <?php if ($canManageUsers): ?>
                     <a href="admin_register.php" class="us-add-btn">
                         <i class="bx bx-user-plus"></i> Add User
                     </a>
+                    <?php endif; ?>
                 </div>
 
                 <!-- TABLE -->
@@ -589,6 +594,7 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                 <td><small class="text-muted"><?= $createdBy ?></small></td>
                                 <td class="text-center">
                                     <div class="us-action-row">
+                                        <?php if ($canManageUsers): ?>
                                         <a href="update_user.php?id=<?= urlencode($row['id']) ?>" target="_blank" class="us-act">
                                             <i class="bx bxs-edit"></i> Edit
                                         </a>
@@ -600,6 +606,9 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                                 onclick="openUserDeleteModal('<?= htmlspecialchars($row['id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($name, ENT_QUOTES) ?>', '<?= htmlspecialchars($email, ENT_QUOTES) ?>')">
                                             <i class="bx bxs-trash"></i> Delete
                                         </button>
+                                        <?php else: ?>
+                                            <span class="text-muted" style="font-size:11.5px">View only</span>
+                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>

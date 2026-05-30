@@ -344,6 +344,7 @@ const flowMap = {
         // 5, // Website / App
 
         // 24, // Registered Address & // Operating Address
+        21, 22,24,
 
 
         /* SIGNATORY 1 */
@@ -669,7 +670,93 @@ const flowMap = {
 
     ],
 
+     /* =========================================================
+     TRUST
+    ========================================================= */
 
+    "Trust": [
+
+        /* BUSINESS */
+
+        8,
+
+        27, 57,
+
+        // 28,
+
+        21, 22, 26,
+        // 23, // doi
+
+        13,
+
+        // 5,
+
+        24,
+
+
+        /* SIGNATORY 1 */
+        1, 2,
+        3, 4,
+
+        9,
+        // 10, 15,
+
+        // 6,
+
+        // 11, 12, 14,
+
+        // 16, 
+        // 17,
+        // 18,
+
+
+        7, // add signatory 2
+
+
+        /* SIGNATORY 2 */
+
+        41,
+        43,
+
+        45,
+        // 46, 49,
+
+        // 40,
+
+        // 47, 48, 50,
+
+        // 52,
+        // 53,
+
+        /* BANK */
+
+        19, 20,
+
+        /* DOCUMENTS */
+
+        29, // all documents
+
+        // 29, // COI
+        // 30, // MOA - skip declaration
+        // 31, // AOA
+        // 32, // Board Resolution
+        // 34, // BO
+        // 35, // Rent
+
+
+
+
+
+        /* DECLARATION */
+
+        36, 37, 38, 39,
+
+
+        /* FINAL */
+
+        55, 56
+
+    ],
 
 
     /* =========================================================
@@ -794,7 +881,7 @@ const stepFieldMap = {
     21: ["gstin"],
     22: ["doi"],
     23: ["businessname"],
-    24: ["operatingaddress"],
+    24: ["registeredbsuiness","operatingaddress"],
 
     /* CONTACT */
     25: ["businessnumber", "supportemail"],
@@ -866,6 +953,7 @@ const fieldLabelMap = {
     gstin: "GSTIN",
     doi: "Date of Incorporation",
     businessname: "Business Name",
+    registeredbsuiness : "Registered Address",
     operatingaddress: "Business Address",
     pan: "Business PAN",
 
@@ -879,7 +967,7 @@ const fieldLabelMap = {
     bofile: "Beneficial Owner Document",
     rentfile: "Rent Agreement",
 
-    annexurebfile: "Annexure B",
+    annexurebfile: "Annexure B (Declarations)",
 
     fullnameadn: "Director Name",
     numberadn: "Director Mobile",
@@ -927,12 +1015,12 @@ async function goNext(currentStep) {
        (later penny-drop API → bankverification=verified → cheque optional) */
     if (currentStep == 20) {
         const bankStatus = (document.getElementById('bankverification_status')?.value || '')
-                                .toLowerCase().trim();
+            .toLowerCase().trim();
 
         if (bankStatus !== 'verified') {
             const preview = document.getElementById('cancelledchequepreview');
             const hasFile = preview && preview.innerHTML.trim() !== '';
-            const msg     = document.getElementById('ChequeMsg');
+            const msg = document.getElementById('ChequeMsg');
 
             if (!hasFile) {
                 if (msg) {
@@ -1004,6 +1092,27 @@ async function goNext(currentStep) {
             saveFlowStep(forcedStep);
 
             return false; // 🔥 stop further execution
+        }
+    }
+
+    if (currentStep == 22) {
+        let businessvalue = document.getElementById("businessname").value;
+        let errorDiv = document.getElementById("businessError");
+
+        if (businessvalue == '') {
+
+            errorDiv.classList.remove("d-none");
+
+            errorDiv.innerText = "Business name is required";
+
+            return false;
+
+        }
+
+        else {
+
+            errorDiv.classList.add("d-none");
+
         }
     }
 
@@ -1361,6 +1470,20 @@ async function continueKYC(isLocked) {
 
             text.innerText = "Best of Luck!";
             toast.classList.add("success");
+
+            /* 🔥 remove not you button text after 2 sec */
+
+    setTimeout(() => {
+
+        let notYouBtn = document.getElementById("notYouBtn");
+
+        if(notYouBtn){
+
+            notYouBtn.innerHTML = '';
+
+        }
+
+    }, 2000);
 
             // ⏳ WAIT (show success)
             setTimeout(() => {
@@ -4562,14 +4685,15 @@ function validateAllStepsDB() {
 
             // 🔥 GST FILE SKIP
             if (field === "gstinfile") return;
-            // 🔥 STEP 29 KO SKIP KARO (handle separately)
+            // 🔥 STEP 29 KO SKIP KARO (handle separately)'
+            if(field == "gstin" && entity == "Proprietorship") return;
             if (step == 29) return;
 
             // 🏦 CHEQUE SKIP — agar bank already verified hai to cancelled cheque optional
             if (field === "cancelledchequefile") {
                 /* check multiple sources to be safe */
-                const fromDom  = (document.getElementById('bankverification_status')?.value || '').toString().toLowerCase().trim();
-                const fromKyc  = (kycData.bankverification || '').toString().toLowerCase().trim();
+                const fromDom = (document.getElementById('bankverification_status')?.value || '').toString().toLowerCase().trim();
+                const fromKyc = (kycData.bankverification || '').toString().toLowerCase().trim();
                 if (fromDom === 'verified' || fromKyc === 'verified') return;
             }
 
@@ -4647,6 +4771,12 @@ function validateDocsByEntity(entity) {
         check("rentfile");
         check('annexurebfile');
 
+    }
+
+    else if(entity === "Trust"){
+        check("bofile");
+        check("rentfile");
+        check('annexurebfile');
     }
 
     return errors;
@@ -4747,7 +4877,7 @@ async function submitFinal() {
             setTimeout(() => {
                 window.location.href = "dashboard.php";
             }, 3000);
-            
+
 
 
         } else {
@@ -5007,6 +5137,22 @@ function saveBusinessAddress() {
     let op = document.getElementById("operatingaddress").value
     let appId = document.getElementById("application_id").value
 
+     /* error div */
+
+    let errorDiv = document.getElementById("operatingaddress-error");
+
+    /* 🔥 required validation */
+
+    if (reg == '') {
+
+        errorDiv.classList.remove("d-none");
+
+        errorDiv.innerText = "Registered business address is required";
+
+        return false;
+
+    }
+
     fetch("ajax/save_business_address.php", {
         method: "POST",
         headers: {
@@ -5229,6 +5375,50 @@ function saveBusinessDetails() {
 
 }
 
+function savePropBusinessDetails() {
+
+    let application_id = document.getElementById("application_id").value;
+
+    let businessname = document.getElementById("businessname").value;
+    let gststatus = document.getElementById("gststatus").value;
+    let doi = document.getElementById("doi").value;
+
+
+    fetch("ajax/update_prop_gst_verified.php", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+
+        body:
+            "application_id=" + application_id +
+            "&businessname=" + encodeURIComponent(businessname) +
+            "&gststatus=" + encodeURIComponent(gststatus) +
+            "&doi=" + encodeURIComponent(doi)
+
+    })
+        .then(res => res.json())
+        .then(data => {
+
+            // console.log("raw RESPONSE:", data);
+            if (data.status === "success") {
+
+                goNext(22)
+
+            }
+            else {
+
+                alert(data.message)
+
+            }
+
+        })
+
+}
+
+
 function lockGSTUI() {
 
     let gstEl = document.getElementById("gstin");
@@ -5371,7 +5561,7 @@ function saveCategoryAndPlatform() {
 
 document.getElementById("entity").addEventListener("change", loadEntityDocuments);
 
-// entity based document
+// entity based document shown
 
 function loadEntityDocuments() {
 
@@ -5408,7 +5598,7 @@ function loadEntityDocuments() {
 
     }
 
-    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Public Ltd.") {
+    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Public Ltd." ) {
 
         docs.br = true;
         docs.coi = true;
@@ -5418,6 +5608,15 @@ function loadEntityDocuments() {
         docs.rent = true;
 
     }
+
+    else if (entity === "Trust"){
+
+        
+        docs.coi = true;
+        docs.bo = true;
+        docs.rent = true;
+    }
+    
 
     Object.keys(docs).forEach(function (d) {
 
@@ -5486,7 +5685,7 @@ function validateStep29Docs() {
 
     }
 
-    
+
 
     /* entity based rules */
 
@@ -5514,6 +5713,12 @@ function validateStep29Docs() {
         check("bofile")
         check("rentfile")
 
+    }
+
+    else if(entity === "Trust"){
+        check("bofile")
+        check("rentfile")
+        check("coifile")
     }
 
     return valid

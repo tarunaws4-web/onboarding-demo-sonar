@@ -21,7 +21,12 @@ curl_setopt_array($curl, [
         'Content-Type: application/json',
         // ❗ variable fix
         'Authorization: Zoho-enczapikey ' . $zeptokey
-    ]
+    ],
+    /* F-59: timeouts + TLS verify */
+    CURLOPT_CONNECTTIMEOUT => 5,
+    CURLOPT_TIMEOUT        => 15,
+    CURLOPT_SSL_VERIFYPEER => true,
+    CURLOPT_SSL_VERIFYHOST => 2,
 ]);
 
 $response = curl_exec($curl);

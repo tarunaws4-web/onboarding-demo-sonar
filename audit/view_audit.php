@@ -46,17 +46,15 @@ function decryptData($data)
 }
 
 
-if (!isset($_SESSION['user']['role'])) {
-    // Redirect to registration page
-    $rolevalue = $_SESSION['user']['role'];
-    if ($rolevalue == "admin") {
-        $adminname = $_SESSION['user']['username'];
-
-    } else {
-        header("Location: ../merchants/merchant_login.php");
-        exit();
-    }
+/* 🔐 require login + view_audit permission */
+if (!isset($_SESSION['user'])) {
+    header("Location: ../admin_login.php");
+    exit;
 }
+require_once __DIR__ . '/../lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('view_audit', '../merchants-list.php');
+$adminname = $_SESSION['user']['username'] ?? '';
 
 $selected_id = trim($_GET['id'] ?? '');
 $search = trim($_GET['search'] ?? '');
@@ -866,8 +864,11 @@ if ($selected_id) {
                 /* URL update */
                 history.pushState(null, null, "?id=" + id);
 
-                /* AJAX */
-                fetch("get_audit_logs.php?id=" + id)
+                /* AJAX — cache-busted with timestamp so browser never re-serves stale html */
+                fetch("get_audit_logs.php?id=" + encodeURIComponent(id) + "&_t=" + Date.now(), {
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache' }
+                })
                     .then(res => res.text())
                     .then(data => {
 
