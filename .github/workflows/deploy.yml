@@ -27,4 +27,7 @@ jobs:
           # sudo chmod -R 755 /var/www/html
 
       - name: Restart Apache
-        run: sudo systemctl restart apache2
+
+        run: |
+          sudo systemctl restart apache2
+

@@ -11,6 +11,10 @@ include "../db.php";
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
+/* full-response columns + blob builder */
+require_once __DIR__ . '/../lib/pg_push_helper.php';
+pg_ensure_response_columns($mysqli);
+
 $FAST2SMS = $_ENV['FAST2SMS'];
 
 // echo $FAST2SMS;
@@ -283,6 +287,7 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
 
             $authToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
 
+            $pushStartedAt = microtime(true);
             $pushCh = curl_init();
             curl_setopt_array($pushCh, [
                 CURLOPT_URL            => $_ENV['IMONEYPG_CALLBACK_URL'],
@@ -293,26 +298,40 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
                     'Content-Type: application/json',
                     'Accept: application/json'
                 ],
-                CURLOPT_TIMEOUT        => 20
+                CURLOPT_TIMEOUT        => 30,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_FOLLOWLOCATION => false,
             ]);
 
-            $pushResp = curl_exec($pushCh);
-            $pushCode = curl_getinfo($pushCh, CURLINFO_HTTP_CODE);
-            $pushErr  = curl_error($pushCh);
+            $pushHeaders = [];
+            curl_setopt($pushCh, CURLOPT_HEADERFUNCTION, function ($c, $hl) use (&$pushHeaders) {
+                $t = trim($hl); if ($t !== '') $pushHeaders[] = $t;
+                return strlen($hl);
+            });
+
+            $pushResp  = curl_exec($pushCh);
+            $pushCode  = (int) curl_getinfo($pushCh, CURLINFO_HTTP_CODE);
+            $pushErr   = curl_error($pushCh);
+            $pushCtype = (string) curl_getinfo($pushCh, CURLINFO_CONTENT_TYPE);
+            $pushDur   = round(microtime(true) - $pushStartedAt, 3);
             curl_close($pushCh);
 
+            if ($pushResp === false) $pushResp = '';
+
             /* log only — fail ho to bhi user ka submit success hi rahe */
-            error_log("[APP-PUSH] id=$id code=$pushCode err=$pushErr resp=" . substr($pushResp, 0, 500));
+            error_log("[APP-PUSH] id=$id code=$pushCode err=$pushErr took={$pushDur}s body_len=" . strlen($pushResp));
 
             /* =========================
                💾 SAVE APP-PUSH STATUS to business_applications
-               columns: application_create_pg / _msg / _at
+               columns: application_create_pg / _msg / _response / _at
             ========================== */
-            $appPgStatus = 'error';
-            $appPgMsg    = $pushErr ?: 'Unknown error';
+            $appPgStatus  = 'error';
+            $appPgMsg     = $pushErr ?: 'Unknown error';
+            $appRawJson   = null;
 
             $appDecoded = json_decode($pushResp, true);
             if (is_array($appDecoded)) {
+                $appRawJson = $appDecoded;
                 $rawStatus = strtolower(trim((string)($appDecoded['status'] ?? '')));
                 if ($rawStatus === 'success') {
                     $appPgStatus = 'success';
@@ -323,23 +342,30 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
                 }
             } elseif ($pushCode >= 200 && $pushCode < 300) {
                 $appPgStatus = 'success';
-                $appPgMsg    = 'OK (HTTP ' . $pushCode . ')';
+                $appPgMsg    = $pushResp !== '' ? substr($pushResp, 0, 240) : ('OK (HTTP ' . $pushCode . ')');
             } else {
                 $appPgStatus = 'error';
-                $appPgMsg    = $pushErr ?: ('HTTP ' . $pushCode);
+                $appPgMsg    = $pushErr ?: ($pushResp !== '' ? substr($pushResp, 0, 240) : ('HTTP ' . $pushCode));
             }
+
+            $appFullBlob = pg_build_full_blob(
+                $pushCode, $pushErr, $pushDur,
+                (string)($_ENV['IMONEYPG_CALLBACK_URL'] ?? ''),
+                $pushCtype, $pushHeaders, (string)$pushResp, $appRawJson
+            );
 
             try {
                 $upApp = $mysqli->prepare("
                     UPDATE business_applications
-                       SET application_create_pg     = ?,
-                           application_create_pg_msg = ?,
-                           application_create_pg_at  = NOW()
+                       SET application_create_pg          = ?,
+                           application_create_pg_msg      = ?,
+                           application_create_pg_response = ?,
+                           application_create_pg_at       = NOW()
                      WHERE id = ?
                      LIMIT 1
                 ");
                 if ($upApp) {
-                    $upApp->bind_param("sss", $appPgStatus, $appPgMsg, $id);
+                    $upApp->bind_param("ssss", $appPgStatus, $appPgMsg, $appFullBlob, $id);
                     $upApp->execute();
                     $upApp->close();
                 }
@@ -414,6 +440,7 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
             $techToken = $_ENV['PAYLOAD_TOKEN'] ?? '';
             $techUrl   = $_ENV['IMONEYPG_MERCHANT_CREATE'];
 
+            $techStartedAt = microtime(true);
             $techCh = curl_init();
             curl_setopt_array($techCh, [
                 CURLOPT_URL            => $techUrl,
@@ -424,25 +451,39 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
                     'Content-Type: application/json',
                     'Accept: application/json'
                 ],
-                CURLOPT_TIMEOUT        => 20
+                CURLOPT_TIMEOUT        => 30,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_FOLLOWLOCATION => false,
             ]);
 
-            $techResp = curl_exec($techCh);
-            $techCode = curl_getinfo($techCh, CURLINFO_HTTP_CODE);
-            $techErr  = curl_error($techCh);
+            $techHeaders = [];
+            curl_setopt($techCh, CURLOPT_HEADERFUNCTION, function ($c, $hl) use (&$techHeaders) {
+                $t = trim($hl); if ($t !== '') $techHeaders[] = $t;
+                return strlen($hl);
+            });
+
+            $techResp  = curl_exec($techCh);
+            $techCode  = (int) curl_getinfo($techCh, CURLINFO_HTTP_CODE);
+            $techErr   = curl_error($techCh);
+            $techCtype = (string) curl_getinfo($techCh, CURLINFO_CONTENT_TYPE);
+            $techDur   = round(microtime(true) - $techStartedAt, 3);
             curl_close($techCh);
 
-            error_log("[TECH-PUSH] id=$id code=$techCode err=$techErr resp=" . substr((string)$techResp, 0, 500));
+            if ($techResp === false) $techResp = '';
+
+            error_log("[TECH-PUSH] id=$id code=$techCode err=$techErr took={$techDur}s body_len=" . strlen($techResp));
 
             /* =========================
                💾 SAVE TECH-PUSH (merchant create) STATUS to business_applications
-               columns: merchant_on_pg / _msg / _at
+               columns: merchant_on_pg / _msg / _response / _at
             ========================== */
             $techPgStatus = 'error';
             $techPgMsg    = $techErr ?: 'Unknown error';
+            $techRawJson  = null;
 
             $techDecoded = json_decode($techResp, true);
             if (is_array($techDecoded)) {
+                $techRawJson = $techDecoded;
                 $rawStatus = strtolower(trim((string)($techDecoded['status'] ?? '')));
                 if ($rawStatus === 'success') {
                     $techPgStatus = 'success';
@@ -453,23 +494,29 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
                 }
             } elseif ($techCode >= 200 && $techCode < 300) {
                 $techPgStatus = 'success';
-                $techPgMsg    = 'OK (HTTP ' . $techCode . ')';
+                $techPgMsg    = $techResp !== '' ? substr($techResp, 0, 240) : ('OK (HTTP ' . $techCode . ')');
             } else {
                 $techPgStatus = 'error';
-                $techPgMsg    = $techErr ?: ('HTTP ' . $techCode);
+                $techPgMsg    = $techErr ?: ($techResp !== '' ? substr($techResp, 0, 240) : ('HTTP ' . $techCode));
             }
+
+            $techFullBlob = pg_build_full_blob(
+                $techCode, $techErr, $techDur, $techUrl,
+                $techCtype, $techHeaders, (string)$techResp, $techRawJson
+            );
 
             try {
                 $upTech = $mysqli->prepare("
                     UPDATE business_applications
-                       SET merchant_on_pg     = ?,
-                           merchant_on_pg_msg = ?,
-                           merchant_on_pg_at  = NOW()
+                       SET merchant_on_pg          = ?,
+                           merchant_on_pg_msg      = ?,
+                           merchant_on_pg_response = ?,
+                           merchant_on_pg_at       = NOW()
                      WHERE id = ?
                      LIMIT 1
                 ");
                 if ($upTech) {
-                    $upTech->bind_param("sss", $techPgStatus, $techPgMsg, $id);
+                    $upTech->bind_param("ssss", $techPgStatus, $techPgMsg, $techFullBlob, $id);
                     $upTech->execute();
                     $upTech->close();
                 }

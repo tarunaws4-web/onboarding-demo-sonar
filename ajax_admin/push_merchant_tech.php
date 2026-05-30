@@ -36,6 +36,8 @@ require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../auth/kms/kms_config.php';
 require_once __DIR__ . '/../auth/kms/kms_helper.php';
 require_once __DIR__ . '/../audit/audit_helper.php';
+require_once __DIR__ . '/../lib/pg_push_helper.php';
+pg_ensure_response_columns($mysqli);
 
 /* 🔐 must be logged-in staff with push permission */
 if (!isset($_SESSION['user'])) {
@@ -220,6 +222,7 @@ if ($techUrl === '') {
 }
 
 /* ============ Fire ============ */
+$startedAt = microtime(true);
 $ch = curl_init();
 curl_setopt_array($ch, [
     CURLOPT_URL            => $techUrl,
@@ -230,25 +233,36 @@ curl_setopt_array($ch, [
         'Content-Type: application/json',
         'Accept: application/json'
     ],
-     CURLOPT_HEADER => true,
-
-    CURLOPT_VERBOSE => true,
-    CURLOPT_TIMEOUT        => 20
+    /* IMPORTANT: do NOT set CURLOPT_HEADER true. */
+    CURLOPT_TIMEOUT        => 30,
+    CURLOPT_CONNECTTIMEOUT => 10,
+    CURLOPT_FOLLOWLOCATION => false,
 ]);
 
-$resp = curl_exec($ch);
-$code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$err  = curl_error($ch);
+$respHeaders = [];
+curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($curl, $headerLine) use (&$respHeaders) {
+    $t = trim($headerLine);
+    if ($t !== '') $respHeaders[] = $t;
+    return strlen($headerLine);
+});
+
+$respBody = curl_exec($ch);
+$code     = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$err      = curl_error($ch);
+$ctype    = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+$totalSec = round(microtime(true) - $startedAt, 3);
 curl_close($ch);
 
-error_log("[PUSH-MERCHANT-TECH] id=$application_id code=$code err=$err resp=" . substr((string)$resp, 0, 500));
+if ($respBody === false) $respBody = '';
+
+error_log("[PUSH-MERCHANT-TECH] id=$application_id code=$code err=$err took={$totalSec}s body_len=" . strlen($respBody));
 
 /* ============ Decode + map to status ============ */
 $pgStatus = 'error';
 $pgMsg    = $err ?: 'Unknown error';
 $rawJson  = null;
 
-$decoded = json_decode($resp, true);
+$decoded = json_decode($respBody, true);
 if (is_array($decoded)) {
     $rawJson = $decoded;
     $rawStatus = strtolower(trim((string)($decoded['status'] ?? '')));
@@ -261,23 +275,29 @@ if (is_array($decoded)) {
     }
 } elseif ($code >= 200 && $code < 300) {
     $pgStatus = 'success';
-    $pgMsg    = 'OK (HTTP ' . $code . ')';
+    $pgMsg    = $respBody !== '' ? substr($respBody, 0, 240) : ('OK (HTTP ' . $code . ')');
 } else {
     $pgStatus = 'error';
-    $pgMsg    = $err ?: ('HTTP ' . $code);
+    $pgMsg    = $err ?: ($respBody !== '' ? substr($respBody, 0, 240) : ('HTTP ' . $code));
 }
+
+/* Full blob — saved + returned. */
+$fullSavedBlob = pg_build_full_blob(
+    $code, $err, $totalSec, $techUrl, $ctype, $respHeaders, $respBody, $rawJson
+);
 
 /* ============ Update business_applications ============ */
 try {
     $u = $mysqli->prepare("
         UPDATE business_applications
-           SET merchant_on_pg     = ?,
-               merchant_on_pg_msg = ?,
-               merchant_on_pg_at  = NOW()
+           SET merchant_on_pg          = ?,
+               merchant_on_pg_msg      = ?,
+               merchant_on_pg_response = ?,
+               merchant_on_pg_at       = NOW()
          WHERE id = ?
          LIMIT 1
     ");
-    $u->bind_param("sss", $pgStatus, $pgMsg, $application_id);
+    $u->bind_param("ssss", $pgStatus, $pgMsg, $fullSavedBlob, $application_id);
     $u->execute();
     $u->close();
 } catch (\Throwable $e) {
@@ -305,9 +325,15 @@ try {
 }
 
 echo json_encode([
-    'status'    => $pgStatus,
-    'message'   => $pgMsg,
-    'http_code' => $code,
-    'raw'       => $rawJson,
-    'pushed_at' => date('Y-m-d H:i:s')
-], JSON_UNESCAPED_UNICODE);
+    'status'           => $pgStatus,
+    'message'          => $pgMsg,
+    'http_code'        => $code,
+    'curl_error'       => $err,
+    'duration_s'       => $totalSec,
+    'pushed_at'        => date('Y-m-d H:i:s'),
+    'content_type'     => $ctype,
+    'response_body'    => $respBody,
+    'response_headers' => $respHeaders,
+    'response_parsed'  => $rawJson,
+    'saved_response'   => $fullSavedBlob,
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
