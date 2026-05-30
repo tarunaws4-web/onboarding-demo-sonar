@@ -4,8 +4,8 @@ require_once '../db.php';
 
 header('Content-Type: application/json');
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// error_reporting(E_ALL);
 
 /* 🔥 KMS */
 include '../auth/kms/kms_config.php';
