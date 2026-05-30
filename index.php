@@ -3,7 +3,8 @@
 include 'db.php';
 $kid = $_GET['kid'] ?? '';
 $kyc = $_SESSION['kyc'][$kid] ?? [];
-
+echo "<br>";
+echo "1";
 
 
 include 'auth/kms/kms_config.php';
@@ -11,7 +12,8 @@ session_start();
 
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
-
+echo "<br>";
+echo "1";
 /* ⚙️ Settings — feature flags */
 include 'lib/settings_helper.php';
 
@@ -69,6 +71,8 @@ if (
     exit;
 }
 
+echo "<br>";
+echo "3";
 /* 🔒 Force HTTPS (skip for localhost / CLI) */
 if (
     setting_is_on('force_https') &&
@@ -81,6 +85,9 @@ if (
     header("Location: $url", true, 301);
     exit;
 }
+
+echo "<br>";
+echo "4";
 
 /* 🚧 Maintenance mode — show full-page for non-admins */
 if (
@@ -118,6 +125,8 @@ if (
 }
 
 // KMS AWS Dec
+
+
 function decryptData($data)
 {
     if (empty($data))
