@@ -1,10 +1,10 @@
 <?php
 session_start();
 
-if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
-    header("Location: merchant/dashboard.php");
-    exit;
-}
+// if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
+//     header("Location: merchant/dashboard.php");
+//     exit;
+// }
 
 require_once './db.php';
 require_once __DIR__ . '/lib/permissions_helper.php';
@@ -12,10 +12,10 @@ perm_ensure_schema();
 
 /* If an admin is signed in, this page is the "Add User" form (gate it).
    If no one is signed in (first-time setup / public register), allow as-is. */
-$ar_isAdminCreating = isset($_SESSION['user']) && (($_SESSION['user']['role'] ?? '') === 'admin');
-if ($ar_isAdminCreating) {
-    require_perm('act_manage_users', 'user.php');
-}
+// $ar_isAdminCreating = isset($_SESSION['user']) && (($_SESSION['user']['role'] ?? '') === 'admin');
+// if ($ar_isAdminCreating) {
+//     require_perm('act_manage_users', 'user.php');
+// }
 ?>
 
 <?php include 'template/header.php'; ?>

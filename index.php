@@ -3,17 +3,15 @@
 include 'db.php';
 $kid = $_GET['kid'] ?? '';
 $kyc = $_SESSION['kyc'][$kid] ?? [];
-echo "<br>";
-echo "1";
+
 
 
 include 'auth/kms/kms_config.php';
 session_start();
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
-echo "<br>";
-echo "1";
+// ini_set('display_errors', 0);
+// error_reporting(E_ALL);
+
 /* ⚙️ Settings — feature flags */
 include 'lib/settings_helper.php';
 
@@ -71,8 +69,6 @@ if (
     exit;
 }
 
-echo "<br>";
-echo "3";
 /* 🔒 Force HTTPS (skip for localhost / CLI) */
 if (
     setting_is_on('force_https') &&
@@ -85,9 +81,6 @@ if (
     header("Location: $url", true, 301);
     exit;
 }
-
-echo "<br>";
-echo "4";
 
 /* 🚧 Maintenance mode — show full-page for non-admins */
 if (
@@ -125,9 +118,6 @@ if (
 }
 
 // KMS AWS Dec
-
-echo "<br>";
-echo "5";
 function decryptData($data)
 {
     if (empty($data))
@@ -164,9 +154,6 @@ function decryptData($data)
     }
 }
 
-echo "<br>";
-echo "6";
-
 // descrypt array
 function decryptArray($data)
 {
@@ -195,9 +182,6 @@ function decryptArray($data)
 
     return $data;
 }
-
-echo "<br>";
-echo "15";
 /* 🔥 CLEAN OLD OTP SESSIONS */
 
 // email OTP
@@ -217,10 +201,10 @@ unset($_SESSION['otp_attempts']);
 unset($_SESSION['phone_otp']);
 
 
-// error_reporting(0);
+error_reporting(0);
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+// error_reporting(E_ALL);
+// ini_set('display_errors', 1);
 
 $adminname = '';
 $rolevalue = '';
@@ -248,8 +232,6 @@ if (
     exit;
 }
 
-echo "<br>";
-echo "6";
 /* =========================
    🚫 BLOCK + SESSION GUARD (merchant side only)
    - If merchant is blocked → render full-page "You're Blocked" screen and exit
@@ -638,8 +620,7 @@ $aadhaarMasked = $aadhaar ? "XXXX XXXX " . substr($aadhaar, -4) : '';
 $panMasked = $pan;
 // $panMasked     = $pan ? substr($pan, 0, 5) . "*****" : '';
 
-echo "<br>";
-echo "7";
+
 // ////////////////////////////////////
 
 $name2 = $appData['fullnameadn'] ?? '';
@@ -669,9 +650,6 @@ $address2 = $appData['address_auth2'] ?? '';
 
 $photo2 = $docData['signatoryphotoadnfile'] ?? '';
 
-echo "<br>";
-echo "10";
-
 /* 🔥 MASK */
 $aadhaarMasked2 = $aadhaar2 ? "XXXX XXXX " . substr($aadhaar2, -4) : '';
 $panMasked2 = $pan2;
@@ -681,9 +659,6 @@ $email_verified = $appData['email_verified'] ?? 0;
 $phone_verified = $appData['phone_verified'] ?? 0;
 
 $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
-
-echo "<br>";
-echo "11";
 
 ?>
 
