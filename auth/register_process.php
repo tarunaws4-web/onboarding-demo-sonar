@@ -100,14 +100,14 @@ if (!in_array($role, ['user', 'admin'])) {
 }
 
 /* F-5: only an existing admin may create another admin */
-// if ($role === 'admin' && !$loggedAdmin) {
-//     http_response_code(403);
-//     echo json_encode([
-//         "status"  => "error",
-//         "message" => "Forbidden — admin privileges required to create an admin account."
-//     ]);
-//     exit;
-// }
+if ($role === 'admin' && !$loggedAdmin) {
+    http_response_code(403);
+    echo json_encode([
+        "status"  => "error",
+        "message" => "Forbidden — admin privileges required to create an admin account."
+    ]);
+    exit;
+}
 
 /* =========================
    🔐 ENCRYPT (KMS)
