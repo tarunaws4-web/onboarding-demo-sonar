@@ -5832,26 +5832,64 @@ MOBILE RESPONSIVE
     if (!fab) return;
     var icon = fab.querySelector('i');
 
-    /* threshold for showing the button at all (need any scrollable content) */
+    /* threshold for showing the button at all */
     var SHOW_AT = 220;
 
+    /* ──────────────────────────────────────────────────────────────────
+       This page scrolls inside .bs-stepper-content, NOT on window.
+       Find the real scroll container; fall back to window if absent.
+    ────────────────────────────────────────────────────────────────── */
+    function findScroller() {
+        /* explicit known container first */
+        var el = document.querySelector('.bs-stepper-content');
+        if (el && el.scrollHeight > el.clientHeight + 10) return el;
+
+        /* generic fallback: largest descendant with vertical scroll */
+        var best = null, bestDelta = 0;
+        var all = document.querySelectorAll('div, section, main, article');
+        for (var i = 0; i < all.length; i++) {
+            var e = all[i];
+            var cs = getComputedStyle(e);
+            if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll') continue;
+            var delta = e.scrollHeight - e.clientHeight;
+            if (delta > bestDelta && delta > SHOW_AT) {
+                best = e;
+                bestDelta = delta;
+            }
+        }
+        return best; /* may be null → window */
+    }
+
+    var scroller = null;     /* resolved scroll container (or null = window) */
+
     function getMax() {
-        return (document.documentElement.scrollHeight || document.body.scrollHeight)
-             - window.innerHeight;
+        if (scroller) return scroller.scrollHeight - scroller.clientHeight;
+        return (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight;
+    }
+    function getY() {
+        if (scroller) return scroller.scrollTop;
+        return window.scrollY || window.pageYOffset || 0;
+    }
+    function scrollToY(y) {
+        try {
+            if (scroller) scroller.scrollTo({ top: y, behavior: 'smooth' });
+            else          window.scrollTo({ top: y, behavior: 'smooth' });
+        } catch (e) {
+            if (scroller) scroller.scrollTop = y;
+            else          window.scrollTo(0, y);
+        }
     }
 
     function tick() {
-        var max = getMax();
-        var y   = window.scrollY || window.pageYOffset || 0;
+        /* resolve scroller lazily — content may not exist on first tick */
+        if (!scroller) scroller = findScroller();
 
-        /* hide only when nothing meaningful to scroll */
-        if (max < SHOW_AT) {
-            fab.classList.add('hidden');
-            return;
-        }
+        var max = getMax();
+        var y   = getY();
+
+        if (max < SHOW_AT) { fab.classList.add('hidden'); return; }
         fab.classList.remove('hidden');
 
-        /* direction: near top → point down (go bottom); else point up (go top) */
         var nearTop = y < (max / 2);
         if (nearTop) {
             icon.className = 'bx bx-chevron-down';
@@ -5866,32 +5904,44 @@ MOBILE RESPONSIVE
         }
     }
 
-    /* rAF-throttled scroll listener */
+    /* rAF-throttled — listen on BOTH window and the discovered scroller */
     var pending = false;
-    window.addEventListener('scroll', function () {
+    function onScroll() {
         if (pending) return;
         pending = true;
         requestAnimationFrame(function () { tick(); pending = false; });
-    }, { passive: true });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', tick, { passive: true });
+    /* attach after DOM is ready so the inner container exists */
+    function attachInnerListener() {
+        if (!scroller) scroller = findScroller();
+        if (scroller && !scroller.__fabHooked) {
+            scroller.__fabHooked = true;
+            scroller.addEventListener('scroll', onScroll, { passive: true });
+        }
+        tick();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', attachInnerListener);
+    } else {
+        attachInnerListener();
+    }
+    window.addEventListener('load', attachInnerListener);
 
     fab.addEventListener('click', function () {
-        var target = (fab.dataset.dir === 'down')
-            ? document.documentElement.scrollHeight
-            : 0;
-        try {
-            window.scrollTo({ top: target, behavior: 'smooth' });
-        } catch (e) {
-            window.scrollTo(0, target);
+        if (!scroller) scroller = findScroller();
+        var target;
+        if (fab.dataset.dir === 'down') {
+            target = scroller ? scroller.scrollHeight : document.documentElement.scrollHeight;
+        } else {
+            target = 0;
         }
+        scrollToY(target);
     });
 
-    /* default direction so the very first click works even before scroll */
+    /* default direction so first click works even before scrolling */
     fab.dataset.dir = 'down';
-
-    /* initial state — also re-run on load (in case content height changes) */
-    tick();
-    window.addEventListener('load', tick);
 })();
 </script>
 
