@@ -532,13 +532,13 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
             5. Declarations</h5>
         <ul style="list-style: none;">
             <li class="d-flex align-items-center" style="margin-top: -5px;"><i id="check1" style="font-size:16px;"
-                    class='bx bx-checkbox'></i> I/We confirm that the
+                    class='bx'></i> I/We confirm that the
                 information provided is true and accurate.</li>
             <li class="d-flex align-items-center" style="margin-top: 5px;"><i id="check2" style="font-size:16px;"
-                    class='bx bx-checkbox'></i> I/We authorize iMoney to
+                    class='bx '></i> I/We authorize iMoney to
                 verify the submitted information and documents.</li>
             <li class="d-flex align-items-center" style="margin-top: 5px;"><i id="check3" style="font-size:16px;"
-                    class='bx bx-checkbox'></i> I/We agree to comply with all
+                    class='bx '></i> I/We agree to comply with all
                 applicable RBI, AML, and KYC guidelines.</li>
             <!-- <li class="d-flex align-items-center" style="margin-top: 95px;"></li> -->
 
