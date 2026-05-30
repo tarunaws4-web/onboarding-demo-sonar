@@ -126,7 +126,8 @@ if (
 
 // KMS AWS Dec
 
-
+echo "<br>";
+echo "5";
 function decryptData($data)
 {
     if (empty($data))
@@ -163,6 +164,9 @@ function decryptData($data)
     }
 }
 
+echo "<br>";
+echo "6";
+
 // descrypt array
 function decryptArray($data)
 {
@@ -191,6 +195,9 @@ function decryptArray($data)
 
     return $data;
 }
+
+echo "<br>";
+echo "15";
 /* 🔥 CLEAN OLD OTP SESSIONS */
 
 // email OTP
@@ -241,6 +248,8 @@ if (
     exit;
 }
 
+echo "<br>";
+echo "6";
 /* =========================
    🚫 BLOCK + SESSION GUARD (merchant side only)
    - If merchant is blocked → render full-page "You're Blocked" screen and exit
@@ -629,7 +638,8 @@ $aadhaarMasked = $aadhaar ? "XXXX XXXX " . substr($aadhaar, -4) : '';
 $panMasked = $pan;
 // $panMasked     = $pan ? substr($pan, 0, 5) . "*****" : '';
 
-
+echo "<br>";
+echo "7";
 // ////////////////////////////////////
 
 $name2 = $appData['fullnameadn'] ?? '';
@@ -658,6 +668,7 @@ if (!empty($dobRaw2) && $dobRaw2 !== '0000-00-00') {
 $address2 = $appData['address_auth2'] ?? '';
 
 $photo2 = $docData['signatoryphotoadnfile'] ?? '';
+
 
 /* 🔥 MASK */
 $aadhaarMasked2 = $aadhaar2 ? "XXXX XXXX " . substr($aadhaar2, -4) : '';
