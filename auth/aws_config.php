@@ -27,10 +27,10 @@ $baseUrl = $_ENV['AWS_BASE_URL'] ?? getenv('AWS_BASE_URL') ?? 'https://kyc.imone
 //     ],
 // ]);
 
-// $s3 = new S3Client([
-//     'version' => 'latest',
-//     'region'  => $region
-// ]);
+$s3 = new S3Client([
+    'version' => 'latest',
+    'region'  => $region
+]);
 
 
 
