@@ -13,6 +13,10 @@ header('Content-Type: application/json');
 include '../auth/kms/kms_config.php';
 include '../auth/kms/kms_helper.php';
 
+/* full-response columns (auto-migrate once per session) */
+require_once __DIR__ . '/../lib/pg_push_helper.php';
+pg_ensure_response_columns($mysqli);
+
 /* ⚙️ SETTINGS — feature flags */
 require_once __DIR__ . '/../lib/settings_helper.php';
 
@@ -296,6 +300,7 @@ if ($stmt->execute()) {
     $authToken = $_ENV['PAYLOAD_TOKEN'];
     /* ↑ pura long token paste karo */
 
+    $authStartedAt = microtime(true);
     $authCh = curl_init();
     curl_setopt_array($authCh, [
         CURLOPT_URL            => $_ENV['IMONEYPG_CALLBACK_URL'],
@@ -306,16 +311,29 @@ if ($stmt->execute()) {
             'Content-Type: application/json',
             'Accept: application/json'
         ],
-        CURLOPT_TIMEOUT => 15
+        CURLOPT_TIMEOUT        => 30,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_FOLLOWLOCATION => false,
     ]);
 
+    /* capture response headers separately */
+    $authHeaders = [];
+    curl_setopt($authCh, CURLOPT_HEADERFUNCTION, function ($c, $hl) use (&$authHeaders) {
+        $t = trim($hl); if ($t !== '') $authHeaders[] = $t;
+        return strlen($hl);
+    });
+
     $authResponse = curl_exec($authCh);
-    $authCode     = curl_getinfo($authCh, CURLINFO_HTTP_CODE);
+    $authCode     = (int) curl_getinfo($authCh, CURLINFO_HTTP_CODE);
     $authErr      = curl_error($authCh);
+    $authCtype    = (string) curl_getinfo($authCh, CURLINFO_CONTENT_TYPE);
+    $authDur      = round(microtime(true) - $authStartedAt, 3);
     curl_close($authCh);
 
+    if ($authResponse === false) $authResponse = '';
+
     /* 🔍 log only — agar fail ho to user registration to ho hi gayi hai */
-    error_log("[AUTH-ADD] code=$authCode err=$authErr resp=" . substr($authResponse, 0, 500));
+    error_log("[AUTH-ADD] code=$authCode err=$authErr took={$authDur}s body_len=" . strlen($authResponse));
 
     /* =========================
        💾 SAVE PG-CREATE STATUS to merchant_info
@@ -324,9 +342,11 @@ if ($stmt->execute()) {
     ========================== */
     $pgStatus = 'error';
     $pgMsg    = $authErr ?: 'Unknown error';
+    $authRawJson = null;
 
     $decodedResp = json_decode($authResponse, true);
     if (is_array($decodedResp)) {
+        $authRawJson = $decodedResp;
         $rawStatus = strtolower(trim((string)($decodedResp['status'] ?? '')));
         if ($rawStatus === 'success') {
             $pgStatus = 'success';
@@ -338,23 +358,31 @@ if ($stmt->execute()) {
     } elseif ($authCode >= 200 && $authCode < 300) {
         // server returned non-JSON but 2xx — treat as success-ish
         $pgStatus = 'success';
-        $pgMsg    = 'OK (HTTP ' . $authCode . ')';
+        $pgMsg    = $authResponse !== '' ? substr($authResponse, 0, 240) : ('OK (HTTP ' . $authCode . ')');
     } else {
         $pgStatus = 'error';
-        $pgMsg    = $authErr ?: ('HTTP ' . $authCode);
+        $pgMsg    = $authErr ?: ($authResponse !== '' ? substr($authResponse, 0, 240) : ('HTTP ' . $authCode));
     }
+
+    /* full pretty-printed blob — saved alongside the short pgMsg */
+    $authFullBlob = pg_build_full_blob(
+        $authCode, $authErr, $authDur,
+        (string)($_ENV['IMONEYPG_CALLBACK_URL'] ?? ''),
+        $authCtype, $authHeaders, (string)$authResponse, $authRawJson
+    );
 
     try {
         $upStmt = $mysqli->prepare("
             UPDATE merchant_info
-               SET merchant_create_pg     = ?,
-                   merchant_create_pg_msg = ?,
-                   merchant_create_pg_at  = NOW()
+               SET merchant_create_pg          = ?,
+                   merchant_create_pg_msg      = ?,
+                   merchant_create_pg_response = ?,
+                   merchant_create_pg_at       = NOW()
              WHERE merchant_id = ?
              LIMIT 1
         ");
         if ($upStmt) {
-            $upStmt->bind_param("ssi", $pgStatus, $pgMsg, $newMerchantId);
+            $upStmt->bind_param("sssi", $pgStatus, $pgMsg, $authFullBlob, $newMerchantId);
             $upStmt->execute();
             $upStmt->close();
         }

@@ -7,6 +7,23 @@ perm_ensure_schema();
 /* 🔐 PERMISSION GATE */
 require_perm('view_merchant_sessions', 'merchants-list.php');
 
+/* Schema auto-migration — ensure full-response column exists before SELECT.
+   Mirrors the same logic in ajax_admin/push_merchant_to_pg.php so the column
+   gets created on first page load too. */
+(function() {
+    global $mysqli;
+    if (empty($_SESSION['__pg_resp_col_ok'])) {
+        try {
+            $r = @mysqli_query($mysqli, "SHOW COLUMNS FROM merchant_info LIKE 'merchant_create_pg_response'");
+            if (!$r || mysqli_num_rows($r) === 0) {
+                @mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN merchant_create_pg_response LONGTEXT NULL");
+            }
+            if ($r) mysqli_free_result($r);
+            $_SESSION['__pg_resp_col_ok'] = 1;
+        } catch (\Throwable $e) { /* silent */ }
+    }
+})();
+
 /* Convenience flags for action buttons in the table below. */
 $canPushMerchant     = has_perm('act_push_merchant');
 $canDeleteMerchant   = has_perm('act_delete_merchant');
@@ -25,6 +42,7 @@ SELECT
     m.merchant_create_pg,
     m.merchant_create_pg_msg,
     m.merchant_create_pg_at,
+    m.merchant_create_pg_response,
     m.merchant_blocked,
     m.blocked_at,
     m.block_reason,
@@ -1470,9 +1488,10 @@ tr.is-blocked .mi-avatar {
                         </td>
                         <td>
                             <?php
-                                $pgStatusRaw = strtolower(trim((string)($row['merchant_create_pg'] ?? '')));
-                                $pgMsg       = (string)($row['merchant_create_pg_msg'] ?? '');
-                                $pgAt        = $row['merchant_create_pg_at'] ?? null;
+                                $pgStatusRaw  = strtolower(trim((string)($row['merchant_create_pg'] ?? '')));
+                                $pgMsg        = (string)($row['merchant_create_pg_msg'] ?? '');
+                                $pgAt         = $row['merchant_create_pg_at'] ?? null;
+                                $pgFullResp   = (string)($row['merchant_create_pg_response'] ?? '');
                                 if ($pgStatusRaw === 'success') {
                                     $pgPillCls = 'pg-ok';
                                     $pgPillIcon = 'bx-check-circle';
@@ -1491,7 +1510,7 @@ tr.is-blocked .mi-avatar {
                                 <span class="pg-pill <?= $pgPillCls ?>" title="<?= htmlspecialchars($pgMsg, ENT_QUOTES) ?>">
                                     <i class="bx <?= $pgPillIcon ?>"></i><?= $pgPillText ?>
                                 </span>
-                                <?php if ($pgMsg !== '' || $pgAt): ?>
+                                <?php if ($pgMsg !== '' || $pgAt || $pgFullResp !== ''): ?>
                                     <button type="button"
                                             class="pg-eye-btn js-pg-eye"
                                             title="View saved PG response"
@@ -1499,6 +1518,7 @@ tr.is-blocked .mi-avatar {
                                             data-pill="<?= htmlspecialchars($pgPillText, ENT_QUOTES) ?>"
                                             data-msg="<?= htmlspecialchars($pgMsg, ENT_QUOTES) ?>"
                                             data-at="<?= $pgAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($pgAt)), ENT_QUOTES) : '' ?>"
+                                            data-response="<?= htmlspecialchars($pgFullResp, ENT_QUOTES) ?>"
                                             data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>">
                                         <i class='bx bx-show'></i>
                                     </button>
@@ -1962,7 +1982,9 @@ const j = JSON.parse(text);
     });
 
     if (copyBtn) copyBtn.addEventListener('click', async () => {
-        const text = msgEl.textContent || '';
+        // Prefer the full response <pre> if present, else fall back to the visible text.
+        const pre  = msgEl.querySelector('pre');
+        const text = pre ? pre.textContent : (msgEl.textContent || '');
         try {
             await navigator.clipboard.writeText(text);
             copyBtn.classList.add('copied');
@@ -1988,11 +2010,12 @@ const j = JSON.parse(text);
     document.querySelectorAll('.js-pg-eye').forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const status = (btn.dataset.status || '').toLowerCase();
-            const pill   = btn.dataset.pill || 'Saved Response';
-            const msg    = btn.dataset.msg || '';
-            const at     = btn.dataset.at || '';
-            const mid    = btn.dataset.merchantId || '';
+            const status   = (btn.dataset.status || '').toLowerCase();
+            const pill     = btn.dataset.pill || 'Saved Response';
+            const msg      = btn.dataset.msg || '';
+            const at       = btn.dataset.at || '';
+            const mid      = btn.dataset.merchantId || '';
+            const fullResp = btn.dataset.response || '';
 
             // icon by status
             iconBox.classList.remove('ok', 'err', 'none');
@@ -2009,7 +2032,27 @@ const j = JSON.parse(text);
 
             titleEl.textContent = 'PG Response — ' + pill;
             subEl.textContent   = 'This is the response stored in the database.';
-            msgEl.textContent   = msg !== '' ? msg : '(no message saved)';
+
+            // Body — show short message first, then full response code-block below.
+            let bodyHtml = '';
+            if (msg !== '') {
+                bodyHtml += '<div class="pgv-line"><b>Message:</b> ' + escapeHtml(msg) + '</div>';
+            }
+            if (fullResp !== '') {
+                // try to pretty-print if it's JSON; else show as-is.
+                let pretty = fullResp;
+                try {
+                    const parsed = JSON.parse(fullResp);
+                    pretty = JSON.stringify(parsed, null, 2);
+                } catch (e) { /* leave as raw text */ }
+                bodyHtml += '<div class="pgv-line" style="margin-top:10px"><b>Full response:</b></div>'
+                         +  '<pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;'
+                         +  'max-height:380px;overflow:auto;font-size:11.5px;line-height:1.5;white-space:pre-wrap;'
+                         +  'word-break:break-word;margin:6px 0 0;font-family:JetBrains Mono,Menlo,monospace">'
+                         +  escapeHtml(pretty) + '</pre>';
+            }
+            if (bodyHtml === '') bodyHtml = '<div class="pgv-line">(no response saved)</div>';
+            msgEl.innerHTML = bodyHtml;
 
             // meta
             let metaHtml = '';
@@ -2467,7 +2510,7 @@ const j = JSON.parse(text);
         doneBtn.style.display = 'none';
     }
 
-    function setResult(success, message, meta) {
+    function setResult(success, message, meta, fullBlob) {
         iconBox.className = 'pg-result-icon ' + (success ? 'ok' : 'err');
         iconBox.innerHTML = success
             ? "<i class='bx bx-check'></i>"
@@ -2475,17 +2518,33 @@ const j = JSON.parse(text);
         titleEl.textContent = success ? 'Pushed Successfully' : 'Push Failed';
         subEl.textContent = message || (success ? 'Merchant created on PG.' : 'See details below.');
 
+        let html = '';
         if (meta && typeof meta === 'object') {
-            let html = '';
             Object.keys(meta).forEach(k => {
                 const v = meta[k];
                 if (v === null || v === undefined || v === '') return;
                 html += '<div class="pg-row"><span class="lbl">' + escapeHtml(k) + '</span><span class="val">' + escapeHtml(String(v)) + '</span></div>';
             });
-            if (html) {
-                metaBox.innerHTML = html;
-                metaBox.style.display = '';
+        }
+
+        /* Full response code-block — same treatment as the eye-icon popup. */
+        if (fullBlob) {
+            let pretty = fullBlob;
+            if (typeof pretty !== 'string') {
+                try { pretty = JSON.stringify(pretty, null, 2); } catch (e) { pretty = String(pretty); }
+            } else {
+                try { pretty = JSON.stringify(JSON.parse(pretty), null, 2); } catch (e) { /* keep as-is */ }
             }
+            html += '<div class="pg-row" style="display:block"><span class="lbl" style="display:block;margin-bottom:6px">Full response</span>'
+                 +  '<pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;'
+                 +  'max-height:340px;overflow:auto;font-size:11.5px;line-height:1.5;white-space:pre-wrap;'
+                 +  'word-break:break-word;margin:0;font-family:JetBrains Mono,Menlo,monospace">'
+                 +  escapeHtml(pretty) + '</pre></div>';
+        }
+
+        if (html) {
+            metaBox.innerHTML = html;
+            metaBox.style.display = '';
         }
         doneBtn.style.display = '';
     }
@@ -2527,11 +2586,16 @@ const j = JSON.parse(text);
                 const j = await res.json();
 
                 const ok = (j && j.status === 'success');
+                /* Prefer the pretty-printed `saved_response` blob (which is what
+                   actually went into DB). Fall back to raw `response_body`. */
+                const fullBlob = (j && (j.saved_response || j.response_body)) || '';
                 setResult(ok, j.message || (ok ? 'Created on PG.' : 'Failed to push.'), {
-                    'Merchant ID': mid,
-                    'HTTP Code':   j.http_code || '—',
-                    'Pushed At':   j.pushed_at || '—'
-                });
+                    'Merchant ID':  mid,
+                    'HTTP Code':    j.http_code || '—',
+                    'Duration (s)': (j.duration_s !== undefined && j.duration_s !== null) ? j.duration_s : '—',
+                    'Content-Type': j.content_type || '—',
+                    'Pushed At':    j.pushed_at || '—'
+                }, fullBlob);
             } catch (err) {
                 setResult(false, 'Network error: ' + (err && err.message ? err.message : 'request failed'), {
                     'Merchant ID': mid

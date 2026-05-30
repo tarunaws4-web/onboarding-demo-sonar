@@ -30,6 +30,8 @@ if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
 }
 require_once __DIR__ . '/lib/permissions_helper.php';
 perm_ensure_schema();
+require_once __DIR__ . '/lib/pg_push_helper.php';
+pg_ensure_response_columns($mysqli);
 /* No redirect target → inline 403 deny page if the user lacks the perm.
    (Redirecting to admin_login.php here could cause a loop for a logged-in
     user who happens to have no useful permissions.) */
@@ -1188,6 +1190,7 @@ if (isset($_SESSION['user'])) {
 												$appPgStatusRaw = strtolower(trim((string)($row['application_create_pg'] ?? '')));
 												$appPgMsg       = (string)($row['application_create_pg_msg'] ?? '');
 												$appPgAt        = $row['application_create_pg_at'] ?? null;
+													$appPgResp      = (string)($row['application_create_pg_response'] ?? '');
 
 												if ($appPgStatusRaw === 'success') {
 													$appPillCls = 's-ok';   $appPillIcon = 'bx-check-circle'; $appPillText = 'Created';
@@ -1205,6 +1208,7 @@ if (isset($_SESSION['user'])) {
 													<?php if ($appPgMsg !== '' || $appPgAt): ?>
 														<button type="button"
 																class="appg-eye js-appg-eye"
+																	data-response="<?= htmlspecialchars($appPgResp, ENT_QUOTES) ?>"
 																title="View saved PG response"
 																data-status="<?= htmlspecialchars($appPgStatusRaw, ENT_QUOTES) ?>"
 																data-pill="<?= htmlspecialchars($appPillText, ENT_QUOTES) ?>"
@@ -1233,6 +1237,7 @@ if (isset($_SESSION['user'])) {
 												$monPgStatusRaw = strtolower(trim((string)($row['merchant_on_pg'] ?? '')));
 												$monPgMsg       = (string)($row['merchant_on_pg_msg'] ?? '');
 												$monPgAt        = $row['merchant_on_pg_at'] ?? null;
+													$monPgResp      = (string)($row['merchant_on_pg_response'] ?? '');
 
 												if ($monPgStatusRaw === 'success') {
 													$monPillCls = 's-ok';   $monPillIcon = 'bx-check-circle'; $monPillText = 'Created';
@@ -1250,6 +1255,7 @@ if (isset($_SESSION['user'])) {
 													<?php if ($monPgMsg !== '' || $monPgAt): ?>
 														<button type="button"
 																class="appg-eye js-monpg-eye"
+																	data-response="<?= htmlspecialchars($monPgResp, ENT_QUOTES) ?>"
 																title="View saved merchant-create response"
 																data-status="<?= htmlspecialchars($monPgStatusRaw, ENT_QUOTES) ?>"
 																data-pill="<?= htmlspecialchars($monPillText, ENT_QUOTES) ?>"
@@ -1662,7 +1668,9 @@ if (isset($_SESSION['user'])) {
 		if (vOverlay) vOverlay.addEventListener('click', (e) => { if (e.target === vOverlay) vClose(); });
 
 		if (vCopy) vCopy.addEventListener('click', async () => {
-			const text = vMsg.textContent || '';
+			/* Prefer the <pre> (full response) when present, else fall back to text. */
+			const pre  = vMsg.querySelector('pre');
+			const text = pre ? pre.textContent : (vMsg.textContent || '');
 			try {
 				await navigator.clipboard.writeText(text);
 				vCopy.classList.add('copied');
@@ -1679,11 +1687,12 @@ if (isset($_SESSION['user'])) {
 		});
 
 		function openViewPopup(btn, kindLabel) {
-			const status = (btn.dataset.status || '').toLowerCase();
-			const pill   = btn.dataset.pill   || 'Saved Response';
-			const msg    = btn.dataset.msg    || '';
-			const at     = btn.dataset.at     || '';
-			const aid    = btn.dataset.appId  || '';
+			const status   = (btn.dataset.status || '').toLowerCase();
+			const pill     = btn.dataset.pill   || 'Saved Response';
+			const msg      = btn.dataset.msg    || '';
+			const at       = btn.dataset.at     || '';
+			const aid      = btn.dataset.appId  || '';
+			const fullResp = btn.dataset.response || '';
 
 			vIcon.classList.remove('ok','err','none');
 			if (status === 'success') {
@@ -1696,7 +1705,23 @@ if (isset($_SESSION['user'])) {
 
 			vTitle.textContent = (kindLabel || 'PG Response') + ' — ' + pill;
 			vSub.textContent   = 'This is the response stored in the database.';
-			vMsg.textContent   = msg !== '' ? msg : '(no message saved)';
+
+			/* Body: short message first, then a pretty-printed full-response code block. */
+			let bodyHtml = '';
+			if (msg !== '') {
+				bodyHtml += '<div class="appg-line"><b>Message:</b> ' + escapeHtml(msg) + '</div>';
+			}
+			if (fullResp !== '') {
+				let pretty = fullResp;
+				try { pretty = JSON.stringify(JSON.parse(fullResp), null, 2); } catch (e) {}
+				bodyHtml += '<div class="appg-line" style="margin-top:10px"><b>Full response:</b></div>'
+				         +  '<pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;'
+				         +  'max-height:380px;overflow:auto;font-size:11.5px;line-height:1.5;white-space:pre-wrap;'
+				         +  'word-break:break-word;margin:6px 0 0;font-family:JetBrains Mono,Menlo,monospace">'
+				         +  escapeHtml(pretty) + '</pre>';
+			}
+			if (bodyHtml === '') bodyHtml = '<div class="appg-line">(no response saved)</div>';
+			vMsg.innerHTML = bodyHtml;
 
 			let html = '';
 			if (aid) html += '<div class="appg-mrow"><span class="lbl">Application ID</span><span class="val">#' + escapeHtml(aid) + '</span></div>';
@@ -1742,21 +1767,37 @@ if (isset($_SESSION['user'])) {
 			pMeta.innerHTML = '';
 			pDone.style.display = 'none';
 		}
-		function pSetResult(ok, msg, meta) {
+		function pSetResult(ok, msg, meta, fullBlob) {
 			pIcon.className = 'appg-micon ' + (ok ? 'ok' : 'err');
 			pIcon.innerHTML = ok ? "<i class='bx bx-check'></i>" : "<i class='bx bx-x'></i>";
 			pTitle.textContent = ok ? 'Pushed Successfully' : 'Push Failed';
 			pSub.textContent   = msg || (ok ? 'Application created on PG.' : 'See details below.');
 
+			let html = '';
 			if (meta && typeof meta === 'object') {
-				let html = '';
 				Object.keys(meta).forEach(k => {
 					const v = meta[k];
 					if (v === null || v === undefined || v === '') return;
 					html += '<div class="appg-mrow"><span class="lbl">' + escapeHtml(k) + '</span><span class="val">' + escapeHtml(String(v)) + '</span></div>';
 				});
-				if (html) { pMeta.innerHTML = html; pMeta.style.display = ''; }
 			}
+
+			/* Full response code-block. */
+			if (fullBlob) {
+				let pretty = fullBlob;
+				if (typeof pretty !== 'string') {
+					try { pretty = JSON.stringify(pretty, null, 2); } catch (e) { pretty = String(pretty); }
+				} else {
+					try { pretty = JSON.stringify(JSON.parse(pretty), null, 2); } catch (e) {}
+				}
+				html += '<div class="appg-mrow" style="display:block"><span class="lbl" style="display:block;margin-bottom:6px">Full response</span>'
+				     +  '<pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;'
+				     +  'max-height:340px;overflow:auto;font-size:11.5px;line-height:1.5;white-space:pre-wrap;'
+				     +  'word-break:break-word;margin:0;font-family:JetBrains Mono,Menlo,monospace">'
+				     +  escapeHtml(pretty) + '</pre></div>';
+			}
+
+			if (html) { pMeta.innerHTML = html; pMeta.style.display = ''; }
 			pDone.style.display = '';
 		}
 
@@ -1798,11 +1839,15 @@ if (isset($_SESSION['user'])) {
 
 				const ok = (j && j.status === 'success');
 				pTitle.textContent = ok ? ((kindLabel || 'Push') + ' — Success') : ((kindLabel || 'Push') + ' — Failed');
+				/* Prefer pretty-printed saved blob; fall back to raw body. */
+				const fullBlob = (j && (j.saved_response || j.response_body)) || '';
 				pSetResult(ok, j.message || (ok ? 'Created on PG.' : 'Failed to push.'), {
 					'Application ID': '#' + aid,
 					'HTTP Code':      j.http_code || '—',
+					'Duration (s)':   (j.duration_s !== undefined && j.duration_s !== null) ? j.duration_s : '—',
+					'Content-Type':   j.content_type || '—',
 					'Pushed At':      j.pushed_at || '—'
-				});
+				}, fullBlob);
 			} catch (err) {
 				pSetResult(false, 'Network error: ' + (err && err.message ? err.message : 'request failed'), {
 					'Application ID': '#' + aid

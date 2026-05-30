@@ -36,6 +36,21 @@ if (!has_perm('act_push_merchant')) {
     exit;
 }
 
+/* ============ Schema auto-migration — add response column once ============ */
+(function() {
+    global $mysqli;
+    if (empty($_SESSION['__pg_resp_col_ok'])) {
+        try {
+            $r = @mysqli_query($mysqli, "SHOW COLUMNS FROM merchant_info LIKE 'merchant_create_pg_response'");
+            if (!$r || mysqli_num_rows($r) === 0) {
+                @mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN merchant_create_pg_response LONGTEXT NULL");
+            }
+            if ($r) mysqli_free_result($r);
+            $_SESSION['__pg_resp_col_ok'] = 1;
+        } catch (\Throwable $e) { /* silent */ }
+    }
+})();
+
 $adminEmail = $_SESSION['user']['email'] ?? 'unknown';
 
 $merchant_id = trim($_POST['merchant_id'] ?? '');
@@ -184,6 +199,7 @@ if ($pgUrl === '') {
 }
 
 /* ============ Fire ============ */
+$startedAt = microtime(true);
 $ch = curl_init();
 curl_setopt_array($ch, [
     CURLOPT_URL            => $pgUrl,
@@ -194,24 +210,40 @@ curl_setopt_array($ch, [
         'Content-Type: application/json',
         'Accept: application/json'
     ],
-    CURLOPT_HEADER => true,
-    CURLOPT_VERBOSE => true,
-    CURLOPT_TIMEOUT        => 20
+    /* IMPORTANT: do NOT set CURLOPT_HEADER true — that prepends raw HTTP
+       headers to the body and breaks json_decode. We capture headers via
+       the header function below if we need them. */
+    CURLOPT_TIMEOUT        => 30,
+    CURLOPT_CONNECTTIMEOUT => 10,
+    CURLOPT_FOLLOWLOCATION => false,
 ]);
 
-$resp = curl_exec($ch);
-$code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$err  = curl_error($ch);
+/* Capture response headers separately (in case we need to surface them). */
+$respHeaders = [];
+curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($curl, $headerLine) use (&$respHeaders) {
+    $trim = trim($headerLine);
+    if ($trim !== '') $respHeaders[] = $trim;
+    return strlen($headerLine);
+});
+
+$respBody = curl_exec($ch);
+$code     = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$err      = curl_error($ch);
+$ctype    = curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+$totalSec = round(microtime(true) - $startedAt, 3);
 curl_close($ch);
 
-error_log("[PUSH-MERCHANT-PG] merchant_id=$merchant_id code=$code err=$err resp=" . substr($resp, 0, 500));
+/* Defensive: curl can return false on hard failure. */
+if ($respBody === false) $respBody = '';
+
+error_log("[PUSH-MERCHANT-PG] merchant_id=$merchant_id code=$code err=$err took={$totalSec}s body_len=" . strlen($respBody));
 
 /* ============ Decode + map to status ============ */
 $pgStatus = 'error';
 $pgMsg    = $err ?: 'Unknown error';
 $rawJson  = null;
 
-$decoded = json_decode($resp, true);
+$decoded = json_decode($respBody, true);
 if (is_array($decoded)) {
     $rawJson   = $decoded;
     $rawStatus = strtolower(trim((string)($decoded['status'] ?? '')));
@@ -223,24 +255,40 @@ if (is_array($decoded)) {
         $pgMsg    = (string)($decoded['message'] ?? ('HTTP ' . $code));
     }
 } elseif ($code >= 200 && $code < 300) {
+    /* 2xx but body wasn't JSON — still treat as success but expose raw body */
     $pgStatus = 'success';
-    $pgMsg    = 'OK (HTTP ' . $code . ')';
+    $pgMsg    = $respBody !== '' ? substr($respBody, 0, 240) : ('OK (HTTP ' . $code . ')');
 } else {
     $pgStatus = 'error';
-    $pgMsg    = $err ?: ('HTTP ' . $code);
+    $pgMsg    = $err ?: ($respBody !== '' ? substr($respBody, 0, 240) : ('HTTP ' . $code));
 }
 
-/* ============ Update merchant_info ============ */
+/* Build a rich blob that gets saved in DB AND returned to the frontend.
+   Frontend popup uses this for the "view full response" block. */
+$fullSavedBlob = json_encode([
+    'http_code'   => $code,
+    'curl_error'  => $err,
+    'duration_s'  => $totalSec,
+    'pushed_at'   => date('Y-m-d H:i:s'),
+    'request_url' => $pgUrl,
+    'response_headers' => $respHeaders,
+    'content_type'     => $ctype,
+    'response_body'    => $respBody,           // full body, no truncation
+    'response_parsed'  => $rawJson,            // parsed JSON (or null)
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+
+/* ============ Update merchant_info (full response saved too) ============ */
 try {
     $u = $mysqli->prepare("
         UPDATE merchant_info
-           SET merchant_create_pg     = ?,
-               merchant_create_pg_msg = ?,
-               merchant_create_pg_at  = NOW()
+           SET merchant_create_pg          = ?,
+               merchant_create_pg_msg      = ?,
+               merchant_create_pg_response = ?,
+               merchant_create_pg_at       = NOW()
          WHERE merchant_id = ?
          LIMIT 1
     ");
-    $u->bind_param("sss", $pgStatus, $pgMsg, $merchant_id);
+    $u->bind_param("ssss", $pgStatus, $pgMsg, $fullSavedBlob, $merchant_id);
     $u->execute();
     $u->close();
 } catch (\Throwable $e) {
@@ -269,9 +317,15 @@ try {
 
 /* ============ Reply ============ */
 echo json_encode([
-    'status'    => $pgStatus,
-    'message'   => $pgMsg,
-    'http_code' => $code,
-    'raw'       => $rawJson,
-    'pushed_at' => date('Y-m-d H:i:s')
-], JSON_UNESCAPED_UNICODE);
+    'status'         => $pgStatus,
+    'message'        => $pgMsg,
+    'http_code'      => $code,
+    'curl_error'     => $err,
+    'duration_s'     => $totalSec,
+    'pushed_at'      => date('Y-m-d H:i:s'),
+    'content_type'   => $ctype,
+    'response_body'  => $respBody,        // full raw body string (un-parsed)
+    'response_headers' => $respHeaders,
+    'response_parsed' => $rawJson,        // parsed JSON if parseable, else null
+    'saved_response' => $fullSavedBlob,   // pretty-printed blob (same one saved in DB)
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
