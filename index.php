@@ -9,6 +9,9 @@ $kyc = $_SESSION['kyc'][$kid] ?? [];
 include 'auth/kms/kms_config.php';
 session_start();
 
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
 /* ⚙️ Settings — feature flags */
 include 'lib/settings_helper.php';
 
