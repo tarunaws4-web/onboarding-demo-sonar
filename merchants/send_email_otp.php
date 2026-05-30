@@ -1,14 +1,15 @@
 <?php
 
 ob_start();
-// ini_set('display_errors', 1);
-// error_reporting(E_ALL);
+
 
 session_start();
 header('Content-Type: application/json');
 
 include '../db.php';
 include '../auth/kms/kms_config.php';
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 
 $email = strtolower(trim($_POST['email'] ?? ''));
 $name  = $_POST['name'] ?? '';
