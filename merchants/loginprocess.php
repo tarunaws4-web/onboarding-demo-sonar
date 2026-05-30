@@ -14,6 +14,10 @@ require_once __DIR__ . '/../auth/kms/kms_helper.php';
 /* 🔐 Security helpers (lockout + IP block) */
 require_once __DIR__ . '/../lib/security_helper.php';
 
+/* 📍 Merchant session snapshot helper (first_* + last_* + prune) */
+require_once __DIR__ . '/../lib/merchant_session_helper.php';
+msh_ensure_columns($mysqli);
+
 $lat = $_POST['lat'] ?? '';
 $lng = $_POST['lng'] ?? '';
 
@@ -328,7 +332,20 @@ if (!$stmt2->execute()) {
 }
 
 $stmt2->close();
-   
+
+    /* 📍 SNAPSHOT — overwrite last_* columns on merchant_info with current
+       login context, and prune old logged_out rows from user_sessions so
+       the table doesn't bloat over time. */
+    try {
+        $loginCtx = msh_capture_context($lat, $lng);
+        /* Backfill first_* in case the merchant was registered before this
+           snapshot system existed — no-op if first_registered_at is already set. */
+        msh_save_first_snapshot($mysqli, $merchant_id, $loginCtx);
+        msh_save_last_snapshot ($mysqli, $merchant_id, $loginCtx);
+        msh_prune_logged_out   ($mysqli, $merchant_id);   /* default: keep latest 5 */
+    } catch (\Throwable $e) {
+        error_log('[loginprocess snapshot] ' . $e->getMessage());
+    }
 
     /* 🔥 SECURITY — prevent session fixation: rotate session ID after successful login */
     session_regenerate_id(true);
