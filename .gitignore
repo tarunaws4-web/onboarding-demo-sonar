@@ -25,9 +25,9 @@ db.php
 kotak/
 
 # Virtual environment
-auth/
-auth/kms/kms_config.php
-auth/aws_config.php
+# auth/
+# auth/kms/kms_config.php
+# auth/aws_config.php
 venv/
 env/
 ENV/
