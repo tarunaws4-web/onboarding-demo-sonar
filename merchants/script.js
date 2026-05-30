@@ -910,7 +910,7 @@ function registerUser() {
                 data = JSON.parse(text)
             } catch (e) {
 
-                errorDiv.innerText = e;
+                errorDiv.innerText = "Server response error"
                 errorDiv.classList.remove("d-none")
 
                 btn.innerHTML = "Sign up"
