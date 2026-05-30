@@ -5779,6 +5779,120 @@ MOBILE RESPONSIVE
     </script> -->
 
 
+<!-- 🔼🔽 Floating scroll-toggle button (top ↔ bottom) -->
+<style>
+    .scroll-fab {
+        position: fixed;
+        right: 22px;
+        bottom: 28px;
+        z-index: 9999;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: none;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: #fff;
+        font-size: 22px;
+        box-shadow: 0 10px 24px rgba(59, 130, 246, 0.40),
+                    0 0 0 4px rgba(59, 130, 246, 0.10);
+        opacity: 0;
+        transform: translateY(12px) scale(0.92);
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s;
+    }
+    .scroll-fab.show {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+    }
+    .scroll-fab:hover {
+        background: linear-gradient(135deg, #2563eb, #1e40af);
+        transform: translateY(-2px) scale(1.04);
+        box-shadow: 0 14px 30px rgba(59, 130, 246, 0.50),
+                    0 0 0 6px rgba(59, 130, 246, 0.12);
+    }
+    .scroll-fab:active { transform: translateY(0) scale(0.96); }
+    .scroll-fab i { line-height: 1; transition: transform 0.3s ease; }
+    @media (max-width: 640px) {
+        .scroll-fab { right: 16px; bottom: 18px; width: 42px; height: 42px; font-size: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .scroll-fab, .scroll-fab i { transition: none; }
+    }
+</style>
+
+<button type="button" id="scrollFab" class="scroll-fab" aria-label="Scroll to top" title="Scroll to top">
+    <i class='bx bx-chevron-up'></i>
+</button>
+
+<script>
+(function () {
+    var fab = document.getElementById('scrollFab');
+    if (!fab) return;
+    var icon = fab.querySelector('i');
+
+    /* threshold for showing the button at all (need any scrollable content) */
+    var SHOW_AT = 220;
+
+    function getMax() {
+        return (document.documentElement.scrollHeight || document.body.scrollHeight)
+             - window.innerHeight;
+    }
+
+    function tick() {
+        var max = getMax();
+        var y   = window.scrollY || window.pageYOffset || 0;
+
+        /* only show when there's meaningful scroll room */
+        if (max < SHOW_AT) {
+            fab.classList.remove('show');
+            return;
+        }
+        fab.classList.add('show');
+
+        /* direction: closer to top → point down (go bottom); else point up (go top) */
+        var nearTop = y < (max / 2);
+        if (nearTop) {
+            icon.className = 'bx bx-chevron-down';
+            fab.setAttribute('aria-label', 'Scroll to bottom');
+            fab.setAttribute('title', 'Scroll to bottom');
+            fab.dataset.dir = 'down';
+        } else {
+            icon.className = 'bx bx-chevron-up';
+            fab.setAttribute('aria-label', 'Scroll to top');
+            fab.setAttribute('title', 'Scroll to top');
+            fab.dataset.dir = 'up';
+        }
+    }
+
+    /* rAF-throttled scroll listener */
+    var pending = false;
+    window.addEventListener('scroll', function () {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(function () { tick(); pending = false; });
+    }, { passive: true });
+    window.addEventListener('resize', tick, { passive: true });
+
+    fab.addEventListener('click', function () {
+        var target = (fab.dataset.dir === 'down')
+            ? document.documentElement.scrollHeight
+            : 0;
+        try {
+            window.scrollTo({ top: target, behavior: 'smooth' });
+        } catch (e) {
+            window.scrollTo(0, target);
+        }
+    });
+
+    /* initial state */
+    tick();
+})();
+</script>
+
 </body>
 
 </html>

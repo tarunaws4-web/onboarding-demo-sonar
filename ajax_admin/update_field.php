@@ -36,6 +36,12 @@ if (!in_array($field, $allowed, true)) {
     exit;
 }
 
+/* 🔤 FORCE UPPERCASE — bank-related text fields (server-side safety net so
+   DB always stores capital case even if frontend is bypassed). */
+if (in_array($field, ['accountname','bankname','branchname','ifsccode'], true)) {
+    $value = strtoupper((string) $value);
+}
+
 /* 🔥 ENCRYPT */
 $encValue = encryptData($value);
 

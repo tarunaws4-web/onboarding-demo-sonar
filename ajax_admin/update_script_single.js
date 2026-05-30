@@ -3693,8 +3693,8 @@ function fetchIFSC(input) {
         .then(data => {
             let bank = document.getElementById("bankname");
             let branch = document.getElementById("branchname");
-            bank.value = data.BANK || "";
-            branch.value = data.BRANCH || data.BRANCH_CODE || "";
+            bank.value   = (data.BANK   || "").toString().toUpperCase();
+            branch.value = (data.BRANCH || data.BRANCH_CODE || "").toString().toUpperCase();
             /* clear error */
             document.getElementById("ifscerror").innerText = "";
             document.getElementById("ifscsuccess").innerText = "Bank detected";
