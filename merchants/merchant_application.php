@@ -5782,32 +5782,30 @@ MOBILE RESPONSIVE
 <!-- 🔼🔽 Floating scroll-toggle button (top ↔ bottom) -->
 <style>
     .scroll-fab {
-        position: fixed;
-        right: 22px;
-        bottom: 28px;
-        z-index: 9999;
-        width: 46px;
-        height: 46px;
+        position: fixed !important;
+        right: 22px !important;
+        bottom: 28px !important;
+        z-index: 2147483000 !important;  /* above splash screen + every overlay */
+        width: 48px;
+        height: 48px;
         border-radius: 50%;
         border: none;
         cursor: pointer;
         display: grid;
         place-items: center;
         background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-        color: #fff;
+        color: #fff !important;
         font-size: 22px;
+        line-height: 1;
+        padding: 0;
         box-shadow: 0 10px 24px rgba(59, 130, 246, 0.40),
                     0 0 0 4px rgba(59, 130, 246, 0.10);
-        opacity: 0;
-        transform: translateY(12px) scale(0.92);
-        pointer-events: none;
-        transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s;
-    }
-    .scroll-fab.show {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: none;
         pointer-events: auto;
+        transition: background 0.2s, transform 0.18s, box-shadow 0.18s;
     }
+    .scroll-fab.hidden { opacity: 0; pointer-events: none; transform: translateY(12px) scale(0.92); }
     .scroll-fab:hover {
         background: linear-gradient(135deg, #2563eb, #1e40af);
         transform: translateY(-2px) scale(1.04);
@@ -5846,14 +5844,14 @@ MOBILE RESPONSIVE
         var max = getMax();
         var y   = window.scrollY || window.pageYOffset || 0;
 
-        /* only show when there's meaningful scroll room */
+        /* hide only when nothing meaningful to scroll */
         if (max < SHOW_AT) {
-            fab.classList.remove('show');
+            fab.classList.add('hidden');
             return;
         }
-        fab.classList.add('show');
+        fab.classList.remove('hidden');
 
-        /* direction: closer to top → point down (go bottom); else point up (go top) */
+        /* direction: near top → point down (go bottom); else point up (go top) */
         var nearTop = y < (max / 2);
         if (nearTop) {
             icon.className = 'bx bx-chevron-down';
@@ -5888,8 +5886,12 @@ MOBILE RESPONSIVE
         }
     });
 
-    /* initial state */
+    /* default direction so the very first click works even before scroll */
+    fab.dataset.dir = 'down';
+
+    /* initial state — also re-run on load (in case content height changes) */
     tick();
+    window.addEventListener('load', tick);
 })();
 </script>
 
