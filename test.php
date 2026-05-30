@@ -17,10 +17,10 @@ include 'auth/kms/kms_helper.php';
    🔥 HARD CODED VALUES
 ========================================= */
 
-$name     = "Suraj Testing";
-$email    = "surajp4028@gmail.com";
-$phone    = "7982624500";
-$password = "Password555@";
+$name     = "RAMU";
+$email    = "whitestone740@gmail.com";
+$phone    = "9899743624";
+$password = "MandeepSingh@123";
 
 /* =========================================
    🔥 SPLIT NAME
