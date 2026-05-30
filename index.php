@@ -217,10 +217,10 @@ unset($_SESSION['otp_attempts']);
 unset($_SESSION['phone_otp']);
 
 
-error_reporting(0);
+// error_reporting(0);
 
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 $adminname = '';
 $rolevalue = '';
@@ -669,6 +669,8 @@ $address2 = $appData['address_auth2'] ?? '';
 
 $photo2 = $docData['signatoryphotoadnfile'] ?? '';
 
+echo "<br>";
+echo "10";
 
 /* 🔥 MASK */
 $aadhaarMasked2 = $aadhaar2 ? "XXXX XXXX " . substr($aadhaar2, -4) : '';
@@ -679,6 +681,9 @@ $email_verified = $appData['email_verified'] ?? 0;
 $phone_verified = $appData['phone_verified'] ?? 0;
 
 $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
+
+echo "<br>";
+echo "11";
 
 ?>
 
