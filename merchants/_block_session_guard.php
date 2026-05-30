@@ -65,20 +65,50 @@ if (!isset($_SESSION['merchant_info']) || empty($_SESSION['merchant_info']['merc
 $_blkMerchantId   = $_SESSION['merchant_info']['merchant_id'];
 $_blkSessionToken = $_SESSION['session_token'] ?? '';
 
-/* ---- 1. Session-token validity check (catches force-logout) ---- */
+/* ---- 1. Session-token validity check (catches force-logout + idle timeout) ---- */
 if ($_blkSessionToken !== '') {
-    if ($_stmt = $mysqli->prepare("SELECT status FROM user_sessions WHERE merchant_id = ? AND session_token = ? ORDER BY id DESC LIMIT 1")) {
+    if ($_stmt = $mysqli->prepare("SELECT id, status, last_activity FROM user_sessions WHERE merchant_id = ? AND session_token = ? ORDER BY id DESC LIMIT 1")) {
         $_stmt->bind_param("ss", $_blkMerchantId, $_blkSessionToken);
         $_stmt->execute();
         $_sess = $_stmt->get_result()->fetch_assoc();
         $_stmt->close();
 
         $_sessStatus = $_sess ? strtolower(trim((string)($_sess['status'] ?? ''))) : 'logged_out';
+
+        /* (a) DB already says logged_out OR row missing → bounce */
         if (!$_sess || $_sessStatus !== 'active') {
             session_unset();
             session_destroy();
             header("Location: merchant_login.php?reason=logged_out");
             exit;
+        }
+
+        /* (b) Idle timeout — if last_activity is older than threshold,
+               flip status to 'logged_out' in DB (so merchants_info.php sees
+               the truth) and bounce the merchant out. */
+        $__idleMins = max(5, (int) setting('merchant_session_timeout', '30'));
+        $__last     = $_sess['last_activity'] ?? null;
+        if ($__last && strtotime($__last) < (time() - $__idleMins * 60)) {
+            $__u = $mysqli->prepare("UPDATE user_sessions SET status='logged_out' WHERE id = ?");
+            if ($__u) {
+                $__u->bind_param("i", $_sess['id']);
+                $__u->execute();
+                $__u->close();
+            }
+            session_unset();
+            session_destroy();
+            header("Location: merchant_login.php?reason=timeout");
+            exit;
+        }
+
+        /* (c) Session is genuinely active — touch last_activity so the
+               DB reflects this fresh ping. Now merchants_info.php sees the
+               real value, no derived display needed. */
+        $__t = $mysqli->prepare("UPDATE user_sessions SET last_activity = NOW() WHERE id = ?");
+        if ($__t) {
+            $__t->bind_param("i", $_sess['id']);
+            $__t->execute();
+            $__t->close();
         }
     }
 }

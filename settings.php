@@ -11,10 +11,15 @@ session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
-if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
+if (!isset($_SESSION['user'])) {
     header("Location: index.php");
     exit;
 }
+
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('view_settings', 'merchants-list.php');
+$canModifySettings = has_perm('act_modify_settings');
 
 require_once __DIR__ . '/lib/admin_session_guard.php';
 include __DIR__ . '/audit/audit_helper.php';
@@ -49,6 +54,7 @@ $DEFAULTS = [
 
     // Security
     'admin_session_timeout'     => '30',
+    'merchant_session_timeout'  => '30',
     'failed_login_lockout'      => '5',
     'failed_login_lockout_mins' => '30',
     'admin_2fa_required'        => 'off',
@@ -89,6 +95,9 @@ if (isset($_GET['saved'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    /* 🔐 only users with act_modify_settings can write */
+    require_perm('act_modify_settings', 'settings.php');
 
     $changedKeys = [];
 
@@ -532,11 +541,14 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                 <!-- Sticky save bar -->
                 <div class="st-savebar">
                     <div class="info">
-                        Logged in as <b><?= htmlspecialchars($adminEmail) ?></b> · changes are audited.
+                        Logged in as <b><?= htmlspecialchars($adminEmail) ?></b>
+                        <?php if ($canModifySettings): ?>· changes are audited.<?php else: ?>· <span style="color:#b91c1c;font-weight:600">read-only access</span><?php endif; ?>
                     </div>
+                    <?php if ($canModifySettings): ?>
                     <button type="submit" class="st-btn-save">
                         <i class='bx bx-save'></i> Save Changes
                     </button>
+                    <?php endif; ?>
                 </div>
 
                 <!-- GENERAL -->
@@ -774,9 +786,17 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                     <div class="st-row">
                         <div>
                             <div class="lbl">Admin Session Timeout</div>
-                            <div class="hint">Auto-logout after N minutes of inactivity.</div>
+                            <div class="hint">Auto-logout admin after N minutes of inactivity.</div>
                         </div>
                         <input type="number" min="5" max="240" class="st-input small" name="admin_session_timeout" value="<?= htmlspecialchars($current['admin_session_timeout']) ?>"> <span style="font-size:11.5px;color:#64748b;margin-left:6px;">mins</span>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Merchant Session Timeout</div>
+                            <div class="hint">Auto-logout merchants after N minutes of inactivity. Used by the session guard <i>and</i> reflected in the Active/Logged-out badge on Merchant Sessions.</div>
+                        </div>
+                        <input type="number" min="5" max="1440" class="st-input small" name="merchant_session_timeout" value="<?= htmlspecialchars($current['merchant_session_timeout']) ?>"> <span style="font-size:11.5px;color:#64748b;margin-left:6px;">mins</span>
                     </div>
 
                     <div class="st-row">

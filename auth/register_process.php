@@ -6,6 +6,8 @@ ini_set('log_errors', 1);
 
 session_start();
 require_once '../db.php';
+require_once __DIR__ . '/../lib/permissions_helper.php';
+perm_ensure_schema();
 include 'kms/kms_config.php';
 include 'kms/kms_helper.php';
 
@@ -13,6 +15,16 @@ header('Content-Type: application/json');
 
 /* F-5: ADMIN GATE — only an existing logged-in admin can create another admin */
 $loggedAdmin = isset($_SESSION['user']) && (($_SESSION['user']['role'] ?? '') === 'admin');
+
+/* If an admin is creating an account, they need the manage-users permission. */
+if ($loggedAdmin && !has_perm('act_manage_users')) {
+    http_response_code(403);
+    echo json_encode([
+        "status"  => "error",
+        "message" => "You don't have permission to create users."
+    ]);
+    exit;
+}
 $createdBy   = $_SESSION['user']['email'] ?? '';
 $encCreatedBy = encryptData($createdBy);
 
@@ -59,6 +71,14 @@ $username = trim($_POST['username'] ?? '');
 $email    = trim($_POST['email'] ?? '');
 $password = $_POST['password'] ?? '';
 $role     = $_POST['role'] ?? 'user';
+
+/* Permissions only matter when role=user. For role=admin we store NULL
+   (admin bypasses gates via has_perm). */
+$permsJson = null;
+if ($role === 'user') {
+    $cleanPerms = perm_sanitize_input($_POST['permissions'] ?? []);
+    $permsJson  = perm_encode($cleanPerms);   // JSON string, possibly "[]"
+}
 
 if (!$username || !$email || !$password) {
     echo json_encode([
@@ -119,11 +139,12 @@ while ($row = mysqli_fetch_assoc($res)) {
    💾 INSERT
 ========================= */
 $stmt = $mysqli->prepare("
-INSERT INTO users (username, email, password, role, created_by) 
-VALUES (?, ?, ?, ?, ?)
+INSERT INTO users (username, email, password, role, created_by, permissions)
+VALUES (?, ?, ?, ?, ?, ?)
 ");
 
-$stmt->bind_param("sssss", $encUsername, $encEmail, $hashedPass, $role, $encCreatedBy);
+/* permissions is bound as string; mysqli accepts PHP null and stores SQL NULL. */
+$stmt->bind_param("ssssss", $encUsername, $encEmail, $hashedPass, $role, $encCreatedBy, $permsJson);
 
 // if (empty($createdBy)) {
 //     echo json_encode([

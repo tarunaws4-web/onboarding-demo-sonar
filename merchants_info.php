@@ -1,13 +1,18 @@
 <?php
 include 'middleware.php';
 include 'db.php';
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
 
-/* 🔐 ADMIN CHECK */
-if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
-    echo "❌ Access Denied";
-    header("Location: merchant_login.php");
-    exit;
-}
+/* 🔐 PERMISSION GATE */
+require_perm('view_merchant_sessions', 'merchants-list.php');
+
+/* Convenience flags for action buttons in the table below. */
+$canPushMerchant     = has_perm('act_push_merchant');
+$canDeleteMerchant   = has_perm('act_delete_merchant');
+$canForceLogout      = has_perm('act_force_logout');
+$canBlockMerchant    = has_perm('act_block_merchant');
+$canViewMerchantInfo = has_perm('act_view_merchant_info');
 
 /* 🔥 QUERY (ONLY LATEST SESSION PER MERCHANT) */
 $query = "
@@ -42,12 +47,40 @@ ORDER BY m.merchant_id DESC
 
 $result = mysqli_query($mysqli, $query);
 
+/* 🔥 Merchant inactivity threshold (minutes) — admin Settings →
+   `merchant_session_timeout` (defaults 30). Any user_sessions row with
+   status='active' but last_activity older than this is auto-flipped to
+   'logged_out' so the badge always reflects the real DB value, never a
+   stale "Active". The merchant-side guard (_block_session_guard.php) also
+   touches last_activity on every ping + flips stale rows, so this is just
+   a safety-net for sessions whose owner never came back at all. */
+require_once __DIR__ . '/lib/settings_helper.php';
+$__inactivityMins = max(5, (int) setting('merchant_session_timeout', '30'));
+
+/* one-shot lazy cleanup — mark stale active sessions as logged_out */
+$__stale = $mysqli->prepare("
+    UPDATE user_sessions
+       SET status = 'logged_out'
+     WHERE status = 'active'
+       AND last_activity IS NOT NULL
+       AND last_activity < DATE_SUB(NOW(), INTERVAL ? MINUTE)
+");
+if ($__stale) {
+    $__stale->bind_param("i", $__inactivityMins);
+    $__stale->execute();
+    $__stale->close();
+}
+
 /* 📊 STATS */
 $stat_total = 0;
 $stat_active = 0;
 $stat_loggedout = 0;
 $stat_inactive = 0;
 $rows = [];
+
+/* re-run main query so the badge & stat counts reflect the freshly-cleaned status */
+$result = mysqli_query($mysqli, $query);
+
 if ($result) {
     while ($r = mysqli_fetch_assoc($result)) {
         $r = autoDecryptRow($r);
@@ -56,12 +89,22 @@ if ($result) {
             $r['block_reason']     = safe($r['block_reason']     ?? '');
             $r['blocked_by_admin'] = safe($r['blocked_by_admin'] ?? '');
         }
+
+        /* defensive in-page recomputation — also handles rows whose
+           last_activity is now older than the threshold even if the UPDATE
+           above happened to skip them (race / null safety) */
+        $__last = $r['last_activity'] ?? null;
+        $__s    = strtolower(trim((string)($r['status'] ?? '')));
+        if ($__s === 'active' && $__last && (strtotime($__last) < (time() - $__inactivityMins * 60))) {
+            $__s = 'logged_out';
+            $r['status'] = 'logged_out';
+        }
+
         $rows[] = $r;
         $stat_total++;
-        $s = strtolower(trim((string)($r['status'] ?? '')));
-        if      ($s === 'active')     $stat_active++;
-        elseif  ($s === 'logged_out') $stat_loggedout++;
-        else                          $stat_inactive++;
+        if      ($__s === 'active')     $stat_active++;
+        elseif  ($__s === 'logged_out') $stat_loggedout++;
+        else                            $stat_inactive++;
     }
 }
 ?>
@@ -1335,9 +1378,11 @@ tr.is-blocked .mi-avatar {
                 <button class="mi-chip" data-filter="logged_out">Logged Out <span class="mi-chip-count"><?= $stat_loggedout ?></span></button>
                 <button class="mi-chip" data-filter="inactive">Inactive <span class="mi-chip-count"><?= $stat_inactive ?></span></button>
             </div>
+            <?php if ($canForceLogout): ?>
             <button type="button" id="forceLogoutAllBtn" class="mi-flogout-all-btn ms-auto" title="Force-logout every merchant in one go">
                 <i class='bx bx-power-off'></i> Force Logout All
             </button>
+            <?php endif; ?>
         </div>
 
         <!-- TABLE -->
@@ -1463,6 +1508,7 @@ tr.is-blocked .mi-avatar {
                                 <span class="pg-pill-sub"><?= date('d M, h:i A', strtotime($pgAt)) ?></span>
                             <?php endif; ?>
                             <br>
+                            <?php if ($canPushMerchant): ?>
                             <button type="button"
                                     class="mi-push-btn js-push-btn"
                                     data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
@@ -1471,6 +1517,7 @@ tr.is-blocked .mi-avatar {
                                 <i class='bx bx-upload'></i>
                                 Push to PG
                             </button>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <?php
@@ -1502,6 +1549,7 @@ tr.is-blocked .mi-avatar {
                             <?php endif; ?>
                         </td>
                         <td style="text-align:center; white-space: nowrap;">
+                            <?php if ($canViewMerchantInfo): ?>
                             <button type="button"
                                     class="mi-info-btn js-info-btn"
                                     title="View merchant info"
@@ -1509,6 +1557,8 @@ tr.is-blocked .mi-avatar {
                                     data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>">
                                 <i class="bx bx-show"></i>
                             </button>
+                            <?php endif; ?>
+                            <?php if ($canForceLogout): ?>
                             <button type="button"
                                     class="mi-flogout-btn js-flogout-btn"
                                     title="Force-logout this merchant (terminates all their active sessions)"
@@ -1516,6 +1566,8 @@ tr.is-blocked .mi-avatar {
                                     data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>">
                                 <i class="bx bx-power-off"></i>
                             </button>
+                            <?php endif; ?>
+                            <?php if ($canBlockMerchant): ?>
                             <button type="button"
                                     class="mi-block-btn js-block-btn <?= $isBlocked ? 'is-blocked' : '' ?>"
                                     title="<?= $isBlocked ? 'Unblock merchant' : 'Block merchant' ?>"
@@ -1524,6 +1576,8 @@ tr.is-blocked .mi-avatar {
                                     data-blocked="<?= $isBlocked ? '1' : '0' ?>">
                                 <i class="bx <?= $isBlocked ? 'bx-lock-open-alt' : 'bx-block' ?>"></i>
                             </button>
+                            <?php endif; ?>
+                            <?php if ($canDeleteMerchant): ?>
                             <button type="button"
                                     class="mi-action-btn js-del-btn"
                                     title="Delete merchant"
@@ -1533,6 +1587,7 @@ tr.is-blocked .mi-avatar {
                                     data-app="<?= htmlspecialchars($row['application_id'] ?? '', ENT_QUOTES) ?>">
                                 <i class="bx bx-trash"></i>
                             </button>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; endif; ?>

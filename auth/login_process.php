@@ -3,6 +3,8 @@ error_reporting(0); // ❗ important (JSON break na ho)
 
 session_start();
 require_once '../db.php';
+require_once __DIR__ . '/../lib/permissions_helper.php';
+perm_ensure_schema();
 include 'kms/kms_config.php';
 
 header('Content-Type: application/json');
@@ -161,17 +163,33 @@ while ($row = mysqli_fetch_assoc($result)) {
         unset($_SESSION['otp_data']);
 
         /* 🔐 SET SESSION (DECRYPTED) */
+        $decRole = decryptData($row['role']);
         $_SESSION['user'] = [
             'id'       => $row['id'],
             'username' => decryptData($row['username']),
             'email'    => $email,
-            'role'     => decryptData($row['role']),
+            'role'     => $decRole,
             'login_at' => time(),
             'last_at'  => time()
         ];
 
-        /* Default landing: admin → dashboard, others → merchants-list */
-        $redirectTo = ((decryptData($row['role']) === 'admin')) ? 'admin_dashboard.php' : 'merchants-list.php';
+        /* Load granular permissions into session (admins ignore this, but
+           it's cheap and harmless to populate). */
+        perm_load_for_user((int) $row['id']);
+
+        /* Default landing depends on role + permissions:
+             - admin              → admin dashboard
+             - has view_dashboard → admin dashboard
+             - has view_merchants → merchants list (most common user case)
+             - else               → merchants list anyway as a safe default
+           Pages they can't open will gate themselves. */
+        if ($decRole === 'admin') {
+            $redirectTo = 'admin_dashboard.php';
+        } elseif (has_perm('view_dashboard')) {
+            $redirectTo = 'admin_dashboard.php';
+        } else {
+            $redirectTo = 'merchants-list.php';
+        }
 
         echo json_encode([
             "status"   => "success",

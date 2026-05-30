@@ -9,11 +9,15 @@ session_start();
 
 include __DIR__ . '/auth/kms/kms_config.php';
 
-/* 🔐 admin-only — otherwise → index.php */
-if (!isset($_SESSION['user']) || !is_array($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
+/* 🔐 login + view permission gate */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
     header('Location: index.php');
     exit;
 }
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('view_rejected', 'merchants-list.php');
+$canDeleteRejected = has_perm('act_delete_rejected');
 
 /* shared decrypt helpers (copied from merchants-list.php pattern) */
 function safe($val)
@@ -264,9 +268,11 @@ if (isset($_SESSION['user'])) {
                                             <a href="audit/view_audit.php?id=<?= urlencode($id) ?>" target="_blank" class="rj-act rj-logs">
                                                 <i class="bx bx-history"></i> Logs
                                             </a>
+                                            <?php if ($canDeleteRejected): ?>
                                             <button type="button" class="rj-act rj-del" onclick="openRejDelete('<?= htmlspecialchars($id, ENT_QUOTES) ?>', '<?= htmlspecialchars($businessname, ENT_QUOTES) ?>')">
                                                 <i class="bx bxs-trash"></i> Delete
                                             </button>
+                                            <?php endif; ?>
                                         </div>
                                     </td>
                                 </tr>

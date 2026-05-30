@@ -17,10 +17,15 @@ session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
-if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
+if (!isset($_SESSION['user'])) {
     header("Location: index.php");
     exit;
 }
+
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('view_security', 'merchants-list.php');
+$canUnblockIp = has_perm('act_unblock_ip');
 
 require_once __DIR__ . '/lib/admin_session_guard.php';
 include __DIR__ . '/auth/kms/kms_config.php';
@@ -372,12 +377,16 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                             <?php endif; ?>
                         </td>
                         <td style="text-align:right;white-space:nowrap;">
+                            <?php if ($canUnblockIp): ?>
                             <button class="sv-act success js-unlock-mid"
                                     data-merchant-id="<?= htmlspecialchars($m['merchant_id'], ENT_QUOTES) ?>"
                                     data-name="<?= htmlspecialchars($m['username'] ?: '—', ENT_QUOTES) ?>"
                                     data-ip="<?= htmlspecialchars($m['last_failed_login_ip'] ?: '', ENT_QUOTES) ?>">
                                 <i class='bx bx-check'></i> Allow to Continue
                             </button>
+                            <?php else: ?>
+                            <span class="muted">view-only</span>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -440,10 +449,14 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                         </td>
                         <td><span class="sv-pill slate"><?= htmlspecialchars($ip['blocked_by'] ?: 'SYSTEM_AUTO') ?></span></td>
                         <td style="text-align:right;">
+                            <?php if ($canUnblockIp): ?>
                             <button class="sv-act success js-unblock-ip"
                                     data-ip="<?= htmlspecialchars($ip['ip'] ?: '', ENT_QUOTES) ?>">
                                 <i class='bx bx-shield'></i> Unblock IP
                             </button>
+                            <?php else: ?>
+                            <span class="muted">view-only</span>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

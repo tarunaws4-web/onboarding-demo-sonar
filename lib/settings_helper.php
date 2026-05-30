@@ -39,6 +39,7 @@ if (!function_exists('settings_all')) {
             'auto_retry_failed_push'    => 'off',
             'auto_retry_max_attempts'   => '3',
             'admin_session_timeout'     => '30',
+            'merchant_session_timeout'  => '30',
             'failed_login_lockout'      => '5',
             'failed_login_lockout_mins' => '30',
             'admin_2fa_required'        => 'off',

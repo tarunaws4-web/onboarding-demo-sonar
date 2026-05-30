@@ -13,9 +13,16 @@ include 'audit/audit_helper.php';
 
 ob_start();
 
-/* admin auth */
-if (!isset($_SESSION['user']) || !is_array($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
-    echo json_encode(['status' => 'error', 'message' => 'Admin only']);
+/* must be logged-in staff */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+    echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
+    exit;
+}
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+if (!has_perm('act_delete_merchant')) {
+    http_response_code(403);
+    echo json_encode(['status' => 'error', 'message' => "You don't have permission to delete merchants."]);
     exit;
 }
 

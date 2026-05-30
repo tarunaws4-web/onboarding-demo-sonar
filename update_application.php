@@ -4,6 +4,16 @@
 include 'db.php';
 include 'auth/kms/kms_config.php';
 session_start();
+
+/* 🔐 must be logged-in staff with edit-merchant permission */
+if (!isset($_SESSION['user'])) {
+    header("Location: admin_login.php");
+    exit;
+}
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('act_edit_merchant', 'merchants-list.php');
+
 $kid = $_GET['kid'] ?? '';
 $kyc = $_SESSION['kyc'][$kid] ?? [];
 

@@ -12,11 +12,15 @@ session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
-/* 🔐 ADMIN ONLY */
-if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
+/* 🔐 LOGIN + PERMISSION GATE */
+if (!isset($_SESSION['user'])) {
     header("Location: index.php");
     exit;
 }
+
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('view_logs', 'merchants-list.php');
 
 require_once __DIR__ . '/lib/admin_session_guard.php';
 include __DIR__ . '/auth/kms/kms_config.php';

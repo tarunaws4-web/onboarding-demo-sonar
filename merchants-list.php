@@ -23,11 +23,20 @@ if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['emai
 	exit;
 }
 
-/* F-26: positive role whitelist — only 'admin' may view merchants-list */
-if (!isset($_SESSION['user']) || !is_array($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
+/* F-26 / RBAC: only logged-in staff with view_merchants perm */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
 	header("Location: admin_login.php");
 	exit;
 }
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+/* No redirect target → inline 403 deny page if the user lacks the perm.
+   (Redirecting to admin_login.php here could cause a loop for a logged-in
+    user who happens to have no useful permissions.) */
+require_perm('view_merchants');
+$canEditMerchant   = has_perm('act_edit_merchant');
+$canPushMerchant   = has_perm('act_push_merchant');
+$canDeleteMerchant = has_perm('act_delete_merchant');
 
 // echo "<pre>";
 // print_r($_SESSION['user']);
@@ -1305,25 +1314,25 @@ if (isset($_SESSION['user'])) {
 												</a>
 
 												<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
-													target="_blank" class="act-btn act-green" title="Push to PG">
+													target="_blank" class="act-btn act-green" title="Push to PG" style="<?= $canPushMerchant ? '' : 'display:none' ?>">
 													<i class="bx bx-upload"></i>
 													<span class="label-txt">Push</span>
 												</a>
 
 												<a href="audit/view_audit.php?id=<?= $id ?>"
-													target="_blank" class="act-btn act-cyan" title="View Change Logs">
+													target="_blank" class="act-btn act-cyan" title="View Change Logs" style="<?= has_perm('view_audit') ? '' : 'display:none' ?>">
 													<i class="bx bx-history"></i>
 													<span class="label-txt">Logs</span>
 												</a>
 
-												<?php if ($isAdmin) { ?>
+												<?php if ($canEditMerchant || $canDeleteMerchant) { ?>
 													<a href="update_application.php?id=<?= $id ?>"
-														target="_blank" class="act-btn act-amber" title="Edit">
+														target="_blank" class="act-btn act-amber" title="Edit" data-perm="act_edit_merchant" style="<?= $canEditMerchant ? '' : 'display:none' ?>">
 														<i class="bx bxs-edit"></i>
 														<span class="label-txt">Edit</span>
 													</a>
 
-													<a href="archive.php?id=<?= $id ?>" class="act-btn act-red" title="Delete"
+													<a href="archive.php?id=<?= $id ?>" class="act-btn act-red" title="Delete" data-perm="act_delete_merchant" style="<?= $canDeleteMerchant ? '' : 'display:none' ?>"
 														onclick="return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')">
 														<i class="bx bxs-trash"></i>
 														<span class="label-txt">Del</span>

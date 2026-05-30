@@ -10,10 +10,14 @@ session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
-if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
+if (!isset($_SESSION['user'])) {
     header("Location: index.php");
     exit;
 }
+
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('view_dashboard', 'merchants-list.php');
 
 require_once __DIR__ . '/lib/admin_session_guard.php';
 include __DIR__ . '/auth/kms/kms_config.php';
@@ -730,6 +734,274 @@ canvas { max-width: 100%; }
             <div class="lbl">Pushed to PG</div>
             <div class="val"><?= $kpi['pg_pushed'] ?></div>
             <div class="sub"><?= $kpi['pg_failed'] ?> failed</div>
+        </div>
+        <div class="ad-kpi c-slate">
+            <div class="ic"><i class='bx bx-block'></i></div>
+            <div class="lbl">Blocked</div>
+            <div class="val"><?= $kpi['blocked'] ?></div>
+            <div class="sub">Merchant accounts</div>
+        </div>
+        <div class="ad-kpi c-pink">
+            <div class="ic"><i class='bx bx-broadcast'></i></div>
+            <div class="lbl">Live Now</div>
+            <div class="val"><?= $kpi['active_sess'] ?></div>
+            <div class="sub">Active sessions</div>
+        </div>
+    </div>
+
+    <!-- ============ QUICK ACTIONS RIBBON ============ -->
+    <style>
+        .ad-quick-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .ad-quick {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 14px;
+            text-decoration: none !important;
+            color: #fff !important;
+            overflow: hidden;
+            transition: 0.25s cubic-bezier(.4,0,.2,1);
+            box-shadow: 0 8px 22px rgba(11,18,32,0.10);
+        }
+        .ad-quick::after {
+            content: '';
+            position: absolute;
+            top: -40px; right: -40px;
+            width: 140px; height: 140px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.12);
+            transition: 0.3s ease;
+        }
+        .ad-quick:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(11,18,32,0.18); }
+        .ad-quick:hover::after { transform: scale(1.2); }
+        .ad-quick .qa-ic {
+            width: 42px; height: 42px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.22);
+            backdrop-filter: blur(8px);
+            display: grid; place-items: center;
+            font-size: 22px;
+            flex-shrink: 0;
+            position: relative; z-index: 1;
+        }
+        .ad-quick .qa-body { position: relative; z-index: 1; }
+        .ad-quick .qa-lbl {
+            font-size: 10.5px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.7px;
+            opacity: 0.85;
+        }
+        .ad-quick .qa-title {
+            font-size: 14px; font-weight: 800;
+            letter-spacing: -0.2px;
+            margin-top: 1px;
+        }
+        .ad-quick .qa-sub {
+            font-size: 11px;
+            opacity: 0.80;
+            margin-top: 1px;
+        }
+        .ad-quick.qa-blue   { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .ad-quick.qa-green  { background: linear-gradient(135deg, #22c55e, #15803d); }
+        .ad-quick.qa-amber  { background: linear-gradient(135deg, #f59e0b, #b45309); }
+        .ad-quick.qa-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+        .ad-quick.qa-rose   { background: linear-gradient(135deg, #ec4899, #be185d); }
+        .ad-quick.qa-slate  { background: linear-gradient(135deg, #475569, #1e293b); }
+
+        /* ============ INSIGHTS STRIP ============ */
+        .ad-insights {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .ad-insight {
+            background: #fff;
+            border: 1px solid var(--ad-line);
+            border-radius: 14px;
+            padding: 14px 16px;
+            transition: 0.2s ease;
+        }
+        .ad-insight:hover { border-color: #cbd5e1; }
+        .ad-insight .in-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .ad-insight .in-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--ad-muted);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .ad-insight .in-title i { font-size: 13px; }
+        .ad-insight .in-trend {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 100px;
+        }
+        .ad-insight .in-val {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--ad-ink);
+            letter-spacing: -0.5px;
+            line-height: 1;
+        }
+        .ad-insight .in-val small {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ad-muted);
+            margin-left: 4px;
+        }
+        .ad-insight .in-bar {
+            margin-top: 10px;
+            height: 6px;
+            background: #f1f5f9;
+            border-radius: 100px;
+            overflow: hidden;
+        }
+        .ad-insight .in-bar-fill {
+            height: 100%;
+            border-radius: 100px;
+            transition: width 0.7s cubic-bezier(.16,1,.3,1);
+        }
+        .ad-insight .in-foot {
+            font-size: 10.5px;
+            color: var(--ad-muted);
+            margin-top: 6px;
+            font-weight: 500;
+        }
+        .ad-insight.ic-blue  .in-bar-fill { background: linear-gradient(90deg, #60a5fa, #1d4ed8); box-shadow: 0 0 12px rgba(59,130,246,0.40); }
+        .ad-insight.ic-green .in-bar-fill { background: linear-gradient(90deg, #4ade80, #15803d); box-shadow: 0 0 12px rgba(34,197,94,0.40); }
+        .ad-insight.ic-amber .in-bar-fill { background: linear-gradient(90deg, #fbbf24, #b45309); box-shadow: 0 0 12px rgba(245,158,11,0.40); }
+        .ad-insight.ic-pink  .in-bar-fill { background: linear-gradient(90deg, #f472b6, #be185d); box-shadow: 0 0 12px rgba(236,72,153,0.40); }
+        .ad-insight.ic-blue  .in-title i { color: #1d4ed8; }
+        .ad-insight.ic-green .in-title i { color: #15803d; }
+        .ad-insight.ic-amber .in-title i { color: #b45309; }
+        .ad-insight.ic-pink  .in-title i { color: #be185d; }
+        .ad-trend-up   { background: #dcfce7; color: #15803d; }
+        .ad-trend-down { background: #fee2e2; color: #b91c1c; }
+        .ad-trend-flat { background: #f1f5f9; color: #64748b; }
+    </style>
+
+    <div class="ad-quick-row">
+        <?php if (has_perm('view_merchants')): ?>
+        <a class="ad-quick qa-blue" href="merchants-list.php">
+            <div class="qa-ic"><i class='bx bx-grid-alt'></i></div>
+            <div class="qa-body">
+                <div class="qa-lbl">Browse</div>
+                <div class="qa-title">All Merchants</div>
+                <div class="qa-sub">View &amp; manage applications</div>
+            </div>
+        </a>
+        <a class="ad-quick qa-amber" href="merchants-list.php?filter=in+review">
+            <div class="qa-ic"><i class='bx bx-task'></i></div>
+            <div class="qa-body">
+                <div class="qa-lbl">Action</div>
+                <div class="qa-title">Review Queue</div>
+                <div class="qa-sub"><?= $queueCounts['kyc_pending'] + $queueCounts['bank_pending'] ?> pending</div>
+            </div>
+        </a>
+        <?php endif; ?>
+        <?php if (has_perm('view_security')): ?>
+        <a class="ad-quick qa-rose" href="security_view.php">
+            <div class="qa-ic"><i class='bx bx-shield-quarter'></i></div>
+            <div class="qa-body">
+                <div class="qa-lbl">Security</div>
+                <div class="qa-title">Security Center</div>
+                <div class="qa-sub"><?= $kpi['blocked'] ?> blocked</div>
+            </div>
+        </a>
+        <?php endif; ?>
+        <?php if (has_perm('view_logs')): ?>
+        <a class="ad-quick qa-green" href="logs_view.php">
+            <div class="qa-ic"><i class='bx bx-file-find'></i></div>
+            <div class="qa-body">
+                <div class="qa-lbl">Audit</div>
+                <div class="qa-title">Application Logs</div>
+                <div class="qa-sub">Full timeline</div>
+            </div>
+        </a>
+        <?php endif; ?>
+        <?php if (has_perm('view_settings')): ?>
+        <a class="ad-quick qa-purple" href="settings.php">
+            <div class="qa-ic"><i class='bx bx-cog'></i></div>
+            <div class="qa-body">
+                <div class="qa-lbl">Configure</div>
+                <div class="qa-title">Settings</div>
+                <div class="qa-sub">Toggle features</div>
+            </div>
+        </a>
+        <?php endif; ?>
+        <?php if (has_perm('view_merchant_sessions')): ?>
+        <a class="ad-quick qa-slate" href="merchants_info.php">
+            <div class="qa-ic"><i class='bx bx-user-pin'></i></div>
+            <div class="qa-body">
+                <div class="qa-lbl">Sessions</div>
+                <div class="qa-title">Merchant Sessions</div>
+                <div class="qa-sub"><?= $kpi['active_sess'] ?> live</div>
+            </div>
+        </a>
+        <?php endif; ?>
+    </div>
+
+    <!-- ============ INSIGHTS STRIP ============ -->
+    <?php
+        /* tiny insight calculations */
+        $kycDone     = $kpi['approved'];
+        $kycPct      = $kpi['total'] > 0 ? min(100, round(($kycDone / max(1,$kpi['total'])) * 100)) : 0;
+        $reviewPct   = $kpi['total'] > 0 ? min(100, round(($kpi['inreview'] / max(1,$kpi['total'])) * 100)) : 0;
+        $submitPct   = $kpi['total'] > 0 ? min(100, round(($kpi['submitted'] / max(1,$kpi['total'])) * 100)) : 0;
+    ?>
+    <div class="ad-insights">
+        <div class="ad-insight ic-blue">
+            <div class="in-head">
+                <div class="in-title"><i class='bx bx-trending-up'></i>Conversion</div>
+                <div class="in-trend ad-trend-up"><?= $convRate ?>%</div>
+            </div>
+            <div class="in-val"><?= $kpi['pg_pushed'] ?><small>/ <?= $kpi['merchants'] ?></small></div>
+            <div class="in-bar"><div class="in-bar-fill" style="width: <?= $convRate ?>%;"></div></div>
+            <div class="in-foot">Registered → Pushed to PG</div>
+        </div>
+
+        <div class="ad-insight ic-green">
+            <div class="in-head">
+                <div class="in-title"><i class='bx bx-check-shield'></i>KYC Approved</div>
+                <div class="in-trend ad-trend-up"><?= $kycPct ?>%</div>
+            </div>
+            <div class="in-val"><?= $kycDone ?><small>/ <?= $kpi['total'] ?></small></div>
+            <div class="in-bar"><div class="in-bar-fill" style="width: <?= $kycPct ?>%;"></div></div>
+            <div class="in-foot">of total applications</div>
+        </div>
+
+        <div class="ad-insight ic-amber">
+            <div class="in-head">
+                <div class="in-title"><i class='bx bx-time-five'></i>In Review</div>
+                <div class="in-trend ad-trend-flat"><?= $reviewPct ?>%</div>
+            </div>
+            <div class="in-val"><?= $kpi['inreview'] ?><small>/ <?= $kpi['total'] ?></small></div>
+            <div class="in-bar"><div class="in-bar-fill" style="width: <?= $reviewPct ?>%;"></div></div>
+            <div class="in-foot">need admin attention</div>
+        </div>
+
+        <div class="ad-insight ic-pink">
+            <div class="in-head">
+                <div class="in-title"><i class='bx bx-check-double'></i>Submitted</div>
+                <div class="in-trend ad-trend-flat"><?= $submitPct ?>%</div>
+            </div>
+            <div class="in-val"><?= $kpi['submitted'] ?><small>/ <?= $kpi['total'] ?></small></div>
+            <div class="in-bar"><div class="in-bar-fill" style="width: <?= $submitPct ?>%;"></div></div>
+            <div class="in-foot">completed onboarding</div>
         </div>
     </div>
 

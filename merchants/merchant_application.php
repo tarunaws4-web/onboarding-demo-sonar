@@ -16,6 +16,17 @@ if (
     exit();
 }
 
+/* 🔐 If this is a STAFF session (not a merchant session), require view_merchants. */
+if (isset($_SESSION['user']) && !isset($_SESSION['merchant_info'])) {
+    require_once __DIR__ . '/../lib/permissions_helper.php';
+    perm_ensure_schema();
+    require_perm('view_merchants', '../merchants-list.php');
+}
+/* Convenience flags for action-button visibility further down. */
+$canEditMerchant   = function_exists('has_perm') ? has_perm('act_edit_merchant')   : true;
+$canPushMerchant   = function_exists('has_perm') ? has_perm('act_push_merchant')   : true;
+$canDeleteMerchant = function_exists('has_perm') ? has_perm('act_delete_merchant') : true;
+
 // Merchant
 if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username'])) {
 

@@ -7,8 +7,15 @@ include 'auth/kms/kms_config.php';
 include 'auth/kms/kms_helper.php';
 include 'audit/audit_helper.php';
 
-if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'admin') {
-    echo json_encode(['status' => 'error', 'message' => 'Admin only']);
+if (!isset($_SESSION['user'])) {
+    echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
+    exit;
+}
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+if (!has_perm('act_delete_rejected')) {
+    http_response_code(403);
+    echo json_encode(['status' => 'error', 'message' => "You don't have permission to delete rejected applications."]);
     exit;
 }
 

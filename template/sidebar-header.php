@@ -7,6 +7,11 @@ if (!function_exists('isActive')) {
     }
 }
 
+/* Permissions: defensive include (template may be rendered from any depth). */
+if (!function_exists('has_perm')) {
+    @require_once __DIR__ . '/../lib/permissions_helper.php';
+}
+
 $__userName = isset($_SESSION['user']['username']) ? htmlspecialchars($_SESSION['user']['username']) : 'Guest';
 $__userRole = isset($_SESSION['user']['role'])     ? ucfirst(htmlspecialchars($_SESSION['user']['role'])) : '—';
 $__userMail = isset($_SESSION['user']['email'])    ? htmlspecialchars($_SESSION['user']['email']) : '';
@@ -412,9 +417,24 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         <div class="sidebar-scroll">
 
             <!-- Section: MAIN -->
+            <?php
+                /* Build section visibility flags up-front so we can skip
+                   the section header entirely when nothing is visible. */
+                $__hp = function_exists('has_perm') ? 'has_perm' : null;
+                $__can = function ($k) use ($__hp) { return $__hp ? $__hp($k) : false; };
+
+                $mainVis = $__can('view_dashboard') || $__can('view_merchants') || $__can('view_merchant_sessions');
+                $admVis  = $__can('view_admin_list') || $__can('act_manage_users')
+                        || $__can('view_audit') || $__can('view_rejected')
+                        || $__can('view_logs') || $__can('view_security')
+                        || $__can('view_settings');
+                $otherVis = true; // Support is always visible
+            ?>
+
+            <?php if ($mainVis): ?>
             <div class="nav-section-label">Main</div>
             <ul class="metismenu">
-                <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin'): ?>
+                <?php if ($__can('view_dashboard')): ?>
                 <li>
                     <a href="admin_dashboard.php" class="<?= isActive('admin_dashboard.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-tachometer'></i></div>
@@ -422,13 +442,15 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     </a>
                 </li>
                 <?php endif; ?>
+                <?php if ($__can('view_merchants')): ?>
                 <li>
                     <a href="merchants-list.php" class="<?= isActive('merchants-list.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-grid-alt'></i></div>
                         <div class="menu-title">Merchants</div>
                     </a>
                 </li>
-                <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin'): ?>
+                <?php endif; ?>
+                <?php if ($__can('view_merchant_sessions')): ?>
                 <li>
                     <a href="merchants_info.php" class="<?= isActive('merchants_info.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-user-pin'></i></div>
@@ -437,24 +459,30 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 </li>
                 <?php endif; ?>
             </ul>
+            <?php endif; ?>
 
-            <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin'): ?>
+            <?php if ($admVis): ?>
 
             <!-- Section: ADMINISTRATION -->
             <div class="nav-section-label">Administration</div>
             <ul class="metismenu">
+                <?php if ($__can('view_admin_list')): ?>
                 <li>
                     <a href="user.php" class="<?= isActive('user.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-user'></i></div>
                         <div class="menu-title">Admin List</div>
                     </a>
                 </li>
+                <?php endif; ?>
+                <?php if ($__can('act_manage_users')): ?>
                 <li>
                     <a href="admin_register.php" class="<?= isActive('admin_register.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-user-plus'></i></div>
                         <div class="menu-title">Add Access</div>
                     </a>
                 </li>
+                <?php endif; ?>
+                <?php if ($__can('view_audit')): ?>
                 <li>
                     <a href="audit/view_audit.php" target="_blank">
                         <div class="parent-icon"><i class='bx bx-history'></i></div>
@@ -462,12 +490,16 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>
+                <?php endif; ?>
+                <?php if ($__can('view_rejected')): ?>
                 <li class="nav-rejected">
                     <a href="rejected_application.php" class="<?= isActive('rejected_application.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-x-circle'></i></div>
                         <div class="menu-title">Rejected Applications</div>
                     </a>
                 </li>
+                <?php endif; ?>
+                <?php if ($__can('view_logs')): ?>
                 <li>
                     <a href="logs_view.php" class="<?= isActive('logs_view.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-file-find'></i></div>
@@ -475,6 +507,8 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>
+                <?php endif; ?>
+                <?php if ($__can('view_security')): ?>
                 <li>
                     <a href="security_view.php" class="<?= isActive('security_view.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-shield-quarter'></i></div>
@@ -482,6 +516,8 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>
+                <?php endif; ?>
+                <?php if ($__can('view_settings')): ?>
                 <li>
                     <a href="settings.php" class="<?= isActive('settings.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-cog'></i></div>
@@ -489,9 +525,10 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>
+                <?php endif; ?>
             </ul>
 
-            <?php endif; ?>
+            <?php endif; /* admVis */ ?>
 
             <!-- Section: OTHER -->
             <div class="nav-section-label">Other</div>
@@ -502,7 +539,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                         <div class="menu-title">Support</div>
                     </a>
                 </li>
-                <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin'): ?>
+                <?php if ($__can('view_trash')): ?>
                 <li class="nav-trash">
                     <a href="trash.php" class="<?= isActive('trash.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-trash'></i></div>
@@ -534,17 +571,21 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     <a class="sb-menu-item" href="index.php">
                         <i class='bx bx-home-circle'></i> Onboarding
                     </a>
-                    <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin'): ?>
+                    <?php if ($__can('view_dashboard')): ?>
                     <a class="sb-menu-item" href="admin_dashboard.php">
                         <i class='bx bx-tachometer'></i> Dashboard
                     </a>
+                    <?php endif; ?>
+                    <?php if ($__can('view_admin_list')): ?>
                     <a class="sb-menu-item" href="user.php">
                         <i class='bx bx-cog'></i> Settings
                     </a>
                     <?php endif; ?>
+                    <?php if ($__can('view_audit')): ?>
                     <a class="sb-menu-item" href="audit/view_audit.php" target="_blank">
                         <i class='bx bx-history'></i> Audit Logs
                     </a>
+                    <?php endif; ?>
                     <div class="sb-menu-divider"></div>
                     <a class="sb-menu-item danger" href="logout.php">
                         <i class='bx bx-log-out-circle'></i> Logout
