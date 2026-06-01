@@ -55,7 +55,7 @@ if (!has_perm('act_push_merchant')) {
 $adminEmail     = $_SESSION['user']['email'] ?? 'unknown';
 $application_id = trim($_POST['application_id'] ?? $_POST['id'] ?? '');
 
-$application_id = "IMONEY56950";
+// $application_id = "IMONEY56950";
 
 
 if ($application_id === '') {
@@ -165,12 +165,12 @@ $tech_email    = trim((string) safe_techpush($rowMer['email']        ?? ''));
 $tech_phone    = trim((string) safe_techpush($rowMer['phone']        ?? ''));
 $tech_password = (string) safe_techpush($rowMer['password']           ?? ''); 
 
-$tech_email = "raju4020@gmail.com";// 🔐 KMS-encrypted plaintext password
-$tech_password = "MandeepSingh@123";
-$tech_phone = "9899744554";
-$tech_fullname = "RAJU";
-$tech_gst = "06AAACM0829Q1Z8";
-$tech_business = "Maruti";
+// $tech_email = "raju4020@gmail.com";// 🔐 KMS-encrypted plaintext password
+// $tech_password = "MandeepSingh@123";
+// $tech_phone = "9899744554";
+// $tech_fullname = "RAJU";
+// $tech_gst = "06AAACM0829Q1Z8";
+// $tech_business = "Maruti";
 
 if ($tech_email === '' || $tech_business === '') {
     echo json_encode([
@@ -211,23 +211,23 @@ $techPayload = [
     "service_slugs" => [9819, 7314]       /* placeholder array */
 ];
 
-echo $_ENV['IMONEYPG_MERCHANT_CREATE'];
-echo "<br>";
+// echo $_ENV['IMONEYPG_MERCHANT_CREATE'];
+// echo "<br>";
 
-echo "<pre>";
+// echo "<pre>";
 
-print_r($techPayload);
+// print_r($techPayload);
 
-echo "</pre>";
+// echo "</pre>";
 // die;
 
 
 $techEncrypted = encryptFullPayloadTechPush($techPayload);
 
 
-echo "<br>";
-echo $techEncrypted;
-echo "</br>";
+// echo "<br>";
+// echo $techEncrypted;
+// echo "</br>";
 
 
 if ($techEncrypted === '') {

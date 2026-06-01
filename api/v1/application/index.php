@@ -116,6 +116,21 @@ foreach ($fieldsToSave as $field) {
     $data[$field] = isset($row[$field]) ? kmsDecrypt($row[$field]) : '';
 }
 
+// ── PDF URL fetch from business_documents ──
+$pdfStmt = $mysqli->prepare("SELECT app_file FROM business_documents WHERE application_id = ? LIMIT 1");
+if ($pdfStmt) {
+    $pdfStmt->bind_param("s", $application_id);
+    $pdfStmt->execute();
+    $pdfRow = $pdfStmt->get_result()->fetch_assoc();
+    $pdfStmt->close();
+
+    $pdfUrl = '';
+    if ($pdfRow && !empty($pdfRow['app_file'])) {
+        $pdfUrl = kmsDecrypt($pdfRow['app_file']);
+    }
+
+    $data['app_file'] = (stripos($pdfUrl, 'http') === 0) ? $pdfUrl : '';
+}
 
 
 sendJson(200, [
