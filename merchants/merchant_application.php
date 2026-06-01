@@ -4142,12 +4142,12 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
                                                 <!-- preview authorized 2 -->
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td class="text-primary" style="margin-bottom: -10px;">Authorized
                                                         Director 2</td>
                                                 </tr>
 
-                                                <tr class="">
+                                                <tr class="" style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td class="">
                                                         <strong>Aadhaar Card</strong><br>
 
@@ -4166,7 +4166,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>PAN Card</strong><br>
 
@@ -4185,7 +4185,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Photograph</strong><br>
 
@@ -4204,7 +4204,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Signature</strong><br>
 
@@ -4222,7 +4222,7 @@ MOBILE RESPONSIVE
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Address (Aadhaar Card/ Electricity Bill / Telephonic
                                                             Bill / Proof of gas connection / Water Bi/ Voter ID
@@ -4242,7 +4242,7 @@ MOBILE RESPONSIVE
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Cancelled Cheque (Authorised Signatory 2)</strong><br>
 
@@ -4262,7 +4262,7 @@ MOBILE RESPONSIVE
                                                 </tr>
 
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Certificate of Incorporation (COI) / Business
                                                             Registration Certificate</strong><br>
@@ -4316,7 +4316,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Board Resolution (BR) / Letter of Authorization for
                                                             Signatory</strong><br>
