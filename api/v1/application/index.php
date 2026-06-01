@@ -6,10 +6,6 @@ require_once __DIR__ . '/../../../auth/kms/kms_helper.php';
 
 session_start();
 
-
-
-
-
 function sendJson(int $code, array $body): void
 {
     http_response_code($code);
@@ -86,7 +82,6 @@ if (empty($application_id) || !preg_match('/^[a-zA-Z0-9_\-]+$/', $application_id
 }
 
 // first decrypt pg_merchant_id
-$decapplication_id = kmsDecrypt($application_id);
 
 /* ============================================================
    3️⃣  DB SE FETCH + DECRYPT + BHEJO
@@ -95,7 +90,7 @@ $stmt = $mysqli->prepare("SELECT * FROM business_applications WHERE pg_merchant_
 if (!$stmt) {
     sendJson(500, ['status' => 'error', 'message' => 'DB error']);
 }
-$stmt->bind_param("s", $decapplication_id);
+$stmt->bind_param("ss", $application_id ,$application_id );
 $stmt->execute();
 $row = $stmt->get_result()->fetch_assoc();
 $stmt->close();
