@@ -107,8 +107,10 @@ foreach ($fileFields as $field) {
             case 'businesspanfile': $alias = 'businesspan'; break;
             case 'bofile': $alias = 'bo'; break;
             case 'rentfile': $alias = 'rent'; break;
+            case 'trustdeedfile': $alias = 'trsutdeed'; break;
             case 'annexurebfile': $alias = 'annexureb'; break;
             case 'cancelledchequefile': $alias = 'cheque'; break;
+
 
             case 'aadhaaradnfile': $alias = 'aadhaar2'; break;
             case 'personalpanadnfile': $alias = 'pan2'; break;
