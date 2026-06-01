@@ -898,7 +898,7 @@ const stepFieldMap = {
     // 28: ["businesspanfile"],
 
     /* 🔥 ALL DOCUMENTS */
-    29: ["coifile", "moafile", "aoafile", "brfile", "bofile", "rentfile"],
+    29: ["coifile", "moafile", "aoafile", "brfile", "bofile", "rentfile", "trustdeedfile"],
 
     /* COMPANY DOCS (backup validation) */
     30: ["moafile"],
@@ -973,6 +973,7 @@ const fieldLabelMap = {
     rentfile: "Rent Agreement",
 
     annexurebfile: "Annexure B",
+    trustdeedfile : "Trust Deed (Declarations)",
 
     fullnameadn: "Director Name",
     numberadn: "Director Mobile",
@@ -3693,8 +3694,8 @@ function fetchIFSC(input) {
         .then(data => {
             let bank = document.getElementById("bankname");
             let branch = document.getElementById("branchname");
-            bank.value = data.BANK || "";
-            branch.value = data.BRANCH || data.BRANCH_CODE || "";
+            bank.value   = (data.BANK   || "").toString().toUpperCase();
+            branch.value = (data.BRANCH || data.BRANCH_CODE || "").toString().toUpperCase();
             /* clear error */
             document.getElementById("ifscerror").innerText = "";
             document.getElementById("ifscsuccess").innerText = "Bank detected";
@@ -4654,8 +4655,7 @@ function validateDocsByEntity(entity) {
     else if (
         entity === "LLP" ||
         entity === "Pvt. Ltd." ||
-        entity === "Public Ltd." ||
-        entity === "Trust"
+        entity === "Public Ltd."
     ) {
 
         check("coifile");
@@ -4665,6 +4665,13 @@ function validateDocsByEntity(entity) {
         check("rentfile");
         check('annexurebfile');
 
+    }
+
+    else if(entity === "Trust"){
+        check("bofile");
+        check("rentfile");
+        check('annexurebfile');
+        check('trustdeedfile');
     }
 
     return errors;
@@ -5455,7 +5462,8 @@ function loadEntityDocuments() {
         br: false,
         udyam: false,
         bo: false,
-        rent: false
+        rent: false,
+        trustdeed:false
     };
 
     if (entity === "Proprietorship") {
@@ -5473,7 +5481,7 @@ function loadEntityDocuments() {
 
     }
 
-    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Trust") {
+    else if (entity === "LLP" || entity === "Pvt. Ltd." || entity === "Public Ltd." ) {
 
         docs.br = true;
         docs.coi = true;
@@ -5482,6 +5490,15 @@ function loadEntityDocuments() {
         docs.bo = true;
         docs.rent = true;
 
+    }
+
+     else if (entity === "Trust"){
+
+        
+        docs.coi = true;
+        docs.bo = true;
+        docs.rent = true;
+        docs.trustdeed = true;
     }
 
     Object.keys(docs).forEach(function (d) {
@@ -5520,7 +5537,8 @@ function validateStep29Docs() {
         brfile: "BrMsg",
         udyamfile: "UdyamMsg",
         bofile: "BoMsg",
-        rentfile: "RentMsg"
+        rentfile: "RentMsg",
+        trustdeedfile : "TrustdeedMsg"
     }
 
     /* clear old errors */
@@ -5899,6 +5917,7 @@ async function loadKycPreview() {
         loadFilePreview("bofilepreview_file", data.bofile);
         loadFilePreview("rentfilepreview_file", data.rentfile);
         loadFilePreview("annexurebfilepreview_file", data.annexurebfile);
+        loadFilePreview("trustdeedfilepreview_file", data.trustdeedfile);
 
         loadFilePreview("signphoto1_file", data.photograph);
         loadFilePreview("sign1_file", data.signatorysignfile);

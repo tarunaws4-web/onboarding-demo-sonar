@@ -128,3 +128,15 @@ db.php
 aws.php
 aws1.php
 view.php
+
+test.php
+test1.php
+test2.php
+# ajax_admin/push_merchant_to_pg.php
+dec_to_pg.php
+
+.github/*
+
+auth/*
+
+uploads/

@@ -3803,6 +3803,23 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
+                                                        <td>Registered Trust Deed Document</td>
+                                                        <td>
+                                                            <div id="trustdeedfilepreview">
+                                                                <?php if (!empty($docData['trustdeedfile'])):
+                                                                    $trustdeedfile = decryptValue($docData['trustdeedfile']); ?>
+                                                                    <p>
+                                                                        <a href="<?= $trustdeedfile ?>" target="_blank">
+                                                                            View uploaded file
+                                                                        </a>
+                                                                    </p>
+                                                                <?php else: ?>
+                                                                    <p style="color: #888;">No file uploaded</p>
+                                                                <?php endif; ?>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
                                                     <tr>
                                                         <td>ANNEXURE B Form with Signature and Stamp</td>
                                                         <td>
@@ -4125,12 +4142,12 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
                                                 <!-- preview authorized 2 -->
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td class="text-primary" style="margin-bottom: -10px;">Authorized
                                                         Director 2</td>
                                                 </tr>
 
-                                                <tr class="">
+                                                <tr class="" style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td class="">
                                                         <strong>Aadhaar Card</strong><br>
 
@@ -4149,7 +4166,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>PAN Card</strong><br>
 
@@ -4168,7 +4185,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Photograph</strong><br>
 
@@ -4187,7 +4204,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Signature</strong><br>
 
@@ -4205,7 +4222,7 @@ MOBILE RESPONSIVE
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Address (Aadhaar Card/ Electricity Bill / Telephonic
                                                             Bill / Proof of gas connection / Water Bi/ Voter ID
@@ -4225,7 +4242,7 @@ MOBILE RESPONSIVE
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Cancelled Cheque (Authorised Signatory 2)</strong><br>
 
@@ -4245,7 +4262,7 @@ MOBILE RESPONSIVE
                                                 </tr>
 
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Certificate of Incorporation (COI) / Business
                                                             Registration Certificate</strong><br>
@@ -4264,7 +4281,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Memorandum of Association (MOA)</strong><br>
 
@@ -4281,7 +4298,7 @@ MOBILE RESPONSIVE
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Articles of Association (AOA)</strong><br>
 
@@ -4299,7 +4316,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Board Resolution (BR) / Letter of Authorization for
                                                             Signatory</strong><br>
@@ -4355,9 +4372,9 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
-                                                        <strong>List of Directors/Partners/Beneficial Ownership
+                                                        <strong >List of Directors/Partners/Beneficial Ownership
                                                             (BO)</strong><br>
 
                                                         <?php if (!empty($docData['bofile'])):
@@ -4407,6 +4424,25 @@ MOBILE RESPONSIVE
                                                             </a>
                                                             <div id="rentfilepreview" data-fileurl="<?= $rentfilepr ?>">
                                                                 <?= renderFilePreview($rentfilepr) ?>
+                                                            </div>
+                                                        <?php else: ?>
+                                                            <p style="color: #888;">No file uploaded</p>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                </tr>
+
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
+                                                    <td>
+                                                        <strong>Registered Trust Deed Document</strong><br>
+
+                                                        <?php if (!empty($docData['trustdeedfile'])):
+                                                            $trustdeedfilepr = decryptValue($docData['trustdeedfile']); ?>
+                                                            <a href="<?= $trustdeedfilepr ?>" target="_blank">
+                                                                View uploaded file
+                                                            </a>
+                                                            <div id="trustdeedfilepreview"
+                                                                data-fileurl="<?= $trustdeedfilepr ?>">
+                                                                <?= renderFilePreview($trustdeedfilepr) ?>
                                                             </div>
                                                         <?php else: ?>
                                                             <p style="color: #888;">No file uploaded</p>
@@ -5196,7 +5232,7 @@ MOBILE RESPONSIVE
                 'aadhaarpreview', 'personalpanpreview', 'photographpreview',
                 'addressfilepreview', 'coifilepreview', 'moafilepreview',
                 'aoafilepreview', 'brfilepreview', 'udyamfilepreview',
-                'gstinfilepreview', 'bofilepreview', 'rentfilepreview',
+                'gstinfilepreview', 'bofilepreview', 'rentfilepreview','trustdeedfile',
                 'annexurebfilepreview', 'cancelledchequefile', 'aadhaaradnfilepreview', 'personalpanadnfilepreview', 'signatoryphotoadnfilepreview', 'addressadnfilepreview', 'signatorysignfilepreview', 'signatorysignadnfilepreview', 'signphoto1', 'signphoto2', 'sign1', 'sign2'
             ];
 
@@ -5778,6 +5814,172 @@ MOBILE RESPONSIVE
         });
     </script> -->
 
+
+<!-- 🔼🔽 Floating scroll-toggle button (top ↔ bottom) -->
+<style>
+    .scroll-fab {
+        position: fixed !important;
+        right: 22px !important;
+        bottom: 28px !important;
+        z-index: 2147483000 !important;  /* above splash screen + every overlay */
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: none;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: #fff !important;
+        font-size: 22px;
+        line-height: 1;
+        padding: 0;
+        box-shadow: 0 10px 24px rgba(59, 130, 246, 0.40),
+                    0 0 0 4px rgba(59, 130, 246, 0.10);
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+        transition: background 0.2s, transform 0.18s, box-shadow 0.18s;
+    }
+    .scroll-fab.hidden { opacity: 0; pointer-events: none; transform: translateY(12px) scale(0.92); }
+    .scroll-fab:hover {
+        background: linear-gradient(135deg, #2563eb, #1e40af);
+        transform: translateY(-2px) scale(1.04);
+        box-shadow: 0 14px 30px rgba(59, 130, 246, 0.50),
+                    0 0 0 6px rgba(59, 130, 246, 0.12);
+    }
+    .scroll-fab:active { transform: translateY(0) scale(0.96); }
+    .scroll-fab i { line-height: 1; transition: transform 0.3s ease; }
+    @media (max-width: 640px) {
+        .scroll-fab { right: 16px; bottom: 18px; width: 42px; height: 42px; font-size: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .scroll-fab, .scroll-fab i { transition: none; }
+    }
+</style>
+
+<button type="button" id="scrollFab" class="scroll-fab" aria-label="Scroll to top" title="Scroll to top">
+    <i class='bx bx-chevron-up'></i>
+</button>
+
+<script>
+(function () {
+    var fab = document.getElementById('scrollFab');
+    if (!fab) return;
+    var icon = fab.querySelector('i');
+
+    /* threshold for showing the button at all */
+    var SHOW_AT = 220;
+
+    /* ──────────────────────────────────────────────────────────────────
+       This page scrolls inside .bs-stepper-content, NOT on window.
+       Find the real scroll container; fall back to window if absent.
+    ────────────────────────────────────────────────────────────────── */
+    function findScroller() {
+        /* explicit known container first */
+        var el = document.querySelector('.bs-stepper-content');
+        if (el && el.scrollHeight > el.clientHeight + 10) return el;
+
+        /* generic fallback: largest descendant with vertical scroll */
+        var best = null, bestDelta = 0;
+        var all = document.querySelectorAll('div, section, main, article');
+        for (var i = 0; i < all.length; i++) {
+            var e = all[i];
+            var cs = getComputedStyle(e);
+            if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll') continue;
+            var delta = e.scrollHeight - e.clientHeight;
+            if (delta > bestDelta && delta > SHOW_AT) {
+                best = e;
+                bestDelta = delta;
+            }
+        }
+        return best; /* may be null → window */
+    }
+
+    var scroller = null;     /* resolved scroll container (or null = window) */
+
+    function getMax() {
+        if (scroller) return scroller.scrollHeight - scroller.clientHeight;
+        return (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight;
+    }
+    function getY() {
+        if (scroller) return scroller.scrollTop;
+        return window.scrollY || window.pageYOffset || 0;
+    }
+    function scrollToY(y) {
+        try {
+            if (scroller) scroller.scrollTo({ top: y, behavior: 'smooth' });
+            else          window.scrollTo({ top: y, behavior: 'smooth' });
+        } catch (e) {
+            if (scroller) scroller.scrollTop = y;
+            else          window.scrollTo(0, y);
+        }
+    }
+
+    function tick() {
+        /* resolve scroller lazily — content may not exist on first tick */
+        if (!scroller) scroller = findScroller();
+
+        var max = getMax();
+        var y   = getY();
+
+        if (max < SHOW_AT) { fab.classList.add('hidden'); return; }
+        fab.classList.remove('hidden');
+
+        var nearTop = y < (max / 2);
+        if (nearTop) {
+            icon.className = 'bx bx-chevron-down';
+            fab.setAttribute('aria-label', 'Scroll to bottom');
+            fab.setAttribute('title', 'Scroll to bottom');
+            fab.dataset.dir = 'down';
+        } else {
+            icon.className = 'bx bx-chevron-up';
+            fab.setAttribute('aria-label', 'Scroll to top');
+            fab.setAttribute('title', 'Scroll to top');
+            fab.dataset.dir = 'up';
+        }
+    }
+
+    /* rAF-throttled — listen on BOTH window and the discovered scroller */
+    var pending = false;
+    function onScroll() {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(function () { tick(); pending = false; });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', tick, { passive: true });
+    /* attach after DOM is ready so the inner container exists */
+    function attachInnerListener() {
+        if (!scroller) scroller = findScroller();
+        if (scroller && !scroller.__fabHooked) {
+            scroller.__fabHooked = true;
+            scroller.addEventListener('scroll', onScroll, { passive: true });
+        }
+        tick();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', attachInnerListener);
+    } else {
+        attachInnerListener();
+    }
+    window.addEventListener('load', attachInnerListener);
+
+    fab.addEventListener('click', function () {
+        if (!scroller) scroller = findScroller();
+        var target;
+        if (fab.dataset.dir === 'down') {
+            target = scroller ? scroller.scrollHeight : document.documentElement.scrollHeight;
+        } else {
+            target = 0;
+        }
+        scrollToY(target);
+    });
+
+    /* default direction so first click works even before scrolling */
+    fab.dataset.dir = 'down';
+})();
+</script>
 
 </body>
 

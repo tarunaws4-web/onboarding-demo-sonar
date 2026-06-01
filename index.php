@@ -9,6 +9,9 @@ $kyc = $_SESSION['kyc'][$kid] ?? [];
 include 'auth/kms/kms_config.php';
 session_start();
 
+// ini_set('display_errors', 0);
+// error_reporting(E_ALL);
+
 /* ⚙️ Settings — feature flags */
 include 'lib/settings_helper.php';
 
@@ -485,8 +488,8 @@ if (empty($application_id) && ($_SESSION['merchant_info'])) {
 
     /* 1️⃣ create application first */
     $res1 = mysqli_query($mysqli, "
-INSERT INTO business_applications (id,onboarding_step)
-VALUES ('$application_id',0)
+INSERT INTO business_applications (id,onboarding_step,status)
+VALUES ('$application_id',0,'Not Completed')
 ");
 
     if (!$res1) {

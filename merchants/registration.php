@@ -1,11 +1,12 @@
 <?php
 
 ob_start();
-// ini_set('display_errors', 1);
-// error_reporting(E_ALL);
+
 
 session_start();
 require_once '../db.php';
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 
 header('Content-Type: application/json');
 
@@ -16,6 +17,10 @@ include '../auth/kms/kms_helper.php';
 /* full-response columns (auto-migrate once per session) */
 require_once __DIR__ . '/../lib/pg_push_helper.php';
 pg_ensure_response_columns($mysqli);
+
+/* merchant snapshot columns (first_* + last_*) — auto-migrate */
+require_once __DIR__ . '/../lib/merchant_session_helper.php';
+msh_ensure_columns($mysqli);
 
 /* ⚙️ SETTINGS — feature flags */
 require_once __DIR__ . '/../lib/settings_helper.php';
@@ -187,6 +192,17 @@ if ($stmt->execute()) {
 
     /* 📊 record this successful signup for IP throttling */
     sec_log_registration_attempt('success', '', $emailHash, $phoneHash);
+
+    /* 📍 SNAPSHOT — first registration context (immutable) + initial last (same). */
+    try {
+        $regLat = trim((string)($_POST['lat'] ?? ''));
+        $regLng = trim((string)($_POST['lng'] ?? ''));
+        $regCtx = msh_capture_context($regLat, $regLng);
+        msh_save_first_snapshot($mysqli, $newMerchantId, $regCtx);
+        msh_save_last_snapshot ($mysqli, $newMerchantId, $regCtx);
+    } catch (\Throwable $e) {
+        error_log('[registration snapshot] ' . $e->getMessage());
+    }
 
     /* =========================
        🔥 CLEAN SESSION (IMPORTANT)

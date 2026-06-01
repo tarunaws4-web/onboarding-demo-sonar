@@ -10,8 +10,8 @@
 
                 <div class="col-md-6">
                     <label class="form-label">Account Holder Name</label>
-                    <input type="text" class="form-control" id="accountname" value="<?= $appData['accountname'] ?>"
-                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '')">
+                    <input type="text" class="form-control" id="accountname" value="<?= strtoupper($appData['accountname'] ?? '') ?>"
+                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '').toUpperCase()" style="text-transform:uppercase">
                         <div id="accountname-error" class="text-danger small d-none"></div>
                 </div>
 
@@ -35,15 +35,15 @@
 
                 <div class="col-md-6">
                     <label class="form-label">Bank Name</label>
-                    <input type="text" class="form-control" id="bankname" value="<?= $appData['bankname'] ?>"
-                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '')">
+                    <input type="text" class="form-control" id="bankname" value="<?= strtoupper($appData['bankname'] ?? '') ?>"
+                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '').toUpperCase()" style="text-transform:uppercase">
                         <div id="bankname-error" class="text-danger small d-none"></div>
                 </div>
 
                 <div class="col-md-6">
                     <label class="form-label">Branch Name</label>
-                    <input type="text" class="form-control" id="branchname" value="<?= $appData['branchname'] ?>"
-                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '')">
+                    <input type="text" class="form-control" id="branchname" value="<?= strtoupper($appData['branchname'] ?? '') ?>"
+                        onblur="saveField(this)" oninput="this.value = this.value.replace(/[^A-Za-z\s]/g, '').toUpperCase()" style="text-transform:uppercase">
                         <div id="branchname-error" class="text-danger small d-none"></div>
                 </div>
 
