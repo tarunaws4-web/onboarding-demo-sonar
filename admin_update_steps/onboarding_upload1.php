@@ -7,6 +7,7 @@
     <input type="hidden" id="db_udyamfile" value="<?= $docData['udyamfile'] ?>">
     <input type="hidden" id="db_bofile" value="<?= $docData['bofile'] ?>">
     <input type="hidden" id="db_rentfile" value="<?= $docData['rentfile'] ?>">
+    <input type="hidden" id="db_trustdeedfile" value="<?= $docData['trustdeedfile'] ?>">
 
     <div class="mb-3">
         <span class="back-btn" onclick="goPrev(29)">← Back</span>
@@ -24,20 +25,20 @@
 
     $entity = $appData['entity'] ?? '';
 
+    // echo $entity;
+
+
     $allowedDocs = [];
 
     if ($entity === "Proprietorship") {
 
         $allowedDocs = ['udyamfile', 'rentfile'];
-
     } elseif ($entity === "Partnership") {
 
         $allowedDocs = ['brfile', 'bofile', 'rentfile'];
-
     } elseif (in_array($entity, ["LLP", "Pvt. Ltd.", "Public Ltd.", "Trust"])) {
 
-        $allowedDocs = ['coifile', 'moafile', 'aoafile', 'bofile', 'rentfile', 'annexurebfile'];
-
+        $allowedDocs = ['coifile', 'moafile', 'aoafile', 'bofile', 'rentfile', 'annexurebfile', 'trustdeedfile'];
     }
 
     // helper function
@@ -48,6 +49,73 @@
 
     ?>
 
+    <!-- trust deed file -->
+    <?php if (allow('trustdeedfile', $allowedDocs)): ?>
+        <!-- COI -->
+        <div id="doc_trustdeed" class="doc-block" data-doc="trustdeedfile">
+
+            <h5 class="doc_title">Upload Trust Deed</h5>
+
+            <p class="text-muted mb-3">
+                Upload your registered Trust Deed containing trust and trustee details.
+            </p>
+
+            <label class="form-label">Registered Trust Deed Certificate</label>
+
+            <div class="docui-row">
+
+                <div class="docui-upload">
+
+                    <input type="file" id="trustdeedfile" name="trustdeedfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
+                        onchange="previewAndUpload(this,'trustdeedfilepreview','trustdeedfile')">
+
+                    <p class="docui-text">
+
+                        Drag files here or
+                        <span class="docui-link" onclick="document.getElementById('trustdeedfile').click()">Upload</span>
+
+                    </p>
+
+                </div>
+
+
+                <div id="trustdeedfilepreview" class="docui-preview">
+
+                    <?php
+
+
+                    if (!empty($docData['trustdeedfile'])) {
+
+                        $ext = strtolower(pathinfo($docData['trustdeedfile'], PATHINFO_EXTENSION));
+                        $name = basename($docData['trustdeedfile']);
+
+                        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) { ?>
+
+                            <img src="<?= $docData['trustdeedfile'] ?>">
+                            <div class="docui-filename"><?= $name ?></div>
+
+                        <?php } else { ?>
+
+                            <div class="docui-pdf">📄</div>
+                            <div class="docui-filename"><?= $name ?></div>
+                            <a href="<?= $docData['trustdeedfile'] ?>" target="_blank">View Document</a>
+
+                    <?php }
+                    }
+
+                    ?>
+
+                </div>
+
+            </div>
+
+            <div id="TrustdeedMsg" class="text-danger small mt-2 doc-error"></div>
+
+            <div class="docui-divider"></div>
+
+        </div>
+    <?php endif; ?>
+    <!--  -->
     <?php if (allow('coifile', $allowedDocs)): ?>
         <!-- COI -->
         <div id="doc_coi" class="doc-block" data-doc="coifile">
@@ -81,6 +149,7 @@
 
                     <?php
 
+
                     if (!empty($docData['coifile'])) {
 
                         $ext = strtolower(pathinfo($docData['coifile'], PATHINFO_EXTENSION));
@@ -97,8 +166,7 @@
                             <div class="docui-filename"><?= $name ?></div>
                             <a href="<?= $docData['coifile'] ?>" target="_blank">View Document</a>
 
-                        <?php }
-
+                    <?php }
                     }
 
                     ?>
@@ -162,8 +230,7 @@
                             <div class="docui-filename"><?= $name ?></div>
                             <a href="<?= $docData['moafile'] ?>" target="_blank">View Document</a>
 
-                        <?php }
-
+                    <?php }
                     }
 
                     ?>
@@ -227,8 +294,7 @@
                             <div class="docui-filename"><?= $name ?></div>
                             <a href="<?= $docData['aoafile'] ?>" target="_blank">View Document</a>
 
-                        <?php }
-
+                    <?php }
                     }
 
                     ?>
@@ -286,8 +352,7 @@
                             <div class="docui-filename"><?= $name ?></div>
                             <a href="<?= $docData['brfile'] ?>" target="_blank">View Document</a>
 
-                        <?php }
-
+                    <?php }
                     }
 
                     ?>
@@ -307,7 +372,7 @@
         <div id="doc_udyam" class="doc-block" data-doc="udyamfile">
 
             <h5 class="doc_title">Upload UDYAM Certificate</h5>
- 
+
             <label class="form-label">UDYAM Registration Certificate</label>
 
             <div class="docui-row">
@@ -345,8 +410,7 @@
                             <div class="docui-filename"><?= $name ?></div>
                             <a href="<?= $docData['udyamfile'] ?>" target="_blank">View Document</a>
 
-                        <?php }
-
+                    <?php }
                     }
 
                     ?>
@@ -368,11 +432,11 @@
 
             <h5 class="doc_title">Upload Directors / Partners List</h5>
 
-            <label class="form-label"><?= (strtolower($entity) == "trust") 
+            <label class="form-label"><?= (strtolower($entity) == "trust")
 
-    ? "Trustees / Settlor / Beneficiaries" 
+                                            ? "Trustees / Settlor / Beneficiaries"
 
-    : "Directors / Partners / BO"; ?> </label>
+                                            : "Directors / Partners / BO"; ?></label>
 
             <div class="docui-row">
 
@@ -409,8 +473,7 @@
                             <div class="docui-filename"><?= $name ?></div>
                             <a href="<?= $docData['bofile'] ?>" target="_blank">View Document</a>
 
-                        <?php }
-
+                    <?php }
                     }
 
                     ?>
@@ -468,8 +531,7 @@
                             <div class="docui-filename"><?= $name ?></div>
                             <a href="<?= $docData['rentfile'] ?>" target="_blank">View Document</a>
 
-                        <?php }
-
+                    <?php }
                     }
 
                     ?>

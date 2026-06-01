@@ -72,6 +72,7 @@ $fileFields = [
     'businesspanfile',
     'bofile',
     'rentfile',
+    'trustdeedfile',
     'annexurebfile',
     'cancelledchequefile',
     'aadhaaradnfile',

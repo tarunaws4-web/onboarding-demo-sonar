@@ -262,7 +262,8 @@ $data = [
     "businesspanfile" => fileUrl($doc['businesspanfile']),
     "bofile" => fileUrl($doc['bofile']),
     "rentfile" => fileUrl($doc['rentfile']),
-    "annexurebfile" => fileUrl($doc['annexurebfile'])
+    "annexurebfile" => fileUrl($doc['annexurebfile']),
+    "trustdeedfile" => fileUrl($doc['trustdeedfile'])
 
 ];
 

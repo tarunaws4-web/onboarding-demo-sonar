@@ -892,7 +892,7 @@ const stepFieldMap = {
     // 28: ["businesspanfile"],
 
     /* 🔥 ALL DOCUMENTS */
-    29: ["coifile", "moafile", "aoafile", "brfile", "bofile", "rentfile"],
+    29: ["coifile", "moafile", "aoafile", "brfile", "bofile", "rentfile", "trustdeedfile"],
 
     /* COMPANY DOCS (backup validation) */
     30: ["moafile"],
@@ -968,6 +968,7 @@ const fieldLabelMap = {
     rentfile: "Rent Agreement",
 
     annexurebfile: "Annexure B (Declarations)",
+    trustdeedfile : "Trust Deed (Declarations)",
 
     fullnameadn: "Director Name",
     numberadn: "Director Mobile",
@@ -4777,6 +4778,7 @@ function validateDocsByEntity(entity) {
         check("bofile");
         check("rentfile");
         check('annexurebfile');
+        check('trustdeedfile');
     }
 
     return errors;
@@ -5580,7 +5582,8 @@ function loadEntityDocuments() {
         br: false,
         udyam: false,
         bo: false,
-        rent: false
+        rent: false,
+        trustdeed:false
     };
 
     if (entity === "Proprietorship") {
@@ -5615,6 +5618,7 @@ function loadEntityDocuments() {
         docs.coi = true;
         docs.bo = true;
         docs.rent = true;
+        docs.trustdeed = true;
     }
     
 
@@ -5654,7 +5658,8 @@ function validateStep29Docs() {
         brfile: "BrMsg",
         udyamfile: "UdyamMsg",
         bofile: "BoMsg",
-        rentfile: "RentMsg"
+        rentfile: "RentMsg",
+        trustdeedfile : "TrustdeedMsg"
     }
 
     /* clear old errors */
@@ -5719,6 +5724,7 @@ function validateStep29Docs() {
         check("bofile")
         check("rentfile")
         check("coifile")
+        check("trustdeedfile")
     }
 
     return valid
@@ -6035,6 +6041,8 @@ async function loadKycPreview() {
         loadFilePreview("bofilepreview_file", data.bofile);
         loadFilePreview("rentfilepreview_file", data.rentfile);
         loadFilePreview("annexurebfilepreview_file", data.annexurebfile);
+        loadFilePreview("trustdeedfilepreview_file", data.trustdeedfile);
+
 
         loadFilePreview("signphoto1_file", data.photograph);
         loadFilePreview("sign1_file", data.signatorysignfile);
