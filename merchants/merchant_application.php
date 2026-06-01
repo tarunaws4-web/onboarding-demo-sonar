@@ -3804,6 +3804,23 @@ MOBILE RESPONSIVE
                                                         </td>
                                                     </tr>
                                                     <tr>
+                                                        <td>Registered Trust Deed Document</td>
+                                                        <td>
+                                                            <div id="trustdeedfilepreview">
+                                                                <?php if (!empty($docData['trustdeedfile'])):
+                                                                    $trustdeedfile = decryptValue($docData['trustdeedfile']); ?>
+                                                                    <p>
+                                                                        <a href="<?= $trustdeedfile ?>" target="_blank">
+                                                                            View uploaded file
+                                                                        </a>
+                                                                    </p>
+                                                                <?php else: ?>
+                                                                    <p style="color: #888;">No file uploaded</p>
+                                                                <?php endif; ?>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
                                                         <td>ANNEXURE B Form with Signature and Stamp</td>
                                                         <td>
                                                             <div id="annexurebfilepreview">
@@ -4407,6 +4424,25 @@ MOBILE RESPONSIVE
                                                             </a>
                                                             <div id="rentfilepreview" data-fileurl="<?= $rentfilepr ?>">
                                                                 <?= renderFilePreview($rentfilepr) ?>
+                                                            </div>
+                                                        <?php else: ?>
+                                                            <p style="color: #888;">No file uploaded</p>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                </tr>
+
+                                                <tr>
+                                                    <td>
+                                                        <strong>Registered Trust Deed Document</strong><br>
+
+                                                        <?php if (!empty($docData['trustdeedfile'])):
+                                                            $trustdeedfilepr = decryptValue($docData['trustdeedfile']); ?>
+                                                            <a href="<?= $trustdeedfilepr ?>" target="_blank">
+                                                                View uploaded file
+                                                            </a>
+                                                            <div id="trustdeedfilepreview"
+                                                                data-fileurl="<?= $trustdeedfilepr ?>">
+                                                                <?= renderFilePreview($trustdeedfilepr) ?>
                                                             </div>
                                                         <?php else: ?>
                                                             <p style="color: #888;">No file uploaded</p>

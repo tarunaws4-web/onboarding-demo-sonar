@@ -422,6 +422,12 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                     </td>
                 </tr>
                 <tr>
+                    <td>Registered Trust Deed Document</td>
+                    <td>
+                        <div id="trustdeedfilepreview_file" class="file-finalpreview"></div>
+                    </td>
+                </tr>
+                <tr>
                     <td>ANNEXURE B Form with Signature and Stamp</td>
                     <td>
                         <div id="annexurebfilepreview_file" class="file-finalpreview"></div>
