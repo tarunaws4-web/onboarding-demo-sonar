@@ -1,12 +1,13 @@
 <?php
 
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
+
 session_start();
 
 header('Content-Type: application/json');
 
 include '../db.php';
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 /* 🔥 NEW ADD */
 include '../auth/kms/kms_config.php';
@@ -107,7 +108,7 @@ foreach ($fileFields as $field) {
             case 'businesspanfile': $alias = 'businesspan'; break;
             case 'bofile': $alias = 'bo'; break;
             case 'rentfile': $alias = 'rent'; break;
-            case 'trustdeedfile': $alias = 'trsutdeed'; break;
+            case 'trustdeedfile': $alias = 'trustdeed'; break;
             case 'annexurebfile': $alias = 'annexureb'; break;
             case 'cancelledchequefile': $alias = 'cheque'; break;
 
