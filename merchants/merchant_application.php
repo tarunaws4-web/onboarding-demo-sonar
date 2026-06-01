@@ -5232,7 +5232,7 @@ MOBILE RESPONSIVE
                 'aadhaarpreview', 'personalpanpreview', 'photographpreview',
                 'addressfilepreview', 'coifilepreview', 'moafilepreview',
                 'aoafilepreview', 'brfilepreview', 'udyamfilepreview',
-                'gstinfilepreview', 'bofilepreview', 'rentfilepreview',
+                'gstinfilepreview', 'bofilepreview', 'rentfilepreview','trustdeedfile',
                 'annexurebfilepreview', 'cancelledchequefile', 'aadhaaradnfilepreview', 'personalpanadnfilepreview', 'signatoryphotoadnfilepreview', 'addressadnfilepreview', 'signatorysignfilepreview', 'signatorysignadnfilepreview', 'signphoto1', 'signphoto2', 'sign1', 'sign2'
             ];
 

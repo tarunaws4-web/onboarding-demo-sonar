@@ -53,13 +53,11 @@ if (!in_array(strtolower($parts['scheme']), ['https'], true)) {
    source of truth (https-only). */
 $allowedHosts = [
     'imoneypg-uat-static-onboarding.s3.ap-south-1.amazonaws.com',
-<<<<<<< HEAD
     'https://kyc.imoneypg.com/',
     'https://kyc.imoneypg.com/onboarding-data/',
     'https://kyc.imoneypg.com/onboarding-data',
 'https://kyc.imoneypg.com/onboarding-data/',
-=======
->>>>>>> master
+
     'imoneypg-uat-static-onboarding.s3.amazonaws.com',
     'kyc.imoneypg.com',
     'uat-static.imoneypg.com',
