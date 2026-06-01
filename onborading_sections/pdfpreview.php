@@ -421,8 +421,8 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                         <div id="rentfilepreview_file" class="file-finalpreview"></div>
                     </td>
                 </tr>
-                <tr>
-                    <td style="<?= $isProprietorship ? 'display:none;' : '' ?>">Registered Trust Deed Document</td>
+                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
+                    <td >Registered Trust Deed Document</td>
                     <td>
                         <div id="trustdeedfilepreview_file" class="file-finalpreview"></div>
                     </td>
