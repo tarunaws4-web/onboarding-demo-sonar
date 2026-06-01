@@ -1,12 +1,14 @@
 <?php
 
-// error_reporting(E_ALL);
-// ini_set('display_errors', 1);
+
 session_start();
 
 header('Content-Type: application/json');
 
 include '../db.php';
+
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 /* 🔥 NEW ADD */
 include '../auth/kms/kms_config.php';
