@@ -3803,7 +3803,7 @@ MOBILE RESPONSIVE
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                    <tr>
+                                                    <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                         <td>Registered Trust Deed Document</td>
                                                         <td>
                                                             <div id="trustdeedfilepreview">
@@ -4281,7 +4281,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Memorandum of Association (MOA)</strong><br>
 
@@ -4298,7 +4298,7 @@ MOBILE RESPONSIVE
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Articles of Association (AOA)</strong><br>
 
@@ -4372,9 +4372,9 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
-                                                        <strong>List of Directors/Partners/Beneficial Ownership
+                                                        <strong >List of Directors/Partners/Beneficial Ownership
                                                             (BO)</strong><br>
 
                                                         <?php if (!empty($docData['bofile'])):
@@ -4431,7 +4431,7 @@ MOBILE RESPONSIVE
                                                     </td>
                                                 </tr>
 
-                                                <tr>
+                                                <tr style="<?= $isProprietorship ? 'display:none;' : '' ?>">
                                                     <td>
                                                         <strong>Registered Trust Deed Document</strong><br>
 
