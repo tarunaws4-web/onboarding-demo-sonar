@@ -85,14 +85,17 @@ if (empty($application_id) || !preg_match('/^[a-zA-Z0-9_\-]+$/', $application_id
     sendJson(400, ['status' => 'error', 'message' => 'X-Application-ID missing or invalid']);
 }
 
+// first decrypt pg_merchant_id
+$decapplication_id = kmsDecrypt($application_id);
+
 /* ============================================================
    3️⃣  DB SE FETCH + DECRYPT + BHEJO
 ============================================================ */
-$stmt = $mysqli->prepare("SELECT * FROM business_applications WHERE id = ? LIMIT 1");
+$stmt = $mysqli->prepare("SELECT * FROM business_applications WHERE pg_merchant_id = ? LIMIT 1");
 if (!$stmt) {
     sendJson(500, ['status' => 'error', 'message' => 'DB error']);
 }
-$stmt->bind_param("s", $application_id);
+$stmt->bind_param("s", $decapplication_id);
 $stmt->execute();
 $row = $stmt->get_result()->fetch_assoc();
 $stmt->close();
