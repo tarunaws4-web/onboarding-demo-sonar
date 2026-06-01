@@ -197,6 +197,7 @@ if ($tech_last_name === '') $tech_last_name = $tech_first_name;
 
 /* ============ Build same payload as final_submit.php ============ */
 $techPayload = [
+    "emp_id"        => $application_id,
     "email"         => $tech_email,
     "first_name"    => $tech_first_name,
     "last_name"     => $tech_last_name,
