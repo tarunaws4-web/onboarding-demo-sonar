@@ -116,6 +116,8 @@ foreach ($fieldsToSave as $field) {
     $data[$field] = isset($row[$field]) ? kmsDecrypt($row[$field]) : '';
 }
 
+
+
 sendJson(200, [
     'status'  => 'success',
     'payload' => $data
