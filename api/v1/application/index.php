@@ -91,7 +91,7 @@ $decapplication_id = kmsDecrypt($application_id);
 /* ============================================================
    3️⃣  DB SE FETCH + DECRYPT + BHEJO
 ============================================================ */
-$stmt = $mysqli->prepare("SELECT * FROM business_applications WHERE pg_merchant_id = ? LIMIT 1");
+$stmt = $mysqli->prepare("SELECT * FROM business_applications WHERE pg_merchant_id = ? OR id = ? LIMIT 1");
 if (!$stmt) {
     sendJson(500, ['status' => 'error', 'message' => 'DB error']);
 }
