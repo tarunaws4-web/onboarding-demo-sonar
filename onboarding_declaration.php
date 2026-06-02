@@ -235,11 +235,11 @@
             <!-- Upload signed form -->
 
             <label class="form-label fw-semibold">
-                Upload Signed Annexure B
+                Upload Signed Annexure B <span class="text-danger">*</span>
             </label>
             <div class="upload-box">
                 <input type="file" id="annexurebfile" name="annexurebfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
-                    onchange="previewAndUpload(this,'annexurebfilepreview','annexurebfile')">
+                    onchange="previewAndUpload(this,'annexurebfilepreview','annexurebfile'); document.getElementById('UploadtMsg').innerText='';">
                 <p class="upload-text">
                     Drag file here or
                     <span class="upload-link" onclick="document.getElementById('annexurebfile').click()">
@@ -247,6 +247,9 @@
                     </span>
                 </p>
             </div>
+
+            <!-- hidden marker — non-empty when a previously saved annexure exists -->
+            <input type="hidden" id="db_annexurebfile" value="<?= !empty($docData['annexurebfile']) ? '1' : '' ?>">
 
             <!-- preview -->
             <div id="annexurebfilepreview" class="file-preview">
@@ -268,7 +271,27 @@
                 } ?>
             </div>
             <div id="UploadtMsg" class="text-danger small mt-2"></div>
-            <button class="btn btn-primary im-button mt-3" onclick="goNext(39)">
+            <button class="btn btn-primary im-button mt-3" onclick="validateAnnexureB() && goNext(39)">
                 Continue
             </button>
+
+            <script>
+            /* validate that signed Annexure B is uploaded (or was previously uploaded) */
+            function validateAnnexureB() {
+                var f  = document.getElementById('annexurebfile');
+                var db = document.getElementById('db_annexurebfile');
+                var msg = document.getElementById('UploadtMsg');
+                var hasNew = f && f.files && f.files.length > 0;
+                var hasOld = db && db.value.trim() !== '';
+                if (!hasNew && !hasOld) {
+                    if (msg) msg.innerText = 'Please upload the signed Annexure B before continuing.';
+                    /* gentle scroll to the upload box */
+                    var box = document.querySelector('#step39 .upload-box');
+                    if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return false;
+                }
+                if (msg) msg.innerText = '';
+                return true;
+            }
+            </script>
         </div>
