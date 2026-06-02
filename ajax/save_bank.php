@@ -88,7 +88,7 @@ branchname=?,
 accountnumber=?,
 ifsccode=?,
 accounttype=?,
-onboarding_step=4
+onboarding_step=GREATEST(COALESCE(onboarding_step,0), 3)
 
 WHERE id=?
 ");

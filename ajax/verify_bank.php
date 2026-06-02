@@ -69,6 +69,28 @@ if (!empty($errors)) {
     exit;
 }
 
+/* ============================================================
+   📍 Step checkpoint — request reached bank-verify, mark step 3
+   regardless of whether verification ultimately passes. Idempotent
+   via GREATEST so a later step (4/5) can't be overwritten back.
+============================================================ */
+try {
+    $stStep = $mysqli->prepare("
+        UPDATE business_applications
+           SET onboarding_step = GREATEST(COALESCE(onboarding_step,0), 3)
+         WHERE id = ?
+         LIMIT 1
+    ");
+    if ($stStep) {
+        $stStep->bind_param("s", $application_id);
+        $stStep->execute();
+        $stStep->close();
+    }
+} catch (\Throwable $e) {
+    /* silent — step update failure must not break the verify flow */
+    error_log('[VERIFY-BANK step3] ' . $e->getMessage());
+}
+
 
 /* ============================================================
    🚧 PENNY-DROP API CALL (PLACEHOLDER)
@@ -120,7 +142,7 @@ try {
             accounttype      = ?,
             bankverification = ?,
             bankcomment      = NULL,
-            onboarding_step  = GREATEST(COALESCE(onboarding_step,0), 4)
+            onboarding_step  = GREATEST(COALESCE(onboarding_step,0), 3)
         WHERE id = ?
     ");
 
