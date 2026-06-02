@@ -25,8 +25,11 @@ require_perm('view_merchant_sessions', 'merchants-list.php');
 })();
 
 /* Convenience flags for action buttons in the table below. */
+require_once __DIR__ . '/lib/settings_helper.php';
+$deleteButtonsEnabled = setting_is_on('enable_delete_buttons');
+
 $canPushMerchant     = has_perm('act_push_merchant');
-$canDeleteMerchant   = has_perm('act_delete_merchant');
+$canDeleteMerchant   = has_perm('act_delete_merchant') && $deleteButtonsEnabled;
 $canForceLogout      = has_perm('act_force_logout');
 $canBlockMerchant    = has_perm('act_block_merchant');
 $canViewMerchantInfo = has_perm('act_view_merchant_info');

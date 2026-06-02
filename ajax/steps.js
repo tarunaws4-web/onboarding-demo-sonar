@@ -815,13 +815,43 @@ function previewAndUpload(input, previewId, field) {
 
 
 // fetch IFSC Code
+/* small helper — show a status pill below the IFSC input */
+function _ifscStatus(state, text) {
+    const errEl = document.getElementById("ifscerror");
+    const okEl  = document.getElementById("ifscsuccess");
+    if (!okEl || !errEl) return;
+    if (state === "loading") {
+        errEl.innerText = "";
+        okEl.innerHTML  = '<i class="bx bx-loader-alt bx-spin" style="vertical-align:-2px;margin-right:4px"></i>'
+                        + '<span style="color:#1d4ed8;font-weight:600">' + (text || "Fetching bank details…") + '</span>';
+    } else if (state === "ok") {
+        errEl.innerText = "";
+        okEl.innerHTML  = '<i class="bx bx-check-circle" style="vertical-align:-2px;margin-right:4px;color:#16a34a"></i>'
+                        + '<span style="color:#15803d;font-weight:600">' + (text || "Bank detected") + '</span>';
+    } else if (state === "err") {
+        okEl.innerHTML  = "";
+        errEl.innerText = text || "Invalid IFSC";
+    } else {
+        okEl.innerHTML  = "";
+        errEl.innerText = "";
+    }
+}
+
+/* re-entrancy guard — don't fire two parallel fetches for the same code */
+let _ifscPending = "";
+
 function fetchIFSC(input) {
     let ifsc = input.value.trim().toUpperCase();
     document.getElementById("ifsccode").value = ifsc;
     if (ifsc.length !== 11) {
-        document.getElementById("ifscerror").innerText = "Invalid IFSC format";
+        _ifscStatus("err", "Invalid IFSC format");
         return;
     }
+    if (_ifscPending === ifsc) return;   /* already fetching this code */
+    _ifscPending = ifsc;
+
+    _ifscStatus("loading", "Fetching bank details…");
+
     fetch("https://ifsc.razorpay.com/" + ifsc)
         .then(res => {
             if (!res.ok) {
@@ -834,19 +864,16 @@ function fetchIFSC(input) {
             let branch = document.getElementById("branchname");
             bank.value   = (data.BANK   || '').toString().toUpperCase();
             branch.value = (data.BRANCH || '').toString().toUpperCase();
-            /* clear error */
-            document.getElementById("ifscerror").innerText = "";
-            document.getElementById("ifscsuccess").innerText = "Bank detected";
+            _ifscStatus("ok", "Bank detected · " + (bank.value || "—"));
             /* auto save */
             saveField(document.getElementById("ifsccode"));
             saveField(bank);
             saveField(branch);
         })
         .catch(err => {
-            // console.log(err);
-            // document.getElementById("ifscerror").innerText = "Invalid IFSC Code";
-            document.getElementById("ifscsuccess").innerText = "";
-        });
+            _ifscStatus("err", "Could not fetch bank details — check the IFSC code");
+        })
+        .finally(() => { _ifscPending = ""; });
 }
 
 // save data in DB for bank account

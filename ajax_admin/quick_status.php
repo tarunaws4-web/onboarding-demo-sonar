@@ -1,0 +1,175 @@
+<?php
+/**
+ * ============================================================================
+ *  Quick-status update — called from the "Quick Status" modal on
+ *  merchants-list.php.
+ *
+ *  Sets these PLAIN-TEXT columns on business_applications:
+ *      status, kycverification, documentsverification, bankverification
+ *      coment, kyccomment, documentscomment, bankcomment
+ *
+ *  Plain text matches existing flow (ajax_admin/final_submit.php +
+ *  admin_update_steps/onboarding_form_test.php). Badge logic in
+ *  merchants-list.php compares against literal strings, so values
+ *  MUST be stored plain.
+ *
+ *  Audit-logged. Permission-gated (act_edit_merchant).
+ * ============================================================================ */
+
+session_start();
+header('Content-Type: application/json');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+
+require_once __DIR__ . '/../db.php';
+require_once __DIR__ . '/../audit/audit_helper.php';
+require_once __DIR__ . '/../lib/permissions_helper.php';
+perm_ensure_schema();
+
+/* 🔐 logged-in staff with edit perm */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+    echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
+    exit;
+}
+if (!has_perm('act_edit_merchant')) {
+    http_response_code(403);
+    echo json_encode(['status' => 'error', 'message' => "You don't have permission to update merchant status."]);
+    exit;
+}
+
+$adminEmail     = $_SESSION['user']['email'] ?? 'unknown';
+$application_id = trim($_POST['application_id'] ?? $_POST['id'] ?? '');
+
+if ($application_id === '') {
+    echo json_encode(['status' => 'error', 'message' => 'application_id required']);
+    exit;
+}
+
+/* Allowed dropdown values — matches onboarding_form_test.php. */
+$ALLOWED = [
+    'Not Completed', 'In Review', 'Verified', 'Cancelled',
+    'Pending', 'Documents not completed', 'Approved', 'Rejected'
+];
+
+$selectFields = ['status', 'kycverification', 'documentsverification', 'bankverification'];
+$commentFields = ['coment', 'kyccomment', 'documentscomment', 'bankcomment'];
+
+$payload = [];
+foreach ($selectFields as $f) {
+    if (!isset($_POST[$f])) continue;
+    $v = trim((string) $_POST[$f]);
+    if ($v !== '' && !in_array($v, $ALLOWED, true)) {
+        echo json_encode(['status' => 'error', 'message' => "Invalid value for {$f}."]);
+        exit;
+    }
+    $payload[$f] = $v;
+}
+foreach ($commentFields as $f) {
+    if (!isset($_POST[$f])) continue;
+    $payload[$f] = trim((string) $_POST[$f]);
+}
+
+/* 🔁 Re-onboard checkbox — when admin wants the merchant to redo the whole
+   onboarding flow, we reset onboarding_step to 0 (and optionally reset the
+   four verification flags to 'Not Completed' so the funnel reflects reality). */
+$reonboard = isset($_POST['reonboard']) && in_array((string)$_POST['reonboard'], ['1','on','true','yes'], true);
+if ($reonboard) {
+    $payload['onboarding_step']       = '0';   /* will be bound as int below */
+    /* If admin didn't explicitly set these statuses, blank them so the
+       merchant re-runs each step from scratch. Comments are left alone. */
+    foreach (['status','kycverification','documentsverification','bankverification'] as $f) {
+        if (!isset($payload[$f]) || $payload[$f] === '') {
+            $payload[$f] = 'Not Completed';
+        }
+    }
+}
+
+if (empty($payload)) {
+    echo json_encode(['status' => 'error', 'message' => 'Nothing to update.']);
+    exit;
+}
+
+/* ─── fetch current row for audit "before" + existence check ─── */
+$cur = null;
+$selectAllowed = array_merge($selectFields, $commentFields, ['onboarding_step']);
+$colsSql = implode(',', array_map(function ($c) { return "`$c`"; }, $selectAllowed));
+$st = $mysqli->prepare("SELECT id, $colsSql FROM business_applications WHERE id = ? LIMIT 1");
+if ($st) {
+    $st->bind_param("s", $application_id);
+    $st->execute();
+    $cur = $st->get_result()->fetch_assoc();
+    $st->close();
+}
+if (!$cur) {
+    echo json_encode(['status' => 'error', 'message' => 'Application not found.']);
+    exit;
+}
+
+/* ─── build dynamic UPDATE ─── */
+$sets   = [];
+$types  = '';
+$params = [];
+foreach ($payload as $col => $val) {
+    $sets[]   = "`$col` = ?";
+    if ($col === 'onboarding_step') {
+        $types   .= 'i';
+        $params[] = (int) $val;
+    } else {
+        $types   .= 's';
+        $params[] = $val;
+    }
+}
+$types   .= 's';
+$params[] = $application_id;
+
+$sql = "UPDATE business_applications SET " . implode(', ', $sets) . " WHERE id = ? LIMIT 1";
+
+try {
+    $u = $mysqli->prepare($sql);
+    if (!$u) {
+        echo json_encode(['status' => 'error', 'message' => 'DB prepare failed.']);
+        exit;
+    }
+    $u->bind_param($types, ...$params);
+    $u->execute();
+    $affected = $u->affected_rows;
+    $u->close();
+
+    /* Audit log — before + after diff for the touched columns. */
+    try {
+        $before = [];
+        $after  = [];
+        foreach ($payload as $col => $val) {
+            $before[$col] = (string)($cur[$col] ?? '');
+            $after[$col]  = (string) $val;
+        }
+        createAuditLog(
+            $mysqli,
+            $application_id,
+            $adminEmail,
+            $reonboard ? 'REONBOARD_RESET' : 'QUICK_STATUS_UPDATE',
+            'business_applications',
+            $application_id,
+            json_encode([
+                'reonboard' => $reonboard,
+                'before'    => $before,
+                'after'     => $after,
+            ], JSON_UNESCAPED_UNICODE),
+            ''
+        );
+    } catch (\Throwable $e) {
+        error_log('[quick_status audit] ' . $e->getMessage());
+    }
+
+    echo json_encode([
+        'status'         => 'success',
+        'message'        => 'Status updated.',
+        'application_id' => $application_id,
+        'affected'       => $affected,
+        'updated_fields' => array_keys($payload),
+        'updated_values' => $payload,
+    ], JSON_UNESCAPED_UNICODE);
+
+} catch (\Throwable $e) {
+    error_log('[quick_status] ' . $e->getMessage());
+    echo json_encode(['status' => 'error', 'message' => 'Update failed.']);
+}

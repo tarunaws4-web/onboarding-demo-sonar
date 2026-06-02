@@ -182,6 +182,27 @@ if (!empty($uploadedFiles)) {
     }
 }
 
+/* 📍 If the cancelled-cheque file was uploaded in this batch, mark
+   onboarding_step = 3 (bank step reached). Idempotent via GREATEST so a
+   later step can't be regressed. */
+if (!empty($uploadedFiles['cancelledchequefile'])) {
+    try {
+        $stChq = $mysqli->prepare("
+            UPDATE business_applications
+               SET onboarding_step = GREATEST(COALESCE(onboarding_step,0), 3)
+             WHERE id = ?
+             LIMIT 1
+        ");
+        if ($stChq) {
+            $stChq->bind_param("s", $application_id);
+            $stChq->execute();
+            $stChq->close();
+        }
+    } catch (\Throwable $e) {
+        error_log('[upload_document cheque step3] ' . $e->getMessage());
+    }
+}
+
 /* response */
 
 echo json_encode([
