@@ -44,7 +44,8 @@
                 <div class="col-md-6">
                     <label class="form-label">IFSC Code</label>
                     <input type="text" class="form-control" id="ifsccode" placeholder="SBIN0001234"
-                        value="<?= $appData['ifsccode'] ?>" oninput="this.value=this.value.toUpperCase()"
+                        value="<?= $appData['ifsccode'] ?>"
+                        oninput="this.value=this.value.toUpperCase(); if(this.value.length===11) fetchIFSC(this);"
                         onblur="fetchIFSC(this)" maxlength="11">
                     <p class="text-danger" id="ifscerror"></p>
                     <p class="text-success" id="ifscsuccess"></p>
