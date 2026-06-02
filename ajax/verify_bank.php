@@ -119,7 +119,8 @@ try {
             branchname       = ?,
             accounttype      = ?,
             bankverification = ?,
-            bankcomment      = NULL
+            bankcomment      = NULL,
+            onboarding_step  = GREATEST(COALESCE(onboarding_step,0), 4)
         WHERE id = ?
     ");
 

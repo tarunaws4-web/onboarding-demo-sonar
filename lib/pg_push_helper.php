@@ -35,19 +35,23 @@ if (!function_exists('pg_ensure_response_columns')) {
         if (!empty($_SESSION['__pg_resp_cols_ok'])) return;
 
         $todo = [
-            ['table' => 'merchant_info',           'column' => 'merchant_create_pg_response'],
-            ['table' => 'business_applications',   'column' => 'application_create_pg_response'],
-            ['table' => 'business_applications',   'column' => 'merchant_on_pg_response'],
+            ['table' => 'merchant_info',         'column' => 'merchant_create_pg_response', 'type' => 'LONGTEXT NULL'],
+            ['table' => 'business_applications', 'column' => 'application_create_pg_response', 'type' => 'LONGTEXT NULL'],
+            ['table' => 'business_applications', 'column' => 'merchant_on_pg_response',    'type' => 'LONGTEXT NULL'],
+            /* tech-push merchant_id mapping + dedicated response capture */
+            ['table' => 'business_applications', 'column' => 'pg_merchant_id',             'type' => 'VARCHAR(80) NULL'],
+            ['table' => 'business_applications', 'column' => 'pg_merchant_response',       'type' => 'LONGTEXT NULL'],
+            ['table' => 'business_applications', 'column' => 'pg_merchant_response_time',  'type' => 'DATETIME NULL'],
         ];
 
         try {
             foreach ($todo as $row) {
-                $t = $row['table']; $c = $row['column'];
+                $t = $row['table']; $c = $row['column']; $ty = $row['type'] ?? 'LONGTEXT NULL';
                 $r = @mysqli_query($mysqli, "SHOW COLUMNS FROM `$t` LIKE '$c'");
                 $has = ($r && mysqli_num_rows($r) > 0);
                 if ($r) mysqli_free_result($r);
                 if (!$has) {
-                    @mysqli_query($mysqli, "ALTER TABLE `$t` ADD COLUMN `$c` LONGTEXT NULL");
+                    @mysqli_query($mysqli, "ALTER TABLE `$t` ADD COLUMN `$c` $ty");
                 }
             }
             $_SESSION['__pg_resp_cols_ok'] = 1;

@@ -470,12 +470,12 @@
                 <div class="d-grid gap-3">
 
                     <button class="btn btn-primary rounded-pill py-2 fw-semibold premium-btn-primary "
-                        onclick="goNext(7)">
+                        onclick="saveOnboardingStep(2); goNext(7)">
                         + Add Signatory
                     </button>
 
                     <button class="btn rounded-pill py-2 fw-semibold premium-btn-secondary skipBtn"
-                        onclick="skipSection()">
+                        onclick="saveOnboardingStep(2); skipSection()">
                         Skip for now
                     </button>
 

@@ -32,13 +32,15 @@ require_once __DIR__ . '/lib/permissions_helper.php';
 perm_ensure_schema();
 require_once __DIR__ . '/lib/pg_push_helper.php';
 pg_ensure_response_columns($mysqli);
+require_once __DIR__ . '/lib/settings_helper.php';
+$deleteButtonsEnabled = setting_is_on('enable_delete_buttons');
 /* No redirect target → inline 403 deny page if the user lacks the perm.
    (Redirecting to admin_login.php here could cause a loop for a logged-in
     user who happens to have no useful permissions.) */
 require_perm('view_merchants');
 $canEditMerchant   = has_perm('act_edit_merchant');
 $canPushMerchant   = has_perm('act_push_merchant');
-$canDeleteMerchant = has_perm('act_delete_merchant');
+$canDeleteMerchant = has_perm('act_delete_merchant') && $deleteButtonsEnabled;
 
 // echo "<pre>";
 // print_r($_SESSION['user']);
@@ -123,7 +125,8 @@ function autoDecryptRow($row)
 		'coment',
 		'merchant_flag',
 		'merchant_pep_flag',
-		'merchant_pep_flag_adn'
+		'merchant_pep_flag_adn',
+		'merchant_username',   /* joined from merchant_info; encrypted in DB */
 	];
 
 	foreach ($row as $key => $val) {
@@ -1080,8 +1083,14 @@ if (isset($_SESSION['user'])) {
 			$total_records = $total_row['total'];
 			$total_pages = ceil($total_records / $limit);
 
-			// Paginated data with same condition
-			$sql = "SELECT * FROM business_applications WHERE merchant_trash = '$merchant_id' AND (rejected_application IS NULL OR rejected_application = 'no') ORDER BY id DESC LIMIT $limit OFFSET $offset";
+			// Paginated data with same condition (LEFT JOIN merchant_info for username fallback)
+			$sql = "SELECT ba.*, mi.username AS merchant_username
+			          FROM business_applications ba
+			          LEFT JOIN merchant_info mi ON mi.application_id = ba.id
+			         WHERE ba.merchant_trash = '$merchant_id'
+			           AND (ba.rejected_application IS NULL OR ba.rejected_application = 'no')
+			      ORDER BY ba.id DESC
+			         LIMIT $limit OFFSET $offset";
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
 				die("Data Query Failed: " . mysqli_error($mysqli));
@@ -1174,8 +1183,23 @@ if (isset($_SESSION['user'])) {
 										</td>
 
 										<td>
-											<span class="truncate-text" title="<?= $fullname ?>">
-												<?= $fullname ?>
+											<?php
+												$signDisplay = trim((string) $fullname);
+												$signIsMerchantFallback = false;
+												if ($signDisplay === '') {
+													$muser = trim((string)($row['merchant_username'] ?? ''));
+													if ($muser !== '') {
+														$signDisplay = $muser;
+														$signIsMerchantFallback = true;
+													}
+												}
+											?>
+											<span class="truncate-text" title="<?= htmlspecialchars($signDisplay, ENT_QUOTES) ?>">
+												<?= htmlspecialchars($signDisplay) ?: '<span class="text-muted">—</span>' ?>
+												<?php if ($signIsMerchantFallback): ?>
+													<span style="display:inline-block;margin-left:6px;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:1px 7px;border-radius:100px;font-size:9.5px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;vertical-align:middle"
+														  title="No signatory yet — falling back to merchant account name">Merchant</span>
+												<?php endif; ?>
 											</span>
 										</td>
 
@@ -1238,6 +1262,7 @@ if (isset($_SESSION['user'])) {
 												$monPgMsg       = (string)($row['merchant_on_pg_msg'] ?? '');
 												$monPgAt        = $row['merchant_on_pg_at'] ?? null;
 													$monPgResp      = (string)($row['merchant_on_pg_response'] ?? '');
+													$pgMerchantId   = trim((string)($row['pg_merchant_id'] ?? ''));
 
 												if ($monPgStatusRaw === 'success') {
 													$monPillCls = 's-ok';   $monPillIcon = 'bx-check-circle'; $monPillText = 'Created';
@@ -1271,11 +1296,19 @@ if (isset($_SESSION['user'])) {
 												<?php endif; ?>
 												<button type="button"
 														class="appg-push js-monpg-push"
-														title="Push merchant tech payload to PG"
+														title="Push merchant tech payload to PG <?= $pgMerchantId !== '' ? '· PG ID: '.htmlspecialchars($pgMerchantId, ENT_QUOTES) : '' ?>"
+															data-pg-merchant-id="<?= htmlspecialchars($pgMerchantId, ENT_QUOTES) ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>">
-													<i class='bx bx-upload'></i> Push to PG
+													<i class='bx bx-upload'></i> <?= $pgMerchantId !== '' ? 'Re-push' : 'Push to PG' ?>
 												</button>
+												<?php if ($pgMerchantId !== ''): ?>
+													<span style="display:inline-flex;align-items:center;gap:4px;margin-top:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:3px 9px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700"
+														title="Merchant ID assigned by PG side">
+														<i class="bx bx-id-card" style="font-size:13px"></i>
+														<?= htmlspecialchars($pgMerchantId) ?>
+													</span>
+												<?php endif; ?>
 											</div>
 										</td>
 
@@ -1334,6 +1367,28 @@ if (isset($_SESSION['user'])) {
 												<?php if ($canEditMerchant || $canDeleteMerchant) { ?>
 													<a href="update_application.php?id=<?= $id ?>"
 														target="_blank" class="act-btn act-amber" title="Edit" data-perm="act_edit_merchant" style="<?= $canEditMerchant ? '' : 'display:none' ?>">
+															<i class="bx bxs-edit"></i>
+															<span class="label-txt">Edit</span>
+														</a>
+
+														<button type="button" class="act-btn act-purple js-qs-open"
+																title="Quick Status Update"
+																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
+																data-biz="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
+																data-status="<?= htmlspecialchars((string)($row['status'] ?? ''), ENT_QUOTES) ?>"
+																data-kyc="<?= htmlspecialchars((string)($row['kycverification'] ?? ''), ENT_QUOTES) ?>"
+																data-docs="<?= htmlspecialchars((string)($row['documentsverification'] ?? ''), ENT_QUOTES) ?>"
+																data-bank="<?= htmlspecialchars((string)($row['bankverification'] ?? ''), ENT_QUOTES) ?>"
+																data-coment="<?= htmlspecialchars((string)($row['coment'] ?? ''), ENT_QUOTES) ?>"
+																data-kyccomment="<?= htmlspecialchars((string)($row['kyccomment'] ?? ''), ENT_QUOTES) ?>"
+																data-docscomment="<?= htmlspecialchars((string)($row['documentscomment'] ?? ''), ENT_QUOTES) ?>"
+																data-bankcomment="<?= htmlspecialchars((string)($row['bankcomment'] ?? ''), ENT_QUOTES) ?>"
+																style="<?= $canEditMerchant ? '' : 'display:none' ?>; background:transparent">
+															<i class="bx bx-list-check"></i>
+															<span class="label-txt">Status</span>
+														</button>
+
+														<a href="javascript:;" class="act-btn act-amber" title="placeholder" data-perm="act_edit_merchant" style="display:none">
 														<i class="bx bxs-edit"></i>
 														<span class="label-txt">Edit</span>
 													</a>
@@ -1639,6 +1694,249 @@ if (isset($_SESSION['user'])) {
 			</div>
 		</div>
 	</div>
+
+	<!-- ============ QUICK STATUS UPDATE MODAL ============ -->
+	<div class="qs-overlay" id="qsOverlay" aria-hidden="true">
+		<div class="qs-modal" role="dialog" aria-modal="true" aria-labelledby="qsTitle">
+			<div class="qs-head">
+				<button type="button" class="qs-close" id="qsClose" aria-label="Close"><i class="bx bx-x"></i></button>
+				<div class="qs-icon"><i class="bx bx-list-check"></i></div>
+				<h3 class="qs-title" id="qsTitle">Quick Status Update</h3>
+				<p class="qs-sub" id="qsSub">Set application + KYC + documents + bank status with one form.</p>
+			</div>
+			<form id="qsForm" class="qs-body" autocomplete="off">
+				<input type="hidden" name="application_id" id="qsAppId" value="">
+
+				<div class="qs-grid">
+					<div class="qs-pair">
+						<label>Application Status</label>
+						<select name="status" id="qsStatus" class="qs-input">
+							<option value="">-- no change --</option>
+							<option>Not Completed</option><option>In Review</option><option>Verified</option>
+							<option>Cancelled</option><option>Pending</option><option>Documents not completed</option>
+							<option>Approved</option><option>Rejected</option>
+						</select>
+						<input type="text" name="coment" id="qsComent" class="qs-input qs-cmt" placeholder="Comment (optional)">
+					</div>
+
+					<div class="qs-pair">
+						<label>KYC Status</label>
+						<select name="kycverification" id="qsKyc" class="qs-input">
+							<option value="">-- no change --</option>
+							<option>Not Completed</option><option>In Review</option><option>Verified</option>
+							<option>Cancelled</option><option>Pending</option><option>Documents not completed</option>
+						</select>
+						<input type="text" name="kyccomment" id="qsKycCmt" class="qs-input qs-cmt" placeholder="KYC comment (optional)">
+					</div>
+
+					<div class="qs-pair">
+						<label>Documents Status</label>
+						<select name="documentsverification" id="qsDocs" class="qs-input">
+							<option value="">-- no change --</option>
+							<option>Not Completed</option><option>In Review</option><option>Verified</option>
+							<option>Cancelled</option><option>Pending</option><option>Documents not completed</option>
+						</select>
+						<input type="text" name="documentscomment" id="qsDocsCmt" class="qs-input qs-cmt" placeholder="Documents comment (optional)">
+					</div>
+
+					<div class="qs-pair">
+						<label>Bank Status</label>
+						<select name="bankverification" id="qsBank" class="qs-input">
+							<option value="">-- no change --</option>
+							<option>Not Completed</option><option>In Review</option><option>Verified</option>
+							<option>Cancelled</option><option>Pending</option><option>Documents not completed</option>
+						</select>
+						<input type="text" name="bankcomment" id="qsBankCmt" class="qs-input qs-cmt" placeholder="Bank comment (optional)">
+					</div>
+				</div>
+
+				<!-- 🔁 Re-onboard danger zone -->
+				<div class="qs-reonboard" id="qsReonboardZone">
+					<div class="qs-reonboard-head">
+						<div class="qs-reonboard-ic"><i class="bx bx-revision"></i></div>
+						<div class="qs-reonboard-text">
+							<div class="qs-reonboard-title">Want him to re-onboard?</div>
+							<div class="qs-reonboard-sub">Resets <code>onboarding_step</code> to <b>0</b> — merchant will be sent back to the very start of the wizard next time they log in. Existing data stays, but they must walk through every step again.</div>
+						</div>
+						<label class="qs-reonboard-switch">
+							<input type="checkbox" name="reonboard" id="qsReonboard" value="1">
+							<span class="qs-reonboard-slider"></span>
+						</label>
+					</div>
+				</div>
+
+				<div class="qs-alert" id="qsAlert"></div>
+
+				<div class="qs-foot">
+					<button type="button" class="qs-btn qs-btn-cancel" id="qsCancel">Cancel</button>
+					<button type="submit" class="qs-btn qs-btn-save" id="qsSave">
+						<i class="bx bx-save"></i> Save Changes
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<style>
+	.qs-overlay { position:fixed; inset:0; background:rgba(11,18,32,0.55); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:9999; padding:20px; }
+	.qs-overlay.show { display:flex; }
+	.qs-modal { background:#fff; border-radius:18px; width:100%; max-width:680px; max-height:92vh; overflow-y:auto; box-shadow:0 30px 80px rgba(0,0,0,0.25); animation:qsPop 0.25s ease; }
+	@keyframes qsPop { from { transform:scale(0.92); opacity:0 } to { transform:scale(1); opacity:1 } }
+	.qs-head { padding:22px 24px 14px; border-bottom:1px solid #e6eaf2; position:relative; }
+	.qs-close { position:absolute; top:14px; right:14px; width:32px; height:32px; border-radius:8px; background:#f1f5f9; color:#475569; border:none; cursor:pointer; font-size:18px; display:grid; place-items:center; }
+	.qs-close:hover { background:#e2e8f0; color:#0e1726; }
+	.qs-icon { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; display:grid; place-items:center; font-size:22px; margin-bottom:10px; box-shadow:0 6px 16px rgba(168,85,247,0.30); }
+	.qs-title { margin:0 0 4px; font-size:20px; font-weight:800; color:#0e1726; letter-spacing:-0.3px; font-family:'Inter',sans-serif; }
+	.qs-sub   { margin:0; font-size:13px; color:#64748b; font-family:'Inter',sans-serif; }
+	.qs-body  { padding:18px 24px 22px; font-family:'Inter',sans-serif; }
+	.qs-grid  { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+	@media (max-width: 640px) { .qs-grid { grid-template-columns:1fr; } }
+	.qs-pair { display:flex; flex-direction:column; gap:6px; background:#f8fafc; border:1px solid #e6eaf2; border-radius:12px; padding:12px 14px; }
+	.qs-pair label { font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#64748b; }
+	.qs-input { width:100%; height:38px; padding:0 12px; border:1px solid #e6eaf2; border-radius:8px; font-size:13px; background:#fff; color:#0e1726; font-family:inherit; transition:0.18s; }
+	.qs-input:focus { outline:none; border-color:#a855f7; box-shadow:0 0 0 4px rgba(168,85,247,0.12); }
+	.qs-input.qs-cmt { font-size:12.5px; }
+	select.qs-input { appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='%2364748b' width='14' height='14' viewBox='0 0 24 24'><path d='M7 10l5 5 5-5z'/></svg>"); background-repeat:no-repeat; background-position:right 10px center; padding-right:30px; }
+	.qs-reonboard { margin-top:16px; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:14px 16px; }
+	.qs-reonboard-head { display:flex; align-items:center; gap:12px; }
+	.qs-reonboard-ic { width:36px; height:36px; border-radius:10px; background:#fecaca; color:#b91c1c; display:grid; place-items:center; font-size:18px; flex-shrink:0; }
+	.qs-reonboard-text { flex:1; min-width:0; }
+	.qs-reonboard-title { font-size:13px; font-weight:800; color:#b91c1c; }
+	.qs-reonboard-sub   { font-size:11.5px; color:#7f1d1d; line-height:1.45; margin-top:2px; }
+	.qs-reonboard-sub code { background:#fff; padding:1px 5px; border-radius:4px; font-size:10.5px; color:#b91c1c; }
+	.qs-reonboard-switch { position:relative; display:inline-block; width:44px; height:24px; flex-shrink:0; }
+	.qs-reonboard-switch input { opacity:0; width:0; height:0; }
+	.qs-reonboard-slider { position:absolute; inset:0; background:#cbd5e1; border-radius:24px; cursor:pointer; transition:0.2s; }
+	.qs-reonboard-slider::before { content:''; position:absolute; left:3px; top:3px; width:18px; height:18px; background:#fff; border-radius:50%; transition:0.2s; box-shadow:0 1px 4px rgba(0,0,0,0.15); }
+	.qs-reonboard-switch input:checked + .qs-reonboard-slider { background:linear-gradient(135deg,#ef4444,#dc2626); box-shadow:0 0 0 4px rgba(239,68,68,0.15); }
+	.qs-reonboard-switch input:checked + .qs-reonboard-slider::before { transform:translateX(20px); }
+	.qs-alert { display:none; padding:10px 14px; border-radius:10px; margin-top:14px; font-size:13px; font-weight:600; }
+	.qs-alert.show { display:block; }
+	.qs-alert.ok  { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+	.qs-alert.err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+	.qs-foot { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; padding-top:14px; border-top:1px dashed #e6eaf2; }
+	.qs-btn { height:42px; padding:0 18px; border-radius:10px; font-weight:600; font-size:13.5px; border:1px solid transparent; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:0.18s; }
+	.qs-btn-cancel { background:#f1f5f9; color:#475569; border-color:#e2e8f0; }
+	.qs-btn-cancel:hover { background:#e2e8f0; }
+	.qs-btn-save { background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; box-shadow:0 6px 16px rgba(168,85,247,0.30); }
+	.qs-btn-save:hover { transform:translateY(-1px); box-shadow:0 10px 22px rgba(168,85,247,0.42); }
+	.qs-btn-save:disabled { opacity:0.7; cursor:not-allowed; transform:none; }
+	.act-btn.act-purple { background:#faf5ff !important; color:#7c3aed !important; border:1px solid #ddd6fe !important; }
+	.act-btn.act-purple:hover { background:#7c3aed !important; color:#fff !important; }
+	</style>
+
+	<script>
+	/* =========== Quick Status modal =========== */
+	(function () {
+		const overlay = document.getElementById('qsOverlay');
+		const closeX  = document.getElementById('qsClose');
+		const cancel  = document.getElementById('qsCancel');
+		const form    = document.getElementById('qsForm');
+		const alertB  = document.getElementById('qsAlert');
+		const saveBtn = document.getElementById('qsSave');
+		if (!overlay || !form) return;
+
+		const appIdEl   = document.getElementById('qsAppId');
+		const statusEl  = document.getElementById('qsStatus');
+		const kycEl     = document.getElementById('qsKyc');
+		const docsEl    = document.getElementById('qsDocs');
+		const bankEl    = document.getElementById('qsBank');
+		const comentEl  = document.getElementById('qsComent');
+		const kycCmtEl  = document.getElementById('qsKycCmt');
+		const docsCmtEl = document.getElementById('qsDocsCmt');
+		const bankCmtEl = document.getElementById('qsBankCmt');
+		const subEl     = document.getElementById('qsSub');
+
+		function showAlert(msg, ok) {
+			alertB.textContent = msg;
+			alertB.className = 'qs-alert show ' + (ok ? 'ok' : 'err');
+		}
+		function hideAlert() { alertB.className = 'qs-alert'; alertB.textContent = ''; }
+		function openModal() { overlay.classList.add('show'); document.body.style.overflow = 'hidden'; }
+		function closeModal() { overlay.classList.remove('show'); document.body.style.overflow = ''; hideAlert(); }
+
+		closeX.addEventListener('click', closeModal);
+		cancel.addEventListener('click', closeModal);
+		overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+		document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal(); });
+
+		const reonboardEl = document.getElementById('qsReonboard');
+
+		document.querySelectorAll('.js-qs-open').forEach(btn => {
+			btn.addEventListener('click', () => {
+				appIdEl.value   = btn.dataset.appId    || '';
+				statusEl.value  = btn.dataset.status   || '';
+				kycEl.value     = btn.dataset.kyc      || '';
+				docsEl.value    = btn.dataset.docs     || '';
+				bankEl.value    = btn.dataset.bank     || '';
+				comentEl.value  = btn.dataset.coment      || '';
+				kycCmtEl.value  = btn.dataset.kyccomment  || '';
+				docsCmtEl.value = btn.dataset.docscomment || '';
+				bankCmtEl.value = btn.dataset.bankcomment || '';
+				if (reonboardEl) reonboardEl.checked = false;     /* reset on every open */
+				subEl.textContent = 'Application #' + (btn.dataset.appId || '') + ' · ' + (btn.dataset.biz || '');
+				hideAlert();
+				openModal();
+			});
+		});
+
+		/* When reonboard is toggled ON, change save button label so admin knows
+		   exactly what's about to happen. */
+		if (reonboardEl) {
+			reonboardEl.addEventListener('change', () => {
+				saveBtn.innerHTML = reonboardEl.checked
+					? "<i class='bx bx-revision'></i> Reset & Re-onboard"
+					: "<i class='bx bx-save'></i> Save Changes";
+			});
+		}
+
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+
+			/* Extra confirm prompt when re-onboard is checked — irreversible enough
+			   to warrant a double-tap. */
+			if (reonboardEl && reonboardEl.checked) {
+				const ok = window.confirm(
+					'Reset onboarding for application #' + appIdEl.value + '?\n\n' +
+					'This sets onboarding_step = 0 and blanks the four status flags.\n' +
+					'The merchant will be sent back to step 0 of the wizard next login.\n\n' +
+					'Continue?'
+				);
+				if (!ok) return;
+			}
+
+			hideAlert();
+			const origLbl = saveBtn.innerHTML;
+			saveBtn.disabled = true;
+			saveBtn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Saving…";
+
+			try {
+				const fd = new FormData(form);
+				/* Skip selects with no value chosen — backend treats absent fields as "no change" */
+				['status','kycverification','documentsverification','bankverification'].forEach(k => {
+					if (fd.get(k) === '') fd.delete(k);
+				});
+				/* Drop unchecked reonboard so backend doesn't see it as "on". */
+				if (reonboardEl && !reonboardEl.checked) fd.delete('reonboard');
+				const res = await fetch('ajax_admin/quick_status.php', {
+					method: 'POST', body: fd, credentials: 'same-origin'
+				});
+				const j = await res.json();
+				if (j.status === 'success') {
+					showAlert('Saved · ' + (j.updated_fields || []).join(', '), true);
+					setTimeout(() => { window.location.reload(); }, 700);
+				} else {
+					showAlert(j.message || 'Update failed', false);
+				}
+			} catch (err) {
+				showAlert('Network error: ' + (err && err.message ? err.message : 'unknown'), false);
+			} finally {
+				saveBtn.disabled = false;
+				saveBtn.innerHTML = origLbl;
+			}
+		});
+	})();
+	</script>
 
 	<script>
 	(function () {

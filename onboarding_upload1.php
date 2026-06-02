@@ -545,7 +545,7 @@
     <?php endif; ?>
 
 
-    <button class="btn btn-primary im-button mt-4" onclick="if(validateStep29Docs()) goNext(29)">
+    <button class="btn btn-primary im-button mt-4" onclick="if(validateStep29Docs()) { saveOnboardingStep(3); goNext(29); }">
         Continue
     </button>
 

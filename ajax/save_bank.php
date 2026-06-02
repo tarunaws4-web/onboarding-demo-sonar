@@ -88,7 +88,7 @@ branchname=?,
 accountnumber=?,
 ifsccode=?,
 accounttype=?,
-onboarding_step=3
+onboarding_step=4
 
 WHERE id=?
 ");

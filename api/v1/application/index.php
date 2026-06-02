@@ -62,7 +62,7 @@ try {
     $decryptedToken = kmsDecrypt($encryptedToken);
 } catch (\Throwable $e) {
     error_log('[DEC-TO-PG] Token decrypt failed: ' . $e->getMessage());
-    sendJson(401, ['status' => 'error', 'message' => 'failed to decrypt']);
+    sendJson(401, ['status' => 'error', 'message' => $e->getMessage()]);
 }
 
 $awsKmsId = $_ENV['AWS_KMS_KEY_ID'] ?? '';
@@ -99,6 +99,14 @@ if (!$row) {
     sendJson(404, ['status' => 'error', 'message' => 'Application not found']);
 }
 
+/* helper — safe-decrypt: if a value isn't a KMS envelope, return as-is. */
+$safeDec = function ($v) {
+    if ($v === null || $v === '') return '';
+    if (!is_string($v))            return $v;
+    try { return kmsDecrypt($v); } catch (\Throwable $e) { return $v; }
+};
+
+/* ── PII / business fields (KMS-encrypted in DB) ─────────────────────── */
 $fieldsToSave = [
     'businessname', 'fullname', 'applicantname', 'entity',
     'gstin', 'pan', 'pannumber', 'aadhaarnumber',
@@ -106,30 +114,104 @@ $fieldsToSave = [
     'registeredbsuiness', 'operatingaddress',
     'accountname', 'accountnumber', 'ifsccode',
     'bankname', 'branchname', 'accounttype', 'url',
+    /* 2nd signatory */
+    'fullnameadn', 'designationadn', 'numberadn', 'personalemailadn',
+    'aadhaarnumberadn', 'pannumberadn',
+    /* business volume & projections */
+    'totalvolume', 'numberofusers', 'sixmonthprojectionamount',
+    'sixmonthprojectionuser', 'numoftransactions', 'disbursedamount',
+    'mintransaction', 'maxtransaction', 'thresholdlimit',
 ];
 
 $data = ['application_id' => $application_id];
 
 foreach ($fieldsToSave as $field) {
-    $data[$field] = isset($row[$field]) ? kmsDecrypt($row[$field]) : '';
+    $data[$field] = isset($row[$field]) ? $safeDec($row[$field]) : '';
 }
 
-// ── PDF URL fetch from business_documents ──
+/* ── Status / verification flags (may be plain OR KMS-encrypted) ─────── */
+$statusFields = [
+    /* verification flags */
+    'email_verified', 'phone_verified',
+    'gst_verified', 'gststatus',
+    'pan_status', 'pan_confirmation', 'business_pan_name',
+    'kycverification', 'kyc_status_auth1', 'kyc_status_auth2',
+    'kyc_locked_auth1', 'kyc_locked_auth2',
+    'bankverification', 'documentsverification',
+    /* PEP screening flags (both signatories) */
+    'merchant_pep_flag', 'merchant_pep_flag_adn',
+    /* admin flag / rejection */
+    'merchant_flag', 'flag_reason',
+    'rejected_application', 'rejection_reason',
+    /* timeline */
+    'onboarding_step', 'submitted_at', 'created_at',
+    'status',
+    /* PG-side identifiers + push status */
+    'pg_merchant_id',
+    'application_create_pg', 'application_create_pg_msg', 'application_create_pg_at',
+    'merchant_on_pg',        'merchant_on_pg_msg',        'merchant_on_pg_at',
+];
+
+foreach ($statusFields as $f) {
+    if (!array_key_exists($f, $row)) { $data[$f] = ''; continue; }
+    $data[$f] = $safeDec($row[$f]);
+}
+
+/* ── Agreement PDF (the one push_merchant_tech.php builds) ──────────── */
 $pdfStmt = $mysqli->prepare("SELECT app_file FROM business_documents WHERE application_id = ? LIMIT 1");
+$pdfUrl  = '';
 if ($pdfStmt) {
     $pdfStmt->bind_param("s", $application_id);
     $pdfStmt->execute();
     $pdfRow = $pdfStmt->get_result()->fetch_assoc();
     $pdfStmt->close();
-
-    $pdfUrl = '';
     if ($pdfRow && !empty($pdfRow['app_file'])) {
-        $pdfUrl = kmsDecrypt($pdfRow['app_file']);
+        $pdfUrl = $safeDec($pdfRow['app_file']);
     }
+}
+$data['app_file']        = (stripos((string)$pdfUrl, 'http') === 0) ? $pdfUrl : '';
+$data['agreement_pdf']   = $data['app_file'];   /* alias for clarity */
 
-    $data['app_file'] = (stripos($pdfUrl, 'http') === 0) ? $pdfUrl : '';
+/* ── GST returns (encrypted JSON blob in gst_return_json table) ────── */
+$gstStmt = $mysqli->prepare("SELECT gst_json FROM gst_return_json WHERE application_id = ? LIMIT 1");
+if ($gstStmt) {
+    $gstStmt->bind_param("s", $application_id);
+    $gstStmt->execute();
+    $gstRow = $gstStmt->get_result()->fetch_assoc();
+    $gstStmt->close();
+    $gstReturn = null;
+    if ($gstRow && !empty($gstRow['gst_json'])) {
+        $rawGst = $safeDec($gstRow['gst_json']);
+        $parsed = is_string($rawGst) ? json_decode($rawGst, true) : null;
+        $gstReturn = is_array($parsed) ? $parsed : $rawGst;   /* fallback to raw */
+    }
+    $data['gst_return'] = $gstReturn;
 }
 
+/* ── PEP screening full payload (may live in a separate table; best-effort) ── */
+foreach (['pep_screening', 'pep_screening_adn'] as $col) {
+    if (array_key_exists($col, $row)) {
+        $raw = $safeDec($row[$col] ?? '');
+        $parsed = is_string($raw) ? json_decode($raw, true) : null;
+        $data[$col] = is_array($parsed) ? $parsed : $raw;
+    }
+}
+
+/* ── Merchant account snapshot (email/phone/password are all on merchant_info,
+      but we keep this endpoint identity-friendly — only surface the
+      merchant_id linkage here, not credentials) ───────────────────────── */
+$miStmt = $mysqli->prepare("SELECT merchant_id, email, phone FROM merchant_info WHERE application_id = ? LIMIT 1");
+if ($miStmt) {
+    $miStmt->bind_param("s", $application_id);
+    $miStmt->execute();
+    $miRow = $miStmt->get_result()->fetch_assoc();
+    $miStmt->close();
+    if ($miRow) {
+        $data['merchant_id_internal'] = $miRow['merchant_id'];
+        $data['merchant_email']       = strtolower($safeDec($miRow['email'] ?? ''));
+        $data['merchant_phone']       = $safeDec($miRow['phone'] ?? '');
+    }
+}
 
 sendJson(200, [
     'status'  => 'success',

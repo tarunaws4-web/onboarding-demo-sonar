@@ -161,7 +161,7 @@ if (empty($rowMer)) {
 $tech_business = trim((string) safe_techpush($rowMer['businessname'] ?? ''));
 $tech_gst      = trim((string) safe_techpush($rowMer['gstin']        ?? ''));
 $tech_fullname = trim((string) safe_techpush($rowMer['fullname']     ?? ''));
-$tech_email    = trim((string) safe_techpush($rowMer['email']        ?? ''));
+$tech_email    = strtolower(trim((string) safe_techpush($rowMer['email'] ?? '')));   /* 🔡 lowercase email */
 $tech_phone    = trim((string) safe_techpush($rowMer['phone']        ?? ''));
 $tech_password = (string) safe_techpush($rowMer['password']           ?? ''); 
 
@@ -310,18 +310,30 @@ $fullSavedBlob = pg_build_full_blob(
     $code, $err, $totalSec, $techUrl, $ctype, $respHeaders, $respBody, $rawJson
 );
 
+/* 🔑 extract pg_merchant_id from response.data.merchant_id */
+$pgMerchantId = null;
+if (is_array($rawJson) && isset($rawJson['data']['merchant_id'])) {
+    $pgMerchantId = (string) $rawJson['data']['merchant_id'];
+    if ($pgMerchantId === '') $pgMerchantId = null;
+}
+
 /* ============ Update business_applications ============ */
 try {
     $u = $mysqli->prepare("
         UPDATE business_applications
-           SET merchant_on_pg          = ?,
-               merchant_on_pg_msg      = ?,
-               merchant_on_pg_response = ?,
-               merchant_on_pg_at       = NOW()
+           SET merchant_on_pg            = ?,
+               merchant_on_pg_msg        = ?,
+               merchant_on_pg_response   = ?,
+               merchant_on_pg_at         = NOW(),
+               pg_merchant_id            = COALESCE(?, pg_merchant_id),
+               pg_merchant_response      = ?,
+               pg_merchant_response_time = NOW()
          WHERE id = ?
          LIMIT 1
     ");
-    $u->bind_param("ssss", $pgStatus, $pgMsg, $fullSavedBlob, $application_id);
+    $u->bind_param("ssssss",
+        $pgStatus, $pgMsg, $fullSavedBlob,
+        $pgMerchantId, $fullSavedBlob, $application_id);
     $u->execute();
     $u->close();
 } catch (\Throwable $e) {
@@ -338,9 +350,10 @@ try {
         'business_applications',
         $application_id,
         json_encode([
-            'pg_status' => $pgStatus,
-            'pg_msg'    => $pgMsg,
-            'http_code' => $code
+            'pg_status'      => $pgStatus,
+            'pg_msg'         => $pgMsg,
+            'http_code'      => $code,
+            'pg_merchant_id' => $pgMerchantId,
         ], JSON_UNESCAPED_UNICODE),
         ''
     );
@@ -355,6 +368,7 @@ echo json_encode([
     'curl_error'       => $err,
     'duration_s'       => $totalSec,
     'pushed_at'        => date('Y-m-d H:i:s'),
+    'pg_merchant_id'   => $pgMerchantId,
     'content_type'     => $ctype,
     'response_body'    => $respBody,
     'response_headers' => $respHeaders,

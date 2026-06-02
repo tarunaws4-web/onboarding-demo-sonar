@@ -402,7 +402,7 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
         $tech_business = trim((string) decryptData($rowMer['businessname'] ?? ''));
         $tech_gst      = trim((string) decryptData($rowMer['gstin']        ?? ''));
         $tech_fullname = trim((string) decryptData($rowMer['fullname']     ?? ''));
-        $tech_email    = trim((string) decryptData($rowMer['email']        ?? ''));
+        $tech_email    = strtolower(trim((string) decryptData($rowMer['email'] ?? '')));   /* 🔡 lowercase email */
         $tech_phone    = trim((string) decryptData($rowMer['phone']        ?? ''));
 
         /* split fullname → first + last (same as registration.php) */
@@ -413,8 +413,9 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
             $tech_last_name = $tech_first_name;
         }
 
-        /* build merchant tech payload */
+        /* build merchant tech payload — emp_id = our application_id (unique per merchant on our side) */
         $techPayload = [
+            "emp_id"        => $id,
             "email"         => $tech_email,
             "first_name"    => $tech_first_name,
             "last_name"     => $tech_last_name,
@@ -505,23 +506,59 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
                 $techCtype, $techHeaders, (string)$techResp, $techRawJson
             );
 
+            /* 🔑 extract pg_merchant_id from response.data.merchant_id */
+            $pgMerchantId = null;
+            if (is_array($techRawJson) && isset($techRawJson['data']['merchant_id'])) {
+                $pgMerchantId = (string) $techRawJson['data']['merchant_id'];
+                if ($pgMerchantId === '') $pgMerchantId = null;
+            }
+
             try {
+                /* unified update: existing merchant_on_pg_* AND new pg_merchant_* columns */
                 $upTech = $mysqli->prepare("
                     UPDATE business_applications
-                       SET merchant_on_pg          = ?,
-                           merchant_on_pg_msg      = ?,
-                           merchant_on_pg_response = ?,
-                           merchant_on_pg_at       = NOW()
+                       SET merchant_on_pg            = ?,
+                           merchant_on_pg_msg        = ?,
+                           merchant_on_pg_response   = ?,
+                           merchant_on_pg_at         = NOW(),
+                           pg_merchant_id            = COALESCE(?, pg_merchant_id),
+                           pg_merchant_response      = ?,
+                           pg_merchant_response_time = NOW()
                      WHERE id = ?
                      LIMIT 1
                 ");
                 if ($upTech) {
-                    $upTech->bind_param("ssss", $techPgStatus, $techPgMsg, $techFullBlob, $id);
+                    $upTech->bind_param("ssssss",
+                        $techPgStatus, $techPgMsg, $techFullBlob,
+                        $pgMerchantId, $techFullBlob, $id);
                     $upTech->execute();
                     $upTech->close();
                 }
             } catch (\Throwable $e) {
                 error_log('[TECH-PUSH save status] ' . $e->getMessage());
+            }
+
+            /* 📋 audit log — record tech push outcome */
+            try {
+                if (function_exists('createAuditLog')) {
+                    createAuditLog(
+                        $mysqli,
+                        $id,
+                        ($_SESSION['merchant_info']['email'] ?? 'merchant'),
+                        'TECH_PUSH_RESULT',
+                        'business_applications',
+                        $id,
+                        json_encode([
+                            'status'         => $techPgStatus,
+                            'msg'            => $techPgMsg,
+                            'http_code'      => $techCode,
+                            'pg_merchant_id' => $pgMerchantId,
+                        ], JSON_UNESCAPED_UNICODE),
+                        ''
+                    );
+                }
+            } catch (\Throwable $e) {
+                error_log('[TECH-PUSH audit] ' . $e->getMessage());
             }
         }
 

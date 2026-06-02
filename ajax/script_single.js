@@ -1,3 +1,24 @@
+/* ===== shared onboarding-step setter ============================
+   Used by:
+     - onboarding_business.php #step7  → step 2 (Add Signatory / Skip)
+     - onboarding_upload1.php #step29  → step 3 (Continue, gated by validation)
+     - bank step                       → handled server-side in save_bank.php
+   Fire-and-forget — never blocks the UX.
+================================================================== */
+function saveOnboardingStep(step) {
+    try {
+        const fd = new FormData();
+        fd.append('step', String(step));
+        fetch('ajax/save_step.php', {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin',
+            keepalive: true
+        }).catch(function () { /* silent */ });
+    } catch (e) { /* silent */ }
+}
+window.saveOnboardingStep = saveOnboardingStep;
+
 // const container = document.getElementById("globeContainer")
 
 // if (!container) {
