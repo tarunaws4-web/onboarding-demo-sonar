@@ -4246,8 +4246,8 @@ MOBILE RESPONSIVE
                                                     <td>
                                                         <strong>Cancelled Cheque (Authorised Signatory 2)</strong><br>
 
-                                                        <?php if (!empty($docData['cancelledchequefileadn'])):
-                                                            $cancelledchequefileadnpr = decryptValue($docData['cancelledchequefileadn']); ?>
+                                                        <?php if (!empty($docData['chequefileadn'])):
+                                                            $cancelledchequefileadnpr = decryptValue($docData['chequefileadn']); ?>
                                                             <a href="<?= $cancelledchequefileadnpr ?>" target="_blank">
                                                                 View uploaded file
                                                             </a>
