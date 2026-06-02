@@ -3421,7 +3421,9 @@ MOBILE RESPONSIVE
                                                 </tr>
                                                 <tr>
                                                     <td>Cancelled Cheque</td>
-                                                    <td>TO BE ATTACHED SEPARATELY</td>
+                                                     <td>
+                                                        <?= !empty($docData['chequefileadn']) ? 'Attached below' : 'Not added' ?>
+                                                    </td>
                                                 </tr>
                                             </table>
                                             <!-- document -->
@@ -3642,8 +3644,8 @@ MOBILE RESPONSIVE
                                                         <td>Cancelled Cheque</td>
                                                         <td>
                                                             <div id="cancelledchequefileadn">
-                                                                <?php if (!empty($docData['cancelledchequefileadn'])):
-                                                                    $cancelledchequefileadn = decryptValue($docData['cancelledchequefileadn']); ?>
+                                                                <?php if (!empty($docData['chequefileadn'])):
+                                                                    $cancelledchequefileadn = decryptValue($docData['chequefileadn']); ?>
                                                                     <p>
                                                                         <a href="<?= $cancelledchequefileadn ?>"
                                                                             target="_blank">
@@ -4246,8 +4248,8 @@ MOBILE RESPONSIVE
                                                     <td>
                                                         <strong>Cancelled Cheque (Authorised Signatory 2)</strong><br>
 
-                                                        <?php if (!empty($docData['cancelledchequefileadn'])):
-                                                            $cancelledchequefileadnpr = decryptValue($docData['cancelledchequefileadn']); ?>
+                                                        <?php if (!empty($docData['chequefileadn'])):
+                                                            $cancelledchequefileadnpr = decryptValue($docData['chequefileadn']); ?>
                                                             <a href="<?= $cancelledchequefileadnpr ?>" target="_blank">
                                                                 View uploaded file
                                                             </a>
@@ -5233,7 +5235,7 @@ MOBILE RESPONSIVE
                 'addressfilepreview', 'coifilepreview', 'moafilepreview',
                 'aoafilepreview', 'brfilepreview', 'udyamfilepreview',
                 'gstinfilepreview', 'bofilepreview', 'rentfilepreview','trustdeedfile',
-                'annexurebfilepreview', 'cancelledchequefile', 'aadhaaradnfilepreview', 'personalpanadnfilepreview', 'signatoryphotoadnfilepreview', 'addressadnfilepreview', 'signatorysignfilepreview', 'signatorysignadnfilepreview', 'signphoto1', 'signphoto2', 'sign1', 'sign2'
+                'annexurebfilepreview', 'cancelledchequefile', 'chequefileadn', 'aadhaaradnfilepreview', 'personalpanadnfilepreview', 'signatoryphotoadnfilepreview', 'addressadnfilepreview', 'signatorysignfilepreview', 'signatorysignadnfilepreview', 'signphoto1', 'signphoto2', 'sign1', 'sign2'
             ];
 
             fileDivIds.forEach(id => {

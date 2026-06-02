@@ -60,6 +60,7 @@ $DEFAULTS = [
     'admin_2fa_required'        => 'off',
     'force_https'               => 'on',
     'enable_delete_buttons'     => 'on',
+    'secondary_bank_enabled'    => 'off',
 
     // Notifications
     'welcome_email_enabled'     => 'on',
@@ -109,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (in_array($k, [
             'maintenance_mode','registration_open','pan_verification_required','gst_verification_required',
             'pep_screening_enabled','auto_flag_pep_review','auto_push_application','auto_push_merchant_tech',
-            'auto_retry_failed_push','admin_2fa_required','force_https','enable_delete_buttons','welcome_email_enabled',
+            'auto_retry_failed_push','admin_2fa_required','force_https','enable_delete_buttons','secondary_bank_enabled','welcome_email_enabled',
             'successful_kyc_sms_enabled','admin_daily_digest'
         ], true)) {
             $newVal = isset($_POST[$k]) ? 'on' : 'off';
@@ -142,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (strpos($k, 'entity') === 0)            $cat = 'entities';
             elseif (in_array($k, ['pan_verification_required','gst_verification_required','pep_screening_enabled','bank_verification_method','pan_gstin_match_strict','auto_flag_pep_review'], true)) $cat = 'verification';
             elseif (strpos($k, 'auto_push') === 0 || strpos($k, 'auto_retry') === 0) $cat = 'pg';
-            elseif (in_array($k, ['admin_session_timeout','failed_login_lockout','failed_login_lockout_mins','admin_2fa_required','force_https','enable_delete_buttons'], true)) $cat = 'security';
+            elseif (in_array($k, ['admin_session_timeout','failed_login_lockout','failed_login_lockout_mins','admin_2fa_required','force_https','enable_delete_buttons','secondary_bank_enabled'], true)) $cat = 'security';
             elseif (in_array($k, ['welcome_email_enabled','admin_daily_digest','admin_alert_email','otp_validity_seconds'], true)) $cat = 'notifications';
             elseif (strpos($k, 'upload') === 0)        $cat = 'uploads';
 
@@ -845,6 +846,17 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                         </div>
                         <label class="st-switch danger">
                             <input type="checkbox" name="enable_delete_buttons" <?= isOn($current['enable_delete_buttons']) ? 'checked' : '' ?>>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Enable Secondary Bank Account</div>
+                            <div class="hint">Allow staff (with <code>act_secondary_bank</code> perm) to add a second bank account against an approved merchant. Each addition needs a mandatory reason and is locked after final continue until an admin unlocks it. Verification + cancelled-cheque flow mirrors the primary bank step.</div>
+                        </div>
+                        <label class="st-switch">
+                            <input type="checkbox" name="secondary_bank_enabled" <?= isOn($current['secondary_bank_enabled']) ? 'checked' : '' ?>>
                             <span class="slider"></span>
                         </label>
                     </div>

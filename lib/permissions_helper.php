@@ -51,6 +51,7 @@ if (!function_exists('perm_views_catalog')) {
             'act_force_logout'       => 'Force-logout merchant(s)',
             'act_block_merchant'     => 'Block / Unblock merchant',
             'act_unblock_ip'         => 'Unblock IPs in Security center',
+            'act_secondary_bank'     => 'Add / manage secondary bank account',
             'act_manage_users'       => 'Add / edit / delete admin & users',
             'act_modify_settings'    => 'Change application settings',
         ];

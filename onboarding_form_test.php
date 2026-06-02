@@ -230,3 +230,44 @@
     </div>
 
 </div>
+
+<script>
+/* ============================================================================
+   📍 Auto-fetch location on page load — saves the merchant a manual click.
+   - Fires once after DOM is ready.
+   - Skips if #placefield already has a value (preserves typed/saved input).
+   - Skips if getLocation() isn't defined yet (script ordering safety).
+   - Silently no-ops on permission denial — user can still click the button.
+============================================================================ */
+(function () {
+    function tryAutoFetch() {
+        try {
+            var pf = document.getElementById('placefield');
+            if (!pf) return;
+            if ((pf.value || '').trim() !== '') return;          // already populated → skip
+            if (typeof getLocation !== 'function') return;       // function not loaded yet
+
+            /* Permissions API — if user already denied, don't pop the prompt again */
+            if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: 'geolocation' })
+                    .then(function (res) {
+                        if (res.state === 'denied') return;       // user blocked → skip
+                        getLocation();
+                    })
+                    .catch(function () { getLocation(); });       // browsers without Permissions API
+            } else {
+                getLocation();
+            }
+        } catch (e) { /* silent — auto-fetch is a nicety, never block flow */ }
+    }
+
+    /* small delay so script_single.js definitely loaded */
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(tryAutoFetch, 600);
+        });
+    } else {
+        setTimeout(tryAutoFetch, 600);
+    }
+})();
+</script>

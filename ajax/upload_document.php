@@ -38,7 +38,16 @@ if (!isset($_POST['application_id'])) {
     exit;
 }
 
-$application_id = $_SESSION['merchant_info']['application_id'];
+/* Admin (staff) session can upload on behalf of any merchant — uses POST id.
+   Merchant session always uses their own session-bound application_id. */
+if (!empty($_SESSION['merchant_info']['application_id'])) {
+    $application_id = $_SESSION['merchant_info']['application_id'];
+} elseif (!empty($_SESSION['user']) && !empty($_POST['application_id'])) {
+    $application_id = preg_replace('/[^a-zA-Z0-9_\-]/', '', (string) $_POST['application_id']);
+} else {
+    echo json_encode(["status" => "error", "message" => "Unauthorized"]);
+    exit;
+}
 
 /* upload folder */
 
@@ -71,6 +80,7 @@ $fileFields = [
     'trustdeedfile',
     'annexurebfile',
     'cancelledchequefile',
+    'chequefileadn',          /* secondary bank cancelled cheque #2 */
     'aadhaaradnfile',
     'personalpanadnfile',
     'signatoryphotoadnfile',
@@ -111,6 +121,7 @@ foreach ($fileFields as $field) {
             case 'trustdeedfile': $alias = 'trustdeed'; break;
             case 'annexurebfile': $alias = 'annexureb'; break;
             case 'cancelledchequefile': $alias = 'cheque'; break;
+            case 'chequefileadn':       $alias = 'cheque2'; break;
 
 
             case 'aadhaaradnfile': $alias = 'aadhaar2'; break;
