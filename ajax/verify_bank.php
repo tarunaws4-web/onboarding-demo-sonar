@@ -70,19 +70,30 @@ if (!empty($errors)) {
 }
 
 /* ============================================================
-   📍 Step checkpoint — request reached bank-verify, mark step 3
-   regardless of whether verification ultimately passes. Idempotent
-   via GREATEST so a later step (4/5) can't be overwritten back.
+   📍 Step checkpoint + audit trail — request reached bank-verify.
+   Mark step 3 regardless of verify outcome. Also captures who
+   triggered it + when so primary-bank tracking mirrors secondary.
 ============================================================ */
+require_once __DIR__ . '/../lib/secondary_bank_helper.php';
+sb_ensure_columns($mysqli);
+
+$verifyActor = strtolower(trim((string)(
+    $_SESSION['user']['email']
+    ?? $_SESSION['merchant_info']['email']
+    ?? 'merchant'
+)));
+
 try {
     $stStep = $mysqli->prepare("
         UPDATE business_applications
-           SET onboarding_step = GREATEST(COALESCE(onboarding_step,0), 3)
+           SET onboarding_step    = GREATEST(COALESCE(onboarding_step,0), 3),
+               bank_added_at      = COALESCE(bank_added_at, NOW()),
+               bank_added_by      = COALESCE(NULLIF(bank_added_by, ''), ?)
          WHERE id = ?
          LIMIT 1
     ");
     if ($stStep) {
-        $stStep->bind_param("s", $application_id);
+        $stStep->bind_param("ss", $verifyActor, $application_id);
         $stStep->execute();
         $stStep->close();
     }
@@ -132,6 +143,25 @@ try {
     $encBranchName = encryptData($branchname);
     $encAcctType   = encryptData($accounttype);
 
+    /* full verify-response blob so admin can review the actual API output later */
+    $verifyBlob = json_encode([
+        'http_code'   => 200,
+        'duration_s'  => 0,
+        'verified_at' => date('Y-m-d H:i:s'),
+        'actor'       => $verifyActor,
+        'request'     => [
+            'account_number_masked' => substr($accountnumber, 0, 4) . '••••' . substr($accountnumber, -4),
+            'ifsc'                  => $ifsccode,
+            'holder'                => $accountname,
+        ],
+        'response'    => [
+            'status'              => 'success',
+            'message'             => 'Account verified (stub)',
+            'account_holder_name' => $matchedHolder,
+            'matched'             => true,
+        ],
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+
     $stmt = $mysqli->prepare("
         UPDATE business_applications SET
             accountname      = ?,
@@ -142,7 +172,9 @@ try {
             accounttype      = ?,
             bankverification = ?,
             bankcomment      = NULL,
-            onboarding_step  = GREATEST(COALESCE(onboarding_step,0), 3)
+            onboarding_step  = GREATEST(COALESCE(onboarding_step,0), 3),
+            bank_verify_resp = ?,
+            bank_verify_at   = NOW()
         WHERE id = ?
     ");
 
@@ -151,7 +183,7 @@ try {
     }
 
     $stmt->bind_param(
-        "ssssssss",
+        "sssssssss",
         $encAcctName,
         $encAcctNumber,
         $encIfsc,
@@ -159,6 +191,7 @@ try {
         $encBranchName,
         $encAcctType,
         $encBankVer,
+        $verifyBlob,
         $application_id
     );
 

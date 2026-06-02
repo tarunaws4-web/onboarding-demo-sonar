@@ -34,6 +34,12 @@ require_once __DIR__ . '/lib/pg_push_helper.php';
 pg_ensure_response_columns($mysqli);
 require_once __DIR__ . '/lib/settings_helper.php';
 $deleteButtonsEnabled = setting_is_on('enable_delete_buttons');
+
+/* Secondary bank feature flags */
+require_once __DIR__ . '/lib/secondary_bank_helper.php';
+sb_ensure_columns($mysqli);
+$secondaryBankEnabled = sb_is_enabled();
+$canSecondaryBank     = $secondaryBankEnabled && has_perm('act_secondary_bank');
 /* No redirect target → inline 403 deny page if the user lacks the perm.
    (Redirecting to admin_login.php here could cause a loop for a logged-in
     user who happens to have no useful permissions.) */
@@ -1371,6 +1377,16 @@ if (isset($_SESSION['user'])) {
 															<span class="label-txt">Edit</span>
 														</a>
 
+														<?php if ($canSecondaryBank): ?>
+														<button type="button" class="act-btn act-indigo js-sb-open"
+																title="Add / manage secondary bank account"
+																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
+																data-biz="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>">
+															<i class="bx bx-credit-card-front"></i>
+															<span class="label-txt">Bank+</span>
+														</button>
+														<?php endif; ?>
+
 														<button type="button" class="act-btn act-purple js-qs-open"
 																title="Quick Status Update"
 																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
@@ -1934,6 +1950,563 @@ if (isset($_SESSION['user'])) {
 				saveBtn.disabled = false;
 				saveBtn.innerHTML = origLbl;
 			}
+		});
+	})();
+	</script>
+
+	<!-- ============ SECONDARY BANK MODAL ============ -->
+	<div class="sb-overlay" id="sbOverlay" aria-hidden="true">
+		<div class="sb-modal" role="dialog" aria-modal="true" aria-labelledby="sbTitle">
+			<div class="sb-head">
+				<button type="button" class="sb-close" id="sbClose" aria-label="Close"><i class="bx bx-x"></i></button>
+				<div class="sb-icon"><i class="bx bx-credit-card-front"></i></div>
+				<h3 class="sb-title" id="sbTitle">Secondary Bank Account</h3>
+				<p class="sb-sub" id="sbSub">Add or manage the merchant's secondary bank account.</p>
+			</div>
+
+			<!-- Locked banner -->
+			<div class="sb-lock-banner" id="sbLockBanner" style="display:none;">
+				<i class='bx bxs-lock-alt'></i>
+				<div>
+					<b>Locked</b>
+					<div>This secondary bank was finalised. Only an admin can unlock for re-edit.</div>
+				</div>
+				<button type="button" class="sb-unlock-btn" id="sbUnlockBtn">Unlock</button>
+			</div>
+
+			<form id="sbForm" class="sb-body" autocomplete="off" enctype="multipart/form-data">
+				<input type="hidden" name="application_id" id="sbAppId" value="">
+
+				<div class="sb-grid">
+					<div class="sb-field full">
+						<label>Why is a secondary bank being added? <span class="req">*</span></label>
+						<input type="text" name="reason" id="sbReason" class="sb-input"
+							   placeholder="Mandatory — e.g. Primary account in dispute, settlement routing change…">
+					</div>
+
+					<div class="sb-field">
+						<label>Account Holder Name <span class="req">*</span></label>
+						<input type="text" name="accountname" id="sbAcctName" class="sb-input"
+							   style="text-transform:uppercase"
+							   oninput="this.value=this.value.replace(/[^A-Za-z\s]/g,'').toUpperCase()">
+					</div>
+
+					<div class="sb-field">
+						<label>Account Number <span class="req">*</span></label>
+						<input type="text" inputmode="numeric" name="accountnumber" id="sbAcctNo" class="sb-input"
+							   maxlength="18" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+					</div>
+
+					<div class="sb-field">
+						<label>IFSC Code <span class="req">*</span></label>
+						<input type="text" name="ifsccode" id="sbIfsc" class="sb-input" maxlength="11"
+							   style="text-transform:uppercase"
+							   oninput="this.value=this.value.toUpperCase(); sbMaybeFetchIfsc();"
+							   onblur="sbMaybeFetchIfsc()">
+						<small id="sbIfscStatus" class="sb-ifsc-status"></small>
+					</div>
+
+					<div class="sb-field">
+						<label>Bank Name <span class="req">*</span></label>
+						<input type="text" name="bankname" id="sbBankName" class="sb-input"
+							   style="text-transform:uppercase"
+							   oninput="this.value=this.value.replace(/[^A-Za-z\s]/g,'').toUpperCase()">
+					</div>
+
+					<div class="sb-field">
+						<label>Branch Name <span class="req">*</span></label>
+						<input type="text" name="branchname" id="sbBranchName" class="sb-input"
+							   style="text-transform:uppercase"
+							   oninput="this.value=this.value.replace(/[^A-Za-z\s]/g,'').toUpperCase()">
+					</div>
+
+					<div class="sb-field">
+						<label>Account Type <span class="req">*</span></label>
+						<select name="accounttype" id="sbAcctType" class="sb-input">
+							<option value="">— select —</option>
+							<option>Saving Account</option>
+							<option>Current Account</option>
+						</select>
+					</div>
+
+					<!-- Cheque fallback (shown when verify fails) -->
+					<div class="sb-field full sb-cheque-zone" id="sbChequeZone" style="display:none;">
+						<label>Upload Cancelled Cheque <span class="req">*</span></label>
+						<div class="sb-cheque-row">
+							<div class="sb-cheque-upload" id="sbChequeDrop">
+								<input type="file" id="cancelledcheque2" name="cancelledcheque2"
+									   accept=".pdf,.jpg,.jpeg,.png,.webp" hidden>
+								<p class="sb-cheque-text">
+									<i class="bx bx-cloud-upload" style="font-size:22px;display:block;margin-bottom:4px;color:#6366f1"></i>
+									Drag file here or
+									<span class="sb-cheque-link" onclick="document.getElementById('cancelledcheque2').click()">Upload</span>
+								</p>
+								<small class="sb-help">PDF / JPG / PNG · max 5 MB.</small>
+							</div>
+							<div class="sb-cheque-preview" id="sbChequePreview">
+								<div class="sb-cheque-status muted" id="sbChequeStatus">
+									<i class="bx bx-info-circle"></i> No file yet
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- Current status pill -->
+					<div class="sb-field full" id="sbStatusZone" style="display:none;">
+						<label>Verification Status</label>
+						<div class="sb-status-row">
+							<span class="sb-status-pill" id="sbStatusPill">Pending</span>
+							<span class="sb-status-when" id="sbStatusWhen"></span>
+						</div>
+					</div>
+				</div>
+
+				<div class="sb-alert" id="sbAlert"></div>
+
+				<div class="sb-foot">
+					<button type="button" class="sb-btn sb-btn-cancel" id="sbCancel">Cancel</button>
+					<button type="button" class="sb-btn sb-btn-save"     id="sbSave"     ><i class="bx bx-save"></i> Save Draft</button>
+					<button type="button" class="sb-btn sb-btn-verify"   id="sbVerify"   ><i class="bx bx-shield-quarter"></i> Verify</button>
+					<button type="button" class="sb-btn sb-btn-continue" id="sbContinue" ><i class="bx bx-check"></i> Final Continue (Lock)</button>
+				</div>
+			</form>
+
+			<!-- Admin-only eject panel (toggle for primary + secondary) -->
+			<div class="sb-eject-panel" id="sbEjectPanel">
+				<div class="sb-eject-title"><i class="bx bx-log-out-circle"></i> Eject Bank Account (admin only)</div>
+				<div class="sb-eject-row">
+					<div>
+						<b>Primary Bank</b>
+						<small id="sbEject1Now">Currently: <span>—</span></small>
+					</div>
+					<div class="sb-eject-actions">
+						<input type="text" id="sbEject1Reason" placeholder="Reason (min 6 chars)" class="sb-input small">
+						<button type="button" class="sb-mini-btn" data-target="1" data-flag="yes">Eject</button>
+						<button type="button" class="sb-mini-btn ghost" data-target="1" data-flag="no">Restore</button>
+					</div>
+				</div>
+				<div class="sb-eject-row">
+					<div>
+						<b>Secondary Bank</b>
+						<small id="sbEject2Now">Currently: <span>—</span></small>
+					</div>
+					<div class="sb-eject-actions">
+						<input type="text" id="sbEject2Reason" placeholder="Reason (min 6 chars)" class="sb-input small">
+						<button type="button" class="sb-mini-btn" data-target="2" data-flag="yes">Eject</button>
+						<button type="button" class="sb-mini-btn ghost" data-target="2" data-flag="no">Restore</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<style>
+	.sb-overlay { position:fixed; inset:0; background:rgba(11,18,32,0.55); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:9999; padding:20px; }
+	.sb-overlay.show { display:flex; }
+	.sb-modal { background:#fff; border-radius:18px; width:100%; max-width:760px; max-height:94vh; overflow-y:auto; box-shadow:0 30px 80px rgba(0,0,0,0.25); font-family:'Inter',sans-serif; animation:sbPop 0.25s ease; }
+	@keyframes sbPop { from { transform:scale(0.92); opacity:0 } to { transform:scale(1); opacity:1 } }
+	.sb-head { padding:22px 24px 14px; border-bottom:1px solid #e6eaf2; position:relative; }
+	.sb-close { position:absolute; top:14px; right:14px; width:32px; height:32px; border-radius:8px; background:#f1f5f9; color:#475569; border:none; cursor:pointer; font-size:18px; display:grid; place-items:center; }
+	.sb-close:hover { background:#e2e8f0; color:#0e1726; }
+	.sb-icon { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#6366f1,#4338ca); color:#fff; display:grid; place-items:center; font-size:22px; margin-bottom:10px; box-shadow:0 6px 16px rgba(99,102,241,0.30); }
+	.sb-title { margin:0 0 4px; font-size:20px; font-weight:800; color:#0e1726; letter-spacing:-0.3px; }
+	.sb-sub   { margin:0; font-size:13px; color:#64748b; }
+	.sb-lock-banner { margin:14px 24px 0; padding:12px 14px; background:#fff7ed; border:1px solid #fdba74; border-radius:12px; display:flex; align-items:center; gap:12px; font-size:13px; color:#9a3412; }
+	.sb-lock-banner i { font-size:22px; color:#c2410c; }
+	.sb-lock-banner b { display:block; }
+	.sb-lock-banner > div:nth-child(2) { flex:1; }
+	.sb-unlock-btn { background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff; border:none; padding:7px 14px; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; }
+	.sb-body  { padding:18px 24px 16px; }
+	.sb-grid  { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
+	.sb-field.full { grid-column:span 2; }
+	@media (max-width:640px) { .sb-grid { grid-template-columns:1fr; } .sb-field.full { grid-column:span 1; } }
+	.sb-field label { display:block; font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#64748b; margin-bottom:4px; }
+	.sb-field label .req { color:#dc2626; }
+	.sb-input { width:100%; height:40px; padding:0 12px; border:1px solid #e6eaf2; border-radius:9px; font-size:13px; background:#fff; color:#0e1726; font-family:inherit; transition:0.18s; }
+	.sb-input.small { height:34px; font-size:12px; }
+	.sb-input:focus { outline:none; border-color:#6366f1; box-shadow:0 0 0 4px rgba(99,102,241,0.10); }
+	.sb-ifsc-status { display:inline-block; margin-top:4px; font-size:11.5px; }
+	.sb-help { font-size:11.5px; color:#64748b; }
+	.sb-cheque-zone { background:#fff7ed; border:1px dashed #fed7aa; border-radius:12px; padding:12px 14px; }
+	.sb-cheque-row { display:flex; gap:12px; align-items:stretch; margin-top:8px; }
+	@media (max-width: 600px) { .sb-cheque-row { flex-direction:column; } }
+	.sb-cheque-upload { flex:1; border:2px dashed #d7e0ec; border-radius:10px; padding:18px 14px; text-align:center; background:#fbfcff; cursor:pointer; transition:0.18s; min-height:120px; display:flex; flex-direction:column; justify-content:center; }
+	.sb-cheque-upload.dragging,
+	.sb-cheque-upload:hover { border-color:#6366f1; background:#eef2ff; }
+	.sb-cheque-text { font-size:13px; color:#475569; margin:0 0 4px; }
+	.sb-cheque-link { color:#4338ca; font-weight:700; cursor:pointer; }
+	.sb-cheque-link:hover { text-decoration:underline; }
+	.sb-cheque-preview { width:140px; flex-shrink:0; padding:12px; background:#fff; border:1px solid #e6eaf2; border-radius:10px; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+	.sb-cheque-preview img { width:100%; height:80px; border-radius:8px; object-fit:cover; border:1px solid #e6eaf2; }
+	.sb-cheque-preview .sb-pdf-ic { width:100%; height:80px; display:grid; place-items:center; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; color:#b91c1c; font-size:32px; }
+	.sb-cheque-fname { font-size:11.5px; color:#0e1726; word-break:break-all; font-weight:600; line-height:1.3; }
+	.sb-cheque-status { font-size:11.5px; padding:5px 9px; border-radius:6px; display:inline-flex; align-items:center; gap:5px; font-weight:600; align-self:stretch; justify-content:center; }
+	.sb-cheque-status.muted    { background:#f1f5f9; color:#64748b; }
+	.sb-cheque-status.upload   { background:#eff6ff; color:#1d4ed8; }
+	.sb-cheque-status.ok       { background:#dcfce7; color:#15803d; }
+	.sb-cheque-status.err      { background:#fef2f2; color:#b91c1c; }
+	.sb-cheque-status i { font-size:13px; }
+	.sb-cheque-preview a.sb-cheque-view { font-size:11px; color:#1d4ed8; font-weight:700; }
+	.sb-status-row { display:flex; align-items:center; gap:10px; }
+	.sb-status-pill { padding:4px 10px; border-radius:100px; font-size:11.5px; font-weight:700; background:#f1f5f9; color:#475569; }
+	.sb-status-pill.ok   { background:#dcfce7; color:#15803d; }
+	.sb-status-pill.err  { background:#fef2f2; color:#b91c1c; }
+	.sb-status-pill.wait { background:#fef3c7; color:#b45309; }
+	.sb-status-when { font-size:11px; color:#64748b; }
+	.sb-alert { display:none; padding:10px 14px; border-radius:10px; margin-top:14px; font-size:13px; font-weight:600; }
+	.sb-alert.show { display:block; }
+	.sb-alert.ok  { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+	.sb-alert.err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+	.sb-foot { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px dashed #e6eaf2; }
+	.sb-btn { height:38px; padding:0 16px; border-radius:9px; font-weight:600; font-size:13px; border:1px solid transparent; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:0.18s; }
+	.sb-btn-cancel { background:#f1f5f9; color:#475569; border-color:#e2e8f0; }
+	.sb-btn-cancel:hover { background:#e2e8f0; }
+	.sb-btn-save { background:#fff; color:#1d4ed8; border-color:#bfdbfe; }
+	.sb-btn-save:hover { background:#eff6ff; }
+	.sb-btn-verify { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; box-shadow:0 4px 12px rgba(59,130,246,0.30); }
+	.sb-btn-verify:hover { transform:translateY(-1px); box-shadow:0 8px 18px rgba(59,130,246,0.40); }
+	.sb-btn-continue { background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; box-shadow:0 4px 12px rgba(22,163,74,0.30); }
+	.sb-btn-continue:hover { transform:translateY(-1px); box-shadow:0 8px 18px rgba(22,163,74,0.40); }
+	.sb-btn:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+	.sb-eject-panel { margin:0 24px 22px; padding:14px 16px; background:#fafbff; border:1px solid #e6eaf2; border-radius:12px; display:none; }
+	.sb-eject-panel.show { display:block; }
+	.sb-eject-title { font-size:12px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#475569; margin-bottom:10px; }
+	.sb-eject-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px dashed #e6eaf2; }
+	.sb-eject-row:last-child { border-bottom:none; }
+	.sb-eject-row > div:first-child { flex:1; min-width:0; }
+	.sb-eject-row b { font-size:13px; color:#0e1726; }
+	.sb-eject-row small { display:block; font-size:11px; color:#64748b; margin-top:1px; }
+	.sb-eject-actions { display:flex; gap:6px; align-items:center; }
+	.sb-mini-btn { height:30px; padding:0 12px; border-radius:7px; background:#ef4444; color:#fff; border:none; font-size:11.5px; font-weight:700; cursor:pointer; }
+	.sb-mini-btn:hover { background:#dc2626; }
+	.sb-mini-btn.ghost { background:#fff; color:#475569; border:1px solid #cbd5e1; }
+	.sb-mini-btn.ghost:hover { background:#f1f5f9; color:#0e1726; }
+	.act-btn.act-indigo { background:#eef2ff !important; color:#4338ca !important; border-color:#c7d2fe !important; }
+	.act-btn.act-indigo:hover { background:#4338ca !important; color:#fff !important; }
+	</style>
+
+	<script>
+	/* ===================== Secondary Bank modal ===================== */
+	(function () {
+		const overlay   = document.getElementById('sbOverlay');
+		const closeX    = document.getElementById('sbClose');
+		const cancel    = document.getElementById('sbCancel');
+		const form      = document.getElementById('sbForm');
+		const alertB    = document.getElementById('sbAlert');
+		const lockBan   = document.getElementById('sbLockBanner');
+		const unlockBtn = document.getElementById('sbUnlockBtn');
+		const ejectPnl  = document.getElementById('sbEjectPanel');
+		if (!overlay || !form) return;
+
+		const appIdEl   = document.getElementById('sbAppId');
+		const reasonEl  = document.getElementById('sbReason');
+		const nameEl    = document.getElementById('sbAcctName');
+		const noEl      = document.getElementById('sbAcctNo');
+		const ifscEl    = document.getElementById('sbIfsc');
+		const bankEl    = document.getElementById('sbBankName');
+		const branchEl  = document.getElementById('sbBranchName');
+		const typeEl    = document.getElementById('sbAcctType');
+		const chequeZ   = document.getElementById('sbChequeZone');
+		const statusZ   = document.getElementById('sbStatusZone');
+		const statusPil = document.getElementById('sbStatusPill');
+		const statusWhe = document.getElementById('sbStatusWhen');
+		const ifscStat  = document.getElementById('sbIfscStatus');
+		const saveBtn   = document.getElementById('sbSave');
+		const verifyBtn = document.getElementById('sbVerify');
+		const contBtn   = document.getElementById('sbContinue');
+		const subEl     = document.getElementById('sbSub');
+
+		const IS_ADMIN  = <?= is_admin_session() ? 'true' : 'false' ?>;
+
+		function openModal() { overlay.classList.add('show'); document.body.style.overflow = 'hidden'; }
+		function closeModal() { overlay.classList.remove('show'); document.body.style.overflow = ''; hideAlert(); }
+		function showAlert(msg, ok) { alertB.textContent = msg; alertB.className = 'sb-alert show ' + (ok ? 'ok' : 'err'); }
+		function hideAlert() { alertB.className = 'sb-alert'; alertB.textContent = ''; }
+
+		function setLocked(locked) {
+			lockBan.style.display = locked ? 'flex' : 'none';
+			[reasonEl, nameEl, noEl, ifscEl, bankEl, branchEl, typeEl].forEach(el => el.disabled = locked);
+			saveBtn.disabled = locked;
+			verifyBtn.disabled = locked;
+			contBtn.disabled = locked;
+		}
+
+		function setStatus(stVal, at) {
+			if (!stVal) { statusZ.style.display = 'none'; return; }
+			statusZ.style.display = '';
+			statusPil.textContent = stVal;
+			statusPil.className = 'sb-status-pill ' + (stVal === 'Verified' ? 'ok' : (stVal === 'Failed' ? 'err' : 'wait'));
+			statusWhe.textContent = at ? ('Updated ' + at) : '';
+			if (stVal === 'Failed') chequeZ.style.display = '';
+		}
+
+		closeX.addEventListener('click', closeModal);
+		cancel.addEventListener('click', closeModal);
+		overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+		document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal(); });
+
+		/* IFSC auto-fetch (mirror of merchant flow) */
+		let _sbIfscPending = '';
+		function _sbSetIfscStatus(state, text) {
+			if (!ifscStat) return;
+			if (state === 'loading') { ifscStat.innerHTML = '<i class="bx bx-loader-alt bx-spin" style="vertical-align:-2px;margin-right:4px;color:#1d4ed8"></i><span style="color:#1d4ed8;font-weight:600">' + (text || 'Fetching bank details…') + '</span>'; }
+			else if (state === 'ok')   { ifscStat.innerHTML = '<i class="bx bx-check-circle" style="vertical-align:-2px;margin-right:4px;color:#16a34a"></i><span style="color:#15803d;font-weight:600">' + (text || 'Bank detected') + '</span>'; }
+			else if (state === 'err')  { ifscStat.innerHTML = '<span style="color:#b91c1c;font-weight:600">' + (text || 'Invalid IFSC') + '</span>'; }
+			else                       { ifscStat.innerHTML = ''; }
+		}
+		window.sbMaybeFetchIfsc = function () {
+			const ifsc = (ifscEl.value || '').toUpperCase().trim();
+			ifscEl.value = ifsc;
+			if (ifsc.length !== 11) { _sbSetIfscStatus(ifsc.length === 0 ? 'clear' : 'err', 'IFSC must be 11 chars'); return; }
+			if (_sbIfscPending === ifsc) return;
+			_sbIfscPending = ifsc;
+			_sbSetIfscStatus('loading', 'Fetching bank details…');
+			fetch('https://ifsc.razorpay.com/' + ifsc)
+				.then(r => { if (!r.ok) throw new Error('invalid'); return r.json(); })
+				.then(d => {
+					bankEl.value   = (d.BANK   || '').toUpperCase();
+					branchEl.value = (d.BRANCH || '').toUpperCase();
+					_sbSetIfscStatus('ok', 'Bank detected · ' + (bankEl.value || '—'));
+				})
+				.catch(() => { _sbSetIfscStatus('err', 'Could not fetch — check IFSC'); })
+				.finally(() => { _sbIfscPending = ''; });
+		};
+
+		/* Open + pre-populate */
+		document.querySelectorAll('.js-sb-open').forEach(btn => {
+			btn.addEventListener('click', () => {
+				const aid = btn.dataset.appId || '';
+				const biz = btn.dataset.biz   || '';
+				appIdEl.value = aid;
+				subEl.textContent = 'Application #' + aid + ' · ' + biz;
+				/* reset */
+				reasonEl.value = ''; nameEl.value = ''; noEl.value = '';
+				ifscEl.value = ''; bankEl.value = ''; branchEl.value = ''; typeEl.value = '';
+				chequeZ.style.display = 'none'; hideAlert(); _sbSetIfscStatus('clear');
+				setStatus('', '');
+				ejectPnl.classList.toggle('show', IS_ADMIN);
+				if (chequeInput) chequeInput.value = '';
+				if (chequePrev) chequePrev.innerHTML = '<div class="sb-cheque-status muted"><i class="bx bx-info-circle"></i> No file yet</div>';
+
+				/* fetch existing */
+				const fd = new FormData(); fd.append('action','fetch'); fd.append('application_id', aid);
+				fetch('ajax_admin/secondary_bank.php', { method:'POST', body: fd, credentials:'same-origin' })
+					.then(r => r.json())
+					.then(j => {
+						if (j.status === 'success') {
+							const d = j.data || {};
+							reasonEl.value = d.bank_reason_adn || '';
+							nameEl.value   = d.accountnameadn  || '';
+							noEl.value     = d.accountnumberadn|| '';
+							ifscEl.value   = d.ifsccodeadn     || '';
+							bankEl.value   = d.banknameadn     || '';
+							branchEl.value = d.branchnameadn   || '';
+							typeEl.value   = d.accounttypeadn  || '';
+							setStatus(d.bankverificationadn || '', d.bank_verify_at_adn || '');
+							setLocked(!!j.locked);
+							/* eject "currently" labels */
+							const e1 = document.querySelector('#sbEject1Now span'); if (e1) e1.textContent = d.bankeject    || 'no';
+							const e2 = document.querySelector('#sbEject2Now span'); if (e2) e2.textContent = d.bankejectadn || 'no';
+							/* if a cancelled cheque #2 already exists on file, surface the preview */
+							if (d.chequefileadn) {
+								chequeZ.style.display = '';
+								const url = d.chequefileadn;
+								const fname = (url.split('/').pop() || 'cheque2').split('?')[0];
+								const isImg = /\.(jpe?g|png|webp|gif)$/i.test(fname);
+								renderChequePreview({
+									state:'ok', text:'On file', name:fname, url:url, isImage:isImg
+								});
+							}
+						}
+					})
+					.catch(() => { /* ignore — modal still usable for fresh entry */ });
+
+				openModal();
+			});
+		});
+
+		function postAction(action, extra) {
+			const fd = new FormData(form);
+			fd.append('action', action);
+			if (extra) for (const k in extra) fd.append(k, extra[k]);
+			return fetch('ajax_admin/secondary_bank.php', { method:'POST', body: fd, credentials:'same-origin' })
+				.then(r => r.json());
+		}
+
+		saveBtn.addEventListener('click', () => {
+			hideAlert(); saveBtn.disabled = true;
+			const lbl = saveBtn.innerHTML;
+			saveBtn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Saving…";
+			postAction('save').then(j => {
+				if (j.status === 'success') showAlert('Draft saved. Run Verify next.', true);
+				else                        showAlert(j.message || 'Save failed', false);
+			}).catch(() => showAlert('Network error', false))
+			  .finally(() => { saveBtn.disabled = false; saveBtn.innerHTML = lbl; });
+		});
+
+		verifyBtn.addEventListener('click', () => {
+			hideAlert(); verifyBtn.disabled = true;
+			const lbl = verifyBtn.innerHTML;
+			verifyBtn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Verifying…";
+			/* save first so latest fields are in DB */
+			postAction('save')
+				.then(j => {
+					if (j.status !== 'success') throw new Error(j.message || 'Save failed');
+					return postAction('verify');
+				})
+				.then(j => {
+					setStatus(j.status_value || (j.verified ? 'Verified' : 'Failed'), new Date().toLocaleString());
+					if (j.verified) { chequeZ.style.display = 'none'; showAlert('✓ ' + (j.message || 'Verified'), true); }
+					else            { chequeZ.style.display = '';     showAlert(j.message || 'Verification failed. Upload cancelled cheque #2.', false); }
+				})
+				.catch(err => showAlert('Error: ' + err.message, false))
+				.finally(() => { verifyBtn.disabled = false; verifyBtn.innerHTML = lbl; });
+		});
+
+		contBtn.addEventListener('click', () => {
+			if (!confirm('Lock the secondary bank after this save? Only an admin can re-open.')) return;
+			hideAlert(); contBtn.disabled = true;
+			const lbl = contBtn.innerHTML;
+			contBtn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Locking…";
+			postAction('continue').then(j => {
+				if (j.status === 'success') { showAlert('Locked. Admin must unlock to re-edit.', true); setLocked(true); }
+				else                         showAlert(j.message || 'Could not finalise', false);
+			}).catch(() => showAlert('Network error', false))
+			  .finally(() => { contBtn.disabled = false; contBtn.innerHTML = lbl; });
+		});
+
+		unlockBtn.addEventListener('click', () => {
+			const note = prompt('Note for unlock (optional):', '');
+			postAction('unlock', { note: note || '' }).then(j => {
+				if (j.status === 'success') { setLocked(false); showAlert('Unlocked.', true); }
+				else                          showAlert(j.message || 'Unlock failed', false);
+			});
+		});
+
+		/* ───── Cancelled-cheque #2 — drag/drop + preview + upload ───── */
+		const chequeInput  = document.getElementById('cancelledcheque2');
+		const chequeDrop   = document.getElementById('sbChequeDrop');
+		const chequePrev   = document.getElementById('sbChequePreview');
+
+		function setChequeStatus(state, text) {
+			if (!chequePrev) return;
+			const statusEl = chequePrev.querySelector('.sb-cheque-status');
+			if (statusEl) {
+				statusEl.className = 'sb-cheque-status ' + state;
+				statusEl.innerHTML = (state === 'upload'
+						? "<i class='bx bx-loader-alt bx-spin'></i> "
+						: (state === 'ok'   ? "<i class='bx bx-check-circle'></i> "
+						 : state === 'err'  ? "<i class='bx bx-x-circle'></i> "
+						 :                    "<i class='bx bx-info-circle'></i> ")) + (text || '');
+			}
+		}
+
+		function renderChequePreview(opts) {
+			if (!chequePrev) return;
+			/* opts: { state, text, url, name, isImage } */
+			let html = '';
+			if (opts.isImage && opts.url) {
+				html += '<img src="' + escapeHtml(opts.url) + '" alt="cheque">';
+			} else if (opts.url) {
+				html += '<div class="sb-pdf-ic"><i class="bx bxs-file-pdf"></i></div>';
+			}
+			if (opts.name) {
+				html += '<div class="sb-cheque-fname">' + escapeHtml(opts.name) + '</div>';
+			}
+			if (opts.url) {
+				html += '<a class="sb-cheque-view" href="' + escapeHtml(opts.url) + '" target="_blank">View</a>';
+			}
+			html += '<div class="sb-cheque-status ' + (opts.state || 'muted') + '">'
+				 + (opts.state === 'upload' ? "<i class='bx bx-loader-alt bx-spin'></i> "
+				  : opts.state === 'ok'    ? "<i class='bx bx-check-circle'></i> "
+				  : opts.state === 'err'   ? "<i class='bx bx-x-circle'></i> "
+				  :                          "<i class='bx bx-info-circle'></i> ")
+				 + escapeHtml(opts.text || '') + '</div>';
+			chequePrev.innerHTML = html;
+		}
+
+		function escapeHtml(s) {
+			return String(s ?? '').replace(/[&<>"']/g, m => ({
+				'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+			}[m]));
+		}
+
+		function uploadCheque(file) {
+			if (!file) return;
+			const aid = appIdEl.value || '';
+			if (!aid) { renderChequePreview({state:'err', text:'No application id'}); return; }
+			if (file.size > 5 * 1024 * 1024) {
+				renderChequePreview({state:'err', name:file.name, text:'Too large (>5MB)'});
+				return;
+			}
+
+			/* immediate local preview */
+			const isImg  = /^image\//i.test(file.type);
+			const reader = new FileReader();
+			if (isImg) {
+				reader.onload = e => {
+					renderChequePreview({
+						state:'upload', text:'Uploading…', name:file.name, url:e.target.result, isImage:true
+					});
+				};
+				reader.readAsDataURL(file);
+			} else {
+				renderChequePreview({state:'upload', text:'Uploading…', name:file.name, url:'', isImage:false});
+			}
+
+			const fd = new FormData();
+			fd.append('application_id', aid);
+			fd.append('chequefileadn', file);    /* matches whitelisted field name on backend */
+
+			fetch('ajax/upload_document.php', { method:'POST', body:fd, credentials:'same-origin' })
+				.then(r => r.json())
+				.then(j => {
+					if (j.status === 'success' && j.files && j.files.chequefileadn) {
+						renderChequePreview({
+							state:'ok', text:'Uploaded', name:file.name,
+							url:'',           /* server returns encrypted URL; we just show success */
+							isImage:isImg
+						});
+					} else {
+						renderChequePreview({state:'err', name:file.name, text:'Upload failed'});
+					}
+				})
+				.catch(() => renderChequePreview({state:'err', name:file.name, text:'Network error'}));
+		}
+
+		if (chequeInput) {
+			chequeInput.addEventListener('change', e => {
+				const f = e.target.files && e.target.files[0];
+				if (f) uploadCheque(f);
+			});
+		}
+		if (chequeDrop) {
+			['dragenter','dragover'].forEach(ev =>
+				chequeDrop.addEventListener(ev, e => { e.preventDefault(); chequeDrop.classList.add('dragging'); })
+			);
+			['dragleave','drop'].forEach(ev =>
+				chequeDrop.addEventListener(ev, e => { e.preventDefault(); chequeDrop.classList.remove('dragging'); })
+			);
+			chequeDrop.addEventListener('drop', e => {
+				const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+				if (f) { chequeInput.files = e.dataTransfer.files; uploadCheque(f); }
+			});
+		}
+
+		ejectPnl.querySelectorAll('.sb-mini-btn').forEach(b => {
+			b.addEventListener('click', () => {
+				const target = b.dataset.target;
+				const flag   = b.dataset.flag;
+				const reason = (target === '1' ? document.getElementById('sbEject1Reason') : document.getElementById('sbEject2Reason')).value;
+				if (flag === 'yes' && reason.trim().length < 6) { showAlert('Eject reason required (min 6 chars)', false); return; }
+				postAction('eject', { target, flag, reason }).then(j => {
+					if (j.status === 'success') {
+						showAlert('Eject flag updated.', true);
+						const el = document.querySelector('#sbEject' + target + 'Now span');
+						if (el) el.textContent = flag;
+					} else showAlert(j.message || 'Eject failed', false);
+				});
+			});
 		});
 	})();
 	</script>

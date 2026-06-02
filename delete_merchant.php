@@ -87,17 +87,23 @@ try {
     $d2->execute();
     $d2->close();
 
-    /* mark application as rejected (NOT deleted) */
+    /* mark application as rejected (NOT deleted) + record who deleted */
     if (!empty($application_id)) {
+        require_once __DIR__ . '/lib/secondary_bank_helper.php';
+        sb_ensure_columns($mysqli);
+
         $encAdminEmail = encryptData($adminEmail);
+        $plainActor    = strtolower(trim($adminEmail));
         $u3 = $mysqli->prepare("
             UPDATE business_applications
             SET rejected_application = 'yes',
                 rejected_by_admin    = ?,
-                rejected_at          = NOW()
+                rejected_at          = NOW(),
+                deleted_by           = ?,
+                deleted_at           = NOW()
             WHERE id = ?
         ");
-        $u3->bind_param("ss", $encAdminEmail, $application_id);
+        $u3->bind_param("sss", $encAdminEmail, $plainActor, $application_id);
         $u3->execute();
         $u3->close();
     }
