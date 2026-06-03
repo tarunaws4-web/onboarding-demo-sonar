@@ -305,10 +305,73 @@ if (is_array($decoded)) {
     $pgMsg    = $err ?: ($respBody !== '' ? substr($respBody, 0, 240) : ('HTTP ' . $code));
 }
 
-/* Full blob — saved + returned. */
-$fullSavedBlob = pg_build_full_blob(
-    $code, $err, $totalSec, $techUrl, $ctype, $respHeaders, $respBody, $rawJson
-);
+/* =========================================================================
+   🗂  Build a COMPLETE trail blob — request side + response side — so admins
+   can audit exactly what went over the wire, including the masked plain
+   payload and the encrypted envelope that was actually sent.
+   Saved into merchant_on_pg_response (existing column).
+========================================================================= */
+
+/* Mask anything secret in the plain payload before persisting. */
+$plainForLog = $techPayload;
+foreach (['password','passwd','pwd','mpin'] as $sk) {
+    if (isset($plainForLog[$sk]) && $plainForLog[$sk] !== '') {
+        $plainForLog[$sk] = '••••••';
+    }
+}
+
+/* Decoded view of the encrypted envelope (so admin can see structure
+   without revealing the AES data-key payload). */
+$encEnvelopeView = null;
+if (is_string($techEncrypted) && $techEncrypted !== '') {
+    $envDecoded = json_decode(base64_decode($techEncrypted), true);
+    if (is_array($envDecoded)) {
+        $encEnvelopeView = [
+            'envelope_present' => true,
+            'has_ciphertext'   => isset($envDecoded['ciphertext']),
+            'has_iv'           => isset($envDecoded['iv']),
+            'has_tag'          => isset($envDecoded['tag']),
+            'has_key'          => isset($envDecoded['key']),
+            'ciphertext_b64_len' => isset($envDecoded['ciphertext']) ? strlen((string)$envDecoded['ciphertext']) : 0,
+        ];
+    } else {
+        $encEnvelopeView = ['envelope_present' => false, 'raw_b64_len' => strlen($techEncrypted)];
+    }
+}
+
+$fullSavedBlob = json_encode([
+    'pushed_at'  => date('Y-m-d H:i:s'),
+    'duration_s' => $totalSec,
+    'actor'      => $adminEmail,
+
+    /* ─── REQUEST SIDE ─── */
+    'request' => [
+        'url'             => $techUrl,
+        'method'          => 'POST',
+        'headers_sent'    => ['Content-Type: application/json', 'Accept: application/json'],
+        'plain_payload'   => $plainForLog,                      /* the source object (masked) */
+        'encrypted_blob'  => (string) $techEncrypted,           /* exactly what wrapper went in body.encrypted_data */
+        'encrypted_summary' => $encEnvelopeView,
+        'wire_body'       => json_encode($techBody, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                                                                /* full body as sent: {"encrypted_data":"…"} */
+    ],
+
+    /* ─── RESPONSE SIDE ─── */
+    'response' => [
+        'http_code'        => $code,
+        'curl_error'       => $err,
+        'content_type'     => $ctype,
+        'headers'          => $respHeaders,
+        'body'             => $respBody,
+        'parsed'           => $rawJson,
+    ],
+
+    /* derived */
+    'derived' => [
+        'pg_status'      => $pgStatus,
+        'pg_msg'         => $pgMsg,
+    ],
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 
 /* 🔑 extract pg_merchant_id from response.data.merchant_id */
 $pgMerchantId = null;

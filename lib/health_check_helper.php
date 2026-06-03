@@ -74,8 +74,8 @@ if (!function_exists('hc_ensure_schema')) {
             'hc_gst_test'             => ['label' => 'GST — fixed test GSTIN',          'type' => 'text', 'placeholder' => '07AAFCA9368M2Z0', 'kind' => 'kyc'],
 
             /* PEP — same flow as ajax/kyc/fetch_kyc.php (DigiO AML screen endpoint) */
-            'hc_pep_name'             => ['label' => 'PEP — test name (UPPERCASE)',     'type' => 'text', 'placeholder' => 'SURAJ PANDEY', 'kind' => 'compliance'],
-            'hc_pep_pan'              => ['label' => 'PEP — test PAN',                  'type' => 'text', 'placeholder' => 'FJNPP1155E',   'kind' => 'compliance'],
+            'hc_pep_name'             => ['label' => 'PEP — test name (UPPERCASE)',     'type' => 'text', 'placeholder' => 'YOUR NAME', 'kind' => 'compliance'],
+            'hc_pep_pan'              => ['label' => 'PEP — test PAN',                  'type' => 'text', 'placeholder' => 'FJNPP11111E',   'kind' => 'compliance'],
             'hc_pep_dob'              => ['label' => 'PEP — test DOB (optional)',       'type' => 'text', 'placeholder' => '1990-01-15',   'kind' => 'compliance'],
 
             /* Penny-drop — placeholder for now (no internal file yet to mirror) */
@@ -820,7 +820,7 @@ if (!function_exists('hc_ensure_schema')) {
         /* Test app id — setting > env > sane default. */
         $appId = '';
         if (function_exists('setting')) $appId = trim((string) setting('hc_api_v1_app_id', ''));
-        if ($appId === '') $appId = (string)($_ENV['HC_API_V1_APP_ID'] ?? '');
+        if ($appId === '') $appId = (string)($_ENV['HC_API_V1_APP_ID'] ?? '');   /* NEVER fall back to KMS key id */
         if ($appId === '') $appId = 'IMONEY93921';
 
         /* Endpoint URL — preference order:
@@ -898,10 +898,10 @@ if (!function_exists('hc_ensure_schema')) {
             return ['status' => 'fail', 'message' => 'Network error: ' . $err, 'details' => $details];
         }
         if ($code === 401) {
-            return ['status' => 'fail', 'message' => '401 Unauthorized — X-DATA-RETRIVE decrypt did not match AWS_KMS_KEY_ID', 'details' => $details];
+            return ['status' => 'fail', 'message' => '401 Unauthorized — X-DATA-RETRIVE token did not decrypt to the expected key (KMS misconfig on server)', 'details' => $details];
         }
         if ($code === 404) {
-            return ['status' => 'warn', 'message' => '404 Not Found — endpoint healthy but app id "' . $appId . '" not present in DB. Set $_ENV[HC_API_V1_APP_ID] to a known id.', 'details' => $details];
+            return ['status' => 'warn', 'message' => '404 Not Found — endpoint healthy but no application with id "' . $appId . '" in DB. Set a real app id in Configure → api/v1/application Test app id.', 'details' => $details];
         }
         if ($code >= 200 && $code < 300) {
             $ok = is_array($parsed) && (($parsed['status'] ?? '') === 'success') && isset($parsed['payload']);
