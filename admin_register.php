@@ -6,6 +6,13 @@ if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['emai
     exit;
 }
 
+/* F-26 / RBAC: only logged-in staff with view_merchants perm */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+	header("Location: admin_login.php");
+	exit;
+}
+
+
 require_once './db.php';
 require_once __DIR__ . '/lib/permissions_helper.php';
 perm_ensure_schema();

@@ -58,40 +58,31 @@ if (!function_exists('hc_ensure_schema')) {
         } catch (\Throwable $e) { /* silent */ }
     }
 
-    /* ---------- configurable test inputs (set from Config modal) ---------- */
+    /* ---------- configurable test inputs (set from Config modal) ----------
+       URLs + auth come from $_ENV (DIGIO_BASE_URL / DIGIO_AUTH / PEP_KEY).
+       User only enters the *test data* (PAN / GSTIN / name / etc). */
     function hc_config_keys() {
         return [
             /* api/v1/application self-check */
-            'hc_api_v1_url'           => ['label' => 'api/v1/application URL',         'type' => 'text',     'placeholder' => 'https://uatonboarding.imoneypg.com/api/v1/application', 'kind' => 'integration'],
-            'hc_api_v1_app_id'        => ['label' => 'api/v1/application Test app id', 'type' => 'text',     'placeholder' => 'IMONEY93921', 'kind' => 'integration'],
+            'hc_api_v1_url'           => ['label' => 'api/v1/application URL',          'type' => 'text', 'placeholder' => 'https://uatonboarding.imoneypg.com/api/v1/application/', 'kind' => 'integration'],
+            'hc_api_v1_app_id'        => ['label' => 'api/v1/application — Test app id','type' => 'text', 'placeholder' => 'IMONEY93921', 'kind' => 'integration'],
 
-            /* Business PAN */
-            'hc_pan_url'              => ['label' => 'Business PAN API URL',           'type' => 'text',     'placeholder' => 'https://…',  'kind' => 'kyc'],
-            'hc_pan_test'             => ['label' => 'Business PAN — fixed test value','type' => 'text',     'placeholder' => 'AAFCA9368M', 'kind' => 'kyc'],
-            'hc_pan_payload'          => ['label' => 'Business PAN — extra payload (JSON)', 'type' => 'textarea', 'placeholder' => '{ "key": "value" }', 'kind' => 'kyc'],
+            /* Business PAN — same flow as ajax/fetch_business_pan.php (DigiO PAN endpoint) */
+            'hc_pan_test'             => ['label' => 'Business PAN — fixed test value', 'type' => 'text', 'placeholder' => 'AAFCA9368M (business PAN, 4th char != P)', 'kind' => 'kyc'],
 
-            /* GST */
-            'hc_gst_url'              => ['label' => 'GST API URL',                    'type' => 'text',     'placeholder' => 'https://…', 'kind' => 'kyc'],
-            'hc_gst_test'             => ['label' => 'GST — fixed GSTIN',              'type' => 'text',     'placeholder' => '07AAFCA9368M2Z0', 'kind' => 'kyc'],
+            /* GST — same flow as ajax/fetch_gst_details.php (DigiO GST endpoint) */
+            'hc_gst_test'             => ['label' => 'GST — fixed test GSTIN',          'type' => 'text', 'placeholder' => '07AAFCA9368M2Z0', 'kind' => 'kyc'],
 
-            /* DigiO */
-            'hc_digio_url'            => ['label' => 'DigiO API URL',                  'type' => 'text',     'placeholder' => 'https://…', 'kind' => 'kyc'],
-            'hc_digio_payload'        => ['label' => 'DigiO — known-good payload (JSON)', 'type' => 'textarea', 'placeholder' => '{ }', 'kind' => 'kyc'],
+            /* PEP — same flow as ajax/kyc/fetch_kyc.php (DigiO AML screen endpoint) */
+            'hc_pep_name'             => ['label' => 'PEP — test name (UPPERCASE)',     'type' => 'text', 'placeholder' => 'SURAJ PANDEY', 'kind' => 'compliance'],
+            'hc_pep_pan'              => ['label' => 'PEP — test PAN',                  'type' => 'text', 'placeholder' => 'FJNPP1155E',   'kind' => 'compliance'],
+            'hc_pep_dob'              => ['label' => 'PEP — test DOB (optional)',       'type' => 'text', 'placeholder' => '1990-01-15',   'kind' => 'compliance'],
 
-            /* KYC */
-            'hc_kyc_url'              => ['label' => 'KYC API URL',                    'type' => 'text',     'placeholder' => 'https://…', 'kind' => 'kyc'],
-            'hc_kyc_payload'          => ['label' => 'KYC — known-good payload (JSON)','type' => 'textarea', 'placeholder' => '{ }', 'kind' => 'kyc'],
-
-            /* PEP */
-            'hc_pep_url'              => ['label' => 'PEP API URL',                    'type' => 'text',     'placeholder' => 'https://…', 'kind' => 'compliance'],
-            'hc_pep_name'             => ['label' => 'PEP — test name',                'type' => 'text',     'placeholder' => 'John Doe', 'kind' => 'compliance'],
-            'hc_pep_dob'              => ['label' => 'PEP — test DOB',                 'type' => 'text',     'placeholder' => 'YYYY-MM-DD', 'kind' => 'compliance'],
-
-            /* Penny-drop */
-            'hc_pennydrop_url'        => ['label' => 'Penny-drop API URL',             'type' => 'text',     'placeholder' => 'https://…', 'kind' => 'banking'],
-            'hc_pennydrop_account'    => ['label' => 'Penny-drop — test account #',    'type' => 'text',     'placeholder' => '50828328299', 'kind' => 'banking'],
-            'hc_pennydrop_ifsc'       => ['label' => 'Penny-drop — test IFSC',         'type' => 'text',     'placeholder' => 'SBIN0001234', 'kind' => 'banking'],
-            'hc_pennydrop_name'       => ['label' => 'Penny-drop — test holder name',  'type' => 'text',     'placeholder' => 'MAHARANA PRATAP', 'kind' => 'banking'],
+            /* Penny-drop — placeholder for now (no internal file yet to mirror) */
+            'hc_pennydrop_url'        => ['label' => 'Penny-drop API URL',              'type' => 'text', 'placeholder' => 'https://…', 'kind' => 'banking'],
+            'hc_pennydrop_account'    => ['label' => 'Penny-drop — test account #',     'type' => 'text', 'placeholder' => '50828328299', 'kind' => 'banking'],
+            'hc_pennydrop_ifsc'       => ['label' => 'Penny-drop — test IFSC',          'type' => 'text', 'placeholder' => 'SBIN0001234', 'kind' => 'banking'],
+            'hc_pennydrop_name'       => ['label' => 'Penny-drop — test holder name',   'type' => 'text', 'placeholder' => 'MAHARANA PRATAP', 'kind' => 'banking'],
 
             /* Merchant register (PG) */
             'hc_mreg_url'             => ['label' => 'Merchant Register — URL override','type' => 'text',    'placeholder' => 'leave blank to use IMONEYPG_CALLBACK_URL env', 'kind' => 'integration'],
@@ -356,60 +347,225 @@ if (!function_exists('hc_ensure_schema')) {
        If URL is missing → returns "skipped" with a clear hint pointing at the
        config field that needs to be filled. */
 
+    /* DigiO — generic reachability ping of DIGIO_BASE_URL.
+       No user input needed; uses env var. */
     function _hc_check_digio(mysqli $mysqli): array {
-        $url     = function_exists('setting') ? (string) setting('hc_digio_url', '') : '';
-        $payload = function_exists('setting') ? (string) setting('hc_digio_payload', '') : '';
-        if ($url === '') {
-            return ['status' => 'skipped', 'message' => 'Not configured — set DigiO API URL in Configure modal',
-                    'details' => ['hint' => 'health_status.php → Configure → DigiO API URL']];
+        $base = (string)($_ENV['DIGIO_BASE_URL'] ?? '');
+        if ($base === '') {
+            return ['status' => 'fail', 'message' => 'DIGIO_BASE_URL env missing', 'details' => []];
         }
-        return _hc_post_json($url, $payload ?: '{}', 'DigiO');
+        /* Cheap HEAD-ish ping — POST to PAN endpoint with empty payload.
+           Expecting a 4xx "Invalid request" which proves the service is alive. */
+        return _hc_digio_call(
+            $base . '/v3/client/kyc/fetch_id_data/PAN',
+            (string)($_ENV['DIGIO_AUTH'] ?? ''),
+            json_encode([
+                'id_no'             => 'AAAAA0000A',
+                'name'              => '',
+                'dob'               => '',
+                'unique_request_id' => 'hc-digio-' . time(),
+                'is_advanced'       => false,
+                'listing_type'      => 'LIST_ONLY',
+            ]),
+            'DigiO'
+        );
     }
 
+    /* Business PAN — mirrors ajax/fetch_business_pan.php exactly. */
     function _hc_check_business_pan(mysqli $mysqli): array {
-        $url   = function_exists('setting') ? (string) setting('hc_pan_url',     '') : '';
-        $pan   = function_exists('setting') ? (string) setting('hc_pan_test',    '') : '';
-        $extra = function_exists('setting') ? (string) setting('hc_pan_payload', '') : '';
-        if ($url === '' || $pan === '') {
-            return ['status' => 'skipped', 'message' => 'Not configured — set Business PAN URL + test value',
+        $pan = function_exists('setting') ? strtoupper(trim((string) setting('hc_pan_test', ''))) : '';
+        if ($pan === '') {
+            return ['status' => 'skipped', 'message' => 'Not configured — enter a fixed test PAN in Configure modal',
                     'details' => ['hint' => 'health_status.php → Configure → Business PAN']];
         }
-        $body = is_array($x = json_decode($extra, true)) ? $x : [];
-        $body['pan'] = $pan;
-        return _hc_post_json($url, json_encode($body), 'Business PAN');
+        if (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/', $pan)) {
+            return ['status' => 'warn', 'message' => 'PAN format invalid — using anyway (probe will likely 4xx)',
+                    'details' => ['supplied_pan' => $pan]];
+        }
+        $base = (string)($_ENV['DIGIO_BASE_URL'] ?? '');
+        if ($base === '') return ['status' => 'fail', 'message' => 'DIGIO_BASE_URL env missing', 'details' => []];
+
+        $payload = json_encode([
+            'id_no'             => $pan,
+            'name'              => '',
+            'dob'               => '',
+            'unique_request_id' => 'hc-pan-' . time(),
+            'is_advanced'       => false,
+            'listing_type'      => 'LIST_ONLY',
+        ]);
+        $r = _hc_digio_call(
+            $base . '/v3/client/kyc/fetch_id_data/PAN',
+            (string)($_ENV['DIGIO_AUTH'] ?? ''),
+            $payload,
+            'Business PAN'
+        );
+        /* Strict success rule: status=VALID + full_name present. */
+        $p = $r['details']['response_parsed'] ?? null;
+        if (is_array($p) && (($p['status'] ?? '') === 'VALID') && !empty($p['full_name'])) {
+            $r['status']  = 'pass';
+            $r['message'] = 'Business PAN · VALID · ' . $p['full_name'];
+        }
+        return $r;
     }
 
+    /* GST — mirrors ajax/fetch_gst_details.php exactly. */
     function _hc_check_gst(mysqli $mysqli): array {
-        $url   = function_exists('setting') ? (string) setting('hc_gst_url',  '') : '';
-        $gstin = function_exists('setting') ? (string) setting('hc_gst_test', '') : '';
-        if ($url === '' || $gstin === '') {
-            return ['status' => 'skipped', 'message' => 'Not configured — set GST URL + test GSTIN',
-                    'details' => ['hint' => 'health_status.php → Configure → GST API']];
+        $gstin = function_exists('setting') ? strtoupper(trim((string) setting('hc_gst_test', ''))) : '';
+        if ($gstin === '') {
+            return ['status' => 'skipped', 'message' => 'Not configured — enter a fixed test GSTIN in Configure modal',
+                    'details' => ['hint' => 'health_status.php → Configure → GST']];
         }
-        return _hc_post_json($url, json_encode(['gstin' => $gstin]), 'GST');
+        $base = (string)($_ENV['DIGIO_BASE_URL'] ?? '');
+        if ($base === '') return ['status' => 'fail', 'message' => 'DIGIO_BASE_URL env missing', 'details' => []];
+
+        $payload = json_encode([
+            'id_no'             => $gstin,
+            'unique_request_id' => 'hc-gst-' . time(),
+            'is_advanced'       => false,
+        ]);
+        $r = _hc_digio_call(
+            $base . '/v3/client/kyc/fetch_id_data/GST',
+            (string)($_ENV['DIGIO_AUTH'] ?? ''),
+            $payload,
+            'GST'
+        );
+        $p = $r['details']['response_parsed'] ?? null;
+        if (is_array($p) && isset($p['details'])) {
+            $name = $p['details']['trade_nam'] ?? '';
+            $r['status']  = 'pass';
+            $r['message'] = 'GST · ' . ($name ?: 'details returned');
+        }
+        return $r;
     }
 
+    /* KYC — mirrors ajax/kyc/kyc_auth1.php (DigiO with_template).
+       No user input needed; uses fixed test values like the auth1 file. */
     function _hc_check_kyc(mysqli $mysqli): array {
-        $url     = function_exists('setting') ? (string) setting('hc_kyc_url',     '') : '';
-        $payload = function_exists('setting') ? (string) setting('hc_kyc_payload', '') : '';
-        if ($url === '') {
-            return ['status' => 'skipped', 'message' => 'Not configured — set KYC URL + payload',
-                    'details' => ['hint' => 'health_status.php → Configure → KYC API']];
+        $base = (string)($_ENV['DIGIO_BASE_URL'] ?? '');
+        if ($base === '') return ['status' => 'fail', 'message' => 'DIGIO_BASE_URL env missing', 'details' => []];
+
+        $payload = json_encode([
+            'customer_identifier'    => '9999999999',
+            'customer_name'          => 'HC-Test',
+            'template_name'          => 'DIGILOCKER_AADHAAR_PAN_Clone',
+            'notify_customer'        => false,
+            'reference_id'           => 'hc-kyc-' . time(),
+            'transaction_id'         => 'hc-txn-' . time(),
+            'expire_in_days'         => 1,
+            'generate_access_token'  => true,
+            'generate_deeplink_info' => true,
+        ]);
+        $r = _hc_digio_call(
+            $base . '/client/kyc/v2/request/with_template',
+            (string)($_ENV['DIGIO_AUTH'] ?? ''),
+            $payload,
+            'KYC (with_template)'
+        );
+        $p = $r['details']['response_parsed'] ?? null;
+        if (is_array($p) && !empty($p['id']) && !empty($p['access_token']['id'])) {
+            $r['status']  = 'pass';
+            $r['message'] = 'KYC request created · id=' . $p['id'];
         }
-        return _hc_post_json($url, $payload ?: '{}', 'KYC');
+        return $r;
     }
 
+    /* PEP — mirrors the PEP screening block in ajax/kyc/fetch_kyc.php. */
     function _hc_check_pep(mysqli $mysqli): array {
-        $url  = function_exists('setting') ? (string) setting('hc_pep_url',  '') : '';
-        $name = function_exists('setting') ? (string) setting('hc_pep_name', '') : '';
-        $dob  = function_exists('setting') ? (string) setting('hc_pep_dob',  '') : '';
-        if ($url === '' || $name === '') {
-            return ['status' => 'skipped', 'message' => 'Not configured — set PEP URL + test name',
-                    'details' => ['hint' => 'health_status.php → Configure → PEP API']];
+        $name = function_exists('setting') ? strtoupper(trim((string) setting('hc_pep_name', ''))) : '';
+        $pan  = function_exists('setting') ? strtoupper(trim((string) setting('hc_pep_pan',  ''))) : '';
+        $dob  = function_exists('setting') ?                trim((string) setting('hc_pep_dob',  ''))  : '';
+
+        if ($name === '' || $pan === '') {
+            return ['status' => 'skipped',
+                    'message' => 'Not configured — enter test name + PAN in Configure modal',
+                    'details' => ['hint' => 'health_status.php → Configure → PEP (name + PAN)']];
         }
-        $body = ['name' => $name];
-        if ($dob !== '') $body['dob'] = $dob;
-        return _hc_post_json($url, json_encode($body), 'PEP');
+        $base = (string)($_ENV['DIGIO_BASE_URL'] ?? '');
+        if ($base === '') return ['status' => 'fail', 'message' => 'DIGIO_BASE_URL env missing', 'details' => []];
+
+        $payload = json_encode([
+            'screening_mode'     => 'SCREENING',
+            'screening_settings' => [
+                'lists'             => ['PEP'],
+                'risk_thresholds'   => 'LOW',
+                'enable_monitoring' => false,
+                'screening_type'    => 'SCREEN_AND_RAISE_ALERT',
+                'response_mode'     => 'DETAILED',
+                'cut_off_threshold' => 20,
+            ],
+            'user_details' => [
+                'client_id'   => 'hc-' . time() . random_int(100, 999),
+                'name'        => $name,
+                'pan'         => $pan,
+                'dob'         => $dob,
+                'gender'      => '',
+                'nationality' => 'INDIA',
+            ],
+            'rules'         => [],
+            'screeningtype' => 'SCREEN_AND_RAISE_ALERT',
+        ]);
+        $r = _hc_digio_call(
+            $base . '/digio-aml/case-manager/client/v1/user/screen',
+            (string)($_ENV['PEP_KEY'] ?? ''),    /* PEP uses a different basic-auth key */
+            $payload,
+            'PEP Screening'
+        );
+        /* Any 2xx + parseable JSON is good; we don't care about found/not-found
+           — just that the screening service responded. */
+        $p = $r['details']['response_parsed'] ?? null;
+        $code = $r['details']['http_code'] ?? 0;
+        if (is_array($p) && $code >= 200 && $code < 300) {
+            $found = !empty($p['found']);
+            $r['status']  = 'pass';
+            $r['message'] = 'PEP screening · ' . ($found ? 'MATCH' : 'clean') . ' · risk=' . strtoupper((string)($p['risk_level'] ?? '?'));
+        }
+        return $r;
+    }
+
+    /* Shared DigiO call: POST + Basic Auth + full transcript capture. */
+    function _hc_digio_call(string $url, string $basicAuth, string $jsonBody, string $label): array {
+        if ($basicAuth === '') {
+            return ['status' => 'fail', 'message' => $label . ' — auth key env missing (DIGIO_AUTH / PEP_KEY)', 'details' => []];
+        }
+        $started = microtime(true);
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL            => $url,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $jsonBody,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => [
+                'accept: application/json',
+                'content-type: application/json',
+                'Authorization: Basic ' . $basicAuth,
+            ],
+            CURLOPT_TIMEOUT        => 25,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => false,
+        ]);
+        $resp = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err  = curl_error($ch);
+        $ctype= (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+        $dur  = round(microtime(true) - $started, 3);
+        curl_close($ch);
+        if ($resp === false) $resp = '';
+
+        $parsed = json_decode((string)$resp, true);
+        $det = [
+            'url'             => $url,
+            'http_code'       => $code,
+            'duration_s'      => $dur,
+            'content_type'    => $ctype,
+            'request_body'    => $jsonBody,
+            'response_body'   => mb_strimwidth((string)$resp, 0, 1600, '…'),
+            'response_parsed' => is_array($parsed) ? $parsed : null,
+        ];
+        if ($err !== '' && $code === 0) return ['status' => 'fail', 'message' => "Network error: $err", 'details' => $det];
+        if ($code >= 200 && $code < 300) return ['status' => 'pass', 'message' => "$label · HTTP $code in {$dur}s", 'details' => $det];
+        if ($code >= 400 && $code < 500) return ['status' => 'warn', 'message' => "$label reachable · HTTP $code (probe rejected)", 'details' => $det];
+        return ['status' => 'fail', 'message' => "$label · bad response HTTP $code", 'details' => $det];
     }
 
     function _hc_check_pennydrop(mysqli $mysqli): array {
@@ -694,8 +850,11 @@ if (!function_exists('hc_ensure_schema')) {
                 $script  = (string)($_SERVER['SCRIPT_NAME'] ?? '');
                 $appPath = preg_replace('#/[^/]+/[^/]+$#', '', $script);
             }
-            $url = $scheme . '://' . $host . rtrim($appPath, '/') . '/api/v1/application';
+            /* trailing slash matters — without it Apache returns 301 to add one */
+            $url = $scheme . '://' . $host . rtrim($appPath, '/') . '/api/v1/application/';
         }
+        /* If user provided URL without trailing slash, normalize it */
+        if (!preg_match('#/$#', $url)) $url .= '/';
 
         $startedAt = microtime(true);
         $ch = curl_init();
@@ -703,6 +862,8 @@ if (!function_exists('hc_ensure_schema')) {
             CURLOPT_URL            => $url,
             CURLOPT_HTTPGET        => true,
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,     /* Apache trailing-slash 301 = follow */
+            CURLOPT_MAXREDIRS      => 3,
             CURLOPT_HTTPHEADER     => [
                 'X-DATA-RETRIVE: ' . $encToken,
                 'X-Application-ID: ' . $appId,

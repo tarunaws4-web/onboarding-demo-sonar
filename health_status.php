@@ -194,9 +194,14 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--hs-bg)
                         <p>Runs encryption / storage / API checks. Last weekly auto-run is shown below. Click any card to see the full request/response trail (KMS-encrypted at rest).</p>
                     </div>
                     <div class="hs-hero-actions">
-                        <button id="hsRunAllBtn" class="hs-runall-btn">
-                            <i class="bx bx-refresh"></i> Run All Checks
-                        </button>
+                        <div style="display:flex; gap:8px;">
+                            <button id="hsConfigBtn" class="hs-runall-btn" style="background:#fff;color:var(--hs-brand);box-shadow:0 0 0 1px #c7d2fe inset;">
+                                <i class="bx bx-cog"></i> Configure
+                            </button>
+                            <button id="hsRunAllBtn" class="hs-runall-btn">
+                                <i class="bx bx-refresh"></i> Run All Checks
+                            </button>
+                        </div>
                         <span class="hs-last-auto" id="hsLastAuto">
                             <?php
                                 $lastAuto = null;
@@ -266,6 +271,46 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--hs-bg)
         </div>
     </div>
 </div>
+
+<!-- ============ CONFIGURE MODAL ============ -->
+<div class="hs-overlay" id="hsConfigOverlay" aria-hidden="true">
+    <div class="hs-modal" style="max-width: 820px;">
+        <div class="hs-modal-head">
+            <i class="bx bx-cog" style="font-size:22px;color:#4f46e5"></i>
+            <h3>Health Check — Configure test inputs</h3>
+            <button type="button" class="hs-close" id="hsConfigClose"><i class="bx bx-x"></i></button>
+        </div>
+        <div class="hs-modal-body" id="hsConfigBody">
+            <p style="margin:0 0 16px; font-size:13px; color:var(--hs-muted); line-height:1.5;">
+                Set the fixed test inputs each probe should use. Empty fields → the component shows as <b>skipped</b>.
+                Sensitive values stored as plaintext in <code>app_settings</code> (KMS-encrypt-at-rest comes with the
+                next iteration). Fields are grouped by what each component needs.
+            </p>
+            <div id="hsConfigFields">(loading…)</div>
+        </div>
+        <div class="hs-modal-foot">
+            <button type="button" class="hs-foot-btn ghost" id="hsConfigCancel">Cancel</button>
+            <button type="button" class="hs-foot-btn" id="hsConfigSave"><i class='bx bx-save'></i> Save Config</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.hcfg-section { background:#fafbff; border:1px solid var(--hs-line); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+.hcfg-section-title { font-size:11.5px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:var(--hs-brand); margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.hcfg-section-title i { font-size:14px; }
+.hcfg-field { margin-bottom:10px; }
+.hcfg-field:last-child { margin-bottom:0; }
+.hcfg-field label { display:block; font-size:11.5px; font-weight:600; color:var(--hs-ink); margin-bottom:4px; }
+.hcfg-input, .hcfg-textarea {
+    width:100%; padding:8px 11px; border:1px solid var(--hs-line); border-radius:8px;
+    font-size:12.5px; background:#fff; color:var(--hs-ink); font-family:inherit; transition:0.15s;
+}
+.hcfg-textarea { min-height:64px; font-family:'JetBrains Mono', Menlo, monospace; font-size:11.5px; }
+.hcfg-input:focus, .hcfg-textarea:focus { outline:none; border-color:var(--hs-brand); box-shadow:0 0 0 3px rgba(79,70,229,0.10); }
+.hcfg-saved-banner { display:none; padding:10px 14px; background:#dcfce7; color:#15803d; border-radius:8px; margin-bottom:12px; font-size:12.5px; font-weight:600; }
+.hcfg-saved-banner.show { display:block; }
+</style>
 
 <!-- ============ DETAILS MODAL ============ -->
 <div class="hs-overlay" id="hsDetailsOverlay" aria-hidden="true">
@@ -467,6 +512,103 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--hs-bg)
         const o = copyBt.innerHTML;
         copyBt.innerHTML = "<i class='bx bx-check'></i> Copied";
         setTimeout(() => { copyBt.classList.remove('copied'); copyBt.innerHTML = o; }, 1400);
+    });
+
+    /* =================== CONFIG MODAL ============================ */
+    const cfgOv     = document.getElementById('hsConfigOverlay');
+    const cfgBtn    = document.getElementById('hsConfigBtn');
+    const cfgClose  = document.getElementById('hsConfigClose');
+    const cfgCancel = document.getElementById('hsConfigCancel');
+    const cfgSave   = document.getElementById('hsConfigSave');
+    const cfgFields = document.getElementById('hsConfigFields');
+
+    function cfgOpen()  { cfgOv.classList.add('show');  document.body.style.overflow = 'hidden'; loadCfg(); }
+    function cfgClose1(){ cfgOv.classList.remove('show'); document.body.style.overflow = ''; }
+    cfgBtn   .addEventListener('click', cfgOpen);
+    cfgClose .addEventListener('click', cfgClose1);
+    cfgCancel.addEventListener('click', cfgClose1);
+    cfgOv    .addEventListener('click', e => { if (e.target === cfgOv) cfgClose1(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && cfgOv.classList.contains('show')) cfgClose1(); });
+
+    function loadCfg() {
+        cfgFields.innerHTML = '(loading…)';
+        const fd = new FormData(); fd.append('action', 'config_load');
+        fetch('ajax_admin/health_check.php', { method:'POST', body:fd, credentials:'same-origin' })
+            .then(r => r.json())
+            .then(j => {
+                if (j.status !== 'success') { cfgFields.textContent = j.message || 'Failed to load'; return; }
+                renderCfg(j.meta || {}, j.config || {});
+            })
+            .catch(err => { cfgFields.textContent = 'Network error: ' + (err && err.message ? err.message : ''); });
+    }
+
+    function renderCfg(meta, values) {
+        /* Group keys by `kind` (integration / kyc / banking / compliance) */
+        const sections = {
+            'integration': { label: 'Integration Endpoints',   icon: 'bx-link-alt',     fields: [] },
+            'kyc':         { label: 'KYC APIs',                icon: 'bx-id-card',      fields: [] },
+            'compliance':  { label: 'Compliance Screening',    icon: 'bx-shield-quarter', fields: [] },
+            'banking':     { label: 'Banking (Penny-drop)',    icon: 'bx-credit-card',  fields: [] },
+            'other':       { label: 'Other',                   icon: 'bx-cube',         fields: [] },
+        };
+        Object.keys(meta).forEach(k => {
+            const m = meta[k]; const kind = m.kind || 'other';
+            (sections[kind] || sections.other).fields.push({key:k, ...m});
+        });
+
+        let html = '';
+        Object.keys(sections).forEach(secKey => {
+            const sec = sections[secKey];
+            if (!sec.fields.length) return;
+            html += '<div class="hcfg-section">';
+            html +=   '<div class="hcfg-section-title"><i class="bx ' + sec.icon + '"></i> ' + esc(sec.label) + '</div>';
+            sec.fields.forEach(f => {
+                const val = (values[f.key] || '');
+                const id  = 'cfg_' + f.key;
+                html += '<div class="hcfg-field">';
+                html +=   '<label for="' + id + '">' + esc(f.label) + '</label>';
+                if (f.type === 'textarea') {
+                    html += '<textarea id="' + id + '" name="' + esc(f.key) + '" class="hcfg-textarea" placeholder="' + esc(f.placeholder || '') + '">' + esc(val) + '</textarea>';
+                } else {
+                    html += '<input type="text" id="' + id + '" name="' + esc(f.key) + '" class="hcfg-input" value="' + esc(val) + '" placeholder="' + esc(f.placeholder || '') + '">';
+                }
+                html += '</div>';
+            });
+            html += '</div>';
+        });
+        html = '<div class="hcfg-saved-banner" id="hcfgSavedBanner">✓ Saved. Re-run any component card to use the new inputs.</div>' + html;
+        cfgFields.innerHTML = html;
+
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+    }
+
+    cfgSave.addEventListener('click', () => {
+        cfgSave.disabled = true;
+        const orig = cfgSave.innerHTML;
+        cfgSave.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Saving…";
+
+        const fd = new FormData();
+        fd.append('action', 'config_save');
+        cfgFields.querySelectorAll('input[name], textarea[name]').forEach(el => {
+            fd.append(el.name, el.value);
+        });
+        fetch('ajax_admin/health_check.php', { method:'POST', body:fd, credentials:'same-origin' })
+            .then(r => r.json())
+            .then(j => {
+                if (j.status === 'success') {
+                    const ban = document.getElementById('hcfgSavedBanner');
+                    if (ban) { ban.classList.add('show'); setTimeout(() => ban.classList.remove('show'), 3500); }
+                } else {
+                    alert(j.message || 'Save failed');
+                }
+            })
+            .catch(err => alert('Network error: ' + (err && err.message ? err.message : '')))
+            .finally(() => {
+                cfgSave.disabled = false;
+                cfgSave.innerHTML = orig;
+            });
     });
 
     <?php if ($shouldAuto): ?>
