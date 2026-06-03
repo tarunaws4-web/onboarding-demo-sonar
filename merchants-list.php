@@ -684,6 +684,40 @@ if (isset($_SESSION['user'])) {
 	.appg-pill.s-err  { background:#fee2e2; color:#b91c1c; box-shadow: 0 0 0 1px #fca5a5 inset; }
 	.appg-pill.s-none { background:#f1f5f9; color:#94a3b8; box-shadow: 0 0 0 1px #e2e8f0 inset; }
 
+	/* Onboarding step pill — small, sits below status badge */
+	.step-pill {
+		display: inline-flex; align-items: center; gap: 3px;
+		margin-top: 4px;
+		padding: 2px 7px;
+		font-size: 9.5px; font-weight: 700;
+		border-radius: 100px;
+		letter-spacing: 0.2px;
+		line-height: 1.4;
+	}
+	.step-pill i { font-size: 11px; }
+	.step-pill.done  { background:#dcfce7; color:#15803d; box-shadow: 0 0 0 1px #86efac inset; }
+	.step-pill.mid   { background:#dbeafe; color:#1d4ed8; box-shadow: 0 0 0 1px #93c5fd inset; }
+	.step-pill.early { background:#fef3c7; color:#b45309; box-shadow: 0 0 0 1px #fcd34d inset; }
+	.step-pill.none  { background:#f1f5f9; color:#94a3b8; box-shadow: 0 0 0 1px #e2e8f0 inset; }
+	.step-pill.submit-resp { background:#ede9fe; color:#6d28d9; box-shadow: 0 0 0 1px #c4b5fd inset; cursor:pointer; border:none; }
+	.step-pill.submit-resp:hover { background:#6d28d9; color:#fff; box-shadow: 0 0 0 1px #6d28d9 inset; }
+
+	/* Final-submit response popup */
+	.fr-overlay { position:fixed; inset:0; background:rgba(11,18,32,0.55); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:9999; padding:20px; }
+	.fr-overlay.show { display:flex; }
+	.fr-modal { background:#fff; border-radius:16px; width:100%; max-width:680px; max-height:88vh; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.25); font-family:'Inter',sans-serif; display:flex; flex-direction:column; }
+	.fr-head { padding:18px 22px; border-bottom:1px solid #e6eaf2; display:flex; align-items:center; gap:10px; }
+	.fr-head h3 { margin:0; font-size:16px; font-weight:800; color:#0e1726; flex:1; }
+	.fr-head .fr-when { font-size:11.5px; color:#64748b; }
+	.fr-head .fr-close { background:#f1f5f9; color:#475569; border:none; width:30px; height:30px; border-radius:8px; cursor:pointer; }
+	.fr-body { padding:0; overflow:auto; flex:1; }
+	.fr-body pre { margin:0; padding:18px 22px; background:#0f172a; color:#e2e8f0; font-family:'JetBrains Mono', Menlo, monospace; font-size:12px; line-height:1.55; white-space:pre-wrap; word-break:break-word; }
+	.fr-foot { padding:12px 22px; border-top:1px solid #e6eaf2; display:flex; gap:8px; justify-content:flex-end; background:#fafbff; }
+	.fr-foot button { height:36px; padding:0 14px; border-radius:8px; font-weight:600; font-size:12.5px; border:none; cursor:pointer; }
+	.fr-foot .fr-copy { background:#6d28d9; color:#fff; }
+	.fr-foot .fr-copy.copied { background:#16a34a; }
+	.fr-foot .fr-logs { background:#fff; color:#1d4ed8; border:1px solid #bfdbfe; }
+
 	.appg-sub {
 		font-size: 9.5px;
 		color: #94a3b8;
@@ -1213,6 +1247,26 @@ if (isset($_SESSION['user'])) {
 											<span class="<?= $badgeClass ?> status-badge">
 												<?= $status ?>
 											</span>
+											<?php
+												$obStep = (int)($row['onboarding_step'] ?? 0);
+												if ($obStep >= 5)     $stepCls = 'step-pill done';
+												elseif ($obStep >= 3) $stepCls = 'step-pill mid';
+												elseif ($obStep >= 1) $stepCls = 'step-pill early';
+												else                  $stepCls = 'step-pill none';
+											?>
+											<span class="<?= $stepCls ?>" title="Onboarding progress">
+												<i class="bx bx-check-circle"></i> <?= $obStep ?>/5
+											</span>
+											<?php $finalResp = (string)($row['final_submit_response'] ?? ''); $finalAt = $row['final_submit_at'] ?? null; ?>
+											<?php if ($finalResp !== ''): ?>
+											<button type="button" class="step-pill submit-resp js-final-resp"
+												title="View final-submit response body"
+												data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
+												data-resp="<?= htmlspecialchars($finalResp, ENT_QUOTES) ?>"
+												data-at="<?= $finalAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($finalAt)), ENT_QUOTES) : '' ?>">
+												<i class="bx bx-message-square-detail"></i> Submit Resp
+											</button>
+											<?php endif; ?>
 										</td>
 
 										<td>
@@ -1950,6 +2004,59 @@ if (isset($_SESSION['user'])) {
 				saveBtn.disabled = false;
 				saveBtn.innerHTML = origLbl;
 			}
+		});
+	})();
+	</script>
+
+	<!-- ============ FINAL SUBMIT RESPONSE POPUP ============ -->
+	<div class="fr-overlay" id="frOverlay" aria-hidden="true">
+		<div class="fr-modal" role="dialog" aria-modal="true">
+			<div class="fr-head">
+				<i class="bx bx-message-square-detail" style="font-size:22px;color:#6d28d9"></i>
+				<h3>Final-Submit Response</h3>
+				<span class="fr-when" id="frWhen"></span>
+				<button type="button" class="fr-close" id="frClose"><i class="bx bx-x"></i></button>
+			</div>
+			<div class="fr-body"><pre id="frBody">(no response saved)</pre></div>
+			<div class="fr-foot">
+				<a class="fr-logs" id="frLogsLink" target="_blank"><i class="bx bx-history"></i> Open Application Logs</a>
+				<button type="button" class="fr-copy" id="frCopy"><i class="bx bx-copy"></i> Copy JSON</button>
+			</div>
+		</div>
+	</div>
+
+	<script>
+	(function () {
+		const ov = document.getElementById('frOverlay');
+		const body = document.getElementById('frBody');
+		const when = document.getElementById('frWhen');
+		const logsA = document.getElementById('frLogsLink');
+		const copyBtn = document.getElementById('frCopy');
+		if (!ov) return;
+		function open(){ ov.classList.add('show'); document.body.style.overflow='hidden'; }
+		function close(){ ov.classList.remove('show'); document.body.style.overflow=''; }
+		document.getElementById('frClose').addEventListener('click', close);
+		ov.addEventListener('click', e => { if (e.target === ov) close(); });
+		document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('show')) close(); });
+		document.querySelectorAll('.js-final-resp').forEach(btn => {
+			btn.addEventListener('click', () => {
+				const raw = btn.dataset.resp || '';
+				let pretty = raw;
+				try { pretty = JSON.stringify(JSON.parse(raw), null, 2); } catch(e){}
+				body.textContent = pretty || '(no response saved)';
+				when.textContent = btn.dataset.at ? ('Submitted on ' + btn.dataset.at) : '';
+				logsA.href = 'logs_detail.php?id=' + encodeURIComponent(btn.dataset.appId || '');
+				open();
+			});
+		});
+		copyBtn.addEventListener('click', async () => {
+			const text = body.textContent || '';
+			try { await navigator.clipboard.writeText(text); }
+			catch(e){ const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(_){} document.body.removeChild(ta); }
+			copyBtn.classList.add('copied');
+			const o = copyBtn.innerHTML;
+			copyBtn.innerHTML = "<i class='bx bx-check'></i> Copied";
+			setTimeout(() => { copyBtn.classList.remove('copied'); copyBtn.innerHTML = o; }, 1400);
 		});
 	})();
 	</script>

@@ -8,7 +8,7 @@
             <p class="text-muted mb-4">Please add your bank account details to continue the verification process.</p>
             <hr class="my-4">
 
-            <!-- 🔒 SMALL "verified" message — shown only when verified (no form, no extra UI) -->
+
             <div id="bankVerifiedMsg19" class="bank-verified-mini" style="<?= $bankAlreadyVerified ? '' : 'display:none' ?>">
                 <i class="bx bxs-check-shield"></i>
                 <div class="bvm-text">

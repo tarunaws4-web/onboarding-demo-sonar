@@ -19,6 +19,42 @@ function saveOnboardingStep(step) {
 }
 window.saveOnboardingStep = saveOnboardingStep;
 
+/* ===== Generic onboarding-event logger ============================
+   Captures validation errors / server errors / final-submit response
+   into audit_logs so they show up in the Application Logs view.
+   Fire-and-forget — never blocks the UX.
+   Usage:
+     merchantLogEvent('ONBOARDING_VALIDATION_ERROR', { field:'gstin', msg:'invalid format' })
+     merchantLogEvent('SAVE_BUSINESS_ERROR', resp)
+     merchantLogEvent('FINAL_SUBMIT_RESPONSE', { status:'success', application_id:42 })
+================================================================== */
+function merchantLogEvent(action, payload, opts) {
+    try {
+        opts = opts || {};
+        const fd = new FormData();
+        fd.append('action', String(action || 'ONBOARDING_EVENT'));
+        let p = payload;
+        if (typeof p !== 'string') {
+            try { p = JSON.stringify(p); } catch (e) { p = String(p); }
+        }
+        fd.append('payload', p || '');
+        fd.append('page', (location.pathname || '') + (location.search || ''));
+        try {
+            const stEl = document.getElementById('saved_step');
+            if (stEl) fd.append('step', stEl.value || '');
+        } catch (e) {}
+        /* if staff session is logging on behalf of an app, allow override */
+        if (opts.application_id) fd.append('application_id', String(opts.application_id));
+        fetch('ajax/log_event.php', {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin',
+            keepalive: true     /* survive page unload — important for final-submit */
+        }).catch(function () { /* silent */ });
+    } catch (e) { /* silent */ }
+}
+window.merchantLogEvent = merchantLogEvent;
+
 // const container = document.getElementById("globeContainer")
 
 // if (!container) {
@@ -4865,6 +4901,8 @@ async function submitFinal() {
 
             errorBox.classList.remove("d-none");
 
+            try { merchantLogEvent('FINAL_SUBMIT_BLOCKED_REQUIRED_FIELDS', { errors: stepErrors }); } catch(e){}
+
             // ❌ STOP + RESET BUTTON
             btn.disabled = false;
             btn.innerHTML = originalText;
@@ -4884,6 +4922,10 @@ async function submitFinal() {
             errorBox.innerHTML = "⚠️ Please accept all declarations";
             errorBox.classList.remove("d-none");
 
+            try { merchantLogEvent('FINAL_SUBMIT_BLOCKED_DECLARATIONS', {
+                terms: terms.checked, privacy: privacy.checked, marketing: marketing.checked
+            }); } catch(e){}
+
             btn.disabled = false;
             btn.innerHTML = originalText;
             return;
@@ -4893,6 +4935,8 @@ async function submitFinal() {
 
             errorBox.innerHTML = "⚠️ Please enter Place";
             errorBox.classList.remove("d-none");
+
+            try { merchantLogEvent('FINAL_SUBMIT_BLOCKED_PLACE_EMPTY', {}); } catch(e){}
 
             btn.disabled = false;
             btn.innerHTML = originalText;
@@ -4912,6 +4956,13 @@ async function submitFinal() {
 
         let data = await res.json();
         // console.log("RAW RESPONSE:", data);
+
+        /* Always log the final-submit outcome (success or error) with the
+           full response body — admin can review in Application Logs. */
+        try { merchantLogEvent('FINAL_SUBMIT_RESPONSE', {
+            http_status: res.status,
+            response:    data
+        }); } catch(e){}
 
         if (data.status === "success") {
 
@@ -4941,6 +4992,10 @@ async function submitFinal() {
 
         errorBox.innerHTML = "❌ Something went wrong";
         errorBox.classList.remove("d-none");
+
+        try { merchantLogEvent('FINAL_SUBMIT_NETWORK_ERROR', {
+            error: (err && err.message) || String(err)
+        }); } catch(e){}
 
         btn.disabled = false;
         btn.innerHTML = originalText;
@@ -5785,6 +5840,21 @@ function showError(id, msg) {
     el.innerText = msg
     el.classList.remove("d-none")
 
+    /* Audit log the validation failure so admin can see in Application Logs.
+       Throttled to once per unique (id+msg) per 2s — avoids flooding when a
+       blur fires repeatedly. */
+    try {
+        if (typeof merchantLogEvent === 'function') {
+            window.__obErrSeen = window.__obErrSeen || {};
+            const key  = id + '|' + msg;
+            const now  = Date.now();
+            const last = window.__obErrSeen[key] || 0;
+            if (now - last > 2000) {
+                window.__obErrSeen[key] = now;
+                merchantLogEvent('ONBOARDING_VALIDATION_ERROR', { field: id, msg: msg });
+            }
+        }
+    } catch (e) { /* silent */ }
 }
 
 function hideError(id) {
