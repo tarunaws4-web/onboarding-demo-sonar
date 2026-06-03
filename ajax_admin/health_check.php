@@ -194,29 +194,32 @@ if ($action === 'config_save') {
     $errors     = [];
     $verifyVals = [];   /* read-back to prove DB actually has them */
 
+    /* Delete-then-insert pattern — bulletproof against missing UNIQUE
+       constraint on setting_key. settings.php's ON DUPLICATE KEY UPDATE
+       silently inserts duplicates if PK/UNIQUE isn't present. */
     foreach ($keys as $k => $meta) {
         if (!array_key_exists($k, $_POST)) continue;
         $v   = (string) $_POST[$k];
         $cat = 'health_check';
 
-        $st = $mysqli->prepare("
-            INSERT INTO app_settings (setting_key, setting_value, category, updated_at, updated_by)
-            VALUES (?, ?, ?, NOW(), ?)
-            ON DUPLICATE KEY UPDATE
-                setting_value = VALUES(setting_value),
-                category      = VALUES(category),
-                updated_at    = NOW(),
-                updated_by    = VALUES(updated_by)
-        ");
-        if (!$st) {
-            $errors[] = ['key' => $k, 'prepare_err' => $mysqli->error];
-            continue;
+        try {
+            /* purge any existing row(s) for this key */
+            $del = $mysqli->prepare("DELETE FROM app_settings WHERE setting_key = ?");
+            if ($del) { $del->bind_param("s", $k); $del->execute(); $del->close(); }
+
+            $st = $mysqli->prepare("
+                INSERT INTO app_settings (setting_key, setting_value, category, updated_at, updated_by)
+                VALUES (?, ?, ?, NOW(), ?)
+            ");
+            if (!$st) { $errors[] = ['key' => $k, 'prepare_err' => $mysqli->error]; continue; }
+            $st->bind_param("ssss", $k, $v, $cat, $actor);
+            $ok = $st->execute();
+            if (!$ok) $errors[] = ['key' => $k, 'execute_err' => $st->error];
+            $st->close();
+            if ($ok) $saved[] = $k;
+        } catch (\Throwable $e) {
+            $errors[] = ['key' => $k, 'exception' => $e->getMessage()];
         }
-        $st->bind_param("ssss", $k, $v, $cat, $actor);
-        $ok = $st->execute();
-        if (!$ok) $errors[] = ['key' => $k, 'execute_err' => $st->error];
-        $st->close();
-        if ($ok) $saved[] = $k;
     }
 
     /* Read-back verification — proves the row is actually in DB right now */
@@ -249,6 +252,32 @@ if ($action === 'config_save') {
         'errors'   => $errors,
         'verified' => $verifyVals,   /* the actual values stored in DB right now */
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $__hc_done = true; exit;
+}
+
+/* ─── CONFIG: inspect (admin diagnostic — shows raw hc_* rows from DB) ─── */
+if ($action === 'config_inspect') {
+    require_once __DIR__ . '/../lib/settings_helper.php';
+    $keys = hc_config_keys();
+    $rows = [];
+    $r = @mysqli_query($mysqli, "SELECT setting_key, setting_value, category, updated_at, updated_by FROM app_settings WHERE setting_key LIKE 'hc\\_%' ORDER BY setting_key");
+    if ($r) {
+        while ($row = mysqli_fetch_assoc($r)) $rows[] = $row;
+        mysqli_free_result($r);
+    }
+    /* What setting() actually returns RIGHT NOW for each known key */
+    $live = [];
+    foreach ($keys as $k => $meta) {
+        $live[$k] = (string) setting($k, '');
+    }
+    echo json_encode([
+        'status'              => 'success',
+        'app_settings_rows'   => $rows,
+        'live_setting_values' => $live,
+        'note'                => 'Compare app_settings_rows[].setting_value vs live_setting_values[].'
+                                . ' If rows are missing → save did not persist.'
+                                . ' If rows present but live values empty → settings_helper cache stale.',
+    ]);
     $__hc_done = true; exit;
 }
 
