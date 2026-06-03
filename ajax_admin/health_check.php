@@ -164,40 +164,91 @@ if ($action === 'config_save') {
     }
     $keys = hc_config_keys();
 
-    /* Ensure app_settings table exists (matches settings.php pattern) */
+    /* Ensure app_settings table exists with the SAME schema settings.php
+       expects (category + updated_by columns) — settings.php's INSERT will
+       fail if these columns are absent. */
     @mysqli_query($mysqli, "
         CREATE TABLE IF NOT EXISTS app_settings (
             setting_key   VARCHAR(120) PRIMARY KEY,
             setting_value LONGTEXT NULL,
-            updated_at    DATETIME NULL
+            category      VARCHAR(60) NULL,
+            updated_at    DATETIME NULL,
+            updated_by    VARCHAR(160) NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 
-    $saved = [];
-    foreach ($keys as $k => $meta) {
-        if (!array_key_exists($k, $_POST)) continue;
-        $v = (string) $_POST[$k];
-        $st = $mysqli->prepare("
-            INSERT INTO app_settings (setting_key, setting_value, updated_at)
-            VALUES (?, ?, NOW())
-            ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()
-        ");
-        if ($st) {
-            $st->bind_param("ss", $k, $v);
-            $st->execute();
-            $st->close();
-            $saved[] = $k;
+    /* Defensive: if the table already existed without category/updated_by
+       (older deployments), add them in. NOT NULL is avoided so existing
+       rows from settings.php remain valid. */
+    foreach ([['category','VARCHAR(60) NULL'], ['updated_by','VARCHAR(160) NULL']] as [$col, $ty]) {
+        $r = @mysqli_query($mysqli, "SHOW COLUMNS FROM app_settings LIKE '$col'");
+        if ($r) {
+            if (mysqli_num_rows($r) === 0) {
+                @mysqli_query($mysqli, "ALTER TABLE app_settings ADD COLUMN `$col` $ty");
+            }
+            mysqli_free_result($r);
         }
     }
-    /* bust per-request cache so changes show up immediately */
-    unset($GLOBALS['__settings_cache']);
+
+    $saved      = [];
+    $errors     = [];
+    $verifyVals = [];   /* read-back to prove DB actually has them */
+
+    foreach ($keys as $k => $meta) {
+        if (!array_key_exists($k, $_POST)) continue;
+        $v   = (string) $_POST[$k];
+        $cat = 'health_check';
+
+        $st = $mysqli->prepare("
+            INSERT INTO app_settings (setting_key, setting_value, category, updated_at, updated_by)
+            VALUES (?, ?, ?, NOW(), ?)
+            ON DUPLICATE KEY UPDATE
+                setting_value = VALUES(setting_value),
+                category      = VALUES(category),
+                updated_at    = NOW(),
+                updated_by    = VALUES(updated_by)
+        ");
+        if (!$st) {
+            $errors[] = ['key' => $k, 'prepare_err' => $mysqli->error];
+            continue;
+        }
+        $st->bind_param("ssss", $k, $v, $cat, $actor);
+        $ok = $st->execute();
+        if (!$ok) $errors[] = ['key' => $k, 'execute_err' => $st->error];
+        $st->close();
+        if ($ok) $saved[] = $k;
+    }
+
+    /* Read-back verification — proves the row is actually in DB right now */
+    if (!empty($saved)) {
+        $in = "'" . implode("','", array_map(function($k) use ($mysqli) {
+            return mysqli_real_escape_string($mysqli, $k);
+        }, $saved)) . "'";
+        $r = @mysqli_query($mysqli, "SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ($in)");
+        if ($r) {
+            while ($row = mysqli_fetch_assoc($r)) {
+                $verifyVals[$row['setting_key']] = $row['setting_value'];
+            }
+            mysqli_free_result($r);
+        }
+    }
+
     try {
         if (function_exists('createAuditLog')) {
             createAuditLog($mysqli, 'HEALTH', $actor, 'HEALTH_CONFIG_SAVE',
-                'app_settings', '', json_encode(['saved_keys' => $saved]), '');
+                'app_settings', '',
+                json_encode(['saved_keys' => $saved, 'errors' => $errors], JSON_UNESCAPED_UNICODE),
+                '');
         }
     } catch (\Throwable $e) {}
-    echo json_encode(['status' => 'success', 'message' => 'Config saved.', 'saved' => $saved]);
+
+    echo json_encode([
+        'status'   => empty($errors) ? 'success' : 'partial',
+        'message'  => empty($errors) ? 'Config saved.' : 'Saved with errors — see errors[]',
+        'saved'    => $saved,
+        'errors'   => $errors,
+        'verified' => $verifyVals,   /* the actual values stored in DB right now */
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $__hc_done = true; exit;
 }
 

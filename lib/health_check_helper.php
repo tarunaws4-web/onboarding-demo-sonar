@@ -820,7 +820,7 @@ if (!function_exists('hc_ensure_schema')) {
         /* Test app id — setting > env > sane default. */
         $appId = '';
         if (function_exists('setting')) $appId = trim((string) setting('hc_api_v1_app_id', ''));
-        if ($appId === '') $appId = (string)($_ENV['HC_API_V1_APP_ID'] ?? '');
+        if ($appId === '') $appId = (string)($_ENV['AWS_KMS_KEY_ID'] ?? '');
         if ($appId === '') $appId = 'IMONEY93921';
 
         /* Endpoint URL — preference order:
@@ -901,7 +901,7 @@ if (!function_exists('hc_ensure_schema')) {
             return ['status' => 'fail', 'message' => '401 Unauthorized — X-DATA-RETRIVE decrypt did not match AWS_KMS_KEY_ID', 'details' => $details];
         }
         if ($code === 404) {
-            return ['status' => 'warn', 'message' => '404 Not Found — endpoint healthy but app id "' . $appId . '" not present in DB. Set $_ENV[HC_API_V1_APP_ID] to a known id.', 'details' => $details];
+            return ['status' => 'warn', 'message' => '404 Not Found — endpoint healthy but app id "' . $appId . '" not present in DB. Set $_ENV[AWS_KMS_KEY_ID] to a known id.', 'details' => $details];
         }
         if ($code >= 200 && $code < 300) {
             $ok = is_array($parsed) && (($parsed['status'] ?? '') === 'success') && isset($parsed['payload']);
