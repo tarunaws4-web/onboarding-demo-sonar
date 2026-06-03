@@ -24,10 +24,10 @@ $region = $_ENV['AWS_REGION'] ?? 'ap-south-1';
 // ]);
 
 
-$kmsClient = new KmsClient([
-    'version' => 'latest',
-    'region'  => $region
-]);
+// $kmsClient = new KmsClient([
+//     'version' => 'latest',
+//     'region'  => $region
+// ]);
 
 
 $KMS_KEY_ID = $_ENV['AWS_KMS_KEY_ID'] ?? null;

@@ -1939,6 +1939,8 @@ if (!empty($appData['pan_status'])) {
     <button class="btn btn-primary im-button" onclick="goNext(17)">Continue</button>
 </div> -->
 
+<!-- for taking designation -->
+    
     <!-- step 18 for signature -->
     <!-- <div class="col-md-8 step-section " id="step18">
     <div class="mb-3"><span class="back-btn" onclick="goPrev(18)">← Back</span></div>

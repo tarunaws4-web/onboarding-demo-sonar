@@ -427,7 +427,8 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 $admVis  = $__can('view_admin_list') || $__can('act_manage_users')
                         || $__can('view_audit') || $__can('view_rejected')
                         || $__can('view_logs') || $__can('view_security')
-                        || $__can('view_settings');
+                        || $__can('view_settings')
+                        || $__can('view_health_status');
                 $otherVis = true; // Support is always visible
             ?>
 
@@ -522,6 +523,15 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     <a href="settings.php" class="<?= isActive('settings.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-cog'></i></div>
                         <div class="menu-title">Settings</div>
+                        <span class="nav-badge">NEW</span>
+                    </a>
+                </li>
+                <?php endif; ?>
+                <?php if ($__can('view_health_status')): ?>
+                <li>
+                    <a href="health_status.php" class="<?= isActive('health_status.php', $__currentPage) ?>">
+                        <div class="parent-icon"><i class='bx bx-heart-circle'></i></div>
+                        <div class="menu-title">Health Status</div>
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>

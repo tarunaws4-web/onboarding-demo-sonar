@@ -83,6 +83,10 @@ if (!function_exists('sb_ensure_columns')) {
             /* ── App-level deletion tracking ── */
             ['deleted_by',           'TEXT NULL'],
             ['deleted_at',           'DATETIME NULL'],
+
+            /* ── Final-submit body capture (the JSON that went back to the merchant browser) ── */
+            ['final_submit_response','LONGTEXT NULL'],
+            ['final_submit_at',      'DATETIME NULL'],
         ];
 
         /* These belong on business_documents (where every other *_file column lives). */

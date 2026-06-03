@@ -69,7 +69,7 @@ $awsKmsId = $_ENV['AWS_KMS_KEY_ID'] ?? '';
 
 if (empty($awsKmsId) || !hash_equals($awsKmsId, $decryptedToken)) {
     error_log('[DEC-TO-PG] Token mismatch');
-    sendJson(401, ['status' => 'error', 'message' => 'Unauthorized']);
+    sendJson(401, ['status' => 'error', 'message' => $decryptedToken]);
 }
 
 /* ============================================================

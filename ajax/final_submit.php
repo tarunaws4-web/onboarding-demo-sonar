@@ -568,17 +568,86 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
     endif; /* end auto_push_merchant_tech gate */
 
 
-    echo json_encode([
-        "status"=>"success",
-        "application_id"=>$id
-    ]);
+    /* ============================================================
+       💾  Build final-submit response, save it on the application row,
+       and audit-log it so it shows in Application Logs.
+       Reuses the secondary-bank helper migration (final_submit_response,
+       final_submit_at columns).
+    ============================================================ */
+    @require_once __DIR__ . '/../lib/secondary_bank_helper.php';
+    if (function_exists('sb_ensure_columns')) sb_ensure_columns($mysqli);
+
+    $finalResp = [
+        "status"         => "success",
+        "application_id" => $id,
+    ];
+    $finalRespJson = json_encode($finalResp, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    try {
+        $up = $mysqli->prepare("
+            UPDATE business_applications
+               SET final_submit_response = ?, final_submit_at = NOW()
+             WHERE id = ? LIMIT 1
+        ");
+        if ($up) {
+            $up->bind_param("ss", $finalRespJson, $id);
+            $up->execute();
+            $up->close();
+        }
+    } catch (\Throwable $e) {
+        error_log('[final_submit save resp] ' . $e->getMessage());
+    }
+
+    try {
+        if (function_exists('createAuditLog')) {
+            createAuditLog(
+                $mysqli, $id,
+                (string)($_SESSION['merchant_info']['email'] ?? 'merchant'),
+                'FINAL_SUBMIT_SUCCESS',
+                'business_applications', $id,
+                $finalRespJson, ''
+            );
+        }
+    } catch (\Throwable $e) { error_log('[final_submit audit] ' . $e->getMessage()); }
+
+    echo $finalRespJson;
 
 }else{
 
-    echo json_encode([
-        "status"=>"error",
-        "message"=>mysqli_error($mysqli)
-    ]);
+    $errResp = [
+        "status"  => "error",
+        "message" => mysqli_error($mysqli),
+    ];
+    $errRespJson = json_encode($errResp, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    /* Save error response too — admin should see DB-level failures in logs. */
+    try {
+        @require_once __DIR__ . '/../lib/secondary_bank_helper.php';
+        if (function_exists('sb_ensure_columns')) sb_ensure_columns($mysqli);
+        if (!empty($id)) {
+            $up = $mysqli->prepare("
+                UPDATE business_applications
+                   SET final_submit_response = ?, final_submit_at = NOW()
+                 WHERE id = ? LIMIT 1
+            ");
+            if ($up) {
+                $up->bind_param("ss", $errRespJson, $id);
+                $up->execute();
+                $up->close();
+            }
+        }
+        if (function_exists('createAuditLog') && !empty($id)) {
+            createAuditLog(
+                $mysqli, $id,
+                (string)($_SESSION['merchant_info']['email'] ?? 'merchant'),
+                'FINAL_SUBMIT_ERROR',
+                'business_applications', $id,
+                $errRespJson, ''
+            );
+        }
+    } catch (\Throwable $e) { error_log('[final_submit save err resp] ' . $e->getMessage()); }
+
+    echo $errRespJson;
 
 }
 

@@ -34,6 +34,7 @@ if (!function_exists('perm_views_catalog')) {
             'view_admin_list'        => 'Admin & user list',
             'view_settings'          => 'Settings (read-only)',
             'view_trash'             => 'Trash',
+            'view_health_status'     => 'Health Status page (run + view system checks)',
         ];
     }
 
