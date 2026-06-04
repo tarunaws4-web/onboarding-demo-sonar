@@ -8,6 +8,15 @@ error_reporting(E_ALL);
 
 session_start();
 
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+	header("Location: admin_login.php");
+	exit;
+}
+
+
+
+
+
 require_once 'db.php';
 
 include 'auth/kms/kms_config.php';
