@@ -420,7 +420,7 @@ if (!function_exists('chc_ensure_schema')) {
      *
      *  $password = the actor's own users.password (verified against bcrypt).
      * ---------------------------------------------------------------------- */
-    function chc_make_channel(mysqli $mysqli, int $merchantId, string $actor, string $customCode = '', string $password = '', string $reason = ''): array
+    function chc_make_channel(mysqli $mysqli, $merchantId, string $actor, string $customCode = '', string $password = '', string $reason = ''): array
     {
         chc_ensure_schema($mysqli);
 
