@@ -3081,7 +3081,9 @@ const j = JSON.parse(text);
                 }
                 mgBody.innerHTML = d.sub_merchants.map(s => {
                     let row = '<tr>' +
-                        '<td><b>' + escapeHtml(s.business_name || s.signatory || '—') + '</b></td>' +
+                        '<td><b>' + escapeHtml(s.business_name || s.username || s.signatory || ('Merchant #' + s.merchant_id)) + '</b>' +
+                            (s.username && s.business_name ? '<div style="font-size:10.5px;color:#94a3b8">' + escapeHtml(s.username) + '</div>' : '') +
+                        '</td>' +
                         '<td><code style="font-size:11px">#' + escapeHtml(s.application_id || '—') + '</code></td>' +
                         '<td>' + escapeHtml(s.status || '—') + '</td>' +
                         '<td><small>' + escapeHtml(fmtDate(s.linked_at)) + '</small></td>';
