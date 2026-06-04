@@ -305,7 +305,8 @@ if (!function_exists('chc_ensure_schema')) {
         }
 
         foreach ($tried as $candidate) {
-            $st = $mysqli->prepare("SELECT id FROM business_applications WHERE channel_code = ? LIMIT 1");
+            /* uniqueness lives on merchant_info now */
+            $st = $mysqli->prepare("SELECT merchant_id FROM merchant_info WHERE channel_code = ? LIMIT 1");
             if (!$st) continue;
             $st->bind_param("s", $candidate);
             $st->execute();
@@ -409,6 +410,34 @@ if (!function_exists('chc_ensure_schema')) {
         }
         mysqli_free_result($r);
         return false;
+    }
+
+    /* ----------------------------------------------------------------------
+     *  Helper: fetch a merchant_info row (+ business_applications fields
+     *  aliased ba_*) by merchant_id. Channel state is read from merchant_info
+     *  only; ba_* is used purely for display-name/suffix derivation.
+     * ---------------------------------------------------------------------- */
+    function chc_fetch_merchant_row(mysqli $mysqli, $merchantId): ?array
+    {
+        $merchantId = (int) $merchantId;
+        if ($merchantId <= 0) return null;
+        $st = $mysqli->prepare("
+            SELECT mi.*,
+                   ba.businessname      AS ba_businessname,
+                   ba.business_pan_name AS ba_business_pan_name,
+                   ba.fullname          AS ba_fullname
+              FROM merchant_info mi
+              LEFT JOIN business_applications ba ON ba.id = mi.application_id
+             WHERE mi.merchant_id = ?
+             LIMIT 1
+        ");
+        if (!$st) return null;
+        $st->bind_param("i", $merchantId);
+        $st->execute();
+        $res = $st->get_result();
+        $row = $res ? $res->fetch_assoc() : null;
+        $st->close();
+        return $row ?: null;
     }
 
     /* ----------------------------------------------------------------------
@@ -633,13 +662,17 @@ if (!function_exists('chc_ensure_schema')) {
         chc_ensure_schema($mysqli);
         if ($merchantId <= 0) return null;
 
+        /* parent_channel_id = parent's merchant_info.merchant_id; channel
+           state (status/display_name) lives on the parent's merchant_info
+           row, ba_* only for live name derivation. */
         $st = $mysqli->prepare("
             SELECT mi.parent_channel_id, mi.parent_channel_code, mi.channel_locked,
                    mi.channel_locked_at,
-                   ba.channel_display_name, ba.business_pan_name, ba.businessname,
-                   ba.channel_status
+                   p.channel_display_name, p.channel_status,
+                   pba.business_pan_name, pba.businessname
               FROM merchant_info mi
-              LEFT JOIN business_applications ba ON ba.id = mi.parent_channel_id
+              LEFT JOIN merchant_info p          ON p.merchant_id = mi.parent_channel_id
+              LEFT JOIN business_applications pba ON pba.id = p.application_id
              WHERE mi.merchant_id = ?
              LIMIT 1
         ");
@@ -717,10 +750,11 @@ if (!function_exists('chc_ensure_schema')) {
      *  ADMIN: suspend/resume a channel (existing sub-merchants keep their
      *  link; only new sub-merchants can't onboard while suspended).
      * ---------------------------------------------------------------------- */
-    function chc_set_channel_status(mysqli $mysqli, string $appId, string $newStatus, string $actor, string $reason = ''): array
+    function chc_set_channel_status(mysqli $mysqli, $merchantId, string $newStatus, string $actor, string $reason = ''): array
     {
         chc_ensure_schema($mysqli);
-        $newStatus = strtolower(trim($newStatus));
+        $merchantId = (int) $merchantId;
+        $newStatus  = strtolower(trim($newStatus));
         if (!in_array($newStatus, ['active', 'suspended'], true)) {
             return ['ok' => false, 'message' => 'Status must be active or suspended'];
         }
@@ -730,7 +764,7 @@ if (!function_exists('chc_ensure_schema')) {
         }
         if (strlen($reason) > 500) $reason = substr($reason, 0, 500);
 
-        $row = chc_fetch_business_row($mysqli, $appId);
+        $row = chc_fetch_merchant_row($mysqli, $merchantId);
         if (!$row || (int)($row['is_channel'] ?? 0) !== 1) {
             return ['ok' => false, 'message' => 'Not a channel'];
         }
@@ -743,21 +777,21 @@ if (!function_exists('chc_ensure_schema')) {
         $actorEnc  = chc_safe_encrypt($actor);
 
         $st = $mysqli->prepare("
-            UPDATE business_applications
+            UPDATE merchant_info
                SET channel_status            = ?,
                    channel_status_reason     = ?,
                    channel_status_changed_at = NOW(),
                    channel_status_changed_by = ?
-             WHERE id = ?
+             WHERE merchant_id = ? AND is_channel = 1
              LIMIT 1
         ");
         if (!$st) return ['ok' => false, 'message' => 'DB prepare failed'];
-        $st->bind_param("ssss", $newStatus, $reasonEnc, $actorEnc, $appId);
+        $st->bind_param("sssi", $newStatus, $reasonEnc, $actorEnc, $merchantId);
         $ok = $st->execute();
         $st->close();
         if (!$ok) return ['ok' => false, 'message' => 'DB update failed'];
 
-        chc_audit($mysqli, $appId, $actor, 'CHANNEL_STATUS_CHANGE', 'channel_status', $old, $newStatus . ' · reason: ' . $reason);
+        chc_audit($mysqli, (string)($row['application_id'] ?? ''), $actor, 'CHANNEL_STATUS_CHANGE', 'channel_status', $old, $newStatus . ' · reason: ' . $reason, (string)$merchantId);
         return ['ok' => true, 'message' => 'Channel ' . $newStatus];
     }
 

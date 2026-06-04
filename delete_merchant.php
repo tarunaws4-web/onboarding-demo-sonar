@@ -61,6 +61,28 @@ if (!$snap) {
     exit;
 }
 
+/* 🚫 CHANNEL GUARD — a channel partner merchant can NEVER be deleted.
+   Channel state lives on merchant_info; deleting the row would orphan
+   every sub-merchant linked via parent_channel_id. */
+$chk = $mysqli->prepare("
+    SELECT mi.is_channel,
+           (SELECT COUNT(*) FROM merchant_info s WHERE s.parent_channel_id = mi.merchant_id) AS sub_count
+      FROM merchant_info mi WHERE mi.merchant_id = ? LIMIT 1
+");
+if ($chk) {
+    $chk->bind_param("s", $merchant_id);
+    $chk->execute();
+    $chRow = $chk->get_result()->fetch_assoc();
+    $chk->close();
+    if ($chRow && (int)($chRow['is_channel'] ?? 0) === 1) {
+        echo json_encode([
+            'status'  => 'error',
+            'message' => 'This merchant is a CHANNEL PARTNER (' . (int)$chRow['sub_count'] . ' sub-merchants linked). Channel merchants cannot be deleted. Suspend the channel instead.'
+        ]);
+        exit;
+    }
+}
+
 $application_id = $snap['application_id'];
 
 $snapDecoded = [

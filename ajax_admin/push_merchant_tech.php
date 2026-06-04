@@ -145,12 +145,12 @@ $stmt = $mysqli->prepare("
         ba.businessname, ba.gstin, ba.fullname,
         mi.email, mi.phone, mi.password,
         mi.parent_channel_id, mi.parent_channel_code,
-        pba.channel_code AS parent_channel_code_authoritative,
-        pba.channel_display_name AS parent_channel_name,
-        pba.id AS parent_channel_app_id
+        p.channel_code AS parent_channel_code_authoritative,
+        p.channel_display_name AS parent_channel_name,
+        p.application_id AS parent_channel_app_id
       FROM business_applications ba
       LEFT JOIN merchant_info mi ON mi.application_id = ba.id
-      LEFT JOIN business_applications pba ON pba.id = mi.parent_channel_id
+      LEFT JOIN merchant_info p  ON p.merchant_id = mi.parent_channel_id
      WHERE ba.id = ?
      LIMIT 1
 ");
@@ -225,7 +225,7 @@ $_parent_code = trim((string)($rowMer['parent_channel_code_authoritative'] ?? $r
 if ($_parent_id > 0 && $_parent_code !== '') {
     $techPayload['parent_channel_id']   = $_parent_id;
     $techPayload['parent_channel_code'] = $_parent_code;
-    $techPayload['parent_channel_name'] = (string)($rowMer['parent_channel_name'] ?? '');
+    $techPayload['parent_channel_name'] = trim((string) safe_techpush($rowMer['parent_channel_name'] ?? ''));
     $techPayload['user_type']           = 'sub_merchant';   /* override — PG can distinguish */
 }
 

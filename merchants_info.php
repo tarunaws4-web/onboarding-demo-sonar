@@ -68,17 +68,18 @@ SELECT
     s.ip_address,
     s.status,
     s.last_activity,
-    /* This merchant's own business_applications row → is it a channel? */
-    ba.is_channel,
-    ba.channel_code,
-    ba.channel_display_name,
-    ba.channel_status,
-    ba.channel_enabled_at,
-    ba.channel_enabled_by,
+    /* Channel state lives on merchant_info now (survives ba deletion) */
+    m.is_channel,
+    m.channel_code,
+    m.channel_display_name,
+    m.channel_status,
+    m.channel_enabled_at,
+    m.channel_enabled_by,
     ba.pan,
-    /* Parent channel display name if this merchant is a sub-merchant */
-    pba.channel_display_name AS parent_channel_name,
-    pba.channel_status       AS parent_channel_status
+    /* Parent channel (parent_channel_id = parent merchant_info.merchant_id) */
+    p.channel_display_name AS parent_channel_name,
+    p.channel_status       AS parent_channel_status,
+    pba.businessname       AS parent_businessname
 FROM merchant_info m
 LEFT JOIN user_sessions s
 ON s.id = (
@@ -88,8 +89,9 @@ ON s.id = (
     LIMIT 1
 )
 LEFT JOIN business_applications ba  ON ba.id  = m.application_id
-LEFT JOIN business_applications pba ON pba.id = m.parent_channel_id
-ORDER BY m.merchant_id DESC
+LEFT JOIN merchant_info p           ON p.merchant_id = m.parent_channel_id
+LEFT JOIN business_applications pba ON pba.id = p.application_id
+ORDER BY m.date DESC, m.merchant_id DESC
 ";
 
 $result = mysqli_query($mysqli, $query);
@@ -1660,6 +1662,7 @@ tr.is-blocked .mi-avatar {
                                         style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d"
                                         title="Manage channel · <?= htmlspecialchars($chCode, ENT_QUOTES) ?>"
                                         data-app-id="<?= htmlspecialchars($appIdRow, ENT_QUOTES) ?>"
+                                        data-merchant-id="<?= (int)($row['merchant_id'] ?? 0) ?>"
                                         data-code="<?= htmlspecialchars($chCode, ENT_QUOTES) ?>"
                                         data-status="<?= htmlspecialchars($chStatus, ENT_QUOTES) ?>"
                                         data-biz="<?= htmlspecialchars($chDisplayPlain ?: $name, ENT_QUOTES) ?>">
@@ -1671,6 +1674,7 @@ tr.is-blocked .mi-avatar {
                                         style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd"
                                         title="Mark this merchant as a channel partner (password required)"
                                         data-app-id="<?= htmlspecialchars($appIdRow, ENT_QUOTES) ?>"
+                                        data-merchant-id="<?= (int)($row['merchant_id'] ?? 0) ?>"
                                         data-biz="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
                                         data-biz-suffix="<?= htmlspecialchars($bizSuffix, ENT_QUOTES) ?>">
                                     <i class='bx bx-broadcast'></i>
@@ -1705,7 +1709,14 @@ tr.is-blocked .mi-avatar {
                                 <i class="bx <?= $isBlocked ? 'bx-lock-open-alt' : 'bx-block' ?>"></i>
                             </button>
                             <?php endif; ?>
-                            <?php if ($canDeleteMerchant): ?>
+                            <?php if ($canDeleteMerchant && $isChannel): ?>
+                            <button type="button"
+                                    class="mi-action-btn"
+                                    title="Channel partners cannot be deleted — suspend the channel instead"
+                                    style="background:#f1f5f9;color:#94a3b8;cursor:not-allowed" disabled>
+                                <i class="bx bx-shield"></i>
+                            </button>
+                            <?php elseif ($canDeleteMerchant): ?>
                             <button type="button"
                                     class="mi-action-btn js-del-btn"
                                     title="Delete merchant"
@@ -2926,6 +2937,7 @@ const j = JSON.parse(text);
         let biz      = btn.dataset.biz        || '';
         let bizSuf   = btn.dataset.bizSuffix  || '';
         mkApp.value  = appId;
+        mkApp.dataset.mid = btn.dataset.merchantId || '';
         mkBiz.textContent = biz + ' · #' + appId;
         mkCode.value = suggestCode(bizSuf);
         mkPwd.value  = '';
@@ -2965,6 +2977,7 @@ const j = JSON.parse(text);
         const fd = new FormData();
         fd.append('action','make_channel');
         fd.append('app_id', appId);
+        if (mkApp.dataset.mid) fd.append('merchant_id', mkApp.dataset.mid);
         fd.append('password', pwd);
         fd.append('reason', reason);
         if (code) fd.append('code', code);
@@ -3004,9 +3017,11 @@ const j = JSON.parse(text);
     const mgClose=document.getElementById('chMgrClose');
     const mgCloseBtn=document.getElementById('chMgrCloseBtn');
     let mgAppId = '';
+    let mgMid   = '';
 
     function openMgr(btn) {
         mgAppId = btn.dataset.appId || '';
+        mgMid   = btn.dataset.merchantId || '';
         mgA.classList.remove('show','ok','err'); mgA.textContent='';
         mgT.textContent = (btn.dataset.biz || 'Channel');
         mgS.textContent = 'Code: ' + (btn.dataset.code || '') + ' · App #' + mgAppId;
@@ -3027,6 +3042,7 @@ const j = JSON.parse(text);
         const fd = new FormData();
         fd.append('action','summary');
         fd.append('app_id', mgAppId);
+        if (mgMid) fd.append('merchant_id', mgMid);
         fetch('ajax_admin/channel_action.php', { method:'POST', body: fd, credentials:'same-origin' })
             .then(r => r.json())
             .then(d => {
@@ -3112,6 +3128,7 @@ const j = JSON.parse(text);
             const fd = new FormData();
             fd.append('action','set_channel_status');
             fd.append('app_id', mgAppId);
+            if (mgMid) fd.append('merchant_id', mgMid);
             fd.append('status', mgStat.value);
             fd.append('reason', reason);
             mgStBn.disabled = true; mgStBn.textContent = 'Updating…';

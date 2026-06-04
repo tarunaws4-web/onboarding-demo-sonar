@@ -1136,18 +1136,22 @@ if (isset($_SESSION['user'])) {
 			$sql = "SELECT ba.*,
 			               mi.username AS merchant_username,
 			               mi.merchant_id AS mi_merchant_id,
-			               mi.parent_channel_id    AS parent_channel_id,
-			               mi.parent_channel_code  AS parent_channel_code,
-			               mi.channel_locked       AS sub_channel_locked,
-			               pba.channel_display_name AS parent_channel_name,
-			               pba.business_pan_name   AS parent_channel_pan_name,
-			               pba.channel_status      AS parent_channel_status
+			               mi.is_channel            AS is_channel,
+			               mi.channel_code          AS channel_code,
+			               mi.channel_status        AS channel_status,
+			               mi.parent_channel_id     AS parent_channel_id,
+			               mi.parent_channel_code   AS parent_channel_code,
+			               mi.channel_locked        AS sub_channel_locked,
+			               p.channel_display_name   AS parent_channel_name,
+			               p.channel_status         AS parent_channel_status,
+			               pba.business_pan_name    AS parent_channel_pan_name
 			          FROM business_applications ba
 			          LEFT JOIN merchant_info mi  ON mi.application_id = ba.id
-			          LEFT JOIN business_applications pba ON pba.id = mi.parent_channel_id
+			          LEFT JOIN merchant_info p   ON p.merchant_id = mi.parent_channel_id
+			          LEFT JOIN business_applications pba ON pba.id = p.application_id
 			         WHERE ba.merchant_trash = '$merchant_id'
 			           AND (ba.rejected_application IS NULL OR ba.rejected_application = 'no')
-			      ORDER BY ba.id DESC
+			      ORDER BY ba.created_at DESC, ba.id DESC
 			         LIMIT $limit OFFSET $offset";
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
@@ -1240,8 +1244,8 @@ if (isset($_SESSION['user'])) {
 										$channelStatusRow  = strtolower((string)($row['channel_status'] ?? 'active'));
 										$parentChannelId   = (int)($row['parent_channel_id'] ?? 0);
 										$parentChannelCode = (string)($row['parent_channel_code'] ?? '');
-										$parentChannelName = trim((string)($row['parent_channel_name'] ?? ''));
-										if ($parentChannelName === '') $parentChannelName = trim((string)($row['parent_channel_pan_name'] ?? ''));
+										$parentChannelName = chc_clean_name(chc_safe_decrypt((string)($row['parent_channel_name'] ?? '')));
+										if ($parentChannelName === '') $parentChannelName = chc_clean_name(chc_safe_decrypt((string)($row['parent_channel_pan_name'] ?? '')));
 										if ($parentChannelName === '' && $parentChannelId > 0) $parentChannelName = 'Channel #' . $parentChannelId;
 									?>
 									<tr>
@@ -1519,11 +1523,19 @@ if (isset($_SESSION['user'])) {
 														<span class="label-txt">Edit</span>
 													</a>
 
-													<a href="archive.php?id=<?= $id ?>" class="act-btn act-red" title="Delete" data-perm="act_delete_merchant" style="<?= $canDeleteMerchant ? '' : 'display:none' ?>"
-														onclick="return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')">
-														<i class="bx bxs-trash"></i>
-														<span class="label-txt">Del</span>
-													</a>
+													<?php if ($isChannelRow): ?>
+														<a href="javascript:;" class="act-btn" title="Channel partners cannot be deleted — suspend the channel instead"
+														   style="<?= $canDeleteMerchant ? '' : 'display:none' ?>;background:#f1f5f9;color:#94a3b8;cursor:not-allowed">
+															<i class="bx bx-shield"></i>
+															<span class="label-txt">Protected</span>
+														</a>
+													<?php else: ?>
+														<a href="archive.php?id=<?= $id ?>" class="act-btn act-red" title="Delete" data-perm="act_delete_merchant" style="<?= $canDeleteMerchant ? '' : 'display:none' ?>"
+															onclick="return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')">
+															<i class="bx bxs-trash"></i>
+															<span class="label-txt">Del</span>
+														</a>
+													<?php endif; ?>
 												<?php } ?>
 
 											</div>

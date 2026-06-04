@@ -32,6 +32,23 @@ if (!$row) {
 $current  = $row['merchant_trash'];
 $newValue = ($current === 'y') ? 'n' : 'y';
 
+/* 🚫 CHANNEL GUARD — the application of a channel-partner merchant can
+   never be moved to trash (channel state lives on merchant_info; the
+   linked sub-merchants depend on this merchant). */
+if ($newValue === 'y') {
+    $cg = $mysqli->prepare("SELECT is_channel FROM merchant_info WHERE application_id = ? LIMIT 1");
+    if ($cg) {
+        $cg->bind_param("s", $id);
+        $cg->execute();
+        $cgRow = $cg->get_result()->fetch_assoc();
+        $cg->close();
+        if ($cgRow && (int)($cgRow['is_channel'] ?? 0) === 1) {
+            header("Location: merchants-list.php?channel_protected=1");
+            exit;
+        }
+    }
+}
+
 /* 🔐 Direction-aware permission gate:
      - moving INTO trash (y)      → act_delete_merchant
      - restoring FROM trash (n)   → act_restore_trash */
