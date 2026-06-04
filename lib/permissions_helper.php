@@ -35,6 +35,7 @@ if (!function_exists('perm_views_catalog')) {
             'view_settings'          => 'Settings (read-only)',
             'view_trash'             => 'Trash',
             'view_health_status'     => 'Health Status page (run + view system checks)',
+            'view_channels'          => 'Channel partners list & sub-merchant drill-down',
         ];
     }
 
@@ -55,6 +56,8 @@ if (!function_exists('perm_views_catalog')) {
             'act_secondary_bank'     => 'Add / manage secondary bank account',
             'act_manage_users'       => 'Add / edit / delete admin & users',
             'act_modify_settings'    => 'Change application settings',
+            'act_make_channel'       => 'Mark merchant as channel partner',
+            'act_admin_unlink_channel' => 'Unlink sub-merchant from its channel (escape hatch)',
         ];
     }
 

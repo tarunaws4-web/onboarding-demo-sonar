@@ -735,8 +735,66 @@ hr.my-4 {
             </div>
 
 
-            <!-- ============ STEP 5: PASSWORD ============ -->
+            <!-- ============ STEP 5: PASSWORD + (optional) CHANNEL PARTNER ============ -->
             <div class="step-section" id="step5">
+
+                <!-- ─── Channel Partner / Sub-merchant section (optional) ─── -->
+                <style>
+                    .ch-section { margin-bottom: 24px; padding: 14px 16px;
+                                  background:#f8fafc; border:1px solid #e5e7eb; border-radius:12px; }
+                    .ch-toggle { display:flex; align-items:center; gap:10px; cursor:pointer;
+                                 font-size:13.5px; color:#334155; font-weight:600; user-select:none; }
+                    .ch-toggle input { width:18px; height:18px; cursor:pointer; }
+                    .ch-body { margin-top:12px; }
+                    .ch-input-row { display:flex; gap:8px; }
+                    .ch-input-row .form-control { flex:1; text-transform: uppercase; letter-spacing:1px; }
+                    .ch-verify-btn { background:#3b82f6; color:#fff; border:none; padding:0 16px;
+                                     border-radius:8px; font-weight:600; font-size:13px; cursor:pointer;
+                                     white-space:nowrap; }
+                    .ch-verify-btn:disabled { opacity:.6; cursor:wait; }
+                    .ch-result { margin-top:12px; padding:12px 14px; border-radius:10px;
+                                 background:#fff; border:1px solid #e2e8f0; }
+                    .ch-result.ok    { border-color:#86efac; background:#f0fdf4; }
+                    .ch-result.fail  { border-color:#fca5a5; background:#fef2f2; color:#b91c1c; }
+                    .ch-result.locked { border-color:#3b82f6; background:#eff6ff; }
+                    .ch-name { font-weight:700; font-size:14.5px; color:#0e1726; margin:0 0 2px; }
+                    .ch-meta { font-size:12px; color:#64748b; }
+                    .ch-confirm { display:flex; align-items:flex-start; gap:8px; margin-top:10px;
+                                  font-size:12.5px; color:#334155; cursor:pointer; }
+                    .ch-confirm input { margin-top:2px; }
+                    .ch-locked-pill { display:inline-block; padding:2px 9px; border-radius:99px;
+                                      background:#dbeafe; color:#1d4ed8; font-size:11px; font-weight:700;
+                                      letter-spacing:.5px; }
+                </style>
+
+                <div class="ch-section">
+                    <label class="ch-toggle">
+                        <input type="checkbox" id="isSubMerchant" onchange="toggleChannelBody()">
+                        <span><i class='bx bx-link-alt' style="font-size:16px;vertical-align:middle"></i>
+                              I'm onboarding under a channel partner</span>
+                    </label>
+
+                    <div class="ch-body d-none" id="chBody">
+                        <label class="form-label" style="font-size:12.5px;color:#475569;margin-bottom:6px;">
+                            Channel Code (from your channel partner)
+                        </label>
+                        <div class="ch-input-row">
+                            <input type="text" class="form-control" id="channelCodeInput"
+                                   placeholder="e.g. CH-IMONEY-123456" maxlength="24"
+                                   autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
+                                   oninput="this.value=this.value.toUpperCase()">
+                            <button type="button" class="ch-verify-btn" id="chVerifyBtn"
+                                    onclick="verifyChannelCode()">Verify</button>
+                        </div>
+
+                        <div id="chResult"></div>
+
+                        <!-- Hidden state for registerUser() to pick up -->
+                        <input type="hidden" id="confirmedChannelCode" value="">
+                    </div>
+                </div>
+
+                <!-- ─── existing password block continues below ─── -->
 
                 <div class="mb-3">
                     <span class="back-btn" onclick="goPrev(4)">← Back</span>
@@ -800,7 +858,121 @@ hr.my-4 {
 </div>
 
 
-<script src="script.js?v=3d335"></script>
+<script src="script.js?v=ch01"></script>
+
+<!-- ============ CHANNEL PARTNER VERIFY ============ -->
+<script>
+/* Toggle the channel input panel. If user un-toggles after locking,
+   we explicitly UN-lock — they have to re-verify to lock again. */
+function toggleChannelBody() {
+    var on = document.getElementById('isSubMerchant').checked;
+    var body = document.getElementById('chBody');
+    body.classList.toggle('d-none', !on);
+    if (!on) {
+        document.getElementById('confirmedChannelCode').value = '';
+        document.getElementById('chResult').innerHTML = '';
+        var ci = document.getElementById('channelCodeInput');
+        if (ci) ci.value = '';
+    }
+}
+
+/* Verify the entered channel code against ajax/verify_channel.php. */
+function verifyChannelCode() {
+    var input = document.getElementById('channelCodeInput');
+    var btn   = document.getElementById('chVerifyBtn');
+    var box   = document.getElementById('chResult');
+    var hidden = document.getElementById('confirmedChannelCode');
+
+    var code = (input.value || '').trim().toUpperCase().replace(/[^A-Z0-9\-]/g, '');
+    input.value = code;
+
+    if (!code || code.length < 4) {
+        box.innerHTML = '<div class="ch-result fail">Please enter a channel code.</div>';
+        return;
+    }
+    if (hidden.value === code) {
+        /* already locked on this exact code — no-op */
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = 'Verifying…';
+    hidden.value = '';
+
+    fetch('../ajax/verify_channel.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body:    'code=' + encodeURIComponent(code)
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        btn.disabled = false;
+        btn.innerHTML = 'Verify';
+        if (!d || !d.ok) {
+            box.innerHTML = '<div class="ch-result fail">' +
+                            (d && d.message ? escapeHtml(d.message) : 'Channel not found') +
+                            '</div>';
+            return;
+        }
+        /* show confirmation card + checkbox */
+        box.innerHTML =
+            '<div class="ch-result ok" id="chOkCard">' +
+                '<p class="ch-name">' + escapeHtml(d.business_name) + '</p>' +
+                '<div class="ch-meta">' +
+                    'Channel Code: <b>' + escapeHtml(d.channel_code) + '</b>' +
+                    (d.city ? ' &middot; ' + escapeHtml(d.city) : '') +
+                '</div>' +
+                '<label class="ch-confirm">' +
+                    '<input type="checkbox" id="chConfirmBox" onchange="confirmChannelLock()">' +
+                    '<span>I confirm <b>' + escapeHtml(d.business_name) + '</b> is my channel partner. ' +
+                    '<i>Once you create your account, this link cannot be changed.</i></span>' +
+                '</label>' +
+                '<div id="chLockedBadge" class="mt-2 d-none">' +
+                    '<span class="ch-locked-pill">✓ LOCKED · ' + escapeHtml(d.channel_code) + '</span>' +
+                '</div>' +
+            '</div>';
+
+        /* Stash provisional data on hidden input only after checkbox confirm */
+        window.__pendingChannel = { code: d.channel_code, name: d.business_name };
+    })
+    .catch(function (e) {
+        btn.disabled = false;
+        btn.innerHTML = 'Verify';
+        box.innerHTML = '<div class="ch-result fail">Network error. Please try again.</div>';
+        console.error(e);
+    });
+}
+
+/* User ticked the "I confirm" checkbox — write the code into the hidden
+   field so registerUser() will send it. Visually lock the row. */
+function confirmChannelLock() {
+    var cb = document.getElementById('chConfirmBox');
+    var hidden = document.getElementById('confirmedChannelCode');
+    var input = document.getElementById('channelCodeInput');
+    var btn   = document.getElementById('chVerifyBtn');
+    var badge = document.getElementById('chLockedBadge');
+    var pend  = window.__pendingChannel;
+
+    if (cb && cb.checked && pend && pend.code) {
+        hidden.value = pend.code;
+        if (input) input.readOnly = true;
+        if (btn)   btn.disabled = true;
+        if (badge) badge.classList.remove('d-none');
+    } else {
+        hidden.value = '';
+        if (input) input.readOnly = false;
+        if (btn)   btn.disabled = false;
+        if (badge) badge.classList.add('d-none');
+    }
+}
+
+/* tiny HTML escaper — never trust API strings for innerHTML */
+function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+        return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+}
+</script>
 
 
 <!-- ============ INLINE SCRIPTS (preserved exactly) ============ -->

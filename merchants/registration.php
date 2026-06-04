@@ -22,6 +22,10 @@ pg_ensure_response_columns($mysqli);
 require_once __DIR__ . '/../lib/merchant_session_helper.php';
 msh_ensure_columns($mysqli);
 
+/* channel partner / sub-merchant — auto-migrate parent linkage columns */
+require_once __DIR__ . '/../lib/channel_helper.php';
+chc_ensure_schema($mysqli);
+
 /* ⚙️ SETTINGS — feature flags */
 require_once __DIR__ . '/../lib/settings_helper.php';
 
@@ -80,6 +84,30 @@ $name     = trim($_POST['name'] ?? '');
 $email    = strtolower(trim($_POST['email'] ?? ''));
 $phone    = trim($_POST['phone'] ?? '');
 $password = $_POST['password'] ?? '';
+
+/* Optional channel linkage — set when sub-merchant entered a verified
+   channel code on the registration form. Re-verify server-side; never
+   trust the channel_id POSTed alone. */
+$channelCodeIn = chc_normalize_code((string)($_POST['channel_code'] ?? ''));
+$channelLink   = null;       /* will hold ['channel_id', 'channel_code', 'business_name'] if valid */
+if ($channelCodeIn !== '') {
+    $vch = chc_lookup($mysqli, $channelCodeIn);
+    if (!empty($vch['ok'])) {
+        $channelLink = [
+            'channel_id'    => (int) $vch['channel_id'],
+            'channel_code'  => (string) $vch['channel_code'],
+            'business_name' => (string) $vch['business_name'],
+        ];
+    } else {
+        /* Sub-merchant typed a code that doesn't resolve. Block the signup
+           so they can't slip through with a broken/invalid linkage. */
+        echo json_encode([
+            "status"  => "error",
+            "message" => "Channel code couldn't be verified: " . ($vch['message'] ?? 'unknown') . ". Re-check or proceed without a channel."
+        ]);
+        exit;
+    }
+}
 
 $encPass  = encryptData($password);
 
@@ -189,6 +217,27 @@ if ($stmt->execute()) {
 
     /* 🔥 newly-created merchant_id (used to save PG-create status later) */
     $newMerchantId = (int) $mysqli->insert_id;
+
+    /* 🔗 CHANNEL LINK — if sub-merchant signup, lock parent linkage atomically.
+       chc_link_at_register re-verifies the channel server-side and uses a
+       WHERE channel_locked = 0 guard so concurrent requests can't double-link. */
+    if ($channelLink !== null) {
+        try {
+            $r = chc_link_at_register(
+                $mysqli,
+                $newMerchantId,
+                $channelLink['channel_id'],
+                $channelLink['channel_code'],
+                $email                       /* actor = the new merchant itself */
+            );
+            if (empty($r['ok'])) {
+                error_log('[registration channel link] ' . ($r['message'] ?? 'unknown'));
+                /* don't fail registration over this — but flag in error_log */
+            }
+        } catch (\Throwable $e) {
+            error_log('[registration channel link exception] ' . $e->getMessage());
+        }
+    }
 
     /* 📊 record this successful signup for IP throttling */
     sec_log_registration_attempt('success', '', $emailHash, $phoneHash);

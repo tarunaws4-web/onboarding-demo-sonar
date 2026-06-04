@@ -883,19 +883,47 @@ function registerUser() {
 
     }
 
+    /* ── CHANNEL PARTNER (optional) ──
+       If user ticked "I'm a sub-merchant" but didn't tick the confirmation
+       checkbox after verifying the channel, block the submit so they don't
+       accidentally onboard without the linkage they intended. */
+    let isSub = document.getElementById("isSubMerchant")
+    let chanCodeEl = document.getElementById("confirmedChannelCode")
+    let channelCode = ""
+    if (isSub && isSub.checked) {
+        let chanInput = document.getElementById("channelCodeInput")
+        let typed = chanInput ? (chanInput.value || "").trim() : ""
+        if (typed === "") {
+            errorDiv.innerText = "Enter your channel code (or untick 'sub-merchant')."
+            errorDiv.classList.remove("d-none")
+            return
+        }
+        if (!chanCodeEl || chanCodeEl.value === "") {
+            errorDiv.innerText = "Verify your channel code and tick the confirmation box before continuing."
+            errorDiv.classList.remove("d-none")
+            return
+        }
+        channelCode = chanCodeEl.value
+    }
+
     btn.innerHTML = `Creating account <span class="spinner-border spinner-border-sm"></span>`
     btn.disabled = true
+
+    let body =
+        "name=" + encodeURIComponent(name) +
+        "&email=" + encodeURIComponent(email) +
+        "&phone=" + encodeURIComponent(phone) +
+        "&password=" + encodeURIComponent(password)
+    if (channelCode !== "") {
+        body += "&channel_code=" + encodeURIComponent(channelCode)
+    }
 
     fetch("registration.php", {
 
         method: "POST",
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 
-        body:
-            "name=" + encodeURIComponent(name) +
-            "&email=" + encodeURIComponent(email) +
-            "&phone=" + encodeURIComponent(phone) +
-            "&password=" + encodeURIComponent(password)
+        body: body
 
     })
 

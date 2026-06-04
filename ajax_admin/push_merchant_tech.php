@@ -138,13 +138,19 @@ function encryptFullPayloadTechPush($payload)
     ]));
 }
 
-/* ============ Fetch + decrypt fields (same JOIN as final_submit.php) ============ */
+/* ============ Fetch + decrypt fields (same JOIN as final_submit.php)
+   + channel partner linkage (so PG knows this merchant rolls up to a channel) ============ */
 $stmt = $mysqli->prepare("
     SELECT
         ba.businessname, ba.gstin, ba.fullname,
-        mi.email, mi.phone, mi.password
+        mi.email, mi.phone, mi.password,
+        mi.parent_channel_id, mi.parent_channel_code,
+        pba.channel_code AS parent_channel_code_authoritative,
+        pba.channel_display_name AS parent_channel_name,
+        pba.id AS parent_channel_app_id
       FROM business_applications ba
       LEFT JOIN merchant_info mi ON mi.application_id = ba.id
+      LEFT JOIN business_applications pba ON pba.id = mi.parent_channel_id
      WHERE ba.id = ?
      LIMIT 1
 ");
@@ -210,6 +216,18 @@ $techPayload = [
     "is_prepaid"    => false,
     "service_slugs" => [9819, 7314]       /* placeholder array */
 ];
+
+/* ── Optional: parent channel linkage. Only included when this merchant
+   is a sub-merchant of a channel. PG side can use parent_channel_code
+   to roll up reporting under the channel partner. ── */
+$_parent_id   = (int)($rowMer['parent_channel_id'] ?? 0);
+$_parent_code = trim((string)($rowMer['parent_channel_code_authoritative'] ?? $rowMer['parent_channel_code'] ?? ''));
+if ($_parent_id > 0 && $_parent_code !== '') {
+    $techPayload['parent_channel_id']   = $_parent_id;
+    $techPayload['parent_channel_code'] = $_parent_code;
+    $techPayload['parent_channel_name'] = (string)($rowMer['parent_channel_name'] ?? '');
+    $techPayload['user_type']           = 'sub_merchant';   /* override — PG can distinguish */
+}
 
 // echo $_ENV['IMONEYPG_MERCHANT_CREATE'];
 // echo "<br>";

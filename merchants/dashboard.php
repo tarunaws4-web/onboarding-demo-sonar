@@ -7,6 +7,10 @@ include '../db.php';
 
 include '../auth/kms/kms_config.php';
 
+/* Channel partner — lookup parent channel info for the welcome banner */
+require_once __DIR__ . '/../lib/channel_helper.php';
+chc_ensure_schema($mysqli);
+
 /* =========================
    🔐 DECRYPT FUNCTION
 ========================= */
@@ -172,6 +176,9 @@ $merData = decryptArray($merData);
 $address = $merData['address'] ?? "";
 $merchant_id = $merData['merchant_id'] ?? "";
 $application_id = $merData['application_id'] ?? "";
+
+/* Parent channel info (null if this merchant is NOT a sub-merchant) */
+$parentChannel = chc_get_parent_info($mysqli, (int)$merchant_id);
 
 
 /* =========================
@@ -1788,6 +1795,39 @@ if ($application_id != '') {
                     <h1 class="welcome-title">
                         Hi, <span class="accent"><?php echo htmlspecialchars($username); ?></span> 👋
                     </h1>
+
+                    <?php if ($parentChannel): ?>
+                        <!-- ─── Sub-merchant: parent channel banner ─── -->
+                        <div style="
+                            display:inline-flex; align-items:center; gap:10px;
+                            margin-top:10px; padding:8px 14px;
+                            background: rgba(251, 191, 36, 0.16);
+                            border: 1px solid rgba(252, 211, 77, 0.45);
+                            border-radius: 999px; color:#fef3c7;
+                            font-size:12.5px;
+                        ">
+                            <i class='bx bx-broadcast' style="font-size:16px;color:#fde68a"></i>
+                            <span>
+                                Onboarding as sub-merchant under
+                                <b style="color:#fff"><?= htmlspecialchars($parentChannel['business_name']) ?></b>
+                                &middot;
+                                <code style="background:rgba(0,0,0,0.18);color:#fde68a;padding:1px 7px;border-radius:5px;font-size:11px;font-family:'JetBrains Mono',monospace">
+                                    <?= htmlspecialchars($parentChannel['channel_code']) ?>
+                                </code>
+                            </span>
+                            <?php if ($parentChannel['locked']): ?>
+                                <span style="background:rgba(255,255,255,0.18);color:#fff;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.4px">
+                                    <i class='bx bx-lock-alt' style="font-size:11px;vertical-align:middle"></i> LOCKED
+                                </span>
+                            <?php endif; ?>
+                            <?php if (strtolower((string)$parentChannel['channel_status']) === 'suspended'): ?>
+                                <span style="background:#fee2e2;color:#b91c1c;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700"
+                                      title="Your channel is currently suspended by admin. Existing applications are unaffected.">
+                                    ⚠ CHANNEL SUSPENDED
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
 
                     <?php if (!empty($IS_BLOCKED)): ?>
                         <!-- 🚫 BLOCKED BANNER -->
