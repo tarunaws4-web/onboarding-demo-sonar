@@ -1497,12 +1497,15 @@ tr.is-blocked .mi-avatar {
                                         <?php endif; ?>
 
                                         <?php
-                                            /* ── Channel badge ── */
+                                            /* ── Channel badge ──
+                                               Parent channel name: use chc_clean_name() so any
+                                               accidentally double-encrypted stored value gets
+                                               rejected and the badge falls back to '#id'. */
                                             $__isCh   = (int)($row['is_channel'] ?? 0) === 1;
                                             $__chCode = (string)($row['channel_code'] ?? '');
                                             $__chSt   = strtolower((string)($row['channel_status'] ?? ''));
                                             $__parId  = (int)($row['parent_channel_id'] ?? 0);
-                                            $__parName= (string)($row['parent_channel_name'] ?? '');
+                                            $__parName= chc_clean_name(chc_safe_decrypt((string)($row['parent_channel_name'] ?? '')));
                                             $__parCode= (string)($row['parent_channel_code'] ?? '');
                                         ?>
                                         <?php if ($__isCh): ?>
@@ -1629,22 +1632,27 @@ tr.is-blocked .mi-avatar {
                         <td style="text-align:center; white-space: nowrap;">
                             <?php
                                 /* ── Channel partner buttons ──
-                                   Show one of:
-                                     A) "Make Channel" — admin/perm + not yet channel + not a sub-merchant
-                                     B) "Channel" (yellow) — already a channel; opens Manage modal (admin-only inside)
-                                     C) nothing if sub-merchant (no action needed; parent banner enough) */
+                                   - channel_display_name is KMS-encrypted, decrypt before passing
+                                   - data-biz-suffix is the YYYY part of the auto-suggested code
+                                     (first 4 alphanumeric chars of decrypted businessname).
+                                     We need to fetch+decrypt businessname here since the SELECT
+                                     above didn't carry it (we have m.username only). */
                                 $isChannel      = (int)($row['is_channel'] ?? 0) === 1;
                                 $parentChId     = (int)($row['parent_channel_id'] ?? 0);
                                 $chCode         = (string)($row['channel_code'] ?? '');
                                 $chStatus       = strtolower((string)($row['channel_status'] ?? 'active'));
-                                $chDisplay      = (string)($row['channel_display_name'] ?? '');
-                                $bizPlain       = '';   /* fall back to merchant username if biz not decrypted here */
+                                $chDisplayPlain = chc_clean_name(chc_safe_decrypt((string)($row['channel_display_name'] ?? '')));
                                 $appIdRow       = (string)($row['application_id'] ?? '');
-                                $panEnc         = (string)($row['pan'] ?? '');
                                 $canMC          = $canMakeChannel
                                                   && $appIdRow !== ''
                                                   && !$isChannel
                                                   && $parentChId === 0;
+                                /* Decrypt biz name on-the-fly for the suggested suffix.
+                                   Only run for rows where the button will actually render. */
+                                $bizSuffix = '';
+                                if ($canMC) {
+                                    $bizSuffix = chc_pick_biz_suffix($mysqli, $appIdRow);
+                                }
                             ?>
                             <?php if ($isChannel): ?>
                                 <button type="button"
@@ -1654,7 +1662,7 @@ tr.is-blocked .mi-avatar {
                                         data-app-id="<?= htmlspecialchars($appIdRow, ENT_QUOTES) ?>"
                                         data-code="<?= htmlspecialchars($chCode, ENT_QUOTES) ?>"
                                         data-status="<?= htmlspecialchars($chStatus, ENT_QUOTES) ?>"
-                                        data-biz="<?= htmlspecialchars($chDisplay ?: $name, ENT_QUOTES) ?>">
+                                        data-biz="<?= htmlspecialchars($chDisplayPlain ?: $name, ENT_QUOTES) ?>">
                                     <i class='bx bx-broadcast'></i>
                                 </button>
                             <?php elseif ($canMC): ?>
@@ -1664,7 +1672,7 @@ tr.is-blocked .mi-avatar {
                                         title="Mark this merchant as a channel partner (password required)"
                                         data-app-id="<?= htmlspecialchars($appIdRow, ENT_QUOTES) ?>"
                                         data-biz="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
-                                        data-pan="<?= htmlspecialchars($panEnc, ENT_QUOTES) ?>">
+                                        data-biz-suffix="<?= htmlspecialchars($bizSuffix, ENT_QUOTES) ?>">
                                     <i class='bx bx-broadcast'></i>
                                 </button>
                             <?php endif; ?>
@@ -2781,13 +2789,21 @@ const j = JSON.parse(text);
 
             <div class="ch-row">
                 <label>Channel Code <span style="color:#94a3b8;font-weight:400">(auto-suggested, editable)</span></label>
-                <input type="text" id="chMakeCode" maxlength="24"
+                <input type="text" id="chMakeCode" maxlength="34"
                        oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9\-]/g,'')"
-                       placeholder="CH-IMONEY-123456">
+                       placeholder="CH-IMONEY-123456-XXXX">
             </div>
 
             <div class="ch-row">
-                <label>Confirm with your login password</label>
+                <label>Reason <span style="color:#dc2626">*</span> <span style="color:#94a3b8;font-weight:400">(why is this merchant becoming a channel?)</span></label>
+                <textarea id="chMakeReason" rows="3" maxlength="500" placeholder="e.g. Strategic reseller partnership signed on 04-Jun, 200 sub-merchants expected in Q3."></textarea>
+                <small style="color:#94a3b8;font-size:11px;display:block;margin-top:4px">
+                    Required (min 5 chars) — stored encrypted in DB, audit-logged.
+                </small>
+            </div>
+
+            <div class="ch-row">
+                <label>Confirm with your login password <span style="color:#dc2626">*</span></label>
                 <input type="password" id="chMakePassword" placeholder="Your login password"
                        autocomplete="current-password" autocorrect="off" spellcheck="false">
                 <small style="color:#94a3b8;font-size:11px;display:block;margin-top:4px">
@@ -2827,13 +2843,20 @@ const j = JSON.parse(text);
             <div class="ch-meta-grid" id="chMgrMeta"></div>
 
             <?php if ($isAdminViewer): ?>
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-                <label style="font-weight:700;font-size:12px;color:#475569;margin:0">Status:</label>
-                <select id="chMgrStatus" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px">
-                    <option value="active">Active (accepting new sub-merchants)</option>
-                    <option value="suspended">Suspended (blocks new sub-merchants)</option>
-                </select>
-                <button class="ch-btn primary" style="padding:6px 14px;font-size:12px" id="chMgrStatusBtn">Update</button>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:14px">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                    <label style="font-weight:700;font-size:12px;color:#475569;margin:0">Status:</label>
+                    <select id="chMgrStatus" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;flex:1">
+                        <option value="active">Active (accepting new sub-merchants)</option>
+                        <option value="suspended">Suspended (blocks new sub-merchants)</option>
+                    </select>
+                </div>
+                <textarea id="chMgrStatusReason" rows="2" maxlength="500"
+                          style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;font-family:inherit"
+                          placeholder="Reason for status change (required, min 5 chars) — audit-logged."></textarea>
+                <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                    <button class="ch-btn primary" style="padding:6px 14px;font-size:12px" id="chMgrStatusBtn">Update Status</button>
+                </div>
             </div>
             <?php endif; ?>
 
@@ -2884,25 +2907,32 @@ const j = JSON.parse(text);
     const mkCancel = document.getElementById('chMakeCancel');
     const mkSubmit = document.getElementById('chMakeSubmit');
 
-    /* CH-IMONEY-XXXXXX from last 6 digits of appId (if numeric), else random */
-    function suggestCode(appId) {
+    /* CH-IMONEY-XXXXXX-YYYY where XXXXXX is 6 random digits and YYYY is
+       the first 4 alphanumeric chars of the merchant's business name
+       (decrypted server-side and passed via data-biz-suffix). */
+    function suggestCode(bizSuffix) {
         const prefix = 'CH-IMONEY-';
-        const digits = String(appId||'').replace(/[^0-9]/g,'');
-        if (digits.length >= 6) return prefix + digits.slice(-6);
-        const r = Math.floor(Math.random()*1000000);
-        return prefix + String(r).padStart(6,'0');
+        const r = Math.floor(Math.random() * 1000000);
+        const rand6 = String(r).padStart(6, '0');
+        let suf = (bizSuffix || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (suf.length === 0) suf = 'XXXX';
+        suf = (suf + 'XXXX').slice(0, 4);
+        return prefix + rand6 + '-' + suf;
     }
 
     function openMake(btn) {
         mkAlert.classList.remove('show','ok','err'); mkAlert.textContent = '';
-        let appId = btn.dataset.appId || '';
-        let biz   = btn.dataset.biz   || '';
-        mkApp.value = appId;
+        let appId    = btn.dataset.appId      || '';
+        let biz      = btn.dataset.biz        || '';
+        let bizSuf   = btn.dataset.bizSuffix  || '';
+        mkApp.value  = appId;
         mkBiz.textContent = biz + ' · #' + appId;
-        mkCode.value = suggestCode(appId);
+        mkCode.value = suggestCode(bizSuf);
         mkPwd.value  = '';
+        const mkRsn = document.getElementById('chMakeReason');
+        if (mkRsn) mkRsn.value = '';
         mkO.classList.add('show');
-        setTimeout(() => mkPwd && mkPwd.focus(), 60);
+        setTimeout(() => mkRsn && mkRsn.focus(), 60);
     }
     function closeMake() { mkO.classList.remove('show'); mkPwd.value = ''; }
 
@@ -2912,10 +2942,18 @@ const j = JSON.parse(text);
     mkO.addEventListener('click', e => { if (e.target === mkO) closeMake(); });
 
     mkSubmit.addEventListener('click', () => {
-        let appId = mkApp.value.trim();
-        let code  = mkCode.value.trim();
-        let pwd   = mkPwd.value;
+        let appId  = mkApp.value.trim();
+        let code   = mkCode.value.trim();
+        let pwd    = mkPwd.value;
+        const mkRsn = document.getElementById('chMakeReason');
+        let reason = (mkRsn ? mkRsn.value : '').trim();
         if (!appId) return;
+        if (reason.length < 5) {
+            mkAlert.classList.add('show','err');
+            mkAlert.textContent = 'Reason is required (at least 5 characters).';
+            if (mkRsn) mkRsn.focus();
+            return;
+        }
         if (!pwd) {
             mkAlert.classList.add('show','err');
             mkAlert.textContent = 'Password is required to confirm.';
@@ -2928,6 +2966,7 @@ const j = JSON.parse(text);
         fd.append('action','make_channel');
         fd.append('app_id', appId);
         fd.append('password', pwd);
+        fd.append('reason', reason);
         if (code) fd.append('code', code);
 
         fetch('ajax_admin/channel_action.php', { method:'POST', body: fd, credentials:'same-origin' })
@@ -3006,7 +3045,10 @@ const j = JSON.parse(text);
                     '<div><div class="lbl">Status</div><div class="val"><span class="ch-pill-status ' +
                       (c.status==='suspended' ? 's-susp' : 's-active') + '">' + escapeHtml(c.status||'active') + '</span></div></div>' +
                     '<div><div class="lbl">Enabled at</div><div class="val">' + escapeHtml(fmtDate(c.enabled_at)) + '</div></div>' +
-                    '<div><div class="lbl">Enabled by</div><div class="val">' + escapeHtml(c.enabled_by||'—') + '</div></div>';
+                    '<div><div class="lbl">Enabled by</div><div class="val">' + escapeHtml(c.enabled_by||'—') + '</div></div>' +
+                    (c.enable_reason ? '<div style="grid-column:1/-1"><div class="lbl">Enable Reason</div><div class="val" style="font-weight:500;font-size:12.5px;color:#475569">' + escapeHtml(c.enable_reason) + '</div></div>' : '') +
+                    (c.status_changed_at ? '<div><div class="lbl">Last Status Change</div><div class="val">' + escapeHtml(fmtDate(c.status_changed_at)) + (c.status_changed_by ? '<br><small style="font-weight:500;color:#94a3b8">by ' + escapeHtml(c.status_changed_by) + '</small>' : '') + '</div></div>' : '') +
+                    (c.status_reason ? '<div><div class="lbl">Status Reason</div><div class="val" style="font-weight:500;font-size:12.5px;color:#475569">' + escapeHtml(c.status_reason) + '</div></div>' : '');
 
                 const cols = isAdminViewer ? 5 : 4;
                 if (!d.sub_merchants || d.sub_merchants.length === 0) {
@@ -3059,19 +3101,37 @@ const j = JSON.parse(text);
 
     if (mgStBn) {
         mgStBn.addEventListener('click', () => {
+            const reasonEl = document.getElementById('chMgrStatusReason');
+            const reason = (reasonEl ? reasonEl.value : '').trim();
+            if (reason.length < 5) {
+                mgA.classList.add('show','err');
+                mgA.textContent = 'Reason is required (min 5 characters) for status change.';
+                if (reasonEl) reasonEl.focus();
+                return;
+            }
             const fd = new FormData();
             fd.append('action','set_channel_status');
             fd.append('app_id', mgAppId);
             fd.append('status', mgStat.value);
+            fd.append('reason', reason);
             mgStBn.disabled = true; mgStBn.textContent = 'Updating…';
             fetch('ajax_admin/channel_action.php', { method:'POST', body: fd, credentials:'same-origin' })
                 .then(r => r.json())
                 .then(d => {
-                    mgStBn.disabled = false; mgStBn.textContent = 'Update';
-                    if (d.ok) { mgA.classList.add('show','ok'); mgA.textContent = d.message || 'Updated'; loadSummary(); }
-                    else     { mgA.classList.add('show','err'); mgA.textContent = d.message || 'Failed'; }
+                    mgStBn.disabled = false; mgStBn.textContent = 'Update Status';
+                    if (d.ok) {
+                        mgA.classList.remove('err');
+                        mgA.classList.add('show','ok');
+                        mgA.textContent = d.message || 'Updated';
+                        if (reasonEl) reasonEl.value = '';
+                        loadSummary();
+                    } else {
+                        mgA.classList.remove('ok');
+                        mgA.classList.add('show','err');
+                        mgA.textContent = d.message || 'Failed';
+                    }
                 })
-                .catch(() => { mgStBn.disabled = false; mgStBn.textContent = 'Update';
+                .catch(() => { mgStBn.disabled = false; mgStBn.textContent = 'Update Status';
                               mgA.classList.add('show','err'); mgA.textContent = 'Network error'; });
         });
     }

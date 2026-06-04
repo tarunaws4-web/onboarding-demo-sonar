@@ -60,9 +60,10 @@ try {
             echo json_encode(['ok' => false, 'message' => 'Admin or act_make_channel required']);
             $__done = true; exit;
         }
-        $appId = trim((string)($_POST['app_id']   ?? ''));
-        $code  = trim((string)($_POST['code']     ?? ''));
-        $pwd   =       (string)($_POST['password'] ?? '');
+        $appId  = trim((string)($_POST['app_id']   ?? ''));
+        $code   = trim((string)($_POST['code']     ?? ''));
+        $pwd    =       (string)($_POST['password'] ?? '');
+        $reason = trim((string)($_POST['reason']   ?? ''));
         if ($appId === '') {
             echo json_encode(['ok' => false, 'message' => 'app_id required']);
             $__done = true; exit;
@@ -71,7 +72,11 @@ try {
             echo json_encode(['ok' => false, 'message' => 'Password required to confirm channel enable']);
             $__done = true; exit;
         }
-        $r = chc_make_channel($mysqli, $appId, $actor, $code, $pwd);
+        if (strlen($reason) < 5) {
+            echo json_encode(['ok' => false, 'message' => 'Reason is required (min 5 chars) — why is this merchant being made a channel?']);
+            $__done = true; exit;
+        }
+        $r = chc_make_channel($mysqli, $appId, $actor, $code, $pwd, $reason);
         echo json_encode($r);
         $__done = true; exit;
     }
@@ -87,11 +92,16 @@ try {
         }
         $appId  = trim((string)($_POST['app_id'] ?? ''));
         $status = trim((string)($_POST['status'] ?? ''));
+        $reason = trim((string)($_POST['reason'] ?? ''));
         if ($appId === '' || $status === '') {
             echo json_encode(['ok' => false, 'message' => 'app_id + status required']);
             $__done = true; exit;
         }
-        $r = chc_set_channel_status($mysqli, $appId, $status, $actor);
+        if (strlen($reason) < 5) {
+            echo json_encode(['ok' => false, 'message' => 'Reason is required (min 5 chars) for status change.']);
+            $__done = true; exit;
+        }
+        $r = chc_set_channel_status($mysqli, $appId, $status, $actor, $reason);
         echo json_encode($r);
         $__done = true; exit;
     }
@@ -162,15 +172,28 @@ try {
             $st->close();
         }
 
+        /* Live-derive display name from businessname (rejecting any value
+           that still looks like ciphertext). Falls back to stored
+           channel_display_name only as last resort. */
+        $dispName = chc_clean_name(chc_safe_decrypt($row['businessname'] ?? ''));
+        if ($dispName === '') $dispName = chc_clean_name(chc_safe_decrypt($row['business_pan_name'] ?? ''));
+        if ($dispName === '') $dispName = chc_clean_name(chc_safe_decrypt($row['fullname'] ?? ''));
+        if ($dispName === '') $dispName = chc_clean_name(chc_safe_decrypt($row['channel_display_name'] ?? ''));
+        if ($dispName === '') $dispName = 'Channel ' . (string)$row['channel_code'];
+
         echo json_encode([
             'ok'      => true,
             'channel' => [
                 'id'                   => (int) $row['id'],
                 'code'                 => (string) $row['channel_code'],
-                'display_name'         => (string) $row['channel_display_name'],
+                'display_name'         => $dispName,
                 'status'               => (string) ($row['channel_status'] ?? 'active'),
                 'enabled_at'           => $row['channel_enabled_at'],
-                'enabled_by'           => $row['channel_enabled_by'],
+                'enabled_by'           => chc_safe_decrypt($row['channel_enabled_by'] ?? ''),
+                'enable_reason'        => chc_safe_decrypt($row['channel_enable_reason'] ?? ''),
+                'status_changed_at'    => $row['channel_status_changed_at'] ?? null,
+                'status_changed_by'    => chc_safe_decrypt($row['channel_status_changed_by'] ?? ''),
+                'status_reason'        => chc_safe_decrypt($row['channel_status_reason'] ?? ''),
                 'submerchant_count'    => count($subs),
             ],
             'sub_merchants' => $subs,

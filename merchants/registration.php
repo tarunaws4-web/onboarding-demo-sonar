@@ -90,6 +90,12 @@ $password = $_POST['password'] ?? '';
    trust the channel_id POSTed alone. */
 $channelCodeIn = chc_normalize_code((string)($_POST['channel_code'] ?? ''));
 $channelLink   = null;       /* will hold ['channel_id', 'channel_code', 'business_name'] if valid */
+
+/* Debug log — visible in PHP error log so we can confirm the JS sent the field */
+error_log('[registration] received channel_code="' . $channelCodeIn . '" '
+        . 'POST_keys=[' . implode(',', array_keys($_POST)) . '] '
+        . 'email=' . ($_POST['email'] ?? ''));
+
 if ($channelCodeIn !== '') {
     $vch = chc_lookup($mysqli, $channelCodeIn);
     if (!empty($vch['ok'])) {
@@ -221,6 +227,7 @@ if ($stmt->execute()) {
     /* 🔗 CHANNEL LINK — if sub-merchant signup, lock parent linkage atomically.
        chc_link_at_register re-verifies the channel server-side and uses a
        WHERE channel_locked = 0 guard so concurrent requests can't double-link. */
+    $channelLinkResult = null;
     if ($channelLink !== null) {
         try {
             $r = chc_link_at_register(
@@ -230,11 +237,23 @@ if ($stmt->execute()) {
                 $channelLink['channel_code'],
                 $email                       /* actor = the new merchant itself */
             );
+            $channelLinkResult = [
+                'ok'      => !empty($r['ok']),
+                'code'    => $channelLink['channel_code'],
+                'id'      => $channelLink['channel_id'],
+                'message' => $r['message'] ?? '',
+            ];
             if (empty($r['ok'])) {
-                error_log('[registration channel link] ' . ($r['message'] ?? 'unknown'));
-                /* don't fail registration over this — but flag in error_log */
+                error_log('[registration channel link FAIL] mid=' . $newMerchantId
+                          . ' code=' . $channelLink['channel_code']
+                          . ' msg=' . ($r['message'] ?? 'unknown'));
+            } else {
+                error_log('[registration channel link OK] mid=' . $newMerchantId
+                          . ' parent_id=' . $channelLink['channel_id']
+                          . ' code=' . $channelLink['channel_code']);
             }
         } catch (\Throwable $e) {
+            $channelLinkResult = ['ok' => false, 'message' => $e->getMessage()];
             error_log('[registration channel link exception] ' . $e->getMessage());
         }
     }
@@ -487,7 +506,9 @@ if ($stmt->execute()) {
 
     ob_clean();
     echo json_encode([
-        "status" => "success"
+        "status"       => "success",
+        "merchant_id"  => $newMerchantId,
+        "channel_link" => $channelLinkResult,        /* null if no channel; {ok,code,id,message} if attempted */
     ]);
     exit;
 

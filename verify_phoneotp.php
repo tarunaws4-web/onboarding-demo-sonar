@@ -31,7 +31,7 @@ $application_id = "IMONEY86184";
 $name     = "RAMU";
 $email    = "whitestone740@gmail.com";
 $phone    = "9899743624";
-$password = "MandeepSingh@123";
+$password = "MandeepSingh@1234";
 
 $tech_business = "APPAREWL FASHION HOUSE PRIVATE LIMITED";
 $tech_gst      = "07AAWCA9853C2Z6";

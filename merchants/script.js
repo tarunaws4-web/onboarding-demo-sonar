@@ -953,6 +953,19 @@ function registerUser() {
 
             if (data.status === "success") {
 
+                /* Debug: log channel link result (visible in browser console) */
+                if (data.channel_link) {
+                    if (data.channel_link.ok) {
+                        console.log("[CHANNEL LINKED ✓] code=" + data.channel_link.code
+                                  + " parent_id=" + data.channel_link.id);
+                    } else {
+                        console.warn("[CHANNEL LINK FAILED] " + (data.channel_link.message || "unknown"));
+                        alert("Account created, but channel linking failed:\n" +
+                              (data.channel_link.message || "unknown") +
+                              "\nContact support to link manually.");
+                    }
+                }
+
                 window.location.href = "thankyou_registration.php"
 
             } else {

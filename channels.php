@@ -33,10 +33,13 @@ $sql = "
 $r = mysqli_query($mysqli, $sql);
 if ($r) {
     while ($row = mysqli_fetch_assoc($r)) {
-        $row['display_name'] = trim((string)$row['channel_display_name']);
-        if ($row['display_name'] === '') $row['display_name'] = trim((string)$row['business_pan_name']);
-        if ($row['display_name'] === '') $row['display_name'] = chc_safe_decrypt($row['businessname'] ?? '');
+        /* Live-derive display name from actual businessname (most reliable);
+           reject any value that still looks like an envelope blob. */
+        $row['display_name'] = chc_clean_name(chc_safe_decrypt($row['businessname'] ?? ''));
+        if ($row['display_name'] === '') $row['display_name'] = chc_clean_name(chc_safe_decrypt($row['business_pan_name'] ?? ''));
+        if ($row['display_name'] === '') $row['display_name'] = chc_clean_name(chc_safe_decrypt($row['channel_display_name'] ?? ''));
         if ($row['display_name'] === '') $row['display_name'] = 'Channel ' . $row['channel_code'];
+        $row['channel_enabled_by_plain'] = chc_safe_decrypt($row['channel_enabled_by'] ?? '');
         $channels[] = $row;
     }
     mysqli_free_result($r);
@@ -156,7 +159,7 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--ch-bg)
                         <div class="stat"><div class="n" style="font-size:13px"><?= $when ?></div><div class="l">Enabled</div></div>
                     </div>
                     <div class="footer">
-                        <span><i class='bx bx-user'></i> <?= htmlspecialchars($c['channel_enabled_by'] ?: '—') ?></span>
+                        <span><i class='bx bx-user'></i> <?= htmlspecialchars($c['channel_enabled_by_plain'] ?: '—') ?></span>
                         <span style="color:#1d4ed8;font-weight:700">Open →</span>
                     </div>
                 </div>

@@ -19,6 +19,7 @@ error_reporting(E_ALL);
 
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../auth/kms/kms_config.php';
+require_once __DIR__ . '/../auth/kms/kms_helper.php';   /* encryptData (used by chc_safe_encrypt) */
 require_once __DIR__ . '/../lib/channel_helper.php';
 
 /* ─── Lightweight per-IP throttle: 20 attempts / 5 min ─── */

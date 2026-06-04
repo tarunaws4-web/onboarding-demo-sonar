@@ -1796,36 +1796,126 @@ if ($application_id != '') {
                         Hi, <span class="accent"><?php echo htmlspecialchars($username); ?></span> 👋
                     </h1>
 
-                    <?php if ($parentChannel): ?>
-                        <!-- ─── Sub-merchant: parent channel banner ─── -->
+                    <?php if ($parentChannel):
+                        $__pcSuspended = (strtolower((string)$parentChannel['channel_status']) === 'suspended');
+                        $__lockedAt    = !empty($parentChannel['locked_at']) ? date('d M Y, h:i A', strtotime($parentChannel['locked_at'])) : null;
+                    ?>
+                        <!-- ─── Sub-merchant: parent channel info card (prominent) ─── -->
                         <div style="
-                            display:inline-flex; align-items:center; gap:10px;
-                            margin-top:10px; padding:8px 14px;
-                            background: rgba(251, 191, 36, 0.16);
-                            border: 1px solid rgba(252, 211, 77, 0.45);
-                            border-radius: 999px; color:#fef3c7;
-                            font-size:12.5px;
+                            margin-top: 16px;
+                            padding: 18px 20px;
+                            background:
+                                radial-gradient(circle at 0% 0%, rgba(251,191,36,0.18) 0%, transparent 55%),
+                                radial-gradient(circle at 100% 100%, rgba(168,85,247,0.18) 0%, transparent 55%),
+                                rgba(255, 255, 255, 0.06);
+                            border: 1px solid rgba(252, 211, 77, 0.40);
+                            border-radius: 16px;
+                            backdrop-filter: blur(14px);
+                            -webkit-backdrop-filter: blur(14px);
+                            box-shadow: 0 8px 32px -10px rgba(0,0,0,0.35);
+                            color: #fff;
+                            display: flex;
+                            align-items: center;
+                            gap: 16px;
+                            position: relative;
+                            overflow: hidden;
                         ">
-                            <i class='bx bx-broadcast' style="font-size:16px;color:#fde68a"></i>
-                            <span>
-                                Onboarding as sub-merchant under
-                                <b style="color:#fff"><?= htmlspecialchars($parentChannel['business_name']) ?></b>
-                                &middot;
-                                <code style="background:rgba(0,0,0,0.18);color:#fde68a;padding:1px 7px;border-radius:5px;font-size:11px;font-family:'JetBrains Mono',monospace">
-                                    <?= htmlspecialchars($parentChannel['channel_code']) ?>
-                                </code>
-                            </span>
-                            <?php if ($parentChannel['locked']): ?>
-                                <span style="background:rgba(255,255,255,0.18);color:#fff;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.4px">
-                                    <i class='bx bx-lock-alt' style="font-size:11px;vertical-align:middle"></i> LOCKED
-                                </span>
-                            <?php endif; ?>
-                            <?php if (strtolower((string)$parentChannel['channel_status']) === 'suspended'): ?>
-                                <span style="background:#fee2e2;color:#b91c1c;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700"
-                                      title="Your channel is currently suspended by admin. Existing applications are unaffected.">
-                                    ⚠ CHANNEL SUSPENDED
-                                </span>
-                            <?php endif; ?>
+                            <!-- icon tile -->
+                            <div style="
+                                width: 54px; height: 54px;
+                                border-radius: 13px;
+                                background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+                                color: #fff;
+                                display: grid; place-items: center;
+                                font-size: 28px;
+                                flex-shrink: 0;
+                                box-shadow: 0 6px 18px -4px rgba(245, 158, 11, 0.55);
+                            ">
+                                <i class='bx bx-broadcast'></i>
+                            </div>
+
+                            <!-- text content -->
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="
+                                    display: inline-block;
+                                    font-size: 10.5px;
+                                    font-weight: 800;
+                                    letter-spacing: 1px;
+                                    text-transform: uppercase;
+                                    color: #fde68a;
+                                    padding: 2px 9px;
+                                    border-radius: 99px;
+                                    background: rgba(245, 158, 11, 0.22);
+                                    border: 1px solid rgba(252, 211, 77, 0.35);
+                                    margin-bottom: 6px;
+                                ">
+                                    <i class='bx bx-link' style="font-size:11px;vertical-align:middle"></i>
+                                    Sub-merchant
+                                </div>
+                                <div style="
+                                    font-size: 16px;
+                                    font-weight: 700;
+                                    color: #fff !important;
+                                    line-height: 1.3;
+                                    margin-bottom: 4px;
+                                    letter-spacing: -0.2px;
+                                ">
+                                    Onboarding under <span style="background:linear-gradient(135deg,#fef3c7,#fed7aa);-webkit-background-clip:text;background-clip:text;color:transparent !important;"><?= htmlspecialchars($parentChannel['business_name']) ?></span>
+                                </div>
+                                <div style="
+                                    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+                                    font-size: 12px; color: #e2e8f0;
+                                ">
+                                    <code style="
+                                        background: rgba(0,0,0,0.28);
+                                        color: #fde68a;
+                                        padding: 3px 10px;
+                                        border-radius: 6px;
+                                        font-size: 11.5px;
+                                        font-family: 'JetBrains Mono', ui-monospace, monospace;
+                                        font-weight: 700;
+                                        letter-spacing: 0.5px;
+                                    "><?= htmlspecialchars($parentChannel['channel_code']) ?></code>
+
+                                    <?php if ($parentChannel['locked']): ?>
+                                        <span style="
+                                            display:inline-flex; align-items:center; gap:4px;
+                                            background: rgba(34, 197, 94, 0.20);
+                                            color: #bbf7d0;
+                                            padding: 2px 9px;
+                                            border-radius: 99px;
+                                            font-size: 10px;
+                                            font-weight: 800;
+                                            letter-spacing: .5px;
+                                            border: 1px solid rgba(134, 239, 172, 0.30);
+                                        ">
+                                            <i class='bx bx-lock-alt' style="font-size:11px"></i> LOCKED
+                                        </span>
+                                    <?php endif; ?>
+
+                                    <?php if ($__pcSuspended): ?>
+                                        <span style="
+                                            display:inline-flex; align-items:center; gap:4px;
+                                            background: rgba(239, 68, 68, 0.22);
+                                            color: #fecaca;
+                                            padding: 2px 9px;
+                                            border-radius: 99px;
+                                            font-size: 10px;
+                                            font-weight: 800;
+                                            letter-spacing: .5px;
+                                            border: 1px solid rgba(252, 165, 165, 0.35);
+                                        " title="Your channel is currently suspended by admin. Existing applications are unaffected.">
+                                            ⚠ CHANNEL SUSPENDED
+                                        </span>
+                                    <?php endif; ?>
+
+                                    <?php if ($__lockedAt): ?>
+                                        <span style="font-size: 11px; color: #94a3b8;">
+                                            &middot; Linked <?= htmlspecialchars($__lockedAt) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
                         </div>
                     <?php endif; ?>
 
