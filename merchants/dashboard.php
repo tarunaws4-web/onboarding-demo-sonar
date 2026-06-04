@@ -1919,6 +1919,64 @@ if ($application_id != '') {
                         </div>
                     <?php endif; ?>
 
+                    <?php
+                        /* ─── Channel owner: invite link card (only if THIS merchant is a channel) ─── */
+                        $__ownCh     = (int)($merData['is_channel'] ?? 0) === 1;
+                        $__ownChCode = trim((string)($merData['channel_code'] ?? ''));
+                        $__ownChSusp = strtolower((string)($merData['channel_status'] ?? 'active')) === 'suspended';
+                        $__inviteUrl = 'https://onboarding.imoneypg.com/merchants/merchant_register.php?channel_partner=' . rawurlencode($__ownChCode);
+                    ?>
+                    <?php if ($__ownCh && $__ownChCode !== ''): ?>
+                        <div style="margin-top:16px;padding:16px 18px;background:linear-gradient(135deg,rgba(245,158,11,.16),rgba(217,119,6,.08));border:1px solid rgba(252,211,77,.45);border-radius:14px;">
+                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                                <i class='bx bx-broadcast' style="color:#fbbf24;font-size:18px"></i>
+                                <span style="font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fcd34d">You are a Channel Partner</span>
+                                <?php if ($__ownChSusp): ?>
+                                    <span style="font-size:10px;font-weight:800;background:rgba(239,68,68,.25);color:#fca5a5;padding:2px 8px;border-radius:99px">SUSPENDED</span>
+                                <?php endif; ?>
+                            </div>
+                            <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
+                                Share this link — anyone who registers through it gets locked under your channel
+                                <code style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;background:rgba(245,158,11,.25);color:#fde68a;padding:1px 7px;border-radius:5px;margin-left:2px"><?= htmlspecialchars($__ownChCode) ?></code>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <input type="text" readonly id="chInviteUrl" value="<?= htmlspecialchars($__inviteUrl, ENT_QUOTES) ?>"
+                                       onclick="this.select()"
+                                       style="flex:1;min-width:220px;background:rgba(15,23,42,.5);border:1px solid rgba(148,163,184,.3);color:#e2e8f0;font-size:11.5px;font-family:ui-monospace,monospace;padding:9px 12px;border-radius:9px;outline:none">
+                                <button type="button" id="chInviteCopy" onclick="copyChannelInvite()"
+                                        style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease">
+                                    <i class='bx bx-link'></i> Copy invite link
+                                </button>
+                            </div>
+                        </div>
+                        <script>
+                        function copyChannelInvite() {
+                            var inp = document.getElementById('chInviteUrl');
+                            var btn = document.getElementById('chInviteCopy');
+                            var url = inp ? inp.value : '';
+                            var done = function () {
+                                if (!btn) return;
+                                var old = btn.innerHTML;
+                                btn.innerHTML = "<i class='bx bx-check' style='font-size:15px'></i> Copied!";
+                                btn.style.background = 'linear-gradient(135deg,#22c55e,#16a34a)';
+                                btn.style.transform = 'scale(1.06)';
+                                setTimeout(function () { btn.style.transform = 'scale(1)'; }, 180);
+                                setTimeout(function () {
+                                    btn.innerHTML = old;
+                                    btn.style.background = 'linear-gradient(135deg,#f59e0b,#d97706)';
+                                }, 1600);
+                            };
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(url).then(done).catch(function () {
+                                    inp.select(); document.execCommand('copy'); done();
+                                });
+                            } else {
+                                inp.select(); document.execCommand('copy'); done();
+                            }
+                        }
+                        </script>
+                    <?php endif; ?>
+
                     <?php if (!empty($IS_BLOCKED)): ?>
                         <!-- 🚫 BLOCKED BANNER -->
                         <div style="

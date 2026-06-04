@@ -1523,7 +1523,15 @@ tr.is-blocked .mi-avatar {
                                         <?php endif; ?>
                                     </div>
                                     <?php if ($__isCh && $__chCode): ?>
-                                        <div class="mi-sec" style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#7c2d12;font-weight:700;margin-top:2px"><?= htmlspecialchars($__chCode) ?></div>
+                                        <div class="mi-sec" style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#7c2d12;font-weight:700;margin-top:2px;display:flex;align-items:center;gap:6px">
+                                            <?= htmlspecialchars($__chCode) ?>
+                                            <a href="javascript:;" class="js-ch-invite-copy"
+                                               data-code="<?= htmlspecialchars($__chCode, ENT_QUOTES) ?>"
+                                               title="Copy registration invite link"
+                                               style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:12px;text-decoration:none;transition:all .15s ease">
+                                                <i class='bx bx-link'></i>
+                                            </a>
+                                        </div>
                                     <?php elseif ($__parId > 0): ?>
                                         <div class="mi-sec" style="font-size:10.5px;color:#1d4ed8;margin-top:2px">
                                             under <b><?= htmlspecialchars($__parName ?: ('Channel #' . $__parId)) ?></b>
@@ -3155,6 +3163,50 @@ const j = JSON.parse(text);
 })();
 </script>
 
+<!-- ── Channel invite-link copy (icon next to channel code) ── -->
+<script>
+(function () {
+    var BASE = 'https://onboarding.imoneypg.com/merchants/merchant_register.php?channel_partner=';
+    document.querySelectorAll('.js-ch-invite-copy').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var url = BASE + encodeURIComponent(a.dataset.code || '');
+            var done = function () {
+                var old = a.innerHTML;
+                a.innerHTML = "<i class='bx bx-check'></i>";
+                a.style.background = '#dcfce7';
+                a.style.borderColor = '#86efac';
+                a.style.color = '#166534';
+                a.style.transform = 'scale(1.25)';
+                /* tiny "Copied" bubble */
+                var tip = document.createElement('span');
+                tip.textContent = 'Copied!';
+                tip.style.cssText = 'position:absolute;margin-top:-30px;background:#16a34a;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;box-shadow:0 4px 10px rgba(22,163,74,.4);animation:fadeUp .2s ease;z-index:99';
+                a.parentElement.style.position = 'relative';
+                a.parentElement.appendChild(tip);
+                setTimeout(function () { a.style.transform = 'scale(1)'; }, 180);
+                setTimeout(function () {
+                    a.innerHTML = old;
+                    a.style.background = '#fef3c7';
+                    a.style.borderColor = '#fcd34d';
+                    a.style.color = '#92400e';
+                    tip.remove();
+                }, 1500);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(done).catch(function () {
+                    var t = document.createElement('textarea'); t.value = url;
+                    document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done();
+                });
+            } else {
+                var t = document.createElement('textarea'); t.value = url;
+                document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done();
+            }
+        });
+    });
+})();
+</script>
+<style>@keyframes fadeUp { from { opacity:0; transform:translateY(4px);} to { opacity:1; transform:translateY(0);} }</style>
 
 <?php include 'template/footer-copyright.php'; ?>
 </div>

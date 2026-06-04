@@ -219,7 +219,14 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--ch-bg)
                     </div>
                     <div class="footer">
                         <span><i class='bx bx-user'></i> <?= htmlspecialchars($c['channel_enabled_by_plain'] ?: '—') ?></span>
-                        <span style="color:#1d4ed8;font-weight:700">View sub-merchants →</span>
+                        <span style="display:inline-flex;align-items:center;gap:10px">
+                            <a href="javascript:;" class="js-copy-invite" data-code="<?= htmlspecialchars((string)$c['channel_code'], ENT_QUOTES) ?>"
+                               title="Copy registration invite link for this channel"
+                               style="color:#0f766e;font-weight:700;text-decoration:none">
+                                <i class='bx bx-link' style="vertical-align:middle"></i> Copy invite link
+                            </a>
+                            <span style="color:#1d4ed8;font-weight:700">View sub-merchants →</span>
+                        </span>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -338,6 +345,22 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--ch-bg)
 
     cards.forEach(c => c.addEventListener('click', () =>
         openPanel(c.dataset.mid, c.dataset.display, c.dataset.chcode)));
+
+    /* copy registration invite link (deep-link auto-locks the channel) */
+    document.querySelectorAll('.js-copy-invite').forEach(a =>
+        a.addEventListener('click', e => {
+            e.stopPropagation();
+            const url = 'https://onboarding.imoneypg.com/merchants/merchant_register.php?channel_partner=' +
+                        encodeURIComponent(a.dataset.code || '');
+            (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+                .catch(() => { const t = document.createElement('textarea'); t.value = url;
+                               document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); })
+                .finally(() => {
+                    const old = a.innerHTML;
+                    a.innerHTML = "<i class='bx bx-check'></i> Copied!";
+                    setTimeout(() => { a.innerHTML = old; }, 1500);
+                });
+        }));
 
     /* detail popup */
     const dOverlay = document.getElementById('chdOverlay');

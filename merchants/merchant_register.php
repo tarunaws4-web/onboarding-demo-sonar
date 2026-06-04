@@ -1070,6 +1070,8 @@ function verifyChannelCode() {
             box.innerHTML = '<div class="ch-result fail">' +
                             (d && d.message ? escapeHtml(d.message) : 'Channel not found') +
                             '</div>';
+            /* deep-link code invalid/suspended — unfreeze so user can fix it */
+            if (window.__autoChannel) { window.__autoChannel = false; input.readOnly = false; }
             return;
         }
         /* show confirmation card + checkbox */
@@ -1099,6 +1101,20 @@ function verifyChannelCode() {
 
         /* Stash provisional data on hidden input only after checkbox confirm */
         window.__pendingChannel = { code: d.channel_code, name: d.business_name };
+
+        /* ── Deep-link mode (?channel_partner=CH-...) — auto-confirm + lock.
+           The visitor came via a channel partner's invite link, so we tick
+           the confirm box for them and freeze the whole channel section. */
+        if (window.__autoChannel) {
+            var acb = document.getElementById('chConfirmBox');
+            if (acb) {
+                acb.checked = true;
+                confirmChannelLock();
+                acb.disabled = true;
+            }
+            var tgl = document.getElementById('isSubMerchant');
+            if (tgl) tgl.disabled = true;
+        }
     })
     .catch(function (e) {
         btn.disabled = false;
@@ -1149,6 +1165,30 @@ function escapeHtml(s) {
         return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
     });
 }
+
+/* ── CHANNEL DEEP-LINK ──
+   merchant_register.php?channel_partner=CH-IMONEY-123456-MYNT
+   (channel_code / ch bhi accepted). Opens the channel section, fills the
+   code, verifies it server-side, auto-confirms and LOCKS — visitor sirf
+   register karta hai, channel change nahi kar sakta. */
+document.addEventListener('DOMContentLoaded', function () {
+    try {
+        var p    = new URLSearchParams(window.location.search);
+        var code = (p.get('channel_partner') || p.get('channel_code') || p.get('ch') || '')
+                       .toUpperCase().replace(/[^A-Z0-9\-]/g, '');
+        if (!code || code.length < 4) return;
+
+        window.__autoChannel = true;
+
+        var tgl = document.getElementById('isSubMerchant');
+        if (tgl) { tgl.checked = true; toggleChannelBody(); }
+
+        var ci = document.getElementById('channelCodeInput');
+        if (ci) { ci.value = code; ci.readOnly = true; }
+
+        verifyChannelCode();   /* server verify → auto-confirm → LOCKED pill + banner */
+    } catch (e) { console.error('[channel deep-link]', e); }
+});
 </script>
 
 
