@@ -22,86 +22,75 @@ if (!$kid) die("❌ No request id");
 if (!$appId) {
     ?>
     <!DOCTYPE html>
-    <html>
-
+    <html lang="en">
     <head>
-        <title>Session Expired</title>
+        <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-
-        <style>
-            body {
-                margin: 0;
-                font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-                background: #f9fafb;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                height: 100vh;
-                text-align: center;
-            }
-
-            .card {
-                background: #fff;
-                padding: 30px 25px;
-                border-radius: 12px;
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-                max-width: 320px;
-                width: 100%;
-            }
-
-            .icon {
-                font-size: 40px;
-                margin-bottom: 10px;
-            }
-
-            h2 {
-                margin: 10px 0;
-                font-size: 20px;
-                color: #111827;
-            }
-
-            p {
-                font-size: 14px;
-                color: #6b7280;
-                margin-bottom: 20px;
-            }
-
-            .loader {
-                width: 30px;
-                height: 30px;
-                border: 3px solid #e5e7eb;
-                border-top: 3px solid #3b82f6;
-                border-radius: 50%;
-                margin: auto;
-                animation: spin 1s linear infinite;
-            }
-
-            @keyframes spin {
-                to {
-                    transform: rotate(360deg);
-                }
-            }
-        </style>
-
+        <title>Session Expired</title>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <script>
-            setTimeout(() => {
-                window.location.href = "../merchants/merchant_login.php";
-            }, 2500);
+            setTimeout(function () { window.location.href = '../../merchants/merchant_login.php'; }, 2500);
         </script>
+        <style>
+            * { margin:0; padding:0; box-sizing:border-box; }
+            body {
+                font-family:'Inter',-apple-system,sans-serif; min-height:100vh;
+                display:flex; align-items:center; justify-content:center;
+                background:radial-gradient(1200px 600px at 50% -10%, #1e293b 0%, #0f172a 55%, #020617 100%);
+                overflow:hidden;
+            }
+            .glow-orb {
+                position:fixed; border-radius:50%; filter:blur(90px); opacity:.32; pointer-events:none;
+                animation:float 7s ease-in-out infinite alternate;
+            }
+            .orb1 { width:380px; height:380px; background:#3b82f6; top:-120px; left:-100px; }
+            .orb2 { width:300px; height:300px; background:#f59e0b; bottom:-100px; right:-80px; animation-delay:2s; }
+            @keyframes float { from { transform:translateY(0) scale(1);} to { transform:translateY(30px) scale(1.08);} }
+            .card {
+                position:relative; width:420px; max-width:92vw; text-align:center;
+                background:rgba(255,255,255,.06); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+                border:1px solid rgba(255,255,255,.12); border-radius:24px; padding:48px 38px 40px;
+                box-shadow:0 0 0 1px rgba(59,130,246,.08), 0 30px 80px rgba(2,6,23,.7), 0 0 80px rgba(59,130,246,.12);
+                animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both;
+            }
+            @keyframes rise { from { opacity:0; transform:translateY(22px) scale(.97);} to { opacity:1; transform:translateY(0) scale(1);} }
+            .clock {
+                width:84px; height:84px; margin:0 auto 22px; border-radius:26px; display:grid; place-items:center;
+                background:linear-gradient(135deg,#f59e0b,#d97706); font-size:38px;
+                box-shadow:0 14px 40px -8px rgba(245,158,11,.6), inset 0 1px 0 rgba(255,255,255,.25);
+                animation:pulse 1.8s ease-in-out infinite;
+            }
+            @keyframes pulse {
+                0%,100% { box-shadow:0 14px 40px -8px rgba(245,158,11,.6), 0 0 0 0 rgba(245,158,11,.32); }
+                50%      { box-shadow:0 14px 40px -8px rgba(245,158,11,.6), 0 0 0 18px rgba(245,158,11,0); }
+            }
+            h2 { color:#f8fafc; font-size:21px; font-weight:800; letter-spacing:-.3px; margin-bottom:10px; }
+            p  { color:#94a3b8; font-size:13.5px; line-height:1.65; }
+            .sub { margin-top:6px; color:#64748b; font-size:12px; }
+            .bar-wrap { margin-top:28px; height:5px; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden; }
+            .bar { height:100%; width:100%; border-radius:99px;
+                   background:linear-gradient(90deg,#3b82f6,#f59e0b);
+                   box-shadow:0 0 14px rgba(59,130,246,.7);
+                   animation:drain 2.5s linear forwards; transform-origin:left; }
+            @keyframes drain { from { transform:scaleX(1);} to { transform:scaleX(0);} }
+            .badge { display:inline-flex; align-items:center; gap:6px; margin-top:18px;
+                     font-size:10.5px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;
+                     color:#93c5fd; background:rgba(59,130,246,.12); border:1px solid rgba(59,130,246,.3);
+                     padding:5px 14px; border-radius:99px; }
+        </style>
     </head>
-
     <body>
-
+        <div class="glow-orb orb1"></div>
+        <div class="glow-orb orb2"></div>
         <div class="card">
-            <div class="icon">⚠️</div>
-            <h2>Session Expired</h2>
-            <p>Redirecting to login...</p>
-
-            <div class="loader"></div>
+            <div class="clock">⏳</div>
+            <h2>Session expired</h2>
+            <p>Your session timed out for your security.<br>Please sign in again to continue your KYC.</p>
+            <p class="sub">Taking you to login&hellip;</p>
+            <div class="bar-wrap"><div class="bar"></div></div>
+            <div class="badge">🔒 iMoneyPay · Secure Session</div>
         </div>
-
     </body>
-
     </html>
     <?php
     exit;
@@ -201,24 +190,80 @@ if ($checkStmt->num_rows > 0) {
     // error_log("Suspicious activity detected. Please contact support.");
      error_log("Suspicious activity detected. AppID: " . $appId);
 
-    echo "
-    <html>
-    <head>
-        <title>Security Alert</title>
-        <script>
-            setTimeout(function() {
-                window.location.href = '../../merchants/merchant_logout.php';
-            }, 3000);
-        </script>
-    </head>
-    <body style='font-family: Arial; text-align:center; margin-top:50px;'>
-        <h2 style='color:red;'>⚠️ Security validation failed</h2>
-        <p>Redirecting to logout...</p>
-    </body>
-    </html>
-    ";
+    echo <<<'SECHTML'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Alert</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+    setTimeout(function () { window.location.href = '../../merchants/merchant_logout.php'; }, 3000);
+</script>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+        font-family:'Inter',-apple-system,sans-serif; min-height:100vh;
+        display:flex; align-items:center; justify-content:center;
+        background:radial-gradient(1200px 600px at 50% -10%, #1e293b 0%, #0f172a 55%, #020617 100%);
+        overflow:hidden;
+    }
+    .glow-orb {
+        position:fixed; border-radius:50%; filter:blur(90px); opacity:.35; pointer-events:none;
+        animation:float 7s ease-in-out infinite alternate;
+    }
+    .orb1 { width:380px; height:380px; background:#ef4444; top:-120px; left:-100px; }
+    .orb2 { width:300px; height:300px; background:#f97316; bottom:-100px; right:-80px; animation-delay:2s; }
+    @keyframes float { from { transform:translateY(0) scale(1);} to { transform:translateY(30px) scale(1.08);} }
+    .card {
+        position:relative; width:420px; max-width:92vw; text-align:center;
+        background:rgba(255,255,255,.06); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+        border:1px solid rgba(255,255,255,.12); border-radius:24px; padding:48px 38px 40px;
+        box-shadow:0 0 0 1px rgba(239,68,68,.08), 0 30px 80px rgba(2,6,23,.7), 0 0 80px rgba(239,68,68,.14);
+        animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both;
+    }
+    @keyframes rise { from { opacity:0; transform:translateY(22px) scale(.97);} to { opacity:1; transform:translateY(0) scale(1);} }
+    .shield {
+        width:84px; height:84px; margin:0 auto 22px; border-radius:26px; display:grid; place-items:center;
+        background:linear-gradient(135deg,#ef4444,#b91c1c); font-size:38px;
+        box-shadow:0 14px 40px -8px rgba(239,68,68,.65), inset 0 1px 0 rgba(255,255,255,.25);
+        animation:pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+        0%,100% { box-shadow:0 14px 40px -8px rgba(239,68,68,.65), 0 0 0 0 rgba(239,68,68,.35); }
+        50%      { box-shadow:0 14px 40px -8px rgba(239,68,68,.65), 0 0 0 18px rgba(239,68,68,0); }
+    }
+    h1 { color:#f8fafc; font-size:21px; font-weight:800; letter-spacing:-.3px; margin-bottom:10px; }
+    p  { color:#94a3b8; font-size:13.5px; line-height:1.65; }
+    .sub { margin-top:6px; color:#64748b; font-size:12px; }
+    .bar-wrap { margin-top:28px; height:5px; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden; }
+    .bar { height:100%; width:100%; border-radius:99px;
+           background:linear-gradient(90deg,#ef4444,#f97316);
+           box-shadow:0 0 14px rgba(239,68,68,.7);
+           animation:drain 3s linear forwards; transform-origin:left; }
+    @keyframes drain { from { transform:scaleX(1);} to { transform:scaleX(0);} }
+    .badge { display:inline-flex; align-items:center; gap:6px; margin-top:18px;
+             font-size:10.5px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;
+             color:#fca5a5; background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.3);
+             padding:5px 14px; border-radius:99px; }
+</style>
+</head>
+<body>
+    <div class="glow-orb orb1"></div>
+    <div class="glow-orb orb2"></div>
+    <div class="card">
+        <div class="shield">🛡️</div>
+        <h1>Security validation failed</h1>
+        <p>We detected something unusual with this request,<br>so your session is being closed for safety.</p>
+        <p class="sub">Signing you out &amp; redirecting…</p>
+        <div class="bar-wrap"><div class="bar"></div></div>
+        <div class="badge">⚠ iMoneyPay · Session Protection</div>
+    </div>
+</body>
+</html>
+SECHTML;
     exit;
-    die("❌ Security validation failed");
 }
 
 /* =====================================================

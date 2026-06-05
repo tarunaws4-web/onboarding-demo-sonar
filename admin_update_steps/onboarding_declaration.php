@@ -185,14 +185,19 @@
 
             <div class="col-12 mb-3">
                 <label class="form-label fw-semibold">
-                    6. Threshold limit and/or daily payout that can be fixed
+                    6. Settlement Frequency
                 </label>
-                <input type="text" inputmode="numeric"
-    pattern="[0-9]*" class="form-control"
-    name="thresholdlimit"
-    value="<?= $appData['thresholdlimit'] ?>"
-    maxlength="15"
-   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
+                <select class="form-select" name="thresholdlimit">
+                    <option value="">Select settlement frequency</option>
+                    <option value="T+0" <?= ($appData['thresholdlimit'] == "T+0") ? "selected" : "" ?>>T+0 — Same day settlement</option>
+                    <option value="T+1" <?= ($appData['thresholdlimit'] == "T+1") ? "selected" : "" ?>>T+1 — Next working day</option>
+                    <option value="T+2" <?= ($appData['thresholdlimit'] == "T+2") ? "selected" : "" ?>>T+2 — After 2 working days</option>
+                    <option value="T+3" <?= ($appData['thresholdlimit'] == "T+3") ? "selected" : "" ?>>T+3 — After 3 working days</option>
+                    <option value="Weekly" <?= ($appData['thresholdlimit'] == "Weekly") ? "selected" : "" ?>>Weekly</option>
+                </select>
+                <p class="text-primary small mt-2">
+                    e.g. T+1 means money received today is settled to your bank the next working day.
+                </p>
             </div>
 
             <div class="d-flex gap-2">
@@ -221,11 +226,11 @@
             <div class="card shadow-sm mb-4" style="max-width:520px;">
                 <div class="card-body">
                     <h6 class="fw-bold mb-2">Preview Annexure B</h6>
-                    <iframe src="assets/pdf/ANNEXUREB.pdf" width="100%" height="250"
+                    <iframe src="assets/pdf/tnc.pdf" width="100%" height="250"
                         style="border:1px solid #ddd;border-radius:6px;">
                     </iframe>
                     <div class="mt-3">
-                        <a href="assets/pdf/ANNEXUREB.pdf" download class="btn btn-primary btn-sm px-3 py-2"
+                        <a href="assets/pdf/tnc.pdf" download class="btn btn-primary btn-sm px-3 py-2"
                             style="border-radius:18px;font-size:13px;">
                             <i class="bx bx-download me-1"></i>Download Annexure B
                         </a>

@@ -3850,19 +3850,18 @@ MOBILE RESPONSIVE
                                             <table class="table table-bordered">
                                                 <tbody>
                                                     <tr>
-                                                        <td class="fw-semibold">1. Total Volumes in amount and number of
-                                                            users</td>
+                                                        <td class="fw-semibold">1. Previous 12 Months Transaction Volumes</td>
                                                         <td>
-                                                            a. Volumes in amount: <span id="totalvolume"></span><br>
-                                                            b. Number of users: <span id="numberofusers"></span>
+                                                            a. Transaction Value (Amount): <span id="totalvolume"></span><br>
+                                                            b. Number of Users / Customers: <span id="numberofusers"></span>
                                                         </td>
                                                     </tr>
                                                     <tr>
-                                                        <td class="fw-semibold">2. Projections for the next six months
+                                                        <td class="fw-semibold">2. Next 12 Months Business Projections
                                                         </td>
                                                         <td>
-                                                            a. Amount: <span id="sixmonthprojectionamount"></span><br>
-                                                            b. Number of users: <span
+                                                            a. Transaction Value (Amount): <span id="sixmonthprojectionamount"></span><br>
+                                                            b. Number of Users / Customers: <span
                                                                 id="sixmonthprojectionuser"></span>
                                                         </td>
                                                     </tr>
@@ -3872,8 +3871,7 @@ MOBILE RESPONSIVE
                                                         <td><span id="numoftransactions"></span></td>
                                                     </tr>
                                                     <tr>
-                                                        <td class="fw-semibold">4. Volume of total amount disbursed /
-                                                            distributed in a day</td>
+                                                        <td class="fw-semibold">4. Average Ticket Size of Amount Processed Daily</td>
                                                         <td><span id="disbursedamount"></span></td>
                                                     </tr>
                                                     <tr>
@@ -3885,8 +3883,7 @@ MOBILE RESPONSIVE
                                                         </td>
                                                     </tr>
                                                     <tr>
-                                                        <td class="fw-semibold">6. Threshold limit and/or daily payout
-                                                            that can be fixed</td>
+                                                        <td class="fw-semibold">6. Settlement Frequency</td>
                                                         <td><span id="thresholdlimit"></span></td>
                                                     </tr>
                                                 </tbody>
@@ -3919,18 +3916,22 @@ MOBILE RESPONSIVE
                                                     style="color:rgb(3, 106, 216); list-style:none;      page-break-inside: avoid;">
                                                     5. Declarations</h5>
                                                 <ul style="list-style: none;">
-                                                    <li class="d-flex align-items-center" style="margin-top: -5px;"><i
+                                                    <li class="d-flex align-items-start" style="margin-top: -5px;"><i
                                                             id="check1" style="font-size:16px;"
-                                                            class='bx bx-check-square'></i> I/We confirm that the
-                                                        information provided is true and accurate.</li>
-                                                    <li class="d-flex align-items-center" style="margin-top: 5px;"><i
+                                                            class='bx bx-check-square'></i> I/We confirm that the information provided is true and accurate.</li>
+                                                    <li class="d-flex align-items-start" style="margin-top: 5px;"><i
                                                             id="check2" style="font-size:16px;"
-                                                            class='bx bx-check-square'></i> I/We authorize iMoney to
-                                                        verify the submitted information and documents.</li>
-                                                    <li class="d-flex align-items-center" style="margin-top: 5px;"><i
+                                                            class='bx bx-check-square'></i> I/We authorize iMoney to verify the submitted information and
+                    documents, and agree to comply with all applicable RBI, AML, and
+                    KYC guidelines.</li>
+                                                    <li class="d-flex align-items-start" style="margin-top: 5px;"><i
                                                             id="check3" style="font-size:16px;"
-                                                            class='bx bx-check-square'></i> I/We agree to comply with
-                                                        all applicable RBI, AML, and KYC guidelines.</li>
+                                                            class='bx bx-check-square'></i> <div><b>Data Protection Declaration:</b> I hereby give my consent to
+                    I Money Pay Private Limited to collect, store, use, process, share
+                    and retain my personal data for the purpose of onboarding,
+                    duediligence, KYC verification, payment processing, fraud
+                    prevention, risk management, regulatory compliance in accordance
+                    with the DPDP Act, RBI Master Directions and other applicable laws.</div></li>
                                                     <li class="d-flex align-items-center" style="margin-top: 5px;"></li>
 
                                                 </ul>
@@ -5226,7 +5227,7 @@ MOBILE RESPONSIVE
         });
     </script>
 
-    <!-- reflecting pdf on onload -->
+    <!-- reflecting pdf on onload --> 
 
     <script>
         window.addEventListener('DOMContentLoaded', () => {
