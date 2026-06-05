@@ -38,7 +38,7 @@ if ($application_id === '') {
 }
 
 /* ── source PDF ── */
-$srcPdf = __DIR__ . '/../assets/pdf/ANNEXUREB.pdf';
+$srcPdf = __DIR__ . '/../assets/pdf/tnc.pdf';
 if (!is_file($srcPdf)) {
     echo json_encode(['status' => 'error', 'message' => 'Annexure B PDF not found on server']);
     exit;
