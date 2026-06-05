@@ -48,10 +48,33 @@ $canMakeChannel = has_perm('act_make_channel');
 /* No redirect target → inline 403 deny page if the user lacks the perm.
    (Redirecting to admin_login.php here could cause a loop for a logged-in
     user who happens to have no useful permissions.) */
-require_perm('view_merchants');
+/* ── VERIFICATION VIEW (maker) ──
+   ?view=verification → same page, same buttons & perms, but ONLY
+   checker-passed applications. Gate = view_verification instead of
+   view_merchants (maker ko merchants ka full access dena zaroori nahi). */
+$__isVerifView = (($_GET['view'] ?? '') === 'verification');
+if ($__isVerifView) {
+    require_perm('view_verification', 'admin_dashboard.php');
+} else {
+    require_perm('view_merchants');
+}
 $canEditMerchant   = has_perm('act_edit_merchant');
 $canPushMerchant   = has_perm('act_push_merchant');
 $canDeleteMerchant = has_perm('act_delete_merchant') && $deleteButtonsEnabled;
+$canCheckerPass    = has_perm('act_checker_pass');   /* maker-checker: checker role */
+/* Status button:
+   - act_edit_merchant     → har jagah (normal merchants list + verification)
+   - act_update_status     → SIRF verification view me (maker ka scope wahi tak) */
+$canQuickStatus    = has_perm('act_edit_merchant') || ($__isVerifView && has_perm('act_update_status'));
+
+/* checker columns may not exist yet on a fresh DB (created on first pass) */
+$__chkColExists = false;
+$__r = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'checker_status'");
+if ($__r) { $__chkColExists = mysqli_num_rows($__r) > 0; mysqli_free_result($__r); }
+
+/* verification view ka SQL filter (sirf checker-passed rows) */
+$__verifWhere   = ($__isVerifView && $__chkColExists) ? " AND checker_status = 'passed' "    : ($__isVerifView ? " AND 1=0 " : "");
+$__verifWhereBa = ($__isVerifView && $__chkColExists) ? " AND ba.checker_status = 'passed' " : ($__isVerifView ? " AND 1=0 " : "");
 
 // echo "<pre>";
 // print_r($_SESSION['user']);
@@ -1027,7 +1050,16 @@ if (isset($_SESSION['user'])) {
 		<div class="page-content">
 			<!-- Breadcrumb -->
 			<div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
-				<div class="breadcrumb-title pe-3">Merchants List</div>
+				<div class="breadcrumb-title pe-3">
+					<?php if ($__isVerifView): ?>
+						Verification
+						<span style="display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle;background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 10px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase">
+							<i class='bx bx-check-shield' style="font-size:12px"></i> Checker-passed only
+						</span>
+					<?php else: ?>
+						Merchants List
+					<?php endif; ?>
+				</div>
 				<div class="ps-3">
 					<nav aria-label="breadcrumb">
 						<ol class="breadcrumb mb-0 p-0">
@@ -1058,6 +1090,7 @@ if (isset($_SESSION['user'])) {
 				FROM business_applications
 				WHERE merchant_trash='n'
 				  AND (rejected_application IS NULL OR rejected_application = 'no')
+				  $__verifWhere
 				GROUP BY status
 			");
 			$stat_total = 0;
@@ -1120,7 +1153,7 @@ if (isset($_SESSION['user'])) {
 			// Filter merchant_id (static 'n' or dynamic via session)
 			$merchant_id = 'n';
 			// Total records with condition
-			$total_result = mysqli_query($mysqli, "SELECT COUNT(*) AS total FROM business_applications WHERE merchant_trash = '$merchant_id' AND (rejected_application IS NULL OR rejected_application = 'no')");
+			$total_result = mysqli_query($mysqli, "SELECT COUNT(*) AS total FROM business_applications WHERE merchant_trash = '$merchant_id' AND (rejected_application IS NULL OR rejected_application = 'no') $__verifWhere");
 			if (!$total_result) {
 				die("Count Query Failed: " . mysqli_error($mysqli));
 			}
@@ -1151,6 +1184,7 @@ if (isset($_SESSION['user'])) {
 			          LEFT JOIN business_applications pba ON pba.id = p.application_id
 			         WHERE ba.merchant_trash = '$merchant_id'
 			           AND (ba.rejected_application IS NULL OR ba.rejected_application = 'no')
+			           $__verifWhereBa
 			      ORDER BY ba.created_at DESC, ba.id DESC
 			         LIMIT $limit OFFSET $offset";
 			$result = mysqli_query($mysqli, $sql);
@@ -1483,7 +1517,7 @@ if (isset($_SESSION['user'])) {
 													<span class="label-txt">Logs</span>
 												</a>
 
-												<?php if ($canEditMerchant || $canDeleteMerchant) { ?>
+												<?php if ($canEditMerchant || $canDeleteMerchant || $canQuickStatus || $canSecondaryBank) { ?>
 													<a href="update_application.php?id=<?= $id ?>"
 														target="_blank" class="act-btn act-amber" title="Edit" data-perm="act_edit_merchant" style="<?= $canEditMerchant ? '' : 'display:none' ?>">
 															<i class="bx bxs-edit"></i>
@@ -1513,7 +1547,7 @@ if (isset($_SESSION['user'])) {
 																data-kyccomment="<?= htmlspecialchars((string)($row['kyccomment'] ?? ''), ENT_QUOTES) ?>"
 																data-docscomment="<?= htmlspecialchars((string)($row['documentscomment'] ?? ''), ENT_QUOTES) ?>"
 																data-bankcomment="<?= htmlspecialchars((string)($row['bankcomment'] ?? ''), ENT_QUOTES) ?>"
-																style="<?= $canEditMerchant ? '' : 'display:none' ?>; background:transparent">
+																style="<?= $canQuickStatus ? '' : 'display:none' ?>; background:transparent">
 															<i class="bx bx-list-check"></i>
 															<span class="label-txt">Status</span>
 														</button>
@@ -1538,6 +1572,26 @@ if (isset($_SESSION['user'])) {
 													<?php endif; ?>
 												<?php } ?>
 
+												<?php
+													/* ── MAKER-CHECKER: checker final-pass button ── */
+													$__chkPassed = $__chkColExists && strtolower((string)($row['checker_status'] ?? '')) === 'passed';
+												?>
+												<?php if ($__chkPassed): ?>
+													<a href="javascript:;" class="act-btn" title="Checker has final-passed this application"
+													   style="background:#dcfce7;color:#166534;cursor:default">
+														<i class="bx bx-check-shield"></i>
+														<span class="label-txt">Passed</span>
+													</a>
+												<?php elseif ($canCheckerPass): ?>
+													<a href="javascript:;" class="act-btn js-checker-btn" title="Checker — final pass this application"
+													   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
+													   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
+													   style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0">
+														<i class="bx bx-check-shield"></i>
+														<span class="label-txt">Checker</span>
+													</a>
+												<?php endif; ?>
+
 											</div>
 										</td>
 
@@ -1556,20 +1610,20 @@ if (isset($_SESSION['user'])) {
 
 								<!-- Previous Button -->
 								<li class="page-item <?php echo ($page <= 1) ? 'disabled' : ''; ?>">
-									<a class="page-link" href="?page=<?php echo max(1, $page - 1); ?>">Previous</a>
+									<a class="page-link" href="?page=<?php echo max(1, $page - 1); ?><?= $__isVerifView ? '&view=verification' : '' ?>">Previous</a>
 								</li>
 
 								<!-- Page Numbers -->
 								<?php for ($i = 1; $i <= $total_pages; $i++): ?>
 									<li class="page-item <?php echo ($i == $page) ? 'active' : ''; ?>">
-										<a class="page-link" href="?page=<?php echo $i; ?>"><?php echo $i; ?></a>
+										<a class="page-link" href="?page=<?php echo $i; ?><?= $__isVerifView ? '&view=verification' : '' ?>"><?php echo $i; ?></a>
 									</li>
 								<?php endfor; ?>
 
 								<!-- Next Button -->
 								<li class="page-item <?php echo ($page >= $total_pages) ? 'disabled' : ''; ?>">
 									<a class="page-link"
-										href="?page=<?php echo min($total_pages, $page + 1); ?>">Next</a>
+										href="?page=<?php echo min($total_pages, $page + 1); ?><?= $__isVerifView ? '&view=verification' : '' ?>">Next</a>
 								</li>
 
 							</ul>
@@ -2920,5 +2974,137 @@ if (isset($_SESSION['user'])) {
 
 
 	// <?php include 'template/footer-copyright.php'; ?>
+
+<?php if ($canCheckerPass): ?>
+<!-- ═══════════ ✅ MAKER-CHECKER: checker final-pass modal ═══════════ -->
+<style>
+.ckr-overlay { position:fixed; inset:0; background:rgba(10,18,35,.6); backdrop-filter:blur(7px);
+               -webkit-backdrop-filter:blur(7px); z-index:1900; display:none;
+               align-items:center; justify-content:center; padding:18px; }
+.ckr-overlay.open { display:flex; }
+.ckr-modal { width:430px; max-width:96vw; background:#fff; border-radius:20px; overflow:hidden;
+             box-shadow:0 30px 90px rgba(2,6,23,.4); animation:ckrRise .4s cubic-bezier(.2,.9,.3,1.25) both; }
+@keyframes ckrRise { from { opacity:0; transform:translateY(24px) scale(.95);} to { opacity:1; transform:none;} }
+.ckr-head { background:linear-gradient(135deg,#064e3b,#022c22); padding:24px 26px 20px; text-align:center; color:#fff; }
+.ckr-ic { width:58px; height:58px; margin:0 auto 10px; border-radius:18px; display:grid; place-items:center;
+          background:linear-gradient(135deg,#10b981,#059669); font-size:26px;
+          box-shadow:0 12px 28px -6px rgba(16,185,129,.6);
+          animation:ckrPulse 1.9s ease-in-out infinite; }
+@keyframes ckrPulse { 0%,100% { box-shadow:0 12px 28px -6px rgba(16,185,129,.6), 0 0 0 0 rgba(16,185,129,.3);}
+                      50%      { box-shadow:0 12px 28px -6px rgba(16,185,129,.6), 0 0 0 14px rgba(16,185,129,0);} }
+.ckr-head h3 { margin:0 0 3px; font-size:17px; font-weight:800; }
+.ckr-head p  { margin:0; font-size:12px; color:#a7f3d0; }
+.ckr-body { padding:20px 24px 24px; }
+.ckr-msg { background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:12px 14px;
+           font-size:13px; color:#065f46; line-height:1.55; }
+.ckr-body label { font-size:12px; font-weight:700; color:#334155; margin:14px 0 5px; display:block; }
+.ckr-body textarea { width:100%; border:1.5px solid #e2e8f0; border-radius:10px; padding:10px 13px;
+                     font-size:13px; min-height:74px; resize:vertical; outline:none; }
+.ckr-body textarea:focus { border-color:#10b981; box-shadow:0 0 0 4px rgba(16,185,129,.12); }
+.ckr-warn { display:flex; gap:8px; align-items:flex-start; margin-top:12px; background:#fef2f2;
+            border:1px solid #fecaca; border-radius:10px; padding:10px 12px;
+            font-size:12px; color:#b91c1c; font-weight:600; line-height:1.5; }
+.ckr-err { color:#dc2626; font-size:12px; font-weight:600; margin-top:8px; min-height:15px; }
+.ckr-actions { display:flex; gap:10px; margin-top:14px; }
+.ckr-cancel { flex:1; border:1.5px solid #e2e8f0; background:#fff; color:#475569; border-radius:11px;
+              padding:11px; font-size:13.5px; font-weight:700; cursor:pointer; }
+.ckr-cancel:hover { background:#f8fafc; }
+.ckr-go { flex:1.4; border:none; border-radius:11px; padding:11px;
+          background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-size:13.5px;
+          font-weight:800; cursor:pointer; transition:transform .15s, box-shadow .15s, opacity .15s; }
+.ckr-go:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 22px -6px rgba(5,150,105,.55); }
+.ckr-go:disabled { opacity:.55; cursor:not-allowed; }
+</style>
+
+<div class="ckr-overlay" id="ckrOverlay">
+    <div class="ckr-modal">
+        <div class="ckr-head">
+            <div class="ckr-ic">✅</div>
+            <h3>Checker Final Pass</h3>
+            <p id="ckrSub">App #—</p>
+        </div>
+        <div class="ckr-body">
+            <div class="ckr-msg">
+                This will record that, <b>from your side, this application is FINAL OK</b>.
+                It will then appear in the maker's <b>Verification</b> list.
+            </div>
+            <label>Comment (optional)</label>
+            <textarea id="ckrComment" maxlength="500" placeholder="Add a note from your side (visible to the maker & in audit logs)…"></textarea>
+            <div class="ckr-warn">
+                <i class='bx bx-error-circle' style="font-size:16px;flex:0 0 auto"></i>
+                <span>You can't undo this once you continue. The pass is permanent and audit-logged.</span>
+            </div>
+            <div class="ckr-err" id="ckrErr"></div>
+            <div class="ckr-actions">
+                <button class="ckr-cancel" id="ckrCancel">Cancel</button>
+                <button class="ckr-go" id="ckrGo">Continue — Final Pass</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const ov   = document.getElementById('ckrOverlay');
+    const sub  = document.getElementById('ckrSub');
+    const cmt  = document.getElementById('ckrComment');
+    const err  = document.getElementById('ckrErr');
+    const go   = document.getElementById('ckrGo');
+    let curApp = '', curBtn = null;
+
+    document.querySelectorAll('.js-checker-btn').forEach(b =>
+        b.addEventListener('click', () => {
+            curApp = b.dataset.appId || '';
+            curBtn = b;
+            sub.textContent = 'App #' + curApp + (b.dataset.biz ? ' · ' + b.dataset.biz : '');
+            cmt.value = ''; err.textContent = '';
+            go.disabled = false; go.innerHTML = 'Continue — Final Pass';
+            ov.classList.add('open');
+            setTimeout(() => cmt.focus(), 200);
+        }));
+
+    function close() { ov.classList.remove('open'); }
+    document.getElementById('ckrCancel').addEventListener('click', close);
+    ov.addEventListener('click', e => { if (e.target === ov) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+    go.addEventListener('click', () => {
+        if (!curApp) return;
+        go.disabled = true;
+        go.innerHTML = 'Saving…';
+        const fd = new FormData();
+        fd.append('action', 'pass');
+        fd.append('app_id', curApp);
+        fd.append('comment', cmt.value.trim());
+        fetch('ajax_admin/checker_pass.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(r => r.json())
+            .then(d => {
+                if (d.ok) {
+                    go.innerHTML = '✓ Passed';
+                    /* row button → green PASSED state, no further clicks */
+                    if (curBtn) {
+                        curBtn.classList.remove('js-checker-btn');
+                        curBtn.style.cssText = 'background:#dcfce7;color:#166534;cursor:default';
+                        curBtn.innerHTML = "<i class='bx bx-check-shield'></i><span class='label-txt'>Passed</span>";
+                        curBtn.title = 'Checker has final-passed this application';
+                        const c = curBtn.cloneNode(true);   /* strip listeners */
+                        curBtn.parentNode.replaceChild(c, curBtn);
+                    }
+                    setTimeout(close, 700);
+                } else {
+                    err.textContent = d.message || 'Could not save';
+                    go.disabled = false;
+                    go.innerHTML = 'Continue — Final Pass';
+                }
+            })
+            .catch(() => {
+                err.textContent = 'Network error — try again';
+                go.disabled = false;
+                go.innerHTML = 'Continue — Final Pass';
+            });
+    });
+})();
+</script>
+<?php endif; ?>
 
 </div>

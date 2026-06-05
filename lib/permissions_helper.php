@@ -36,6 +36,7 @@ if (!function_exists('perm_views_catalog')) {
             'view_trash'             => 'Trash',
             'view_health_status'     => 'Health Status page (run + view system checks)',
             'view_channels'          => 'Channel partners list & sub-merchant drill-down',
+            'view_verification'      => 'Verification tab — checker-passed applications (MAKER)',
         ];
     }
 
@@ -58,6 +59,8 @@ if (!function_exists('perm_views_catalog')) {
             'act_modify_settings'    => 'Change application settings',
             'act_make_channel'       => 'Mark merchant as channel partner',
             'act_admin_unlink_channel' => 'Unlink sub-merchant from its channel (escape hatch)',
+            'act_checker_pass'       => 'Checker — final-pass an application (maker-checker)',
+            'act_update_status'      => 'Quick Status update button (merchants list)',
         ];
     }
 
@@ -83,9 +86,23 @@ if (!function_exists('perm_views_catalog')) {
      *  Adds `permissions TEXT NULL` to users table if missing.
      * ------------------------------------------------------------------ */
     function perm_ensure_schema() {
+        /* 🔄 LIVE PERM REFRESH — session perms har page-load par DB se
+           reload (single PK lookup). Admin ne abhi perms badle ho to
+           user ko logout/login nahi karna padta.
+           static guard = no recursion (perm_load_for_user → ensure_schema). */
+        global $mysqli;
+        static $__permRefreshing = false;
+        if (!$__permRefreshing
+            && isset($mysqli) && ($mysqli instanceof mysqli)
+            && !empty($_SESSION['user']['id'])
+            && !is_admin_session()) {
+            $__permRefreshing = true;
+            perm_load_for_user((int)$_SESSION['user']['id']);
+            $__permRefreshing = false;
+        }
+
         if (!empty($_SESSION['__perm_schema_ok'])) return;
 
-        global $mysqli;
         if (!isset($mysqli) || !($mysqli instanceof mysqli)) return;
 
         try {

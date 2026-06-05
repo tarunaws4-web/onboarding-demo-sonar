@@ -565,6 +565,10 @@ document.addEventListener("DOMContentLoaded", function () {
             if (data.status === "success") {
                 btn.innerHTML = `<i class='bx bx-check'></i> Success! Redirecting...`;
                 setTimeout(() => { window.location.href = data.redirect; }, 400);
+            } else if (data.status === "password_change_required") {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                openForcePwdModal();
             } else {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
@@ -595,6 +599,166 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 });
+</script>
+
+<!-- ═══════════ 🔑 FIRST-LOGIN FORCED PASSWORD RESET MODAL ═══════════ -->
+<style>
+.fpc-overlay { position:fixed; inset:0; background:rgba(10,18,35,.62); backdrop-filter:blur(8px);
+               -webkit-backdrop-filter:blur(8px); z-index:2000; display:none;
+               align-items:center; justify-content:center; padding:18px; }
+.fpc-overlay.open { display:flex; }
+.fpc-modal { width:440px; max-width:96vw; background:#fff; border-radius:22px; overflow:hidden;
+             box-shadow:0 30px 90px rgba(2,6,23,.45), 0 0 60px rgba(37,99,235,.15);
+             animation:fpcRise .45s cubic-bezier(.2,.9,.3,1.25) both; }
+@keyframes fpcRise { from { opacity:0; transform:translateY(26px) scale(.95);} to { opacity:1; transform:translateY(0) scale(1);} }
+.fpc-head { background:linear-gradient(135deg,#1e293b,#0f172a); padding:26px 26px 22px; text-align:center; color:#fff; }
+.fpc-key { width:64px; height:64px; margin:0 auto 12px; border-radius:20px; display:grid; place-items:center;
+           background:linear-gradient(135deg,#3b82f6,#2563eb); font-size:28px;
+           box-shadow:0 12px 30px -6px rgba(59,130,246,.65), inset 0 1px 0 rgba(255,255,255,.25);
+           animation:fpcPulse 1.9s ease-in-out infinite; }
+@keyframes fpcPulse { 0%,100% { box-shadow:0 12px 30px -6px rgba(59,130,246,.65), 0 0 0 0 rgba(59,130,246,.32);}
+                      50%      { box-shadow:0 12px 30px -6px rgba(59,130,246,.65), 0 0 0 16px rgba(59,130,246,0);} }
+.fpc-head h3 { margin:0 0 4px; font-size:18px; font-weight:800; letter-spacing:-.2px; }
+.fpc-head p  { margin:0; font-size:12.5px; color:#94a3b8; line-height:1.5; }
+.fpc-body { padding:22px 26px 26px; }
+.fpc-body label { font-size:12px; font-weight:700; color:#334155; margin:10px 0 5px; display:block; }
+.fpc-body input { width:100%; border:1.5px solid #e2e8f0; border-radius:10px; padding:10px 13px;
+                  font-size:13.5px; outline:none; transition:border-color .15s, box-shadow .15s; }
+.fpc-body input:focus { border-color:#3b82f6; box-shadow:0 0 0 4px rgba(59,130,246,.12); }
+.fpc-rules { list-style:none; margin:12px 0 0; padding:12px 14px; background:#f8fafc;
+             border:1px solid #eef2f7; border-radius:12px; }
+.fpc-rules li { font-size:11.5px; color:#94a3b8; padding:2.5px 0; display:flex; align-items:center; gap:7px;
+                transition:color .2s; }
+.fpc-rules li i { font-size:14px; transition:transform .25s cubic-bezier(.3,1.6,.5,1); }
+.fpc-rules li.ok { color:#16a34a; font-weight:600; }
+.fpc-rules li.ok i { transform:scale(1.25); }
+.fpc-bar-wrap { height:5px; border-radius:99px; background:#eef2f7; overflow:hidden; margin-top:10px; }
+.fpc-bar { height:100%; width:0%; border-radius:99px; transition:width .3s ease, background .3s ease; }
+.fpc-err { color:#dc2626; font-size:12px; margin-top:10px; min-height:16px; font-weight:600; }
+.fpc-btn { width:100%; margin-top:14px; border:none; border-radius:12px; padding:12px;
+           background:linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; font-size:14px;
+           font-weight:800; cursor:pointer; transition:transform .15s, box-shadow .15s, opacity .15s; }
+.fpc-btn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 24px -6px rgba(37,99,235,.55); }
+.fpc-btn:disabled { opacity:.55; cursor:not-allowed; }
+/* success state */
+.fpc-success { display:none; text-align:center; padding:40px 26px 44px; }
+.fpc-success.show { display:block; animation:fpcRise .4s ease both; }
+.fpc-check { width:78px; height:78px; margin:0 auto 16px; border-radius:50%; display:grid; place-items:center;
+             background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:38px;
+             box-shadow:0 16px 40px -8px rgba(34,197,94,.6);
+             animation:fpcPop .5s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes fpcPop { from { transform:scale(0) rotate(-20deg);} to { transform:scale(1) rotate(0);} }
+.fpc-success h3 { font-size:18px; font-weight:800; color:#0f172a; margin:0 0 6px; }
+.fpc-success p { font-size:13px; color:#64748b; margin:0; }
+</style>
+
+<div class="fpc-overlay" id="fpcOverlay">
+    <div class="fpc-modal">
+        <div id="fpcForm">
+            <div class="fpc-head">
+                <div class="fpc-key">🔑</div>
+                <h3 style="color:white;">Set your new password</h3>
+                <p>This is your first login. For security, please replace the<br>temporary password before continuing.</p>
+            </div>
+            <div class="fpc-body">
+                <label>Temporary (current) password</label>
+                <input type="password" id="fpcCurrent" autocomplete="current-password" placeholder="The password you just used">
+                <label>New password</label>
+                <input type="password" id="fpcNew" autocomplete="new-password" placeholder="Minimum 12 characters">
+                <div class="fpc-bar-wrap"><div class="fpc-bar" id="fpcBar"></div></div>
+                <ul class="fpc-rules">
+                    <li id="fpcR1"><i class='bx bx-check-circle'></i> 12 or more characters</li>
+                    <li id="fpcR2"><i class='bx bx-check-circle'></i> Uppercase &amp; lowercase letter</li>
+                    <li id="fpcR3"><i class='bx bx-check-circle'></i> At least one number</li>
+                    <li id="fpcR4"><i class='bx bx-check-circle'></i> At least one special character</li>
+                    <li id="fpcR5"><i class='bx bx-check-circle'></i> Not your email / common password</li>
+                </ul>
+                <label>Confirm new password</label>
+                <input type="password" id="fpcConfirm" autocomplete="new-password" placeholder="Re-type new password">
+                <div class="fpc-err" id="fpcErr"></div>
+                <button class="fpc-btn" id="fpcSubmit" disabled>Update password →</button>
+            </div>
+        </div>
+        <div class="fpc-success" id="fpcSuccess">
+            <div class="fpc-check">✓</div>
+            <h3>Password updated!</h3>
+            <p>Sign in again with your new password.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function openForcePwdModal() {
+    document.getElementById('fpcOverlay').classList.add('open');
+    setTimeout(() => document.getElementById('fpcCurrent').focus(), 250);
+}
+(function () {
+    const cur = document.getElementById('fpcCurrent');
+    const nw  = document.getElementById('fpcNew');
+    const cf  = document.getElementById('fpcConfirm');
+    const bar = document.getElementById('fpcBar');
+    const err = document.getElementById('fpcErr');
+    const btn = document.getElementById('fpcSubmit');
+
+    function rules(p) {
+        const email = (document.querySelector('input[name=email]')?.value || '').split('@')[0].toLowerCase();
+        const low = p.toLowerCase();
+        const common = ['password','admin','welcome','qwerty','123456','letmein','iloveyou','abc123'];
+        return [
+            p.length >= 12,
+            /[A-Z]/.test(p) && /[a-z]/.test(p),
+            /[0-9]/.test(p),
+            /[^A-Za-z0-9]/.test(p),
+            p !== '' && (!email || !low.includes(email)) && !common.some(c => low.includes(c))
+        ];
+    }
+    function refresh() {
+        const r = rules(nw.value);
+        r.forEach((ok, i) => document.getElementById('fpcR' + (i+1)).classList.toggle('ok', ok));
+        const score = r.filter(Boolean).length;
+        bar.style.width = (score * 20) + '%';
+        bar.style.background = score <= 2 ? '#ef4444' : score <= 4 ? '#f59e0b' : '#22c55e';
+        const ready = r.every(Boolean) && cf.value === nw.value && cur.value !== '';
+        btn.disabled = !ready;
+        if (cf.value && cf.value !== nw.value) { err.textContent = 'Passwords do not match'; }
+        else err.textContent = '';
+    }
+    [cur, nw, cf].forEach(el => el && el.addEventListener('input', refresh));
+
+    btn.addEventListener('click', function () {
+        btn.disabled = true;
+        btn.innerHTML = 'Updating…';
+        const fd = new FormData();
+        fd.append('current_password', cur.value);
+        fd.append('new_password',     nw.value);
+        fd.append('confirm_password', cf.value);
+        fetch('auth/force_password_change.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(d => {
+                if (d.status === 'success') {
+                    document.getElementById('fpcForm').style.display = 'none';
+                    document.getElementById('fpcSuccess').classList.add('show');
+                    setTimeout(() => {
+                        document.getElementById('fpcOverlay').classList.remove('open');
+                        document.getElementById('fpcForm').style.display = '';
+                        document.getElementById('fpcSuccess').classList.remove('show');
+                        cur.value = nw.value = cf.value = '';
+                        const pw = document.querySelector('#show_hide_password input');
+                        if (pw) { pw.value = ''; pw.focus(); }
+                    }, 2600);
+                } else {
+                    err.textContent = d.message || 'Could not update password';
+                    btn.innerHTML = 'Update password →';
+                    btn.disabled = false;   /* refresh() mat bulao — wo error mita deta hai */
+                }
+            })
+            .catch(() => {
+                err.textContent = 'Network error — try again';
+                btn.innerHTML = 'Update password →';
+                btn.disabled = false;
+            });
+    });
+})();
 </script>
 
 </body>

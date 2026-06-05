@@ -78,7 +78,16 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 /* =========================
    🔍 FETCH USERS
 ========================= */
-$query = "SELECT id, username, email, password, role, failed_attempts, lockout_until FROM users";
+/* must_change_password column (auto-add for old DBs) */
+$r = @mysqli_query($mysqli, "SHOW COLUMNS FROM users LIKE 'must_change_password'");
+if ($r) {
+    if (mysqli_num_rows($r) === 0) {
+        @mysqli_query($mysqli, "ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0");
+    }
+    mysqli_free_result($r);
+}
+
+$query = "SELECT id, username, email, password, role, failed_attempts, lockout_until, must_change_password FROM users";
 $result = mysqli_query($mysqli, $query);
 
 if (!$result) {
@@ -151,6 +160,26 @@ while ($row = mysqli_fetch_assoc($result)) {
         $u->bind_param("i", $row['id']);
         $u->execute();
         $u->close();
+
+        /* ═══════════════════════════════════════════════════════════
+           🔑 FIRST-LOGIN FORCE PASSWORD RESET
+           Credentials sahi hain, par must_change_password = 1 →
+           NO user session is created. Sirf ek limited reset-token
+           session var set hota hai jise force_password_change.php
+           use karega. User koi admin page access nahi kar sakta.
+           ═══════════════════════════════════════════════════════════ */
+        if ((int)($row['must_change_password'] ?? 0) === 1) {
+            session_regenerate_id(true);
+            unset($_SESSION['user']);                 /* ensure NO session */
+            $_SESSION['force_pwd_uid']   = (int) $row['id'];
+            $_SESSION['force_pwd_email'] = $email;
+            $_SESSION['force_pwd_at']    = time();    /* 10-min validity */
+            echo json_encode([
+                "status"  => "password_change_required",
+                "message" => "First login — please set a new password to continue."
+            ]);
+            exit;
+        }
 
         /* 🔥 SECURITY — prevent session fixation */
         session_regenerate_id(true);

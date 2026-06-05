@@ -110,6 +110,32 @@ if ($role === 'admin' && !$loggedAdmin) {
 }
 
 /* =========================
+   🔐 PASSWORD POLICY (same as merchant register)
+   12+ chars · uppercase · lowercase · number · special ·
+   not the email/username · not a common password
+========================= */
+function rp_password_policy_error(string $pwd, string $email, string $username): string
+{
+    if (strlen($pwd) < 12)                  return 'Password must be at least 12 characters';
+    if (!preg_match('/[A-Z]/', $pwd))       return 'Password must contain an uppercase letter';
+    if (!preg_match('/[a-z]/', $pwd))       return 'Password must contain a lowercase letter';
+    if (!preg_match('/[0-9]/', $pwd))       return 'Password must contain a number';
+    if (!preg_match('/[^A-Za-z0-9]/', $pwd))return 'Password must contain a special character';
+    $low = strtolower($pwd);
+    $emailLocal = strtolower(explode('@', $email)[0] ?? '');
+    if ($emailLocal !== '' && strpos($low, $emailLocal) !== false) return 'Password must not contain your email';
+    if ($username !== '' && strpos($low, strtolower($username)) !== false) return 'Password must not contain your name';
+    $common = ['password','password123','admin','welcome','qwerty','123456','letmein','iloveyou','abc123','india123'];
+    foreach ($common as $c) { if (strpos($low, $c) !== false) return 'Password is too common'; }
+    return '';
+}
+$__pwdErr = rp_password_policy_error($password, $email, $username);
+if ($__pwdErr !== '') {
+    echo json_encode(["status" => "error", "message" => $__pwdErr]);
+    exit;
+}
+
+/* =========================
    🔐 ENCRYPT (KMS)
 ========================= */
 $encUsername = encryptData($username);
@@ -138,9 +164,20 @@ while ($row = mysqli_fetch_assoc($res)) {
 /* =========================
    💾 INSERT
 ========================= */
+
+/* 🔑 FIRST-LOGIN FORCE-RESET: every admin-created account must change
+   its password on first login (auto-add column). */
+$r = @mysqli_query($mysqli, "SHOW COLUMNS FROM users LIKE 'must_change_password'");
+if ($r) {
+    if (mysqli_num_rows($r) === 0) {
+        @mysqli_query($mysqli, "ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0");
+    }
+    mysqli_free_result($r);
+}
+
 $stmt = $mysqli->prepare("
-INSERT INTO users (username, email, password, role, created_by, permissions)
-VALUES (?, ?, ?, ?, ?, ?)
+INSERT INTO users (username, email, password, role, created_by, permissions, must_change_password)
+VALUES (?, ?, ?, ?, ?, ?, 1)
 ");
 
 /* permissions is bound as string; mysqli accepts PHP null and stores SQL NULL. */

@@ -5141,14 +5141,20 @@ MOBILE RESPONSIVE
                 });
                 const pdfName = `${cleanName}-KYC-Onboarding.pdf`;
 
-                /* 🔥 UPLOAD MODE (called from pgonboard iframe) */
-                if (mode === 'upload') {
+                /* 🔥 UPLOAD MODE
+                   'upload'     → admin pgonboard flow  → ajax_admin/upload_kyc_pdf.php
+                   'upload_app' → merchant final-submit → ajax/save_app_pdf.php (app_url) */
+                if (mode === 'upload' || mode === 'upload_app') {
                     try {
                         const fd = new FormData();
                         fd.append('pdf', blob, applicationid + '_application.pdf');
                         fd.append('application_id', applicationid);
 
-                        const res = await fetch('../ajax_admin/upload_kyc_pdf.php', {
+                        const endpoint = (mode === 'upload_app')
+                            ? '../ajax/save_app_pdf.php'
+                            : '../ajax_admin/upload_kyc_pdf.php';
+
+                        const res = await fetch(endpoint, {
                             method: 'POST',
                             body: fd
                         });
@@ -5203,6 +5209,9 @@ MOBILE RESPONSIVE
             const p = new URLSearchParams(window.location.search);
             if (p.get('auto_pdf_upload') === '1') {
                 setTimeout(() => downloadKYC('upload'), 1800);
+            } else if (p.get('auto_pdf_upload') === '2') {
+                /* merchant final-submit flow → save to app_url */
+                setTimeout(() => downloadKYC('upload_app'), 1800);
             }
         });
 

@@ -11,6 +11,27 @@ include __DIR__ . '/auth/kms/kms_config.php';
 /* F-6: explicit role gating — always exit after redirect */
 if (!empty($_SESSION['user']) && !empty($_SESSION['user']['role'])) {
     /* admin or staff session → let the page render */
+
+    /* 🔑 FORCE-RESET SAFETY NET: agar kisi bhi tarah session ban gaya ho
+       par must_change_password = 1 hai → session destroy + login pe wapas.
+       (Normally login_process session banata hi nahi is case me.) */
+    $__fpUid = (int)($_SESSION['user']['id'] ?? 0);
+    if ($__fpUid > 0 && isset($mysqli)) {
+        $__fpSt = @$mysqli->prepare("SELECT must_change_password FROM users WHERE id = ? LIMIT 1");
+        if ($__fpSt) {
+            $__fpSt->bind_param("i", $__fpUid);
+            $__fpSt->execute();
+            $__fpSt->bind_result($__fpFlag);
+            $__fpHit = $__fpSt->fetch();
+            $__fpSt->close();
+            if ($__fpHit && (int)$__fpFlag === 1) {
+                session_unset();
+                session_destroy();
+                header("Location: admin_login.php?pwreset=1");
+                exit;
+            }
+        }
+    }
 } elseif (!empty($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['email'])) {
     /* merchant session → goes to merchant dashboard */
     header("Location: merchants/dashboard.php");

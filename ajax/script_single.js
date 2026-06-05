@@ -4974,6 +4974,8 @@ async function submitFinal() {
             setTimeout(() => {
                 window.location.href = "dashboard.php";
             }, 3000);
+            /* 📄 application PDF generation happens silently on the
+               dashboard (merchants/dashboard.php) — no hold here. */
 
 
 

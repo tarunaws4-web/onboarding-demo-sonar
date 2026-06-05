@@ -157,19 +157,46 @@ foreach ($statusFields as $f) {
     $data[$f] = $safeDec($row[$f]);
 }
 
-/* ── Agreement PDF (the one push_merchant_tech.php builds) ──────────── */
+/* ── Agreement PDF ───────────────────────────────────────────────────
+   Prefer business_documents.app_file; fallback business_applications.app_url
+   (merchant final-submit auto-PDF). Multi-pass decrypt handles legacy
+   double-encrypted rows. Failures are error_logged (not silently blanked). */
+/* ⚠️ IMPORTANT: caller may pass pg_merchant_id (e.g. SP4487) — the REAL
+   application id is $row['id']. business_documents is keyed on that. */
+$realAppId = (string)($row['id'] ?? $application_id);
+
+$pdfRaw = '';
 $pdfStmt = $mysqli->prepare("SELECT app_file FROM business_documents WHERE application_id = ? LIMIT 1");
-$pdfUrl  = '';
 if ($pdfStmt) {
-    $pdfStmt->bind_param("s", $application_id);
+    $pdfStmt->bind_param("s", $realAppId);
     $pdfStmt->execute();
     $pdfRow = $pdfStmt->get_result()->fetch_assoc();
     $pdfStmt->close();
-    if ($pdfRow && !empty($pdfRow['app_file'])) {
-        $pdfUrl = $safeDec($pdfRow['app_file']);
+    $pdfRaw = (string)($pdfRow['app_file'] ?? '');
+}
+if ($pdfRaw === '') {
+    /* fallback: app_url — already in $row (SELECT * fetched the whole row) */
+    $pdfRaw = (string)($row['app_url'] ?? '');
+}
+
+$pdfUrl = '';
+if ($pdfRaw !== '') {
+    /* multi-pass — peels accidental double encryption */
+    $val = $pdfRaw;
+    for ($i = 0; $i < 3; $i++) {
+        $next = $safeDec($val);
+        if (!is_string($next) || $next === $val) break;
+        $val = $next;
+        if (stripos($val, 'http') === 0) break;
+    }
+    if (stripos((string)$val, 'http') === 0) {
+        $pdfUrl = $val;
+    } else {
+        error_log('[api/v1/application] app_file decrypt FAILED for ' . $realAppId
+                . ' — stored value present but not a URL after decrypt (len=' . strlen($pdfRaw) . ')');
     }
 }
-$data['app_file']        = (stripos((string)$pdfUrl, 'http') === 0) ? $pdfUrl : '';
+$data['app_file']        = $pdfUrl;
 $data['agreement_pdf']   = $data['app_file'];   /* alias for clarity */
 
 /* ── GST returns (encrypted JSON blob in gst_return_json table) ────── */
