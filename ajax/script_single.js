@@ -2074,10 +2074,10 @@ function validateLink(input, errorId) {
                 errorBox.classList.remove("text-danger");
                 errorBox.classList.add("text-success");
                 errorBox.innerText = "✔ Valid link";
-                // errorBox.style.color = " !important";
-            } else if (data.status === "error") {
-                // errorBox.innerText = data.message || "Invalid link";
-                // errorBox.style.color = "red";
+            } else {
+                errorBox.classList.remove("text-success");
+                errorBox.classList.add("text-danger");
+                errorBox.innerText = "✖ " + (data.message || "Could not verify this URL");
             }
 
         })
