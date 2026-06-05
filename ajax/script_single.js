@@ -4971,36 +4971,11 @@ async function submitFinal() {
             goNext(55);
             celebrateSuccess();
             btn.innerHTML = "Redirecting to Dashboard...";
-
-            /* 🔇 SILENT: generate the application PDF (same engine as
-               pgonboard) in a hidden iframe and save it to app_url via
-               ajax/save_app_pdf.php. Redirect waits for it (60s cap). */
-            (function () {
-                let done = false;
-                const finish = function () {
-                    if (done) return;
-                    done = true;
-                    window.location.href = "dashboard.php";
-                };
-                try {
-                    const ifr = document.createElement('iframe');
-                    ifr.style.cssText = 'position:absolute;width:1200px;height:1px;left:-9999px;opacity:0';
-                    ifr.src = 'merchants/merchant_application.php?id=' +
-                              encodeURIComponent(appId) + '&auto_pdf_upload=2';
-                    window.addEventListener('message', function h(ev) {
-                        const m = ev.data || {};
-                        if (m.type !== 'kyc_pdf_uploaded') return;
-                        window.removeEventListener('message', h);
-                        try { ifr.remove(); } catch (e) {}
-                        try { merchantLogEvent('APP_PDF_SAVED', { status: m.status, url: m.url || '' }); } catch (e) {}
-                        setTimeout(finish, 500);
-                    });
-                    document.body.appendChild(ifr);
-                    setTimeout(finish, 60000);   /* safety cap — never block forever */
-                } catch (e) {
-                    setTimeout(finish, 3000);    /* fallback = original behaviour */
-                }
-            })();
+            setTimeout(() => {
+                window.location.href = "dashboard.php";
+            }, 3000);
+            /* 📄 application PDF generation happens silently on the
+               dashboard (merchants/dashboard.php) — no hold here. */
 
 
 

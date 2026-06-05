@@ -2155,6 +2155,49 @@ if ($application_id != '') {
 
     <script src="progress.js"></script>
 
+    <?php
+        /* ── 📄 SILENT APPLICATION-PDF GENERATION ──
+           Runs only when application is SUBMITTED (step >= 5) and
+           business_applications.app_url is still empty. Hidden iframe →
+           merchant_application.php?auto_pdf_upload=2 → PDF → S3 →
+           app_url (via ajax/save_app_pdf.php). User dekh hi nahi sakta. */
+        $__appUrlVal   = trim((string)($appData['app_url'] ?? ''));
+        $__isSubmitted = ((int)($appData['onboarding_step'] ?? 0)) >= 5;
+    ?>
+    <?php if ($__isSubmitted && $__appUrlVal === ''): ?>
+    <script>
+    (function () {
+        /* same-session retry guard — max 1 attempt per page session */
+        try {
+            if (sessionStorage.getItem('__app_pdf_try') === '1') return;
+            sessionStorage.setItem('__app_pdf_try', '1');
+        } catch (e) {}
+
+        var ifr = document.createElement('iframe');
+        ifr.style.cssText = 'position:absolute;width:1200px;height:1px;left:-9999px;opacity:0';
+        ifr.src = 'merchant_application.php?auto_pdf_upload=2';
+
+        function cleanup() { try { ifr.remove(); } catch (e) {} }
+
+        window.addEventListener('message', function h(ev) {
+            var m = ev.data || {};
+            if (m.type !== 'kyc_pdf_uploaded') return;
+            window.removeEventListener('message', h);
+            cleanup();
+            if (m.status === 'success') {
+                try { sessionStorage.removeItem('__app_pdf_try'); } catch (e) {}
+                console.log('[app-pdf] saved to app_url');
+            } else {
+                console.warn('[app-pdf] failed:', m.message || '');
+            }
+        });
+
+        setTimeout(cleanup, 120000);   /* hard cleanup after 2 min */
+        document.body.appendChild(ifr);
+    })();
+    </script>
+    <?php endif; ?>
+
 </body>
 
 </html>
