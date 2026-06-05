@@ -30,7 +30,7 @@ if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
     echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
     exit;
 }
-if (!has_perm('act_edit_merchant')) {
+if (!has_perm('act_edit_merchant') && !has_perm('act_update_status')) {
     http_response_code(403);
     echo json_encode(['status' => 'error', 'message' => "You don't have permission to update merchant status."]);
     exit;
@@ -42,6 +42,33 @@ $application_id = trim($_POST['application_id'] ?? $_POST['id'] ?? '');
 if ($application_id === '') {
     echo json_encode(['status' => 'error', 'message' => 'application_id required']);
     exit;
+}
+
+/* 🔒 SCOPE GUARD — act_update_status (without act_edit_merchant) sirf
+   checker-passed applications par hi status badal sakta hai (maker ka
+   scope verification view tak limited hai). */
+if (!has_perm('act_edit_merchant')) {
+    $__ok = false;
+    $__r = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'checker_status'");
+    if ($__r) {
+        if (mysqli_num_rows($__r) > 0) {
+            mysqli_free_result($__r);
+            $__st = $mysqli->prepare("SELECT checker_status FROM business_applications WHERE id = ? LIMIT 1");
+            if ($__st) {
+                $__st->bind_param("s", $application_id);
+                $__st->execute();
+                $__st->bind_result($__cs);
+                $__st->fetch();
+                $__st->close();
+                $__ok = (strtolower((string)$__cs) === 'passed');
+            }
+        } else { mysqli_free_result($__r); }
+    }
+    if (!$__ok) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'You can update status only for checker-passed applications (Verification list).']);
+        exit;
+    }
 }
 
 /* Allowed dropdown values — matches onboarding_form_test.php. */

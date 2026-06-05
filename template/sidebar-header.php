@@ -537,6 +537,15 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     </a>
                 </li>
                 <?php endif; ?>
+                <?php if ($__can('view_verification')): ?>
+                <li>
+                    <a href="verification.php" class="<?= isActive('verification.php', $__currentPage) ?>">
+                        <div class="parent-icon"><i class='bx bx-badge-check'></i></div>
+                        <div class="menu-title">Verification</div>
+                        <span class="nav-badge">NEW</span>
+                    </a>
+                </li>
+                <?php endif; ?>
                 <?php if ($__can('view_channels')): ?>
                 <li>
                     <a href="channels.php" class="<?= isActive('channels.php', $__currentPage) ?>">
