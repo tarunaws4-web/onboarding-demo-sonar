@@ -16,6 +16,10 @@ include '../auth/kms/kms_helper.php';
 $application_id = $_SESSION['merchant_info']['application_id'];
 $pan = strtoupper(trim($_POST['pan'] ?? ''));
 
+/* ⚡ release the session lock immediately — other parallel ajax calls from
+   the same browser otherwise queue behind this request. */
+session_write_close();
+
 if(empty($application_id)){
     echo json_encode(["status"=>"error","message"=>"Application ID missing"]);
     exit;
@@ -113,6 +117,8 @@ curl_setopt_array($curl, [
     CURLOPT_CUSTOMREQUEST => 'POST',
     CURLOPT_POSTFIELDS => $payload,
     CURLOPT_TIMEOUT => 20,
+    CURLOPT_CONNECTTIMEOUT => 5,
+    CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,   /* ⚡ skip IPv6 resolve delay on XAMPP */
     CURLOPT_HTTPHEADER => [
         'accept: application/json',
         'content-type: application/json',
@@ -188,13 +194,52 @@ if($fullName === ''){
 }
 
 /* =========================
-   ENCRYPT (KMS)
+   ENCRYPT (KMS) — ⚡ BATCHED
+   One GenerateDataKey call for all 3 fields (instead of 3 network
+   round-trips). Envelope format identical to encryptData(), so
+   decryptData() reads them exactly the same.
 ========================= */
 
+if (!function_exists('kms_encrypt_batch')) {
+    function kms_encrypt_batch(array $values): ?array
+    {
+        global $kmsClient, $KMS_KEY_ID;
+        if (!$kmsClient || empty($KMS_KEY_ID)) return null;
+        try {
+            $r = $kmsClient->generateDataKey(['KeyId' => $KMS_KEY_ID, 'KeySpec' => 'AES_256']);
+            $plainKey = $r['Plaintext'];
+            $encKeyB64 = base64_encode($r['CiphertextBlob']);
+            $out = [];
+            foreach ($values as $k => $plain) {
+                if ($plain === null || $plain === '') { $out[$k] = $plain; continue; }
+                $iv = random_bytes(12); $tag = '';
+                $ct = openssl_encrypt($plain, 'aes-256-gcm', $plainKey, OPENSSL_RAW_DATA, $iv, $tag);
+                if ($ct === false) return null;
+                $out[$k] = base64_encode(json_encode([
+                    'ciphertext' => base64_encode($ct),
+                    'iv'         => base64_encode($iv),
+                    'tag'        => base64_encode($tag),
+                    'key'        => $encKeyB64,
+                ]));
+            }
+            return $out;
+        } catch (\Throwable $e) {
+            error_log('[kms_encrypt_batch] ' . $e->getMessage());
+            return null;
+        }
+    }
+}
+
 $statusToStore = $statusRaw !== '' ? $statusRaw : 'VALID';
-$encPan = encryptData($pan);
-$encStatus = encryptData($statusToStore);
-$encName = encryptData($fullName);
+$batch = kms_encrypt_batch(['pan' => $pan, 'status' => $statusToStore, 'name' => $fullName]);
+if ($batch !== null) {
+    $encPan = $batch['pan']; $encStatus = $batch['status']; $encName = $batch['name'];
+} else {
+    /* fallback — original per-field path */
+    $encPan = encryptData($pan);
+    $encStatus = encryptData($statusToStore);
+    $encName = encryptData($fullName);
+}
 
 /* =========================
    DB UPDATE
