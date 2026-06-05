@@ -7,7 +7,46 @@ $kyc = $_SESSION['kyc'][$kid] ?? [];
 
 
 include 'auth/kms/kms_config.php';
+include_once 'auth/kms/kms_helper.php';
 session_start();
+
+/* ════════════════════════════════════════════════════════════════════
+   🔐 ENCRYPTION HEALTH CHECK — runs before anything else renders.
+   Encrypts a test word via KMS, verifies the result is a real envelope
+   (non-empty, different from plaintext) AND decrypts back to the same
+   word. If ANY step fails, the session is unsafe to continue (data
+   would be saved unencrypted) → force logout immediately.
+   ════════════════════════════════════════════════════════════════════ */
+(function () {
+    $ok = false;
+    try {
+        $probe = 'ENC_HEALTH_' . bin2hex(random_bytes(4));
+        $enc   = function_exists('encryptData') ? encryptData($probe) : '';
+        if (is_string($enc) && $enc !== '' && $enc !== $probe) {
+            /* must look like a KMS envelope: base64 → JSON {ciphertext,iv,tag,key} */
+            $raw = base64_decode($enc, true);
+            if ($raw !== false && $raw !== '' && $raw[0] === '{') {
+                $j = json_decode($raw, true);
+                if (is_array($j) && isset($j['ciphertext'], $j['iv'], $j['tag'], $j['key'])) {
+                    /* round-trip: decrypt must return the exact probe */
+                    if (function_exists('decryptData') && decryptData($enc) === $probe) {
+                        $ok = true;
+                    }
+                }
+            }
+        }
+    } catch (\Throwable $e) {
+        error_log('[ENC HEALTH] exception: ' . $e->getMessage());
+        $ok = false;
+    }
+    if (!$ok) {
+        error_log('[ENC HEALTH] FAILED — encryption not working, forcing logout. ip=' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+        header('Location: merchants/merchant_logout.php');
+        exit;
+    }
+})();
+
+
 
 // ini_set('display_errors', 0);
 // error_reporting(E_ALL);
