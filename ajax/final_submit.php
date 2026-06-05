@@ -392,7 +392,7 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
             $mysqli,
             "SELECT
                 ba.businessname, ba.gstin, ba.fullname,
-                mi.email, mi.phone,
+                mi.email, mi.phone, mi.password,
                 mi.parent_channel_id, mi.parent_channel_code,
                 p.channel_code AS parent_channel_code_authoritative,
                 p.channel_display_name AS parent_channel_name
@@ -408,6 +408,15 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
         $tech_fullname = trim((string) decryptData($rowMer['fullname']     ?? ''));
         $tech_email    = strtolower(trim((string) decryptData($rowMer['email'] ?? '')));   /* 🔡 lowercase email */
         $tech_phone    = trim((string) decryptData($rowMer['phone']        ?? ''));
+        $tech_password = (string) decryptData($rowMer['password']          ?? '');         /* 🔐 same as push_merchant_tech.php */
+
+        /* required-field guard — same checks as push_merchant_tech.php */
+        if ($tech_email === '' || $tech_business === '') {
+            throw new Exception('TECH-PUSH skipped: required fields missing (email / business_name)');
+        }
+        if ($tech_password === '') {
+            throw new Exception('TECH-PUSH skipped: could not decrypt merchant password (pre-KMS row?)');
+        }
 
         /* split fullname → first + last (same as registration.php) */
         $parts            = preg_split('/\s+/', $tech_fullname, 2);
@@ -424,7 +433,7 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
             "first_name"    => $tech_first_name,
             "last_name"     => $tech_last_name,
             "contact_no"    => $tech_phone,
-            "password"      => "",                 /* auth server already has it */
+            "password"      => $tech_password,     /* 🔐 decrypted merchant_info.password — same as push_merchant_tech.php */
             "user_type"     => "merchant",
             "business_name" => $tech_business,
             "mpin"          => "1234",                 /* placeholder */

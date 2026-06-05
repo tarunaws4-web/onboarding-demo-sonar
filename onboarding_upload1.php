@@ -373,7 +373,7 @@
 
             <h5 class="doc_title">Upload UDYAM Certificate</h5>
 
-            <label class="form-label">UDYAM Registration Certificate</label>
+            <label class="form-label">GST Certificate / UDYAM Certificate / Shop & Establishment Certificate / Trade License / FSSAI License (if applicable)</label>
 
             <div class="docui-row">
 
