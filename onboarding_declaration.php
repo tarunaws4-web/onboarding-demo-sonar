@@ -248,7 +248,7 @@
                            style="margin-top:3px;width:16px;height:16px;accent-color:#2563eb;flex:0 0 auto;">
                     <span style="font-size:13px;color:#1e3a5f;line-height:1.55;">
                         I have read and accept the terms of
-                        <a href="assets/pdf/ANNEXUREB.pdf" target="_blank"
+                        <a href="assets/pdf/tnc.pdf" target="_blank"
                            onclick="event.stopPropagation()"
                            style="color:#2563eb;font-weight:600;text-decoration:underline;">Annexure&nbsp;B</a>.
                     </span>
