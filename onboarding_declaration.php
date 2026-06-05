@@ -294,9 +294,8 @@
                     if (msg) msg.innerText = 'Please accept the terms of Annexure B to continue.';
                     return;
                 }
-                /* already attached earlier — just move on */
-                if (db && db.value.trim() !== '') { goNext(39); return; }
-
+                /* ALWAYS (re-)attach on continue — overwrites any existing file
+                   so business_documents.annexurebfile is guaranteed current. */
                 btn.disabled = true;
                 btn.innerText = 'Saving…';
                 var id = document.getElementById('application_id').value;
