@@ -37,6 +37,7 @@ if (!function_exists('perm_views_catalog')) {
             'view_health_status'     => 'Health Status page (run + view system checks)',
             'view_channels'          => 'Channel partners list & sub-merchant drill-down',
             'view_verification'      => 'Verification tab — checker-passed applications (MAKER)',
+            'view_sla_aging'         => 'SLA / Aging — pending applications by age',
         ];
     }
 
@@ -99,6 +100,13 @@ if (!function_exists('perm_views_catalog')) {
             $__permRefreshing = true;
             perm_load_for_user((int)$_SESSION['user']['id']);
             $__permRefreshing = false;
+        }
+
+        /* 🛡 STAFF SESSION GUARD — force-logout / block enforcement +
+           last_activity touch (single choke-point for all admin pages). */
+        if (isset($mysqli) && ($mysqli instanceof mysqli) && !empty($_SESSION['user']['id'])) {
+            require_once __DIR__ . '/staff_sessions_helper.php';
+            ss_guard($mysqli);
         }
 
         if (!empty($_SESSION['__perm_schema_ok'])) return;

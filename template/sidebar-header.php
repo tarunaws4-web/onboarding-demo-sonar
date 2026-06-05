@@ -537,6 +537,15 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     </a>
                 </li>
                 <?php endif; ?>
+                <?php if ($__can('view_sla_aging')): ?>
+                <li>
+                    <a href="sla_aging.php" class="<?= isActive('sla_aging.php', $__currentPage) ?>">
+                        <div class="parent-icon"><i class='bx bx-time-five'></i></div>
+                        <div class="menu-title">SLA / Aging</div>
+                        <span class="nav-badge">NEW</span>
+                    </a>
+                </li>
+                <?php endif; ?>
                 <?php if ($__can('view_verification')): ?>
                 <li>
                     <a href="verification.php" class="<?= isActive('verification.php', $__currentPage) ?>">

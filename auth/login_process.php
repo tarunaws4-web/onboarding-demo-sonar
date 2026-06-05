@@ -181,6 +181,25 @@ while ($row = mysqli_fetch_assoc($result)) {
             exit;
         }
 
+        /* 🚫 BLOCKED-USER GATE — admin ne block kiya ho to login hi nahi */
+        require_once __DIR__ . '/../lib/staff_sessions_helper.php';
+        ss_ensure_schema($mysqli);
+        $bk = $mysqli->prepare("SELECT user_blocked, block_reason FROM users WHERE id = ? LIMIT 1");
+        if ($bk) {
+            $bk->bind_param("i", $row['id']);
+            $bk->execute();
+            $bk->bind_result($ubFlag, $ubReason);
+            $bk->fetch();
+            $bk->close();
+            if (strtolower((string)$ubFlag) === 'yes') {
+                echo json_encode([
+                    "status"  => "error",
+                    "message" => "Your account has been blocked by the admin. Contact support."
+                ]);
+                exit;
+            }
+        }
+
         /* 🔥 SECURITY — prevent session fixation */
         session_regenerate_id(true);
 
@@ -205,6 +224,11 @@ while ($row = mysqli_fetch_assoc($result)) {
         /* Load granular permissions into session (admins ignore this, but
            it's cheap and harmless to populate). */
         perm_load_for_user((int) $row['id']);
+
+        /* 📡 record this login in staff_sessions (ip / device / browser) */
+        try { ss_record_login($mysqli, (int) $row['id']); } catch (\Throwable $e) {
+            error_log('[login ss_record] ' . $e->getMessage());
+        }
 
         /* Default landing depends on role + permissions:
              - admin              → admin dashboard
