@@ -29,9 +29,9 @@ include 'auth/kms/kms_helper.php';
 $application_id = "IMONEY86184";
 
 $name     = "RAMU";
-$email    = "whitestone740@gmail.com";
+$email    = "whitestone721240@gmail.com";
 $phone    = "9899743624";
-$password = "MandeepSingh@1234";
+$password = "MandeepSingh@1234"; 
 
 $tech_business = "APPAREWL FASHION HOUSE PRIVATE LIMITED";
 $tech_gst      = "07AAWCA9853C2Z6";
