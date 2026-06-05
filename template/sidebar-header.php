@@ -530,7 +530,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 <?php endif; ?>
                 <?php if ($__can('view_health_status')): ?>
                 <li>
-                    <a href="health_status_pg.php" class="<?= isActive('health_status_pg.php', $__currentPage) ?>">
+                    <a href="health_status.php" class="<?= isActive('health_status.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-heart-circle'></i></div>
                         <div class="menu-title">Health Status</div>
                         <span class="nav-badge">NEW</span>
