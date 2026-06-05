@@ -23,6 +23,10 @@ use Aws\Exception\AwsException;
 
 header('Content-Type: application/json');
 
+/* 🐛 entry log — confirms the request reached this endpoint */
+error_log('[save_app_pdf] hit. merchant=' . (isset($_SESSION['merchant_info']) ? 'yes' : 'no')
+        . ' file=' . (isset($_FILES['pdf']) ? $_FILES['pdf']['error'] : 'none'));
+
 /* 🔐 MERCHANT session (or admin/staff) */
 $isMerchant = isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['application_id']);
 $isStaff    = isset($_SESSION['user']);
