@@ -10,7 +10,24 @@ require_perm('view_admin_list', 'merchants-list.php');
 /* Convenience flag for hiding action buttons further down. */
 $canManageUsers = has_perm('act_manage_users');
 
-$query  = "SELECT id, username, email, role, created_at, created_by FROM users ORDER BY id DESC";
+/* 📡 SESSION MONITORING — admin only */
+$isAdminViewer = is_admin_session();
+require_once __DIR__ . '/lib/staff_sessions_helper.php';
+ss_ensure_schema($mysqli);
+
+$query  = "SELECT u.id, u.username, u.email, u.role, u.created_at, u.created_by,
+                  u.user_blocked, u.blocked_at, u.block_reason,
+                  s.status AS sess_status, s.ip_address AS sess_ip,
+                  s.device AS sess_device, s.browser AS sess_browser,
+                  s.last_activity AS sess_last
+           FROM users u
+           LEFT JOIN staff_sessions s ON s.id = (
+               SELECT id FROM staff_sessions
+                WHERE user_id = u.id
+             ORDER BY last_activity DESC, id DESC
+                LIMIT 1
+           )
+           ORDER BY u.id DESC";
 $result = mysqli_query($mysqli, $query);
 
 /* 📊 STATS */
@@ -523,6 +540,13 @@ $current_email = $_SESSION['user']['email'] ?? '';
                         <i class="bx bx-user-plus"></i> Add User
                     </a>
                     <?php endif; ?>
+                    <?php if ($isAdminViewer): ?>
+                    <button type="button" id="ssLogoutAll" class="us-add-btn"
+                            style="background:linear-gradient(135deg,#ef4444,#b91c1c);border:none"
+                            title="Force-logout every active staff session (except yours)">
+                        <i class="bx bx-power-off"></i> Logout All
+                    </button>
+                    <?php endif; ?>
                 </div>
 
                 <!-- TABLE -->
@@ -536,13 +560,16 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                 <th>Role</th>
                                 <th>Created</th>
                                 <th>Created By</th>
+                                <?php if ($isAdminViewer): ?>
+                                <th>Session</th>
+                                <?php endif; ?>
                                 <th class="text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody id="userlist">
                         <?php if (count($rows) === 0): ?>
                             <tr>
-                                <td colspan="7" class="us-empty">
+                                <td colspan="<?= $isAdminViewer ? 8 : 7 ?>" class="us-empty">
                                     <i class="bx bx-user-x"></i>
                                     No users found
                                 </td>
@@ -592,6 +619,54 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                     <?php endif; ?>
                                 </td>
                                 <td><small class="text-muted"><?= $createdBy ?></small></td>
+
+                                <?php if ($isAdminViewer):
+                                    /* ── session status cell ── */
+                                    $sStat   = strtolower((string)($row['sess_status'] ?? ''));
+                                    $sLast   = $row['sess_last'] ?? null;
+                                    $sIp     = (string)($row['sess_ip'] ?? '');
+                                    $sDev    = trim((string)($row['sess_device'] ?? '') . ($row['sess_browser'] ? ' · ' . $row['sess_browser'] : ''));
+                                    $ageSec  = $sLast ? (time() - strtotime($sLast)) : null;
+                                    $isBlk   = strtolower((string)($row['user_blocked'] ?? '')) === 'yes';
+
+                                    if ($isBlk) {
+                                        $pill = '<span style="background:#fee2e2;color:#b91c1c;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800">⛔ BLOCKED</span>';
+                                    } elseif ($sStat === 'active' && $ageSec !== null && $ageSec < 600) {
+                                        $pill = '<span style="background:#dcfce7;color:#166534;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800">● ACTIVE</span>';
+                                    } elseif ($sStat === 'active') {
+                                        $pill = '<span style="background:#fef9c3;color:#854d0e;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800">◐ IDLE</span>';
+                                    } elseif ($sStat === 'forced_out') {
+                                        $pill = '<span style="background:#fee2e2;color:#b91c1c;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800">FORCED OUT</span>';
+                                    } elseif ($sStat === 'logged_out') {
+                                        $pill = '<span style="background:#e2e8f0;color:#475569;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800">LOGGED OUT</span>';
+                                    } else {
+                                        $pill = '<span style="background:#f1f5f9;color:#94a3b8;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800">NEVER</span>';
+                                    }
+                                ?>
+                                <td>
+                                    <?= $pill ?>
+                                    <?php if ($sLast): ?>
+                                        <div style="font-size:10.5px;color:#64748b;margin-top:4px">
+                                            Last: <?= date('d M, h:i A', strtotime($sLast)) ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <?php if ($sIp !== ''): ?>
+                                        <div style="font-family:ui-monospace,monospace;font-size:10.5px;color:#475569;margin-top:2px"
+                                             title="<?= htmlspecialchars($sDev, ENT_QUOTES) ?>">
+                                            <?= htmlspecialchars($sIp) ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <?php if ($sDev !== ''): ?>
+                                        <div style="font-size:10px;color:#94a3b8;margin-top:1px"><?= htmlspecialchars($sDev) ?></div>
+                                    <?php endif; ?>
+                                    <?php if ($isBlk && !empty($row['block_reason'])): ?>
+                                        <div style="font-size:10px;color:#b91c1c;margin-top:3px" title="Blocked reason">
+                                            <?= htmlspecialchars((string)$row['block_reason']) ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </td>
+                                <?php endif; ?>
+
                                 <td class="text-center">
                                     <div class="us-action-row">
                                         <?php if ($canManageUsers): ?>
@@ -606,6 +681,38 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                                 onclick="openUserDeleteModal('<?= htmlspecialchars($row['id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($name, ENT_QUOTES) ?>', '<?= htmlspecialchars($email, ENT_QUOTES) ?>')">
                                             <i class="bx bxs-trash"></i> Delete
                                         </button>
+
+                                        <?php if ($isAdminViewer): ?>
+                                            <button type="button" class="us-act js-ss-eye"
+                                                    title="View activity — sessions & audit log"
+                                                    data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
+                                                    style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe">
+                                                <i class="bx bx-show"></i> Activity
+                                            </button>
+                                        <?php endif; ?>
+                                        <?php if ($isAdminViewer && !$isCurrentSelf): ?>
+                                            <button type="button" class="us-act js-ss-flogout"
+                                                    title="Force-logout all active sessions of this user"
+                                                    data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
+                                                    style="background:#fff7ed;color:#c2410c;border-color:#fed7aa">
+                                                <i class="bx bx-power-off"></i> Logout
+                                            </button>
+                                            <?php if (strtolower((string)($row['user_blocked'] ?? '')) === 'yes'): ?>
+                                                <button type="button" class="us-act js-ss-unblock"
+                                                        title="Unblock this user"
+                                                        data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
+                                                        style="background:#ecfdf5;color:#047857;border-color:#a7f3d0">
+                                                    <i class="bx bx-lock-open"></i> Unblock
+                                                </button>
+                                            <?php else: ?>
+                                                <button type="button" class="us-act js-ss-block"
+                                                        title="Block this user (login disabled + force logout)"
+                                                        data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
+                                                        style="background:#fef2f2;color:#b91c1c;border-color:#fecaca">
+                                                    <i class="bx bx-block"></i> Block
+                                                </button>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
                                         <?php else: ?>
                                             <span class="text-muted" style="font-size:11.5px">View only</span>
                                         <?php endif; ?>
@@ -738,6 +845,183 @@ $current_email = $_SESSION['user']['email'] ?? '';
         }));
     })();
     </script>
+
+    <?php if ($isAdminViewer): ?>
+    <!-- ── 👁 STAFF ACTIVITY SLIDE-OVER ── -->
+    <style>
+    .sa-overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:1900;
+                  opacity:0; pointer-events:none; transition:opacity .18s ease; }
+    .sa-overlay.open { opacity:1; pointer-events:auto; }
+    .sa-panel { position:fixed; top:0; right:-720px; width:700px; max-width:97vw; height:100vh;
+                background:#fff; z-index:1901; box-shadow:-18px 0 50px rgba(15,23,42,.18);
+                transition:right .22s cubic-bezier(.4,0,.2,1); display:flex; flex-direction:column; }
+    .sa-panel.open { right:0; }
+    .sa-head { padding:18px 22px 14px; border-bottom:1px solid #e6eaf2; display:flex;
+               justify-content:space-between; align-items:flex-start; }
+    .sa-head h2 { margin:0 0 3px; font-size:16.5px; font-weight:800; color:#0e1726; }
+    .sa-head .sub { font-size:12px; color:#64748b; }
+    .sa-close { border:none; background:#f1f5f9; width:32px; height:32px; border-radius:9px;
+                cursor:pointer; font-size:17px; color:#475569; }
+    .sa-body { flex:1; overflow-y:auto; padding:16px 22px 26px; }
+    .sa-sec { font-size:11px; font-weight:800; letter-spacing:.7px; text-transform:uppercase;
+              color:#64748b; margin:18px 0 8px; }
+    .sa-sec:first-child { margin-top:0; }
+    .sa-tbl { width:100%; border-collapse:collapse; font-size:12px; }
+    .sa-tbl th { text-align:left; font-size:9.5px; text-transform:uppercase; letter-spacing:.5px;
+                 color:#94a3b8; padding:7px 8px; border-bottom:1px solid #e6eaf2; background:#fafbfd; }
+    .sa-tbl td { padding:8px; border-bottom:1px solid #f1f5f9; color:#0e1726; vertical-align:top; }
+    .sa-pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:9.5px; font-weight:800; }
+    .sa-active { background:#dcfce7; color:#166534; }
+    .sa-out    { background:#e2e8f0; color:#475569; }
+    .sa-forced { background:#fee2e2; color:#b91c1c; }
+    .sa-mono { font-family:ui-monospace,monospace; font-size:11px; color:#475569; }
+    .sa-none { padding:22px; text-align:center; color:#94a3b8; font-size:12.5px; }
+    .sa-chg { font-size:11px; color:#475569; }
+    .sa-chg b { color:#0e1726; }
+    </style>
+
+    <div class="sa-overlay" id="saOverlay"></div>
+    <div class="sa-panel" id="saPanel">
+        <div class="sa-head">
+            <div>
+                <h2 id="saTitle">Activity</h2>
+                <div class="sub" id="saSub">—</div>
+            </div>
+            <button class="sa-close" id="saClose">✕</button>
+        </div>
+        <div class="sa-body" id="saBody">
+            <div class="sa-none">Loading…</div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        const ov = document.getElementById('saOverlay');
+        const pn = document.getElementById('saPanel');
+        const bd = document.getElementById('saBody');
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        const dt = s => { if (!s) return '—'; const d = new Date(String(s).replace(' ','T'));
+                          return isNaN(d) ? esc(s) : d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); };
+        const sp = st => {
+            st = String(st||'').toLowerCase();
+            const cls = st === 'active' ? 'sa-active' : (st === 'forced_out' ? 'sa-forced' : 'sa-out');
+            return '<span class="sa-pill ' + cls + '">' + esc(st.replace('_',' ').toUpperCase() || '—') + '</span>';
+        };
+
+        function close() { ov.classList.remove('open'); pn.classList.remove('open'); }
+        ov.addEventListener('click', close);
+        document.getElementById('saClose').addEventListener('click', close);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+        document.querySelectorAll('.js-ss-eye').forEach(b => b.addEventListener('click', () => {
+            document.getElementById('saTitle').textContent = b.dataset.name || 'Activity';
+            document.getElementById('saSub').textContent = 'Sessions & audit trail';
+            bd.innerHTML = '<div class="sa-none">Loading…</div>';
+            ov.classList.add('open'); pn.classList.add('open');
+
+            const fd = new FormData();
+            fd.append('user_id', b.dataset.uid);
+            fetch('ajax_admin/staff_activity.php', { method:'POST', body: fd, credentials:'same-origin' })
+                .then(async r => {
+                    const txt = await r.text();
+                    try { return JSON.parse(txt); }
+                    catch (e) {
+                        /* server ne JSON ki jagah kuch aur bheja — wahi dikhao */
+                        throw new Error('HTTP ' + r.status + ' — ' + txt.replace(/<[^>]*>/g, ' ').trim().slice(0, 300));
+                    }
+                })
+                .then(d => {
+                    if (!d.ok) { bd.innerHTML = '<div class="sa-none">' + esc(d.message || 'Failed') + '</div>'; return; }
+                    document.getElementById('saSub').textContent = d.user.email || '';
+                    let h = '<div class="sa-sec">🖥 Login Sessions (last 20)</div>';
+                    if (!d.sessions.length) h += '<div class="sa-none">No sessions recorded yet (purane logins token-less the — agla login dikhega)</div>';
+                    else {
+                        h += '<table class="sa-tbl"><thead><tr><th>Status</th><th>IP</th><th>Device</th><th>Login</th><th>Last Active</th></tr></thead><tbody>';
+                        d.sessions.forEach(s => {
+                            h += '<tr><td>' + sp(s.status) + '</td>'
+                               + '<td class="sa-mono">' + esc(s.ip_address || '—') + '</td>'
+                               + '<td style="font-size:11px;color:#64748b">' + esc((s.device||'') + (s.browser ? ' · ' + s.browser : '')) + '</td>'
+                               + '<td style="font-size:11px">' + dt(s.created_at) + '</td>'
+                               + '<td style="font-size:11px">' + dt(s.last_activity) + '</td></tr>';
+                        });
+                        h += '</tbody></table>';
+                    }
+                    h += '<div class="sa-sec">📜 Audit Log (last 50 actions)</div>';
+                    if (!d.audit.length) h += '<div class="sa-none">No audit entries by this user</div>';
+                    else {
+                        h += '<table class="sa-tbl"><thead><tr><th>When</th><th>Action</th><th>App / Target</th><th>Change</th><th>IP</th></tr></thead><tbody>';
+                        d.audit.forEach(a => {
+                            const chg = (a.field_name ? '<b>' + esc(a.field_name) + '</b>: ' : '')
+                                      + (a.old_value ? esc(a.old_value) + ' → ' : '')
+                                      + esc(a.new_value || '—');
+                            h += '<tr><td style="font-size:11px;white-space:nowrap">' + dt(a.created_at) + '</td>'
+                               + '<td><span class="sa-pill sa-out">' + esc(a.action_type || '—') + '</span></td>'
+                               + '<td class="sa-mono">' + esc(a.application_id || '—') + '</td>'
+                               + '<td class="sa-chg">' + chg + '</td>'
+                               + '<td class="sa-mono">' + esc(a.ip_address || '—') + '</td></tr>';
+                        });
+                        h += '</tbody></table>';
+                    }
+                    bd.innerHTML = h;
+                })
+                .catch(err => { bd.innerHTML = '<div class="sa-none" style="color:#b91c1c">' + esc(err.message || 'Network error — try again') + '</div>'; });
+        }));
+    })();
+    </script>
+
+    <script>
+    /* ── 📡 staff session actions (admin only) ── */
+    (function () {
+        function call(fd, btn, doneText) {
+            const old = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '…';
+            fetch('ajax_admin/staff_session_action.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(r => r.json())
+                .then(d => {
+                    alert(d.message || (d.ok ? 'Done' : 'Failed'));
+                    if (d.ok) location.reload();
+                    else { btn.disabled = false; btn.innerHTML = old; }
+                })
+                .catch(() => { alert('Network error'); btn.disabled = false; btn.innerHTML = old; });
+        }
+
+        document.querySelectorAll('.js-ss-flogout').forEach(b => b.addEventListener('click', () => {
+            if (!confirm('Force-logout all active sessions of "' + (b.dataset.name || 'this user') + '"?')) return;
+            const fd = new FormData();
+            fd.append('action', 'force_logout');
+            fd.append('user_id', b.dataset.uid);
+            call(fd, b);
+        }));
+
+        document.querySelectorAll('.js-ss-block').forEach(b => b.addEventListener('click', () => {
+            const reason = prompt('Reason for blocking "' + (b.dataset.name || '') + '"? (min 5 chars — audit-logged)');
+            if (reason === null) return;
+            if (reason.trim().length < 5) { alert('Reason must be at least 5 characters'); return; }
+            const fd = new FormData();
+            fd.append('action', 'block');
+            fd.append('user_id', b.dataset.uid);
+            fd.append('reason', reason.trim());
+            call(fd, b);
+        }));
+
+        document.querySelectorAll('.js-ss-unblock').forEach(b => b.addEventListener('click', () => {
+            if (!confirm('Unblock "' + (b.dataset.name || 'this user') + '"? They will be able to login again.')) return;
+            const fd = new FormData();
+            fd.append('action', 'unblock');
+            fd.append('user_id', b.dataset.uid);
+            call(fd, b);
+        }));
+
+        const all = document.getElementById('ssLogoutAll');
+        if (all) all.addEventListener('click', () => {
+            if (!confirm('⚠️ Force-logout EVERY active staff session (except yours)?\nThis cannot be undone — they will need to login again.')) return;
+            const fd = new FormData();
+            fd.append('action', 'logout_all');
+            call(fd, all);
+        });
+    })();
+    </script>
+    <?php endif; ?>
 
     <?php include 'template/footer-copyright.php'; ?>
 </div>
