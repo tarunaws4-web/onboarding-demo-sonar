@@ -139,25 +139,43 @@ $result = json_decode($response, true);
 ========================= */
 
 if(empty($result)){
+    error_log('[admin fetch_business_pan] empty/non-JSON response: ' . substr((string)$response, 0, 500));
     echo json_encode(["status"=>"error","message"=>"Empty API response"]);
     exit;
 }
 
+/* ── ROBUST STATUS PARSE — status may be top-level or nested
+   (response_data/data/result) and valued "VALID", "EXISTING AND VALID",
+   or verified:true depending on Digio response version. */
+$rd = $result['response_data'] ?? $result['data'] ?? $result['result'] ?? $result;
+if (!is_array($rd)) $rd = $result;
 
-if(($result['status'] ?? '') !== "VALID"){
+$statusRaw = strtoupper(trim((string)(
+    $rd['status'] ?? $result['status'] ?? $rd['pan_status'] ?? $result['pan_status'] ?? ''
+)));
+$verifiedFlag = ($rd['verified'] ?? $result['verified'] ?? null);
+
+$isValid =
+    ($statusRaw !== '' && strpos($statusRaw, 'VALID') !== false && strpos($statusRaw, 'INVALID') === false)
+    || $verifiedFlag === true || $verifiedFlag === 'true' || $verifiedFlag === 1;
+
+if(!$isValid){
+    error_log('[admin fetch_business_pan] PAN not valid. status="' . $statusRaw . '" raw=' . substr((string)$response, 0, 500));
     echo json_encode([
         "status"=>"error",
-        "message"=>"Invalid PAN as per govt records"
+        "message"=> $statusRaw !== ''
+            ? "PAN not valid as per govt records (status: $statusRaw)"
+            : "PAN verification failed — unexpected API response"
     ]);
     exit;
 }
 
-/* =========================
-   EXTRA FRAUD CHECK 🔥
-========================= */
+$fullName = trim((string)(
+    $rd['full_name'] ?? $result['full_name'] ?? $rd['name'] ?? $result['name'] ?? ''
+));
 
-// mismatch check (optional future)
-if(empty($result['full_name'])){
+if($fullName === ''){
+    error_log('[admin fetch_business_pan] name missing. raw=' . substr((string)$response, 0, 500));
     echo json_encode([
         "status"=>"error",
         "message"=>"Name not found"
@@ -169,9 +187,10 @@ if(empty($result['full_name'])){
    ENCRYPT (KMS)
 ========================= */
 
+$statusToStore = $statusRaw !== '' ? $statusRaw : 'VALID';
 $encPan = encryptData($pan);
-$encStatus = encryptData($result['status']);
-$encName = encryptData($result['full_name']);
+$encStatus = encryptData($statusToStore);
+$encName = encryptData($fullName);
 
 /* =========================
    DB UPDATE
@@ -198,6 +217,6 @@ if(!$update){
 
 echo json_encode([
     "status"=>"success",
-    "name"=>$result['full_name'],
-    "panstatus"=>$result['status']
+    "name"=>$fullName,
+    "panstatus"=>$statusToStore
 ]);
