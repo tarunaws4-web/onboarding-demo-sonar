@@ -161,29 +161,22 @@ foreach ($statusFields as $f) {
    Prefer business_documents.app_file; fallback business_applications.app_url
    (merchant final-submit auto-PDF). Multi-pass decrypt handles legacy
    double-encrypted rows. Failures are error_logged (not silently blanked). */
+/* ⚠️ IMPORTANT: caller may pass pg_merchant_id (e.g. SP4487) — the REAL
+   application id is $row['id']. business_documents is keyed on that. */
+$realAppId = (string)($row['id'] ?? $application_id);
+
 $pdfRaw = '';
 $pdfStmt = $mysqli->prepare("SELECT app_file FROM business_documents WHERE application_id = ? LIMIT 1");
 if ($pdfStmt) {
-    $pdfStmt->bind_param("s", $application_id);
+    $pdfStmt->bind_param("s", $realAppId);
     $pdfStmt->execute();
     $pdfRow = $pdfStmt->get_result()->fetch_assoc();
     $pdfStmt->close();
     $pdfRaw = (string)($pdfRow['app_file'] ?? '');
 }
 if ($pdfRaw === '') {
-    /* fallback: business_applications.app_url (may not exist on old DBs) */
-    $r = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'app_url'");
-    if ($r && mysqli_num_rows($r) > 0) {
-        mysqli_free_result($r);
-        $st2 = $mysqli->prepare("SELECT app_url FROM business_applications WHERE id = ? LIMIT 1");
-        if ($st2) {
-            $st2->bind_param("s", $application_id);
-            $st2->execute();
-            $row2 = $st2->get_result()->fetch_assoc();
-            $st2->close();
-            $pdfRaw = (string)($row2['app_url'] ?? '');
-        }
-    } elseif ($r) { mysqli_free_result($r); }
+    /* fallback: app_url — already in $row (SELECT * fetched the whole row) */
+    $pdfRaw = (string)($row['app_url'] ?? '');
 }
 
 $pdfUrl = '';
@@ -199,7 +192,7 @@ if ($pdfRaw !== '') {
     if (stripos((string)$val, 'http') === 0) {
         $pdfUrl = $val;
     } else {
-        error_log('[api/v1/application] app_file decrypt FAILED for ' . $application_id
+        error_log('[api/v1/application] app_file decrypt FAILED for ' . $realAppId
                 . ' — stored value present but not a URL after decrypt (len=' . strlen($pdfRaw) . ')');
     }
 }
