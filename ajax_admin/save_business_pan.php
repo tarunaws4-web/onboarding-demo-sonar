@@ -66,15 +66,36 @@ curl_close($curl);
 
 $result = json_decode($response, true);
 
-if (empty($result) || ($result['status'] ?? '') !== "VALID") {
-    echo json_encode(["status" => "error", "message" => "PAN not valid at confirmation"]);
+/* ── ROBUST STATUS PARSE — status may be nested and valued
+   "VALID" / "EXISTING AND VALID" / verified:true (Digio variants). */
+$rd = is_array($result) ? ($result['response_data'] ?? $result['data'] ?? $result['result'] ?? $result) : [];
+if (!is_array($rd)) $rd = (array)$result;
+
+$statusRaw = strtoupper(trim((string)(
+    $rd['status'] ?? $result['status'] ?? $rd['pan_status'] ?? $result['pan_status'] ?? ''
+)));
+$verifiedFlag = ($rd['verified'] ?? $result['verified'] ?? null);
+
+$isValid = !empty($result) && (
+    ($statusRaw !== '' && strpos($statusRaw, 'VALID') !== false && strpos($statusRaw, 'INVALID') === false)
+    || $verifiedFlag === true || $verifiedFlag === 'true' || $verifiedFlag === 1
+);
+
+if (!$isValid) {
+    error_log('[admin save_business_pan] confirmation failed. status="' . $statusRaw . '" raw=' . substr((string)$response, 0, 500));
+    echo json_encode(["status" => "error", "message" => "PAN not valid at confirmation" . ($statusRaw !== '' ? " (status: $statusRaw)" : "")]);
     exit;
 }
 
+$fullName = trim((string)(
+    $rd['full_name'] ?? $result['full_name'] ?? $rd['name'] ?? $result['name'] ?? ''
+));
+$statusToStore = $statusRaw !== '' ? $statusRaw : 'VALID';
+
 /* ENCRYPT */
 $encPan    = encryptData($pan);
-$encStatus = encryptData($result['status']);
-$encName   = encryptData($result['full_name']);
+$encStatus = encryptData($statusToStore);
+$encName   = encryptData($fullName);
 
 /* 📌 AUDIT — fetch old values BEFORE update */
 $newFields = [

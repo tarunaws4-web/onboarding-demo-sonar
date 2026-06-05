@@ -54,8 +54,63 @@ if (!function_exists('hc_ensure_schema')) {
                     INDEX idx_hc_finished (finished_at)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             ");
+            @mysqli_query($mysqli, "
+                CREATE TABLE IF NOT EXISTS health_check_config (
+                    config_key    VARCHAR(120) NOT NULL PRIMARY KEY,
+                    config_value  LONGTEXT NULL,
+                    is_secret     TINYINT(1) DEFAULT 1,
+                    updated_at    DATETIME NULL,
+                    updated_by    VARCHAR(160) NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ");
             $_SESSION['__hc_schema_ok'] = 1;
         } catch (\Throwable $e) { /* silent */ }
+    }
+
+    /* ----- KMS-encrypted config read/write -----
+       Values written via hc_cfg_save are KMS-encrypted at rest.
+       hc_cfg_get returns the decrypted plaintext, or $default if missing. */
+    function hc_cfg_save(mysqli $mysqli, string $key, string $plaintext, string $actor = 'system'): bool {
+        try {
+            $enc = function_exists('encryptData') ? encryptData($plaintext) : $plaintext;
+            /* DELETE-then-INSERT — bulletproof against missing PK */
+            $del = $mysqli->prepare("DELETE FROM health_check_config WHERE config_key = ?");
+            if ($del) { $del->bind_param("s", $key); $del->execute(); $del->close(); }
+            $secret = 1;
+            $st = $mysqli->prepare("
+                INSERT INTO health_check_config (config_key, config_value, is_secret, updated_at, updated_by)
+                VALUES (?, ?, ?, NOW(), ?)
+            ");
+            if (!$st) return false;
+            $st->bind_param("ssis", $key, $enc, $secret, $actor);
+            $ok = $st->execute();
+            $st->close();
+            return (bool) $ok;
+        } catch (\Throwable $e) { error_log('[hc_cfg_save] ' . $e->getMessage()); return false; }
+    }
+
+    function hc_cfg_get(mysqli $mysqli, string $key, string $default = ''): string {
+        try {
+            $st = $mysqli->prepare("SELECT config_value FROM health_check_config WHERE config_key = ? LIMIT 1");
+            if (!$st) return $default;
+            $st->bind_param("s", $key);
+            $st->execute();
+            $st->bind_result($v);
+            $hit = $st->fetch();
+            $st->close();
+            if (!$hit || $v === null || $v === '') return $default;
+
+            /* KMS decrypt — same envelope as encryptData/safe pattern */
+            global $kmsClient;
+            $decoded = json_decode(base64_decode($v), true);
+            if (!is_array($decoded) || !isset($decoded['key'])) return $v; /* plain (legacy / fallback) */
+            $r   = $kmsClient->decrypt(['CiphertextBlob' => base64_decode($decoded['key'])]);
+            $dec = openssl_decrypt(
+                base64_decode($decoded['ciphertext']), 'aes-256-gcm', $r['Plaintext'],
+                OPENSSL_RAW_DATA, base64_decode($decoded['iv']), base64_decode($decoded['tag'])
+            );
+            return ($dec === false) ? $default : $dec;
+        } catch (\Throwable $e) { error_log('[hc_cfg_get] ' . $e->getMessage()); return $default; }
     }
 
     /* ---------- configurable test inputs (set from Config modal) ----------
@@ -65,13 +120,21 @@ if (!function_exists('hc_ensure_schema')) {
         return [
             /* api/v1/application self-check */
             'hc_api_v1_url'           => ['label' => 'api/v1/application URL',          'type' => 'text', 'placeholder' => 'https://uatonboarding.imoneypg.com/api/v1/application/', 'kind' => 'integration'],
-            'hc_api_v1_app_id'        => ['label' => 'api/v1/application — Test app id','type' => 'text', 'placeholder' => 'IMONEY93921', 'kind' => 'integration'],
+            'hc_api_v1_app_id'        => ['label' => 'api/v1/application — Test app id','type' => 'text', 'placeholder' => 'a known pg_merchant_id or business_applications.id from your DB', 'kind' => 'integration'],
 
             /* Business PAN — same flow as ajax/fetch_business_pan.php (DigiO PAN endpoint) */
             'hc_pan_test'             => ['label' => 'Business PAN — fixed test value', 'type' => 'text', 'placeholder' => 'AAFCA9368M (business PAN, 4th char != P)', 'kind' => 'kyc'],
 
             /* GST — same flow as ajax/fetch_gst_details.php (DigiO GST endpoint) */
             'hc_gst_test'             => ['label' => 'GST — fixed test GSTIN',          'type' => 'text', 'placeholder' => '07AAFCA9368M2Z0', 'kind' => 'kyc'],
+
+            /* KYC — DigiO with_template flow (ajax/kyc/kyc_auth1.php) */
+            'hc_kyc_customer_identifier' => ['label' => 'KYC — customer identifier (phone)', 'type' => 'text', 'placeholder' => '9999999999',          'kind' => 'kyc'],
+            'hc_kyc_customer_name'       => ['label' => 'KYC — customer name',               'type' => 'text', 'placeholder' => 'HC Test',             'kind' => 'kyc'],
+            'hc_kyc_template_name'       => ['label' => 'KYC — DigiO template name',         'type' => 'text', 'placeholder' => 'DIGILOCKER_AADHAAR_PAN_Clone', 'kind' => 'kyc'],
+
+            /* S3 — optional override; relative path from app root (e.g. assets/images/imoneypayfav.jpg) */
+            'hc_s3_test_file'            => ['label' => 'S3 — test file (relative path, optional)', 'type' => 'text', 'placeholder' => 'assets/images/imoneypayfav.jpg', 'kind' => 'storage'],
 
             /* PEP — same flow as ajax/kyc/fetch_kyc.php (DigiO AML screen endpoint) */
             'hc_pep_name'             => ['label' => 'PEP — test name (UPPERCASE)',     'type' => 'text', 'placeholder' => 'YOUR NAME', 'kind' => 'compliance'],
@@ -162,13 +225,20 @@ if (!function_exists('hc_ensure_schema')) {
         return ['run_id' => $runId, 'results' => $out];
     }
 
-    /* ---------- persist (details KMS-encrypted) ---------- */
+    /* ---------- persist (details KMS-encrypted)
+       One row per component — DELETE existing row(s) for this component,
+       then INSERT the latest. No history table sprawl. */
     function hc_save_result(mysqli $mysqli, string $runId, string $component, string $status,
                             string $message, $details, int $durMs, string $actor, string $kind,
                             string $startedAt, string $finishedAt) {
         try {
             $detailsJson = is_string($details) ? $details : json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $encDetails  = function_exists('encryptData') ? encryptData($detailsJson) : $detailsJson;
+
+            /* purge any prior row(s) for this component — keeps the table
+               at exactly one row per component (12 rows total max). */
+            $del = $mysqli->prepare("DELETE FROM health_check_log WHERE component = ?");
+            if ($del) { $del->bind_param("s", $component); $del->execute(); $del->close(); }
 
             $st = $mysqli->prepare("
                 INSERT INTO health_check_log
@@ -307,36 +377,50 @@ if (!function_exists('hc_ensure_schema')) {
         if (!class_exists('\\Aws\\S3\\S3Client')) {
             return ['status' => 'fail', 'message' => 'AWS SDK not loaded', 'details' => []];
         }
-        $bucket = $_ENV['AWS_BUCKET'] ?? '';
-        if ($bucket === '') {
-            return ['status' => 'fail', 'message' => 'AWS_BUCKET env missing', 'details' => []];
+        /* Reuse the $s3 client already configured in auth/aws_config.php
+           (region/bucket/credentials all come from .env there — no hardcoded
+           fallbacks here). */
+        if (!isset($GLOBALS['s3']) || !($GLOBALS['s3'] instanceof \Aws\S3\S3Client)) {
+            @require_once __DIR__ . '/../auth/aws_config.php';
         }
-        $localFile = __DIR__ . '/../assets/images/imoneypayfav.jpg';
+        $s3     = $GLOBALS['s3']     ?? null;
+        $bucket = $GLOBALS['bucket'] ?? ($_ENV['AWS_BUCKET'] ?? '');
+        if (!$s3 || $bucket === '') {
+            return ['status' => 'fail', 'message' => 'S3 client / bucket not configured (.env: AWS_BUCKET / AWS_REGION)', 'details' => []];
+        }
+
+        /* Optional override — admin can point hc_s3_test_file to a different
+           local file via Configure modal. Falls back to bundled favicon. */
+        $relPath   = trim(hc_cfg_get($mysqli, 'hc_s3_test_file', ''));
+        $localFile = $relPath !== '' ? __DIR__ . '/../' . ltrim($relPath, '/') : '';
+        if ($localFile === '' || !is_file($localFile)) {
+            $localFile = __DIR__ . '/../assets/images/imoneypayfav.jpg';
+        }
         if (!is_file($localFile)) {
-            return ['status' => 'warn', 'message' => 'Test image not found at assets/images/imoneypayfav.jpg',
+            return ['status' => 'warn', 'message' => 'Test file not found — set hc_s3_test_file in Configure modal',
                     'details' => ['expected_path' => $localFile]];
         }
 
         try {
-            $s3 = new \Aws\S3\S3Client([
-                'region'      => $_ENV['AWS_REGION'] ?? 'ap-south-1',
-                'version'     => 'latest'
-                // 'credentials' => [
-                //     'key'    => $_ENV['AWS_ACCESS_KEY_ID']     ?? '',
-                //     'secret' => $_ENV['AWS_SECRET_ACCESS_KEY'] ?? '',
-                // ],
-            ]);
-            $key = ($_ENV['AWS_BUCKET_FOLDER'] ?? '') . 'health-checks/hc_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.jpg';
+            $folder = $_ENV['AWS_BUCKET_FOLDER'] ?? '';
+            $base   = $_ENV['AWS_BASE_URL']      ?? '';
+            $key    = $folder . 'health-checks/hc_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.jpg';
+
             $res = $s3->putObject([
-                'Bucket'             => $bucket,
-                'Key'                => $key,
-                'SourceFile'         => $localFile,
-                'ContentType'        => 'image/jpeg',
+                'Bucket'               => $bucket,
+                'Key'                  => $key,
+                'SourceFile'           => $localFile,
+                'ContentType'          => mime_content_type($localFile) ?: 'application/octet-stream',
                 'ServerSideEncryption' => 'AES256',
             ]);
-            $url = ($_ENV['AWS_BASE_URL'] ?? '') . $key;
             return ['status' => 'pass', 'message' => 'Uploaded · ' . round(filesize($localFile) / 1024, 1) . ' KB',
-                    'details' => ['key' => $key, 'url' => $url, 'etag' => $res['ETag'] ?? '']];
+                    'details' => [
+                        'bucket' => $bucket,
+                        'key'    => $key,
+                        'url'    => $base . $key,
+                        'etag'   => $res['ETag'] ?? '',
+                        'region' => $_ENV['AWS_REGION'] ?? '',
+                    ]];
         } catch (\Throwable $e) {
             return ['status' => 'fail', 'message' => 'S3 putObject threw: ' . $e->getMessage(), 'details' => []];
         }
@@ -373,7 +457,7 @@ if (!function_exists('hc_ensure_schema')) {
 
     /* Business PAN — mirrors ajax/fetch_business_pan.php exactly. */
     function _hc_check_business_pan(mysqli $mysqli): array {
-        $pan = function_exists('setting') ? strtoupper(trim((string) setting('hc_pan_test', ''))) : '';
+        $pan = strtoupper(trim(hc_cfg_get($mysqli, 'hc_pan_test')));
         if ($pan === '') {
             return ['status' => 'skipped', 'message' => 'Not configured — enter a fixed test PAN in Configure modal',
                     'details' => ['hint' => 'health_status.php → Configure → Business PAN']];
@@ -410,7 +494,7 @@ if (!function_exists('hc_ensure_schema')) {
 
     /* GST — mirrors ajax/fetch_gst_details.php exactly. */
     function _hc_check_gst(mysqli $mysqli): array {
-        $gstin = function_exists('setting') ? strtoupper(trim((string) setting('hc_gst_test', ''))) : '';
+        $gstin = strtoupper(trim(hc_cfg_get($mysqli, 'hc_gst_test')));
         if ($gstin === '') {
             return ['status' => 'skipped', 'message' => 'Not configured — enter a fixed test GSTIN in Configure modal',
                     'details' => ['hint' => 'health_status.php → Configure → GST']];
@@ -439,15 +523,24 @@ if (!function_exists('hc_ensure_schema')) {
     }
 
     /* KYC — mirrors ajax/kyc/kyc_auth1.php (DigiO with_template).
-       No user input needed; uses fixed test values like the auth1 file. */
+       Reads test customer identifier / name from encrypted health_check_config. */
     function _hc_check_kyc(mysqli $mysqli): array {
         $base = (string)($_ENV['DIGIO_BASE_URL'] ?? '');
         if ($base === '') return ['status' => 'fail', 'message' => 'DIGIO_BASE_URL env missing', 'details' => []];
 
+        $custId  = trim(hc_cfg_get($mysqli, 'hc_kyc_customer_identifier'));
+        $custNm  = trim(hc_cfg_get($mysqli, 'hc_kyc_customer_name'));
+        $tplName = trim(hc_cfg_get($mysqli, 'hc_kyc_template_name'));
+        if ($custId === '' || $custNm === '' || $tplName === '') {
+            return ['status' => 'skipped',
+                    'message' => 'Not configured — set hc_kyc_customer_identifier / hc_kyc_customer_name / hc_kyc_template_name in Configure modal',
+                    'details' => []];
+        }
+
         $payload = json_encode([
-            'customer_identifier'    => '9999999999',
-            'customer_name'          => 'HC-Test',
-            'template_name'          => 'DIGILOCKER_AADHAAR_PAN_Clone',
+            'customer_identifier'    => $custId,
+            'customer_name'          => $custNm,
+            'template_name'          => $tplName,
             'notify_customer'        => false,
             'reference_id'           => 'hc-kyc-' . time(),
             'transaction_id'         => 'hc-txn-' . time(),
@@ -471,9 +564,9 @@ if (!function_exists('hc_ensure_schema')) {
 
     /* PEP — mirrors the PEP screening block in ajax/kyc/fetch_kyc.php. */
     function _hc_check_pep(mysqli $mysqli): array {
-        $name = function_exists('setting') ? strtoupper(trim((string) setting('hc_pep_name', ''))) : '';
-        $pan  = function_exists('setting') ? strtoupper(trim((string) setting('hc_pep_pan',  ''))) : '';
-        $dob  = function_exists('setting') ?                trim((string) setting('hc_pep_dob',  ''))  : '';
+        $name = strtoupper(trim(hc_cfg_get($mysqli, 'hc_pep_name')));
+        $pan  = strtoupper(trim(hc_cfg_get($mysqli, 'hc_pep_pan')));
+        $dob  = trim(hc_cfg_get($mysqli, 'hc_pep_dob'));
 
         if ($name === '' || $pan === '') {
             return ['status' => 'skipped',
@@ -569,10 +662,10 @@ if (!function_exists('hc_ensure_schema')) {
     }
 
     function _hc_check_pennydrop(mysqli $mysqli): array {
-        $url     = function_exists('setting') ? (string) setting('hc_pennydrop_url',     '') : '';
-        $account = function_exists('setting') ? (string) setting('hc_pennydrop_account', '') : '';
-        $ifsc    = function_exists('setting') ? (string) setting('hc_pennydrop_ifsc',    '') : '';
-        $name    = function_exists('setting') ? (string) setting('hc_pennydrop_name',    '') : '';
+        $url     = hc_cfg_get($mysqli, 'hc_pennydrop_url');
+        $account = hc_cfg_get($mysqli, 'hc_pennydrop_account');
+        $ifsc    = hc_cfg_get($mysqli, 'hc_pennydrop_ifsc');
+        $name    = hc_cfg_get($mysqli, 'hc_pennydrop_name');
         if ($url === '' || $account === '' || $ifsc === '') {
             return ['status' => 'skipped', 'message' => 'Not configured — set Penny-drop URL + test account + IFSC',
                     'details' => ['hint' => 'health_status.php → Configure → Penny-drop']];
@@ -692,8 +785,8 @@ if (!function_exists('hc_ensure_schema')) {
 
     /* --- Component: merchant_register (calls IMONEYPG_CALLBACK_URL) --- */
     function _hc_check_merchant_register(mysqli $mysqli): array {
-        $url     = function_exists('setting') ? (string) setting('hc_mreg_url',     '') : '';
-        $payload = function_exists('setting') ? (string) setting('hc_mreg_payload', '') : '';
+        $url     = hc_cfg_get($mysqli, 'hc_mreg_url');
+        $payload = hc_cfg_get($mysqli, 'hc_mreg_payload');
         if ($url === '') $url = (string)($_ENV['IMONEYPG_CALLBACK_URL'] ?? '');
         if ($url === '') {
             return ['status' => 'skipped', 'message' => 'Not configured — set Merchant Register URL or IMONEYPG_CALLBACK_URL env',
@@ -704,8 +797,8 @@ if (!function_exists('hc_ensure_schema')) {
 
     /* --- Component: push_merchant_tech (calls IMONEYPG_MERCHANT_CREATE) --- */
     function _hc_check_push_merchant_tech(mysqli $mysqli): array {
-        $url     = function_exists('setting') ? (string) setting('hc_pmt_url',     '') : '';
-        $payload = function_exists('setting') ? (string) setting('hc_pmt_payload', '') : '';
+        $url     = hc_cfg_get($mysqli, 'hc_pmt_url');
+        $payload = hc_cfg_get($mysqli, 'hc_pmt_payload');
         if ($url === '') $url = (string)($_ENV['IMONEYPG_MERCHANT_CREATE'] ?? '');
         if ($url === '') {
             return ['status' => 'skipped', 'message' => 'Not configured — set Push Merchant Tech URL or IMONEYPG_MERCHANT_CREATE env',
@@ -817,11 +910,15 @@ if (!function_exists('hc_ensure_schema')) {
             return ['status' => 'fail', 'message' => 'Failed to KMS-encrypt the auth token', 'details' => []];
         }
 
-        /* Test app id — setting > env > sane default. */
-        $appId = '';
-        if (function_exists('setting')) $appId = trim((string) setting('hc_api_v1_app_id', ''));
-        if ($appId === '') $appId = (string)($_ENV['HC_API_V1_APP_ID'] ?? '');   /* NEVER fall back to KMS key id */
-        if ($appId === '') $appId = 'IMONEY93921';
+        /* Test app id — Configure modal (encrypted) only.
+           No hardcoded fallback — operator must set a real test app id. */
+        $appId = trim(hc_cfg_get($mysqli, 'hc_api_v1_app_id'));
+        if ($appId === '') $appId = trim((string)($_ENV['HC_API_V1_APP_ID'] ?? ''));   /* env-level override allowed; NEVER falls back to KMS key id */
+        if ($appId === '') {
+            return ['status' => 'skipped',
+                    'message' => 'Not configured — set hc_api_v1_app_id in Configure modal',
+                    'details' => []];
+        }
 
         /* Endpoint URL — preference order:
              1. App-settings hc_api_v1_url     (set from Config modal)
@@ -829,7 +926,7 @@ if (!function_exists('hc_ensure_schema')) {
              3. Auto-derive: scheme + host + <app root> + /api/v1/application
                 where <app root> is the parent of /lib (this file lives in lib/). */
         $url = '';
-        if (function_exists('setting')) $url = trim((string) setting('hc_api_v1_url', ''));
+        $url = trim(hc_cfg_get($mysqli, 'hc_api_v1_url'));
         if ($url === '') $url = (string)($_ENV['API_V1_APPLICATION_URL'] ?? '');
         if ($url === '') {
             $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';

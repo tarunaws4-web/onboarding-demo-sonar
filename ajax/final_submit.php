@@ -387,14 +387,18 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
     if (setting_is_on('auto_push_merchant_tech')):
     try {
 
-        /* fetch latest business + merchant info */
+        /* fetch latest business + merchant info + (optional) parent channel */
         $rowMer = mysqli_fetch_assoc(mysqli_query(
             $mysqli,
             "SELECT
                 ba.businessname, ba.gstin, ba.fullname,
-                mi.email, mi.phone
+                mi.email, mi.phone,
+                mi.parent_channel_id, mi.parent_channel_code,
+                p.channel_code AS parent_channel_code_authoritative,
+                p.channel_display_name AS parent_channel_name
              FROM business_applications ba
              LEFT JOIN merchant_info mi ON mi.application_id = ba.id
+             LEFT JOIN merchant_info p  ON p.merchant_id = mi.parent_channel_id
              WHERE ba.id = '$id'"
         )) ?: [];
 
@@ -428,6 +432,17 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
             "is_prepaid"    => false,
             "service_slugs" => [9819, 7314]                  /* placeholder array */
         ];
+
+        /* Channel partner linkage — if this merchant is a sub-merchant,
+           tell PG so reporting can roll up under the channel. */
+        $_parent_id   = (int)($rowMer['parent_channel_id'] ?? 0);
+        $_parent_code = trim((string)($rowMer['parent_channel_code_authoritative'] ?? $rowMer['parent_channel_code'] ?? ''));
+        if ($_parent_id > 0 && $_parent_code !== '') {
+            $techPayload['parent_channel_id']   = $_parent_id;
+            $techPayload['parent_channel_code'] = $_parent_code;
+            $techPayload['parent_channel_name'] = trim((string) decryptData($rowMer['parent_channel_name'] ?? ''));
+            $techPayload['user_type']           = 'sub_merchant';
+        }
 
         /* encrypt full payload (same KMS flow as registration.php) */
         $techEncrypted = encryptFullPayload($techPayload);

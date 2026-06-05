@@ -1233,16 +1233,96 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             <?php if (strtolower(trim($appData['entity'])) == 'proprietorship') { ?>
 
-                <!-- Proprietorship button -->
+                <!-- Proprietorship: GST optional, but skipping requires declaration consent -->
+                <?php $__gstConsented = (strtolower(trim((string)($appData['gst_declaration'] ?? ''))) === 'yes'); ?>
+
+                <div class="mt-4" id="gstDeclBox"
+                     style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 16px;">
+                    <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:0;">
+                        <input type="checkbox" id="gstDeclChk" onchange="gstDeclToggle()"
+                               <?= $__gstConsented ? 'checked' : '' ?>
+                               style="margin-top:3px;width:16px;height:16px;accent-color:#2563eb;flex:0 0 auto;">
+                        <span style="font-size:13px;color:#1e3a5f;line-height:1.55;">
+                            I don't have a GSTIN. I have read &amp; agree to the
+                            <a href="assets/pdf/gstdeclaration.pdf" target="_blank"
+                               onclick="event.stopPropagation()"
+                               style="color:#2563eb;font-weight:600;text-decoration:underline;">GST&nbsp;Declaration</a>.
+                            <br><small class="text-muted">Ticking this will automatically attach the declaration as your GST document.</small>
+                        </span>
+                    </label>
+                    <div id="gstDeclErr" class="text-danger small mt-2 d-none"></div>
+                </div>
 
                 <div class="d-flex gap-2 mt-4">
-                    <button class="btn btn-light im-skip mt-4" onclick="goNext(21)">
+                    <button id="gstSkipBtn" class="btn btn-light im-skip mt-4"
+                            onclick="gstSkipWithDecl()" <?= $__gstConsented ? '' : 'disabled' ?>
+                            style="<?= $__gstConsented ? '' : 'opacity:.55;cursor:not-allowed;' ?>">
                         Skip
                     </button>
                     <button id="gstBtn" class="btn btn-primary im-skip mt-4" onclick="saveGSTIN()">
                         Continue
                     </button>
                 </div>
+
+                <script>
+                    function gstDeclToggle() {
+                        var cb  = document.getElementById('gstDeclChk');
+                        var btn = document.getElementById('gstSkipBtn');
+                        var err = document.getElementById('gstDeclErr');
+                        if (!cb || !btn) return;
+                        btn.disabled = !cb.checked;
+                        btn.style.opacity = cb.checked ? '' : '.55';
+                        btn.style.cursor  = cb.checked ? '' : 'not-allowed';
+                        if (err) err.classList.add('d-none');
+                    }
+
+                    /* Skip = consent + auto-attach declaration PDF as GST doc, then move on.
+                       Without the checkbox, skip is blocked (server re-checks too). */
+                    function gstSkipWithDecl() {
+                        var cb  = document.getElementById('gstDeclChk');
+                        var btn = document.getElementById('gstSkipBtn');
+                        var err = document.getElementById('gstDeclErr');
+                        if (!cb || !cb.checked) {
+                            if (err) {
+                                err.innerText = 'Please tick the GST Declaration consent to continue without a GSTIN.';
+                                err.classList.remove('d-none');
+                            }
+                            return;
+                        }
+                        btn.disabled = true;
+                        btn.innerText = 'Saving…';
+                        var id = document.getElementById('application_id').value;
+                        fetch('ajax/gst_declaration_consent.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: 'application_id=' + encodeURIComponent(id)
+                        })
+                        .then(function (r) { return r.json(); })
+                        .then(function (d) {
+                            btn.innerText = 'Skip';
+                            btn.disabled = false;
+                            if (d.status === 'success') {
+                                /* reflect auto-attached doc in the GST upload step preview */
+                                var pv = document.getElementById('gstinfilepreview');
+                                if (pv) pv.innerHTML = '<div>📄 <a href="assets/pdf/gstdeclaration.pdf" target="_blank">GST Declaration (auto-attached)</a></div>';
+                                goNext(21);
+                            } else {
+                                if (err) {
+                                    err.innerText = d.message || 'Could not save consent — try again.';
+                                    err.classList.remove('d-none');
+                                }
+                            }
+                        })
+                        .catch(function () {
+                            btn.innerText = 'Skip';
+                            btn.disabled = false;
+                            if (err) {
+                                err.innerText = 'Network error — try again.';
+                                err.classList.remove('d-none');
+                            }
+                        });
+                    }
+                </script>
 
             <?php } else { ?>
 

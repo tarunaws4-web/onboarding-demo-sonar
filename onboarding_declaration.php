@@ -1,6 +1,6 @@
   <!-- desclaration -->
 
-        <!-- 1 -->
+        <!-- 1 --> 
         <div class="col-md-8 step-section" id="step36">
             <div class="mb-3">
                 <span class="back-btn" onclick="goPrev(36)">← Back</span>
@@ -13,11 +13,11 @@
                 <!-- 1 Total Volume -->
                 <div class="col-12">
                     <label class="form-label fw-semibold">
-                        1. Total Volumes in Amount and Number of Users
+                        1. Previous 12 Months Transaction Volumes
                     </label>
                     <div class="row g-2 mt-1">
                         <div class="col-md-6">
-                            <p class="mb-1">a. Volume in Amount</p>
+                            <p class="mb-1">a. Transaction Value (Amount)</p>
                             <select class="form-select" name="totalvolume" onchange="">
                                 <option value="">Select Volume</option>
                                 <option value="Below 1 Lakh" <?= ($appData['totalvolume'] == "Below 1 Lakh") ? "selected" : "" ?>>
@@ -45,7 +45,7 @@
 
                         </div>
                         <div class="col-md-6">
-                            <p class="mb-1">b. Number of Users</p>
+                            <p class="mb-1">b. Number of Users / Customers</p>
                         <input type="number" inputmode="numeric"
     pattern="[0-9]*" class="form-control" name="numberofusers"
     value="<?= $appData['numberofusers'] ?>"
@@ -65,12 +65,12 @@
                 <!-- 2 Six Month Projection -->
                 <div class="col-12">
                     <label class="form-label fw-semibold">
-                        2. Projections for the Next Six Months
+                        2. Next 12 Months Business Projections
                     </label>
 
                     <div class="row g-2 mt-1">
                         <div class="col-md-6">
-                            <p class="mb-1">a. Amount</p>
+                            <p class="mb-1">a. Transaction Value (Amount)</p>
                             <input type="text" inputmode="numeric"
     pattern="[0-9]*" class="form-control" name="sixmonthprojectionamount"
     value="<?= $appData['sixmonthprojectionamount'] ?>"
@@ -80,7 +80,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <p class="mb-1">b. Number of Users</p>
+                            <p class="mb-1">b. Number of Users / Customers</p>
                             <input type="number" inputmode="numeric"
     pattern="[0-9]*" class="form-control" name="sixmonthprojectionuser"
     value="<?= $appData['sixmonthprojectionuser'] ?>"
@@ -129,7 +129,7 @@
 
             <!-- 4 -->
             <div class="col-12 mb-3">
-                <label class="form-label fw-semibold">4. Volume of total amount disbursed / distributed in a day</label>
+                <label class="form-label fw-semibold">4. Average Ticket Size of Amount Processed Daily</label>
                 <input type="text" inputmode="numeric"
     pattern="[0-9]*" class="form-control"
     name="disbursedamount"
@@ -185,14 +185,19 @@
 
             <div class="col-12 mb-3">
                 <label class="form-label fw-semibold">
-                    6. Threshold limit and/or daily payout that can be fixed
+                    6. Settlement Frequency
                 </label>
-                <input type="text" inputmode="numeric"
-    pattern="[0-9]*" class="form-control"
-    name="thresholdlimit"
-    value="<?= $appData['thresholdlimit'] ?>"
-    maxlength="15"
-   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,8)">
+                <select class="form-select" name="thresholdlimit">
+                    <option value="">Select settlement frequency</option>
+                    <option value="T+0" <?= ($appData['thresholdlimit'] == "T+0") ? "selected" : "" ?>>T+0 — Same day settlement</option>
+                    <option value="T+1" <?= ($appData['thresholdlimit'] == "T+1") ? "selected" : "" ?>>T+1 — Next working day</option>
+                    <option value="T+2" <?= ($appData['thresholdlimit'] == "T+2") ? "selected" : "" ?>>T+2 — After 2 working days</option>
+                    <option value="T+3" <?= ($appData['thresholdlimit'] == "T+3") ? "selected" : "" ?>>T+3 — After 3 working days</option>
+                    <option value="Weekly" <?= ($appData['thresholdlimit'] == "Weekly") ? "selected" : "" ?>>Weekly</option>
+                </select>
+                <p class="text-primary small mt-2">
+                    e.g. T+1 means money received today is settled to your bank the next working day.
+                </p>
             </div>
 
             <div class="d-flex gap-2">
@@ -213,85 +218,108 @@
             </div>
             <h2 class="rz-title">Annexure B</h2>
             <p class="text-muted mb-4">
-                Download the form, sign and stamp it, then upload it back.
+                Review the document below and accept the terms to continue.
             </p>
             <hr class="my-4">
             <!-- PDF Preview -->
 
+            <?php $__abAccepted = !empty($docData['annexurebfile']); ?>
+
             <div class="card shadow-sm mb-4" style="max-width:520px;">
                 <div class="card-body">
                     <h6 class="fw-bold mb-2">Preview Annexure B</h6>
-                    <iframe src="assets/pdf/ANNEXUREB.pdf" width="100%" height="250"
+                    <iframe src="assets/pdf/tnc.pdf" width="100%" height="250"
                         style="border:1px solid #ddd;border-radius:6px;">
                     </iframe>
                     <div class="mt-3">
-                        <a href="assets/pdf/ANNEXUREB.pdf" download class="btn btn-primary btn-sm px-3 py-2"
+                        <a href="assets/pdf/tnc.pdf" target="_blank" class="btn btn-outline-primary btn-sm px-3 py-2"
                             style="border-radius:18px;font-size:13px;">
-                            <i class="bx bx-download me-1"></i>Download Annexure B
+                            <i class="bx bx-link-external me-1"></i>Open in new tab
                         </a>
                     </div>
                 </div>
             </div>
-            <!-- Upload signed form -->
 
-            <label class="form-label fw-semibold">
-                Upload Signed Annexure B <span class="text-danger">*</span>
-            </label>
-            <div class="upload-box">
-                <input type="file" id="annexurebfile" name="annexurebfile" accept=".pdf,.jpeg,.jpg,.png,.webp" hidden
-                    onchange="previewAndUpload(this,'annexurebfilepreview','annexurebfile'); document.getElementById('UploadtMsg').innerText='';">
-                <p class="upload-text">
-                    Drag file here or
-                    <span class="upload-link" onclick="document.getElementById('annexurebfile').click()">
-                        Upload
+            <!-- Accept terms -->
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 16px;max-width:520px;">
+                <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:0;">
+                    <input type="checkbox" id="abAcceptChk" onchange="abToggleContinue()"
+                           <?= $__abAccepted ? 'checked' : '' ?>
+                           style="margin-top:3px;width:16px;height:16px;accent-color:#2563eb;flex:0 0 auto;">
+                    <span style="font-size:13px;color:#1e3a5f;line-height:1.55;">
+                        I have read and accept the terms of
+                        <a href="assets/pdf/tnc.pdf" target="_blank"
+                           onclick="event.stopPropagation()"
+                           style="color:#2563eb;font-weight:600;text-decoration:underline;">Annexure&nbsp;B</a>.
                     </span>
-                </p>
+                </label>
             </div>
 
-            <!-- hidden marker — non-empty when a previously saved annexure exists -->
-            <input type="hidden" id="db_annexurebfile" value="<?= !empty($docData['annexurebfile']) ? '1' : '' ?>">
-
-            <!-- preview -->
-            <div id="annexurebfilepreview" class="file-preview">
-                <?php
-                if (!empty($docData['annexurebfile'])) {
-                    $ext = strtolower(pathinfo($docData['annexurebfile'], PATHINFO_EXTENSION));
-                    if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
-                        ?>
-                        <img src="<?= $docData['annexurebfile'] ?>">
-                        <div><?= basename($docData['annexurebfile']) ?></div>
-                    <?php } else { ?>
-                        <div>
-                            📄
-                            <a href="<?= $docData['annexurebfile'] ?>" target="_blank">
-                                View Uploaded Document
-                            </a>
-                        </div>
-                    <?php }
-                } ?>
+            <!-- Upload box — kept for the previewAndUpload pipeline but fully
+                 hidden & inert; the PDF is auto-attached server-side on accept. -->
+            <div class="d-none" style="display:none!important;pointer-events:none;" aria-hidden="true">
+                <input type="file" id="annexurebfile" name="annexurebfile" accept=".pdf" hidden>
+                <div id="annexurebfilepreview" class="file-preview"></div>
             </div>
+
+            <input type="hidden" id="db_annexurebfile" value="<?= $__abAccepted ? '1' : '' ?>">
+
             <div id="UploadtMsg" class="text-danger small mt-2"></div>
-            <button class="btn btn-primary im-button mt-3" onclick="validateAnnexureB() && goNext(39)">
+            <button class="btn btn-primary im-button mt-3" id="abContinueBtn"
+                    onclick="acceptAnnexureB()" <?= $__abAccepted ? '' : 'disabled' ?>
+                    style="<?= $__abAccepted ? '' : 'opacity:.55;cursor:not-allowed;' ?>">
                 Continue
             </button>
 
             <script>
-            /* validate that signed Annexure B is uploaded (or was previously uploaded) */
-            function validateAnnexureB() {
-                var f  = document.getElementById('annexurebfile');
-                var db = document.getElementById('db_annexurebfile');
+            function abToggleContinue() {
+                var cb  = document.getElementById('abAcceptChk');
+                var btn = document.getElementById('abContinueBtn');
                 var msg = document.getElementById('UploadtMsg');
-                var hasNew = f && f.files && f.files.length > 0;
-                var hasOld = db && db.value.trim() !== '';
-                if (!hasNew && !hasOld) {
-                    if (msg) msg.innerText = 'Please upload the signed Annexure B before continuing.';
-                    /* gentle scroll to the upload box */
-                    var box = document.querySelector('#step39 .upload-box');
-                    if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    return false;
-                }
+                if (!cb || !btn) return;
+                btn.disabled = !cb.checked;
+                btn.style.opacity = cb.checked ? '' : '.55';
+                btn.style.cursor  = cb.checked ? '' : 'not-allowed';
                 if (msg) msg.innerText = '';
-                return true;
+            }
+
+            /* Continue = consent + server auto-attaches the standard Annexure B
+               PDF as the merchant's annexurebfile, then moves on. */
+            function acceptAnnexureB() {
+                var cb  = document.getElementById('abAcceptChk');
+                var btn = document.getElementById('abContinueBtn');
+                var msg = document.getElementById('UploadtMsg');
+                var db  = document.getElementById('db_annexurebfile');
+                if (!cb || !cb.checked) {
+                    if (msg) msg.innerText = 'Please accept the terms of Annexure B to continue.';
+                    return;
+                }
+                /* ALWAYS (re-)attach on continue — overwrites any existing file
+                   so business_documents.annexurebfile is guaranteed current. */
+                btn.disabled = true;
+                btn.innerText = 'Saving…';
+                var id = document.getElementById('application_id').value;
+                fetch('ajax/annexureb_consent.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'application_id=' + encodeURIComponent(id)
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    btn.innerText = 'Continue';
+                    btn.disabled = false;
+                    if (d.status === 'success') {
+                        if (db) db.value = '1';
+                        goNext(39);
+                    } else {
+                        if (msg) msg.innerText = d.message || 'Could not save — try again.';
+                    }
+                })
+                .catch(function () {
+                    btn.innerText = 'Continue';
+                    btn.disabled = false;
+                    if (msg) msg.innerText = 'Network error — try again.';
+                });
             }
             </script>
         </div>

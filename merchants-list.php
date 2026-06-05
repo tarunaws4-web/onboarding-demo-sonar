@@ -40,6 +40,11 @@ require_once __DIR__ . '/lib/secondary_bank_helper.php';
 sb_ensure_columns($mysqli);
 $secondaryBankEnabled = sb_is_enabled();
 $canSecondaryBank     = $secondaryBankEnabled && has_perm('act_secondary_bank');
+
+/* Channel partner feature */
+require_once __DIR__ . '/lib/channel_helper.php';
+chc_ensure_schema($mysqli);
+$canMakeChannel = has_perm('act_make_channel');
 /* No redirect target → inline 403 deny page if the user lacks the perm.
    (Redirecting to admin_login.php here could cause a loop for a logged-in
     user who happens to have no useful permissions.) */
@@ -1124,12 +1129,29 @@ if (isset($_SESSION['user'])) {
 			$total_pages = ceil($total_records / $limit);
 
 			// Paginated data with same condition (LEFT JOIN merchant_info for username fallback)
-			$sql = "SELECT ba.*, mi.username AS merchant_username
+			// + channel partner linkage:
+			//   ba.is_channel / channel_code / channel_display_name → this merchant IS a channel
+			//   mi.parent_channel_id / parent_channel_code           → this merchant is a SUB-merchant of a channel
+			//   pba.channel_display_name (parent app)                → display name of the parent channel
+			$sql = "SELECT ba.*,
+			               mi.username AS merchant_username,
+			               mi.merchant_id AS mi_merchant_id,
+			               mi.is_channel            AS is_channel,
+			               mi.channel_code          AS channel_code,
+			               mi.channel_status        AS channel_status,
+			               mi.parent_channel_id     AS parent_channel_id,
+			               mi.parent_channel_code   AS parent_channel_code,
+			               mi.channel_locked        AS sub_channel_locked,
+			               p.channel_display_name   AS parent_channel_name,
+			               p.channel_status         AS parent_channel_status,
+			               pba.business_pan_name    AS parent_channel_pan_name
 			          FROM business_applications ba
-			          LEFT JOIN merchant_info mi ON mi.application_id = ba.id
+			          LEFT JOIN merchant_info mi  ON mi.application_id = ba.id
+			          LEFT JOIN merchant_info p   ON p.merchant_id = mi.parent_channel_id
+			          LEFT JOIN business_applications pba ON pba.id = p.application_id
 			         WHERE ba.merchant_trash = '$merchant_id'
 			           AND (ba.rejected_application IS NULL OR ba.rejected_application = 'no')
-			      ORDER BY ba.id DESC
+			      ORDER BY ba.created_at DESC, ba.id DESC
 			         LIMIT $limit OFFSET $offset";
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
@@ -1213,13 +1235,50 @@ if (isset($_SESSION['user'])) {
 									$isAdmin = isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin';
 								?>
 
+									<?php
+										/* ── Channel partner row decorations ──
+										   $row->is_channel              = this merchant IS a channel
+										   $row->parent_channel_*        = this merchant is a sub-merchant */
+										$isChannelRow      = (int)($row['is_channel'] ?? 0) === 1;
+										$channelCodeRow    = (string)($row['channel_code'] ?? '');
+										$channelStatusRow  = strtolower((string)($row['channel_status'] ?? 'active'));
+										$parentChannelId   = (int)($row['parent_channel_id'] ?? 0);
+										$parentChannelCode = (string)($row['parent_channel_code'] ?? '');
+										$parentChannelName = chc_clean_name(chc_safe_decrypt((string)($row['parent_channel_name'] ?? '')));
+										if ($parentChannelName === '') $parentChannelName = chc_clean_name(chc_safe_decrypt((string)($row['parent_channel_pan_name'] ?? '')));
+										if ($parentChannelName === '' && $parentChannelId > 0) $parentChannelName = 'Channel #' . $parentChannelId;
+									?>
 									<tr>
-										<td><b>#<?= $id ?></b></td>
+										<td>
+											<b>#<?= $id ?></b>
+											<?php if ($isChannelRow): ?>
+												<div style="margin-top:4px">
+													<span title="Channel partner code"
+													      style="display:inline-flex;align-items:center;gap:4px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:1px 7px;border-radius:100px;font-size:9.5px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase">
+														<i class='bx bx-broadcast' style="font-size:11px"></i> CHANNEL
+													</span>
+													<?php if ($channelCodeRow !== ''): ?>
+														<div style="margin-top:3px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#7c2d12;font-weight:700">
+															<?= htmlspecialchars($channelCodeRow) ?>
+														</div>
+													<?php endif; ?>
+												</div>
+											<?php endif; ?>
+										</td>
 
 										<td>
 											<span class="truncate-text" title="<?= $businessname ?>">
 												<?= $businessname ?>
 											</span>
+											<?php if ($parentChannelId > 0): ?>
+												<div style="margin-top:4px;display:flex;align-items:center;gap:6px;font-size:11px;color:#1d4ed8">
+													<i class='bx bx-link' style="font-size:13px"></i>
+													<span>under
+														<b><?= htmlspecialchars($parentChannelName) ?></b>
+														<code style="font-size:10px;color:#475569;background:#eff6ff;padding:1px 6px;border-radius:5px;margin-left:4px"><?= htmlspecialchars($parentChannelCode) ?></code>
+													</span>
+												</div>
+											<?php endif; ?>
 										</td>
 
 										<td>
@@ -1441,6 +1500,7 @@ if (isset($_SESSION['user'])) {
 														</button>
 														<?php endif; ?>
 
+
 														<button type="button" class="act-btn act-purple js-qs-open"
 																title="Quick Status Update"
 																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
@@ -1463,11 +1523,19 @@ if (isset($_SESSION['user'])) {
 														<span class="label-txt">Edit</span>
 													</a>
 
-													<a href="archive.php?id=<?= $id ?>" class="act-btn act-red" title="Delete" data-perm="act_delete_merchant" style="<?= $canDeleteMerchant ? '' : 'display:none' ?>"
-														onclick="return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')">
-														<i class="bx bxs-trash"></i>
-														<span class="label-txt">Del</span>
-													</a>
+													<?php if ($isChannelRow): ?>
+														<a href="javascript:;" class="act-btn" title="Channel partners cannot be deleted — suspend the channel instead"
+														   style="<?= $canDeleteMerchant ? '' : 'display:none' ?>;background:#f1f5f9;color:#94a3b8;cursor:not-allowed">
+															<i class="bx bx-shield"></i>
+															<span class="label-txt">Protected</span>
+														</a>
+													<?php else: ?>
+														<a href="archive.php?id=<?= $id ?>" class="act-btn act-red" title="Delete" data-perm="act_delete_merchant" style="<?= $canDeleteMerchant ? '' : 'display:none' ?>"
+															onclick="return confirm('⚠️ Are you sure you want to delete this application? This action cannot be undone.')">
+															<i class="bx bxs-trash"></i>
+															<span class="label-txt">Del</span>
+														</a>
+													<?php endif; ?>
 												<?php } ?>
 
 											</div>
@@ -2849,6 +2917,7 @@ if (isset($_SESSION['user'])) {
 		});
 	})();
 	</script>
+
 
 	// <?php include 'template/footer-copyright.php'; ?>
 

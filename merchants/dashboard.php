@@ -7,6 +7,10 @@ include '../db.php';
 
 include '../auth/kms/kms_config.php';
 
+/* Channel partner — lookup parent channel info for the welcome banner */
+require_once __DIR__ . '/../lib/channel_helper.php';
+chc_ensure_schema($mysqli);
+
 /* =========================
    🔐 DECRYPT FUNCTION
 ========================= */
@@ -172,6 +176,9 @@ $merData = decryptArray($merData);
 $address = $merData['address'] ?? "";
 $merchant_id = $merData['merchant_id'] ?? "";
 $application_id = $merData['application_id'] ?? "";
+
+/* Parent channel info (null if this merchant is NOT a sub-merchant) */
+$parentChannel = chc_get_parent_info($mysqli, (int)$merchant_id);
 
 
 /* =========================
@@ -1788,6 +1795,187 @@ if ($application_id != '') {
                     <h1 class="welcome-title">
                         Hi, <span class="accent"><?php echo htmlspecialchars($username); ?></span> 👋
                     </h1>
+
+                    <?php if ($parentChannel):
+                        $__pcSuspended = (strtolower((string)$parentChannel['channel_status']) === 'suspended');
+                        $__lockedAt    = !empty($parentChannel['locked_at']) ? date('d M Y, h:i A', strtotime($parentChannel['locked_at'])) : null;
+                    ?>
+                        <!-- ─── Sub-merchant: parent channel info card (prominent) ─── -->
+                        <div style="
+                            margin-top: 16px;
+                            padding: 18px 20px;
+                            background:
+                                radial-gradient(circle at 0% 0%, rgba(251,191,36,0.18) 0%, transparent 55%),
+                                radial-gradient(circle at 100% 100%, rgba(168,85,247,0.18) 0%, transparent 55%),
+                                rgba(255, 255, 255, 0.06);
+                            border: 1px solid rgba(252, 211, 77, 0.40);
+                            border-radius: 16px;
+                            backdrop-filter: blur(14px);
+                            -webkit-backdrop-filter: blur(14px);
+                            box-shadow: 0 8px 32px -10px rgba(0,0,0,0.35);
+                            color: #fff;
+                            display: flex;
+                            align-items: center;
+                            gap: 16px;
+                            position: relative;
+                            overflow: hidden;
+                        ">
+                            <!-- icon tile -->
+                            <div style="
+                                width: 54px; height: 54px;
+                                border-radius: 13px;
+                                background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+                                color: #fff;
+                                display: grid; place-items: center;
+                                font-size: 28px;
+                                flex-shrink: 0;
+                                box-shadow: 0 6px 18px -4px rgba(245, 158, 11, 0.55);
+                            ">
+                                <i class='bx bx-broadcast'></i>
+                            </div>
+
+                            <!-- text content -->
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="
+                                    display: inline-block;
+                                    font-size: 10.5px;
+                                    font-weight: 800;
+                                    letter-spacing: 1px;
+                                    text-transform: uppercase;
+                                    color: #fde68a;
+                                    padding: 2px 9px;
+                                    border-radius: 99px;
+                                    background: rgba(245, 158, 11, 0.22);
+                                    border: 1px solid rgba(252, 211, 77, 0.35);
+                                    margin-bottom: 6px;
+                                ">
+                                    <i class='bx bx-link' style="font-size:11px;vertical-align:middle"></i>
+                                    Sub-merchant
+                                </div>
+                                <div style="
+                                    font-size: 16px;
+                                    font-weight: 700;
+                                    color: #fff !important;
+                                    line-height: 1.3;
+                                    margin-bottom: 4px;
+                                    letter-spacing: -0.2px;
+                                ">
+                                    Onboarding under <span style="background:linear-gradient(135deg,#fef3c7,#fed7aa);-webkit-background-clip:text;background-clip:text;color:transparent !important;"><?= htmlspecialchars($parentChannel['business_name']) ?></span>
+                                </div>
+                                <div style="
+                                    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+                                    font-size: 12px; color: #e2e8f0;
+                                ">
+                                    <code style="
+                                        background: rgba(0,0,0,0.28);
+                                        color: #fde68a;
+                                        padding: 3px 10px;
+                                        border-radius: 6px;
+                                        font-size: 11.5px;
+                                        font-family: 'JetBrains Mono', ui-monospace, monospace;
+                                        font-weight: 700;
+                                        letter-spacing: 0.5px;
+                                    "><?= htmlspecialchars($parentChannel['channel_code']) ?></code>
+
+                                    <?php if ($parentChannel['locked']): ?>
+                                        <span style="
+                                            display:inline-flex; align-items:center; gap:4px;
+                                            background: rgba(34, 197, 94, 0.20);
+                                            color: #bbf7d0;
+                                            padding: 2px 9px;
+                                            border-radius: 99px;
+                                            font-size: 10px;
+                                            font-weight: 800;
+                                            letter-spacing: .5px;
+                                            border: 1px solid rgba(134, 239, 172, 0.30);
+                                        ">
+                                            <i class='bx bx-lock-alt' style="font-size:11px"></i> LOCKED
+                                        </span>
+                                    <?php endif; ?>
+
+                                    <?php if ($__pcSuspended): ?>
+                                        <span style="
+                                            display:inline-flex; align-items:center; gap:4px;
+                                            background: rgba(239, 68, 68, 0.22);
+                                            color: #fecaca;
+                                            padding: 2px 9px;
+                                            border-radius: 99px;
+                                            font-size: 10px;
+                                            font-weight: 800;
+                                            letter-spacing: .5px;
+                                            border: 1px solid rgba(252, 165, 165, 0.35);
+                                        " title="Your channel is currently suspended by admin. Existing applications are unaffected.">
+                                            ⚠ CHANNEL SUSPENDED
+                                        </span>
+                                    <?php endif; ?>
+
+                                    <?php if ($__lockedAt): ?>
+                                        <span style="font-size: 11px; color: #94a3b8;">
+                                            &middot; Linked <?= htmlspecialchars($__lockedAt) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php
+                        /* ─── Channel owner: invite link card (only if THIS merchant is a channel) ─── */
+                        $__ownCh     = (int)($merData['is_channel'] ?? 0) === 1;
+                        $__ownChCode = trim((string)($merData['channel_code'] ?? ''));
+                        $__ownChSusp = strtolower((string)($merData['channel_status'] ?? 'active')) === 'suspended';
+                        $__inviteUrl = 'https://onboarding.imoneypg.com/merchants/merchant_register.php?channel_partner=' . rawurlencode($__ownChCode);
+                    ?>
+                    <?php if ($__ownCh && $__ownChCode !== ''): ?>
+                        <div style="margin-top:16px;padding:16px 18px;background:linear-gradient(135deg,rgba(245,158,11,.16),rgba(217,119,6,.08));border:1px solid rgba(252,211,77,.45);border-radius:14px;">
+                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                                <i class='bx bx-broadcast' style="color:#fbbf24;font-size:18px"></i>
+                                <span style="font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fcd34d">You are a Channel Partner</span>
+                                <?php if ($__ownChSusp): ?>
+                                    <span style="font-size:10px;font-weight:800;background:rgba(239,68,68,.25);color:#fca5a5;padding:2px 8px;border-radius:99px">SUSPENDED</span>
+                                <?php endif; ?>
+                            </div>
+                            <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
+                                Share this link — anyone who registers through it gets locked under your channel
+                                <code style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;background:rgba(245,158,11,.25);color:#fde68a;padding:1px 7px;border-radius:5px;margin-left:2px"><?= htmlspecialchars($__ownChCode) ?></code>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <input type="text" readonly id="chInviteUrl" value="<?= htmlspecialchars($__inviteUrl, ENT_QUOTES) ?>"
+                                       onclick="this.select()"
+                                       style="flex:1;min-width:220px;background:rgba(15,23,42,.5);border:1px solid rgba(148,163,184,.3);color:#e2e8f0;font-size:11.5px;font-family:ui-monospace,monospace;padding:9px 12px;border-radius:9px;outline:none">
+                                <button type="button" id="chInviteCopy" onclick="copyChannelInvite()"
+                                        style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease">
+                                    <i class='bx bx-link'></i> Copy invite link
+                                </button>
+                            </div>
+                        </div>
+                        <script>
+                        function copyChannelInvite() {
+                            var inp = document.getElementById('chInviteUrl');
+                            var btn = document.getElementById('chInviteCopy');
+                            var url = inp ? inp.value : '';
+                            var done = function () {
+                                if (!btn) return;
+                                var old = btn.innerHTML;
+                                btn.innerHTML = "<i class='bx bx-check' style='font-size:15px'></i> Copied!";
+                                btn.style.background = 'linear-gradient(135deg,#22c55e,#16a34a)';
+                                btn.style.transform = 'scale(1.06)';
+                                setTimeout(function () { btn.style.transform = 'scale(1)'; }, 180);
+                                setTimeout(function () {
+                                    btn.innerHTML = old;
+                                    btn.style.background = 'linear-gradient(135deg,#f59e0b,#d97706)';
+                                }, 1600);
+                            };
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(url).then(done).catch(function () {
+                                    inp.select(); document.execCommand('copy'); done();
+                                });
+                            } else {
+                                inp.select(); document.execCommand('copy'); done();
+                            }
+                        }
+                        </script>
+                    <?php endif; ?>
 
                     <?php if (!empty($IS_BLOCKED)): ?>
                         <!-- 🚫 BLOCKED BANNER -->

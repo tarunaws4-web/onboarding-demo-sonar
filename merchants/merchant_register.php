@@ -70,7 +70,7 @@ html, body {
     background: #f5f7fa;
 }
 
-/* ============ LEFT (BRAND PANEL) — image + dark overlay ============ */
+/* ============ LEFT (BRAND PANEL) — gradient mesh, no image (matches merchant_login.php) ============ */
 .reg-left {
     position: relative;
     overflow: hidden;
@@ -80,26 +80,31 @@ html, body {
     flex-direction: column;
     justify-content: space-between;
     min-height: 100vh;
-    background: #0a1929;   /* fallback */
+    background:
+        radial-gradient(circle at 18% 22%, rgba(59,130,246,0.35) 0%, transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(168,85,247,0.30) 0%, transparent 50%),
+        radial-gradient(circle at 60% 15%, rgba(34,211,238,0.18) 0%, transparent 40%),
+        linear-gradient(135deg, #0a1929 0%, #1e1b4b 60%, #0f172a 100%);
 }
-/* IMAGE as base */
+/* subtle noise/grain layer */
 .reg-left::before {
     content: '';
     position: absolute; inset: 0;
-    background-image: url('../assets/images/sales5.jpg');
-    background-size: cover;
-    background-position: center;
+    background-image:
+        radial-gradient(circle at 70% 40%, rgba(255,255,255,0.04), transparent 30%);
     z-index: 0;
+    pointer-events: none;
 }
-/* dark gradient + color tint overlay — text readable everywhere */
+/* decorative bottom-left glow blob */
 .reg-left::after {
     content: '';
-    position: absolute; inset: 0;
-    background:
-        radial-gradient(circle at 18% 22%, rgba(59,130,246,0.30) 0%, transparent 80%),
-        radial-gradient(circle at 82% 78%, rgba(168,85,247,0.28) 0%, transparent 85%),
-        linear-gradient(135deg, rgba(10,25,41,0.85) 0%, rgba(30,27,75,0.80) 60%, rgba(15,23,42,0.90) 100%);
-    z-index: 1;
+    position: absolute;
+    bottom: -120px; left: -120px;
+    width: 360px; height: 360px;
+    background: radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
 }
 .reg-left > * { position: relative; z-index: 2; }
 
@@ -592,8 +597,30 @@ hr.my-4 {
                 <h5>Merchant Registration</h5>
             </div>
 
+            <!-- ─── Persistent locked-channel banner (visible across ALL steps once locked) ─── -->
+            <div id="chPersistBanner" style="display:none;
+                margin: 12px 0 8px;
+                padding: 10px 14px;
+                background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+                border: 1px solid #6ee7b7;
+                border-radius: 12px;
+                display: none;
+                align-items: center;
+                gap: 10px;
+                box-shadow: 0 4px 12px -4px rgba(16, 185, 129, 0.2);
+            ">
+                <div style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;display:grid;place-items:center;font-size:16px;flex-shrink:0;box-shadow:0 3px 8px -2px rgba(16,185,129,0.5)">
+                    <i class='bx bx-link'></i>
+                </div>
+                <div style="flex:1;min-width:0">
+                    <div style="font-size:10.5px;font-weight:800;color:#047857;letter-spacing:.6px;text-transform:uppercase;line-height:1.1;margin-bottom:2px">Channel Locked</div>
+                    <div style="font-size:12.5px;color:#065f46;font-weight:600;line-height:1.3" id="chPersistText">—</div>
+                </div>
+                <i class='bx bx-check-shield' style="font-size:20px;color:#10b981"></i>
+            </div>
 
-            <!-- ============ STEP 1: EMAIL ============ -->
+
+            <!-- ============ STEP 1: EMAIL + (optional) CHANNEL PARTNER ============ -->
             <div class="step-section active" id="step1">
 
                 <div class="mb-3">
@@ -602,10 +629,199 @@ hr.my-4 {
 
                 <h2 class="rzz-title">Get started with your email</h2>
 
+                <!-- ─── Channel Partner / Sub-merchant section (optional, top of form) ─── -->
+                <style>
+                    /* ── premium glass-morphism panel with soft glow + mesh ── */
+                    .ch-section {
+                        position: relative;
+                        margin: 16px 0 20px;
+                        padding: 18px 18px 16px;
+                        border-radius: 16px;
+                        background:
+                            radial-gradient(circle at 0% 0%,   rgba(59,130,246,0.10) 0%, transparent 55%),
+                            radial-gradient(circle at 100% 100%, rgba(168,85,247,0.10) 0%, transparent 55%),
+                            linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+                        border: 1px solid rgba(226, 232, 240, 0.9);
+                        box-shadow:
+                            0 1px 2px rgba(15, 23, 42, 0.04),
+                            0 8px 28px -10px rgba(59, 130, 246, 0.10);
+                        backdrop-filter: blur(6px);
+                        -webkit-backdrop-filter: blur(6px);
+                        overflow: hidden;
+                    }
+                    .ch-section::before {
+                        content: '';
+                        position: absolute;
+                        top: -60px; right: -60px;
+                        width: 180px; height: 180px;
+                        background: radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%);
+                        border-radius: 50%;
+                        pointer-events: none;
+                    }
+                    .ch-section > * { position: relative; z-index: 1; }
+
+                    .ch-toggle {
+                        display: flex; align-items: center; gap: 12px;
+                        cursor: pointer;
+                        font-size: 13.5px;
+                        color: #1e293b;
+                        font-weight: 600;
+                        user-select: none;
+                    }
+                    .ch-toggle input { width: 18px; height: 18px; cursor: pointer; accent-color: #3b82f6; flex-shrink: 0; }
+                    .ch-toggle .ch-toggle-ic {
+                        width: 30px; height: 30px;
+                        display: grid; place-items: center;
+                        border-radius: 9px;
+                        background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%);
+                        color: #3b82f6;
+                        font-size: 16px;
+                        flex-shrink: 0;
+                    }
+
+                    .ch-body { margin-top: 16px; animation: chFadeIn .35s ease; }
+                    @keyframes chFadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+                    .ch-label {
+                        font-size: 11.5px;
+                        color: #64748b;
+                        font-weight: 600;
+                        margin-bottom: 8px;
+                        text-transform: uppercase;
+                        letter-spacing: 0.7px;
+                    }
+                    .ch-input-row { display: flex; gap: 10px; align-items: stretch; }
+                    .ch-input-row .form-control {
+                        flex: 1;
+                        text-transform: uppercase;
+                        letter-spacing: 1.5px;
+                        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+                        font-size: 13px;
+                        font-weight: 600;
+                        padding: 12px 14px;
+                        background: #ffffff;
+                        border: 1.5px solid #e2e8f0;
+                        border-radius: 10px;
+                        transition: all 0.2s ease;
+                    }
+                    .ch-input-row .form-control:focus {
+                        border-color: #3b82f6;
+                        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.10);
+                        outline: none;
+                    }
+                    .ch-input-row .form-control[readonly] {
+                        background: #f1f5f9; color: #475569; border-color: #cbd5e1;
+                    }
+
+                    .ch-verify-btn {
+                        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+                        color: #fff;
+                        border: none;
+                        padding: 0 22px;
+                        border-radius: 10px;
+                        font-weight: 700;
+                        font-size: 13px;
+                        cursor: pointer;
+                        white-space: nowrap;
+                        box-shadow: 0 4px 12px -2px rgba(59, 130, 246, 0.35);
+                        transition: all 0.2s ease;
+                    }
+                    .ch-verify-btn:hover:not(:disabled) {
+                        transform: translateY(-1px);
+                        box-shadow: 0 6px 18px -2px rgba(59, 130, 246, 0.45);
+                    }
+                    .ch-verify-btn:disabled { opacity: .55; cursor: wait; transform: none; }
+
+                    .ch-result {
+                        margin-top: 14px;
+                        padding: 14px 16px;
+                        border-radius: 12px;
+                        background: #fff;
+                        border: 1.5px solid #e2e8f0;
+                        animation: chFadeIn .35s ease;
+                    }
+                    .ch-result.ok {
+                        border-color: rgba(134, 239, 172, 0.85);
+                        background:
+                            radial-gradient(circle at 100% 0%, rgba(34, 197, 94, 0.06) 0%, transparent 60%),
+                            linear-gradient(180deg, #f0fdf4 0%, #ecfdf5 100%);
+                        box-shadow: 0 4px 16px -6px rgba(34, 197, 94, 0.25);
+                    }
+                    .ch-result.fail {
+                        border-color: #fca5a5;
+                        background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
+                        color: #b91c1c;
+                    }
+                    .ch-name {
+                        font-weight: 800;
+                        font-size: 15px;
+                        color: #0e1726;
+                        margin: 0 0 4px;
+                        letter-spacing: -0.2px;
+                    }
+                    .ch-meta {
+                        font-size: 12px;
+                        color: #64748b;
+                        line-height: 1.55;
+                    }
+                    .ch-meta b { color: #334155; font-weight: 700; }
+                    .ch-confirm {
+                        display: flex; align-items: flex-start; gap: 10px;
+                        margin-top: 14px;
+                        padding: 10px 12px;
+                        background: rgba(255, 255, 255, 0.65);
+                        border-radius: 9px;
+                        font-size: 12.5px;
+                        color: #334155;
+                        cursor: pointer;
+                        line-height: 1.5;
+                    }
+                    .ch-confirm input { margin-top: 3px; accent-color: #22c55e; flex-shrink: 0; }
+                    .ch-locked-pill {
+                        display: inline-flex; align-items: center; gap: 4px;
+                        padding: 3px 10px;
+                        border-radius: 99px;
+                        background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+                        color: #fff;
+                        font-size: 10.5px;
+                        font-weight: 800;
+                        letter-spacing: .5px;
+                        text-transform: uppercase;
+                        box-shadow: 0 2px 8px -2px rgba(34, 197, 94, 0.5);
+                    }
+                </style>
+
+                <div class="ch-section">
+                    <label class="ch-toggle">
+                        <input type="checkbox" id="isSubMerchant" onchange="toggleChannelBody()">
+                        <span class="ch-toggle-ic"><i class='bx bx-link-alt'></i></span>
+                        <span>I'm onboarding under a <b style="color:#1d4ed8">channel partner</b></span>
+                    </label>
+
+                    <div class="ch-body d-none" id="chBody">
+                        <div class="ch-label">Channel Code (from your channel partner)</div>
+                        <div class="ch-input-row">
+                            <input type="text" class="form-control" id="channelCodeInput"
+                                   placeholder="CH-IMONEY-123456-MYNT" maxlength="34"
+                                   autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
+                                   oninput="this.value=this.value.toUpperCase()">
+                            <button type="button" class="ch-verify-btn" id="chVerifyBtn"
+                                    onclick="verifyChannelCode()">Verify</button>
+                        </div>
+
+                        <div id="chResult"></div>
+                    </div>
+                </div>
+
+                <!-- ─── Hidden state OUTSIDE the toggle body ───
+                     Lives at form root so step navigation / un-toggling
+                     never strips it. registerUser() (step 5) reads from here. -->
+                <input type="hidden" id="confirmedChannelCode" value="">
+
                 <div class="col-md-12 mt-3">
                     <label class="form-label">Full Name</label>
                     <input type="text" class="form-control" id="applicantname"
-                           placeholder="Enter your name" maxlength="20"
+                           placeholder="John Smith" maxlength="20"
                            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                            oninput="validateName(this)">
                     <div id="name-error" class="text-danger mt-2 small d-none"></div>
@@ -800,7 +1016,180 @@ hr.my-4 {
 </div>
 
 
-<script src="script.js?v=3d335"></script>
+<script src="script.js?v=ch01"></script>
+
+<!-- ============ CHANNEL PARTNER VERIFY ============ -->
+<script>
+/* Toggle the channel input panel. If user un-toggles after locking,
+   we explicitly UN-lock — they have to re-verify to lock again. */
+function toggleChannelBody() {
+    var on = document.getElementById('isSubMerchant').checked;
+    var body = document.getElementById('chBody');
+    body.classList.toggle('d-none', !on);
+    if (!on) {
+        document.getElementById('confirmedChannelCode').value = '';
+        document.getElementById('chResult').innerHTML = '';
+        var ci = document.getElementById('channelCodeInput');
+        if (ci) ci.value = '';
+    }
+}
+
+/* Verify the entered channel code against ajax/verify_channel.php. */
+function verifyChannelCode() {
+    var input = document.getElementById('channelCodeInput');
+    var btn   = document.getElementById('chVerifyBtn');
+    var box   = document.getElementById('chResult');
+    var hidden = document.getElementById('confirmedChannelCode');
+
+    var code = (input.value || '').trim().toUpperCase().replace(/[^A-Z0-9\-]/g, '');
+    input.value = code;
+
+    if (!code || code.length < 4) {
+        box.innerHTML = '<div class="ch-result fail">Please enter a channel code.</div>';
+        return;
+    }
+    if (hidden.value === code) {
+        /* already locked on this exact code — no-op */
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = 'Verifying…';
+    hidden.value = '';
+
+    fetch('../ajax/verify_channel.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body:    'code=' + encodeURIComponent(code)
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        btn.disabled = false;
+        btn.innerHTML = 'Verify';
+        if (!d || !d.ok) {
+            box.innerHTML = '<div class="ch-result fail">' +
+                            (d && d.message ? escapeHtml(d.message) : 'Channel not found') +
+                            '</div>';
+            /* deep-link code invalid/suspended — unfreeze so user can fix it */
+            if (window.__autoChannel) { window.__autoChannel = false; input.readOnly = false; }
+            return;
+        }
+        /* show confirmation card + checkbox */
+        box.innerHTML =
+            '<div class="ch-result ok" id="chOkCard">' +
+                '<div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:6px">' +
+                    '<div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;display:grid;place-items:center;font-size:18px;flex-shrink:0;box-shadow:0 4px 12px -2px rgba(34,197,94,0.4)">' +
+                        '<i class="bx bx-check-shield"></i>' +
+                    '</div>' +
+                    '<div style="flex:1;min-width:0">' +
+                        '<p class="ch-name">' + escapeHtml(d.business_name) + '</p>' +
+                        '<div class="ch-meta">' +
+                            'Code <b style="font-family:\'JetBrains Mono\',ui-monospace,monospace">' + escapeHtml(d.channel_code) + '</b>' +
+                            (d.city ? ' &middot; ' + escapeHtml(d.city) : '') +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<label class="ch-confirm">' +
+                    '<input type="checkbox" id="chConfirmBox" onchange="confirmChannelLock()">' +
+                    '<span>I confirm <b>' + escapeHtml(d.business_name) + '</b> is my channel partner.' +
+                    '<br><i style="color:#94a3b8;font-size:11.5px">Once you create your account, this link cannot be changed.</i></span>' +
+                '</label>' +
+                '<div id="chLockedBadge" class="mt-2 d-none" style="margin-top:10px">' +
+                    '<span class="ch-locked-pill"><i class="bx bx-lock-alt" style="font-size:11px"></i> LOCKED · ' + escapeHtml(d.channel_code) + '</span>' +
+                '</div>' +
+            '</div>';
+
+        /* Stash provisional data on hidden input only after checkbox confirm */
+        window.__pendingChannel = { code: d.channel_code, name: d.business_name };
+
+        /* ── Deep-link mode (?channel_partner=CH-...) — auto-confirm + lock.
+           The visitor came via a channel partner's invite link, so we tick
+           the confirm box for them and freeze the whole channel section. */
+        if (window.__autoChannel) {
+            var acb = document.getElementById('chConfirmBox');
+            if (acb) {
+                acb.checked = true;
+                confirmChannelLock();
+                acb.disabled = true;
+            }
+            var tgl = document.getElementById('isSubMerchant');
+            if (tgl) tgl.disabled = true;
+        }
+    })
+    .catch(function (e) {
+        btn.disabled = false;
+        btn.innerHTML = 'Verify';
+        box.innerHTML = '<div class="ch-result fail">Network error. Please try again.</div>';
+        console.error(e);
+    });
+}
+
+/* User ticked the "I confirm" checkbox — write the code into the hidden
+   field so registerUser() will send it. Visually lock the row AND show
+   the persistent top-of-form banner so the user can see the link is
+   active through every step. */
+function confirmChannelLock() {
+    var cb = document.getElementById('chConfirmBox');
+    var hidden = document.getElementById('confirmedChannelCode');
+    var input = document.getElementById('channelCodeInput');
+    var btn   = document.getElementById('chVerifyBtn');
+    var badge = document.getElementById('chLockedBadge');
+    var banner = document.getElementById('chPersistBanner');
+    var bannerTxt = document.getElementById('chPersistText');
+    var pend  = window.__pendingChannel;
+
+    if (cb && cb.checked && pend && pend.code) {
+        hidden.value = pend.code;
+        if (input)  input.readOnly = true;
+        if (btn)    btn.disabled = true;
+        if (badge)  badge.classList.remove('d-none');
+        if (banner) banner.style.display = 'flex';
+        if (bannerTxt) {
+            bannerTxt.innerHTML = 'Onboarding under <b>' + escapeHtml(pend.name || '—') +
+                                  '</b> &middot; <code style="font-family:\'JetBrains Mono\',ui-monospace,monospace;font-size:11px;background:#10b981;color:#fff;padding:1px 7px;border-radius:5px">' +
+                                  escapeHtml(pend.code) + '</code>';
+        }
+        console.log('[CHANNEL CONFIRMED]', pend);
+    } else {
+        hidden.value = '';
+        if (input)  input.readOnly = false;
+        if (btn)    btn.disabled = false;
+        if (badge)  badge.classList.add('d-none');
+        if (banner) banner.style.display = 'none';
+    }
+}
+
+/* tiny HTML escaper — never trust API strings for innerHTML */
+function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+        return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+}
+
+/* ── CHANNEL DEEP-LINK ──
+   merchant_register.php?channel_partner=CH-IMONEY-123456-MYNT
+   (channel_code / ch bhi accepted). Opens the channel section, fills the
+   code, verifies it server-side, auto-confirms and LOCKS — visitor sirf
+   register karta hai, channel change nahi kar sakta. */
+document.addEventListener('DOMContentLoaded', function () {
+    try {
+        var p    = new URLSearchParams(window.location.search);
+        var code = (p.get('channel_partner') || p.get('channel_code') || p.get('ch') || '')
+                       .toUpperCase().replace(/[^A-Z0-9\-]/g, '');
+        if (!code || code.length < 4) return;
+
+        window.__autoChannel = true;
+
+        var tgl = document.getElementById('isSubMerchant');
+        if (tgl) { tgl.checked = true; toggleChannelBody(); }
+
+        var ci = document.getElementById('channelCodeInput');
+        if (ci) { ci.value = code; ci.readOnly = true; }
+
+        verifyChannelCode();   /* server verify → auto-confirm → LOCKED pill + banner */
+    } catch (e) { console.error('[channel deep-link]', e); }
+});
+</script>
 
 
 <!-- ============ INLINE SCRIPTS (preserved exactly) ============ -->

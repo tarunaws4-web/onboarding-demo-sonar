@@ -437,26 +437,24 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
         </table>
     </div>
     <!-- aanexure a -->
-
+ 
 
     <div style="page-break-before: always;">
         <h5 class="fw-bold text-primary mb-3">Annexure A</h5>
         <table class="table table-bordered">
             <tbody>
                 <tr>
-                    <td class="fw-semibold">1. Total Volumes in amount and
-                        number of users</td>
+                    <td class="fw-semibold">1. Previous 12 Months Transaction Volumes</td>
                     <td>
-                        a. Volumes in amount: <span id="totalvolumevalue"></span><br>
-                        b. Number of users: <span id="numberofusersvalue"></span>
+                        a. Transaction Value (Amount): <span id="totalvolumevalue"></span><br>
+                        b. Number of Users / Customers: <span id="numberofusersvalue"></span>
                     </td>
                 </tr>
                 <tr>
-                    <td class="fw-semibold">2. Projections for the next six
-                        months</td>
+                    <td class="fw-semibold">2. Next 12 Months Business Projections</td>
                     <td>
-                        a. Amount: <span id="sixmonthprojectionamountvalue"></span><br>
-                        b. Number of users: <span id="sixmonthprojectionuservalue"></span>
+                        a. Transaction Value (Amount): <span id="sixmonthprojectionamountvalue"></span><br>
+                        b. Number of Users / Customers: <span id="sixmonthprojectionuservalue"></span>
                     </td>
                 </tr>
                 <tr>
@@ -465,8 +463,7 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                     <td><span id="numoftransactionsvalue"></span></td>
                 </tr>
                 <tr>
-                    <td class="fw-semibold">4. Volume of total amount disbursed
-                        / distributed in a day</td>
+                    <td class="fw-semibold">4. Average Ticket Size of Amount Processed Daily</td>
                     <td><span id="disbursedamountvalue"></span></td>
                 </tr>
                 <tr>
@@ -478,8 +475,7 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                     </td>
                 </tr>
                 <tr>
-                    <td class="fw-semibold">6. Threshold limit and/or daily
-                        payout that can be fixed</td>
+                    <td class="fw-semibold">6. Settlement Frequency</td>
                     <td><span id="thresholdlimitvalue"></span></td>
                 </tr>
             </tbody>
@@ -537,15 +533,19 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
             style="color:rgb(3, 106, 216); list-style:none;      page-break-inside: avoid;">
             5. Declarations</h5>
         <ul style="list-style: none;">
-            <li class="d-flex align-items-center" style="margin-top: -5px;"><i id="check1" style="font-size:16px;"
-                    class='bx'></i> I/We confirm that the
-                information provided is true and accurate.</li>
-            <li class="d-flex align-items-center" style="margin-top: 5px;"><i id="check2" style="font-size:16px;"
-                    class='bx '></i> I/We authorize iMoney to
-                verify the submitted information and documents.</li>
-            <li class="d-flex align-items-center" style="margin-top: 5px;"><i id="check3" style="font-size:16px;"
-                    class='bx '></i> I/We agree to comply with all
-                applicable RBI, AML, and KYC guidelines.</li>
+            <li class="d-flex align-items-start" style="margin-top: -5px;"><i id="check1" style="font-size:16px;"
+                    class='bx'></i> I/We confirm that the information provided is true and accurate.</li>
+            <li class="d-flex align-items-start" style="margin-top: 5px;"><i id="check2" style="font-size:16px;"
+                    class='bx '></i> I/We authorize iMoney to verify the submitted information and
+                    documents, and agree to comply with all applicable RBI, AML, and
+                    KYC guidelines.</li>
+            <li class="d-flex align-items-start" style="margin-top: 5px;"><i id="check3" style="font-size:16px;"
+                    class='bx '></i> <div><b>Data Protection Declaration:</b> I hereby give my consent to
+                    I Money Pay Private Limited to collect, store, use, process, share
+                    and retain my personal data for the purpose of onboarding,
+                    duediligence, KYC verification, payment processing, fraud
+                    prevention, risk management, regulatory compliance in accordance
+                    with the DPDP Act, RBI Master Directions and other applicable laws.</div></li>
             <!-- <li class="d-flex align-items-center" style="margin-top: 95px;"></li> -->
 
         </ul>

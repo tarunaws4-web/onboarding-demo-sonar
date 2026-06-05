@@ -2074,10 +2074,10 @@ function validateLink(input, errorId) {
                 errorBox.classList.remove("text-danger");
                 errorBox.classList.add("text-success");
                 errorBox.innerText = "✔ Valid link";
-                // errorBox.style.color = " !important";
-            } else if (data.status === "error") {
-                // errorBox.innerText = data.message || "Invalid link";
-                // errorBox.style.color = "red";
+            } else {
+                errorBox.classList.remove("text-success");
+                errorBox.classList.add("text-danger");
+                errorBox.innerText = "✖ " + (data.message || "Could not verify this URL");
             }
 
         })
@@ -5148,6 +5148,10 @@ function confirmBusinessPAN() {
     let pan = document.getElementById("pan").value
     let confirmbtn = document.getElementById("confirmbtn");
 
+    /* ⚡ loading state IMMEDIATELY on click (not after the server responds) */
+    confirmbtn.disabled = true;
+    confirmbtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
     fetch("ajax/save_business_pan.php", {
         method: "POST",
         headers: {
@@ -5157,8 +5161,6 @@ function confirmBusinessPAN() {
     })
         .then(res => res.json())
         .then(data => {
-
-            confirmbtn.innerText = "Saving...";
 
             if (data.status == "success") {
 
@@ -5189,7 +5191,7 @@ function confirmBusinessPAN() {
         </div>
     `;
 
-                    confirmbtn.innerHTML = "Saving...";
+                    confirmbtn.innerHTML = "Saved ✓";
                     goNext(57);
                     location.reload();
                 } else {
@@ -5198,15 +5200,18 @@ function confirmBusinessPAN() {
 
                 }
 
-
-                //         document.getElementById("step57_box").innerHTML = `
-                //      <button class="btn btn-primary flex-fill" onclick="goNext(57)">
-                //         Continue
-                //     </button>
-                // `;
-
+            } else {
+                /* error from server — show message + restore button */
+                confirmbtn.disabled = false;
+                confirmbtn.innerHTML = "Yes, Confirm";
+                alert(data.message || "Could not save PAN. Please try again.");
             }
 
+        })
+        .catch(() => {
+            confirmbtn.disabled = false;
+            confirmbtn.innerHTML = "Yes, Confirm";
+            alert("Network error. Please try again.");
         })
 
 }

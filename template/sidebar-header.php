@@ -428,7 +428,8 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                         || $__can('view_audit') || $__can('view_rejected')
                         || $__can('view_logs') || $__can('view_security')
                         || $__can('view_settings')
-                        || $__can('view_health_status');
+                        || $__can('view_health_status')
+                        || $__can('view_channels');
                 $otherVis = true; // Support is always visible
             ?>
 
@@ -532,6 +533,15 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     <a href="health_status.php" class="<?= isActive('health_status.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-heart-circle'></i></div>
                         <div class="menu-title">Health Status</div>
+                        <span class="nav-badge">NEW</span>
+                    </a>
+                </li>
+                <?php endif; ?>
+                <?php if ($__can('view_channels')): ?>
+                <li>
+                    <a href="channels.php" class="<?= isActive('channels.php', $__currentPage) ?>">
+                        <div class="parent-icon"><i class='bx bx-broadcast'></i></div>
+                        <div class="menu-title">Channel Partners</div>
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>

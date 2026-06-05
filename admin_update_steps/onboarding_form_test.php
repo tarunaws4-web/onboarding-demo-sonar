@@ -117,8 +117,12 @@
                 <input class="form-check-input" type="checkbox" value="" id="privacyCheckbox"
                     onchange="updateIcon(this, 'check2')" checked disabled>
                 <label class="form-check-label" for="privacyCheckbox">
-                    I/We authorize iMoney to verify the submitted information and
-                    documents.
+                   <div><b>Data Protection Declaration:</b> I hereby give my consent to
+                    I Money Pay Private Limited to collect, store, use, process, share
+                    and retain my personal data for the purpose of onboarding,
+                    duediligence, KYC verification, payment processing, fraud
+                    prevention, risk management, regulatory compliance in accordance
+                    with the DPDP Act, RBI Master Directions and other applicable laws.</div>
                 </label>
             </div>
 
