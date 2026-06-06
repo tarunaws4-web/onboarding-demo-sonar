@@ -3734,7 +3734,9 @@ MOBILE RESPONSIVE
                                                         </td>
                                                     </tr>
                                                     <tr>
-                                                        <td>UDYAM Registration Certificate (If Available)</td>
+                                                        <td><span class="bold" style="font-weight: bold;">For Proprietorship</span><br>
+                                                            GST Certificate / UDYAM Certificate / Shop & Establishment Certificate / Trade License / FSSAI License (if applicable)
+                                                        </td>
                                                         <td>
                                                             <div id="udyamfilepreview">
                                                                 <?php if (!empty($docData['udyamfile'])):
