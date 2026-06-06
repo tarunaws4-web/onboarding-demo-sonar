@@ -2219,8 +2219,10 @@ if ($application_id != '') {
     .xdf-msg { font-size:11.5px; font-weight:700; margin-top:7px; }
     .xdf-view { font-size:11.5px; color:#1d4ed8; text-decoration:none; }
     .xdf-foot { flex:0 0 auto; padding:16px 24px; border-top:1px solid #eef2f7; background:#fff; }
-    .xdf-submit { width:100%; border:none; border-radius:12px; padding:13px; font-size:14px; font-weight:800;
-                  background:#16a34a; color:#fff; cursor:pointer; transition:opacity .15s; }
+    .xdf-submit { width:100%; border:none; outline:none; border-radius:12px; padding:13px; font-size:14px; font-weight:800;
+                  background:#16a34a; color:#fff; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+    .xdf-submit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 24px -8px rgba(22,163,74,.6); }
+    .xdf-submit:focus { outline:none; box-shadow:0 0 0 4px rgba(22,163,74,.2); }
     .xdf-submit:disabled { background:#cbd5e1; color:#fff; cursor:not-allowed; }
     .xdf-hint { font-size:11.5px; color:#94a3b8; text-align:center; margin-top:8px; }
     .xdf-done-banner { background:#dcfce7; border:1px solid #86efac; color:#166534; border-radius:12px;
@@ -2232,7 +2234,7 @@ if ($application_id != '') {
         <span><?= $__xdAllLocked ? 'Documents submitted' : 'Documents requested' ?></span>
         <?php if ($__xdAttention > 0): ?><span class="badge"><?= $__xdAttention ?></span><?php endif; ?>
     </button>
-    <?php if ($__xdNeedUpload > 0): ?><span class="xdf-ring"></span><?php endif; ?>
+    <?php if ($__xdAttention > 0): ?><span class="xdf-ring"></span><?php endif; ?>
 
     <div class="xdf-overlay" id="xdfOverlay">
         <div class="xdf-modal">
@@ -2319,7 +2321,7 @@ if ($application_id != '') {
         document.getElementById('xdfClose').addEventListener('click', close);
         ov.addEventListener('click', e => { if (e.target === ov) close(); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-        <?php if ($__xdNeedUpload > 0): ?>setTimeout(open, 600);<?php endif; ?>
+        <?php if ($__xdAttention > 0): ?>setTimeout(open, 600);<?php endif; ?>
 
         /* dropzone click → file picker; selecting → auto-upload */
         document.querySelectorAll('.xdf-drop').forEach(drop => {
