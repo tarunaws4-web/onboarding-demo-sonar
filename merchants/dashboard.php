@@ -180,6 +180,10 @@ $application_id = $merData['application_id'] ?? "";
 /* Parent channel info (null if this merchant is NOT a sub-merchant) */
 $parentChannel = chc_get_parent_info($mysqli, (int)$merchant_id);
 
+/* 📁 Additional documents requested by staff (pending/uploaded/etc.) */
+require_once __DIR__ . '/../lib/extra_docs_helper.php';
+$extraDocs = ($application_id !== '') ? xd_list($mysqli, (string)$application_id) : [];
+
 
 /* =========================
    📄 APPLICATION DATA
@@ -2152,6 +2156,215 @@ if ($application_id != '') {
     <script>
         const APP_DATA = <?= json_encode($appData); ?>;
     </script>
+
+    <?php if (!empty($extraDocs)):
+        $__xdNeedUpload = count(array_filter($extraDocs, fn($d) => in_array(strtolower((string)$d['status']), ['pending','rejected'], true)));
+        $__xdUploaded   = count(array_filter($extraDocs, fn($d) => strtolower((string)$d['status']) === 'uploaded'));
+        $__xdAttention  = $__xdNeedUpload + $__xdUploaded;            /* needs merchant action */
+        $__xdCanSubmit  = ($__xdNeedUpload === 0 && $__xdUploaded > 0);
+        $__xdAllLocked  = ($__xdAttention === 0);                      /* everything submitted/accepted */
+    ?>
+    <!-- 📁 Additional documents — floating pill + premium popup -->
+    <style>
+    .xdf-fab { position:fixed; right:28px; bottom:28px; z-index:1400; display:inline-flex; align-items:center; gap:11px;
+               background:#4338ca; color:#fff; border:none; cursor:pointer; padding:14px 22px; border-radius:50px;
+               font-size:14px; font-weight:700; box-shadow:0 16px 38px -10px rgba(67,56,202,.7); transition:transform .15s; }
+    .xdf-fab:hover { transform:translateY(-2px); }
+    .xdf-fab.done { background:#16a34a; box-shadow:0 16px 38px -10px rgba(22,163,74,.6); }
+    .xdf-fab .ic { font-size:18px; }
+    .xdf-fab .badge { background:#fff; color:#4338ca; font-size:11px; font-weight:900; border-radius:99px;
+                      min-width:20px; height:20px; display:grid; place-items:center; padding:0 6px; }
+    .xdf-ring { position:fixed; right:44px; bottom:44px; z-index:1399; width:18px; height:18px; border-radius:50%;
+                pointer-events:none; }
+    .xdf-ring::before, .xdf-ring::after { content:''; position:absolute; inset:0; border-radius:50%;
+                background:rgba(79,70,229,.4); animation:xdfPulse 2.4s ease-out infinite; }
+    .xdf-ring::after { animation-delay:1.2s; }
+    @keyframes xdfPulse { 0% { transform:scale(1); opacity:.6; } 100% { transform:scale(7); opacity:0; } }
+
+    .xdf-overlay { position:fixed; inset:0; background:rgba(15,23,42,.5); backdrop-filter:blur(6px);
+                   -webkit-backdrop-filter:blur(6px); z-index:1500; display:none; align-items:center; justify-content:center; padding:18px; }
+    .xdf-overlay.open { display:flex; }
+    .xdf-modal { width:560px; max-width:96vw; max-height:90vh; display:flex; flex-direction:column;
+                 background:#fff; border-radius:22px; overflow:hidden; box-shadow:0 30px 80px rgba(2,6,23,.4);
+                 animation:xdfRise .4s cubic-bezier(.2,.9,.3,1.25) both; }
+    @keyframes xdfRise { from { opacity:0; transform:translateY(22px) scale(.97);} to { opacity:1; transform:none;} }
+    .xdf-head { flex:0 0 auto; padding:24px 26px 18px; position:relative; border-bottom:1px solid #eef2f7; }
+    .xdf-head h3 { margin:0 0 4px; font-size:19px; font-weight:800; color:#0f172a; letter-spacing:-.3px; }
+    .xdf-head p { margin:0; font-size:13px; color:#64748b; }
+    .xdf-x { position:absolute; top:20px; right:20px; width:34px; height:34px; border:none; border-radius:10px;
+             background:#f1f5f9; color:#475569; font-size:17px; cursor:pointer; }
+    .xdf-x:hover { background:#e2e8f0; }
+    .xdf-body { flex:1 1 auto; overflow-y:auto; padding:18px 24px; }
+    .xdf-item { padding:18px 0; border-bottom:1px solid #f1f5f9; }
+    .xdf-item:last-child { border-bottom:none; }
+    .xdf-irow { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .xdf-t { font-size:15px; font-weight:700; color:#0f172a; }
+    .xdf-n { font-size:12.5px; color:#64748b; margin-top:3px; line-height:1.5; }
+    .xdf-pill { font-size:10px; font-weight:800; padding:3px 11px; border-radius:99px; white-space:nowrap; letter-spacing:.4px; }
+    /* dashed dropzone — onboarding style */
+    .xdf-drop { margin-top:12px; border:1.5px dashed #d7e0ec; border-radius:14px; padding:26px 18px; text-align:center;
+                background:#fbfcff; cursor:pointer; transition:.18s; }
+    .xdf-drop:hover { border-color:#a5b4fc; background:#f6f7ff; }
+    .xdf-drop .upico { font-size:30px; color:#a5b4fc; line-height:1; margin-bottom:8px; display:block; }
+    .xdf-drop.has { border-style:solid; border-color:#c7d2fe; background:#f8f9ff; text-align:left;
+                    display:flex; align-items:center; gap:14px; padding:14px 16px; }
+    .xdf-dt { font-size:13.5px; color:#475569; }
+    .xdf-dt b { color:#4f46e5; font-weight:700; }
+    .xdf-dt .sm { display:block; font-size:11px; color:#94a3b8; margin-top:3px; }
+    .xdf-fileico { font-size:30px; color:#4f46e5; line-height:1; }
+    .xdf-fname { font-size:12.5px; font-weight:600; color:#0f172a; flex:1; word-break:break-all; }
+    .xdf-go { border:none; border-radius:9px; padding:9px 18px; background:#4338ca; color:#fff;
+              font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .xdf-go:disabled { opacity:.5; cursor:not-allowed; }
+    .xdf-msg { font-size:11.5px; font-weight:700; margin-top:7px; }
+    .xdf-view { font-size:11.5px; color:#1d4ed8; text-decoration:none; }
+    .xdf-foot { flex:0 0 auto; padding:16px 24px; border-top:1px solid #eef2f7; background:#fff; }
+    .xdf-submit { width:100%; border:none; outline:none; border-radius:12px; padding:13px; font-size:14px; font-weight:800;
+                  background:#16a34a; color:#fff; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+    .xdf-submit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 24px -8px rgba(22,163,74,.6); }
+    .xdf-submit:focus { outline:none; box-shadow:0 0 0 4px rgba(22,163,74,.2); }
+    .xdf-submit:disabled { background:#cbd5e1; color:#fff; cursor:not-allowed; }
+    .xdf-hint { font-size:11.5px; color:#94a3b8; text-align:center; margin-top:8px; }
+    .xdf-done-banner { background:#dcfce7; border:1px solid #86efac; color:#166534; border-radius:12px;
+                       padding:12px 14px; font-size:13px; font-weight:600; text-align:center; }
+    </style>
+
+    <button class="xdf-fab <?= $__xdAllLocked ? 'done' : '' ?>" id="xdfFab">
+        <span class="ic"><i class='bx bx-folder'></i></span>
+        <span><?= $__xdAllLocked ? 'Documents submitted' : 'Documents requested' ?></span>
+        <?php if ($__xdAttention > 0): ?><span class="badge"><?= $__xdAttention ?></span><?php endif; ?>
+    </button>
+    <?php if ($__xdAttention > 0): ?><span class="xdf-ring"></span><?php endif; ?>
+
+    <div class="xdf-overlay" id="xdfOverlay">
+        <div class="xdf-modal">
+            <div class="xdf-head">
+                <button class="xdf-x" id="xdfClose">✕</button>
+                <h3>Additional documents</h3>
+                <p>Requested by our verification team. Upload each, then submit.</p>
+            </div>
+            <div class="xdf-body">
+                <?php if ($__xdAllLocked): ?>
+                    <div class="xdf-done-banner">All documents submitted. Our team is reviewing them — no further action needed.</div>
+                <?php endif; ?>
+                <?php foreach ($extraDocs as $d):
+                    $st = strtolower((string)$d['status']);
+                    $pc = [
+                        'pending'  => ['#fef9c3','#854d0e','PENDING'],
+                        'uploaded' => ['#e0e7ff','#4338ca','READY'],
+                        'submitted'=> ['#dbeafe','#1d4ed8','SUBMITTED'],
+                        'accepted' => ['#dcfce7','#166534','ACCEPTED'],
+                        'rejected' => ['#fee2e2','#b91c1c','RE-UPLOAD'],
+                    ][$st] ?? ['#f1f5f9','#64748b',strtoupper($st)];
+                    $canUp   = in_array($st, ['pending','rejected','uploaded'], true);
+                    $hasFile = !empty($d['file_url']);
+                ?>
+                <div class="xdf-item">
+                    <div class="xdf-irow">
+                        <div>
+                            <div class="xdf-t"><?= htmlspecialchars($d['title']) ?></div>
+                            <?php if (!empty($d['instructions'])): ?><div class="xdf-n"><?= htmlspecialchars($d['instructions']) ?></div><?php endif; ?>
+                            <?php if ($st==='rejected' && !empty($d['review_note'])): ?><div class="xdf-n" style="color:#b91c1c">↳ <?= htmlspecialchars($d['review_note']) ?></div><?php endif; ?>
+                        </div>
+                        <span class="xdf-pill" style="background:<?= $pc[0] ?>;color:<?= $pc[1] ?>"><?= $pc[2] ?></span>
+                    </div>
+
+                    <?php if ($canUp): ?>
+                    <div class="xdf-drop<?= $hasFile ? ' has' : '' ?>" data-docid="<?= (int)$d['id'] ?>">
+                        <?php if ($hasFile): ?>
+                            <span class="xdf-fileico"><i class='bx bxs-file-blank' style="color:#4f46e5"></i></span>
+                            <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>">Uploaded — choose again to replace</span>
+                            <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a>
+                            <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
+                        <?php else: ?>
+                            <i class='bx bx-cloud-upload upico'></i>
+                            <div class="xdf-dt"><b>Click to upload</b> or drag &amp; drop<span class="sm">PDF, JPG or PNG · max 10 MB</span></div>
+                            <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>" style="display:none"></span>
+                            <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
+                        <?php endif; ?>
+                        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" data-docid="<?= (int)$d['id'] ?>" class="js-xd-file" hidden>
+                    </div>
+                    <div class="xdf-msg js-xd-msg" data-docid="<?= (int)$d['id'] ?>"></div>
+                    <?php elseif ($st === 'accepted'): ?>
+                        <div class="xdf-n" style="color:#166534;margin-top:8px">Accepted by our team
+                            <?php if ($hasFile): ?> · <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a><?php endif; ?>
+                        </div>
+                    <?php elseif ($st === 'submitted'): ?>
+                        <div class="xdf-n" style="margin-top:8px">Submitted — locked for review
+                            <?php if ($hasFile): ?> · <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a><?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php if (!$__xdAllLocked): ?>
+            <div class="xdf-foot">
+                <button class="xdf-submit" id="xdfSubmit" <?= $__xdCanSubmit ? '' : 'disabled' ?>>
+                    Submit documents for review
+                </button>
+                <div class="xdf-hint" id="xdfHint">
+                    <?= $__xdCanSubmit
+                        ? 'Once submitted you cannot re-edit these documents.'
+                        : 'Upload every requested document to enable submit.' ?>
+                </div>
+            </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        const ov = document.getElementById('xdfOverlay');
+        const open = () => ov.classList.add('open');
+        const close = () => ov.classList.remove('open');
+        document.getElementById('xdfFab').addEventListener('click', open);
+        document.getElementById('xdfClose').addEventListener('click', close);
+        ov.addEventListener('click', e => { if (e.target === ov) close(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+        <?php if ($__xdAttention > 0): ?>setTimeout(open, 600);<?php endif; ?>
+
+        /* dropzone click → file picker; selecting → auto-upload */
+        document.querySelectorAll('.xdf-drop').forEach(drop => {
+            const id = drop.dataset.docid;
+            const inp = drop.querySelector('.js-xd-file');
+            drop.addEventListener('click', e => { if (e.target.tagName !== 'A') inp.click(); });
+            inp.addEventListener('change', () => { if (inp.files.length) uploadDoc(id, inp.files[0], drop); });
+        });
+
+        function uploadDoc(id, file, drop) {
+            const msg = document.querySelector('.xdf-msg[data-docid="' + id + '"]');
+            const fn  = drop.querySelector('.xdf-fname');
+            const ico = drop.querySelector('.upico'); const dt = drop.querySelector('.xdf-dt');
+            if (ico) ico.style.display = 'none';
+            if (dt) dt.style.display = 'none';
+            if (fn) { fn.style.display = ''; fn.textContent = file.name; }
+            msg.style.color = '#4338ca'; msg.textContent = 'Uploading…';
+            const fd = new FormData(); fd.append('doc_id', id); fd.append('file', file);
+            fetch('../ajax/extra_doc_upload.php', { method:'POST', body: fd, credentials:'same-origin' })
+                .then(r => r.json()).then(d => {
+                    if (d.status === 'success') {
+                        msg.style.color = '#166534'; msg.textContent = 'Uploaded';
+                        setTimeout(() => location.reload(), 800);
+                    } else { msg.style.color = '#b91c1c'; msg.textContent = d.message || 'Failed'; }
+                })
+                .catch(() => { msg.style.color = '#b91c1c'; msg.textContent = 'Network error'; });
+        }
+
+        const sub = document.getElementById('xdfSubmit');
+        if (sub) sub.addEventListener('click', () => {
+            if (!confirm('Submit these documents? You will NOT be able to re-edit them after this.')) return;
+            sub.disabled = true; sub.textContent = 'Submitting…';
+            fetch('../ajax/extra_doc_submit.php', { method:'POST', credentials:'same-origin' })
+                .then(r => r.json()).then(d => {
+                    if (d.status === 'success') { sub.textContent = 'Submitted'; setTimeout(() => location.reload(), 800); }
+                    else { sub.disabled = false; sub.textContent = 'Submit documents for review';
+                           document.getElementById('xdfHint').textContent = d.message || 'Failed'; }
+                })
+                .catch(() => { sub.disabled = false; sub.textContent = 'Submit documents for review'; });
+        });
+    })();
+    </script>
+    <?php endif; ?>
 
     <script src="progress.js"></script>
 

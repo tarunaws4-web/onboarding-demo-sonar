@@ -62,6 +62,7 @@ $canEditMerchant   = has_perm('act_edit_merchant');
 $canPushMerchant   = has_perm('act_push_merchant');
 $canDeleteMerchant = has_perm('act_delete_merchant') && $deleteButtonsEnabled;
 $canCheckerPass    = has_perm('act_checker_pass');   /* maker-checker: checker role */
+$canRequestDocs    = has_perm('act_request_documents');   /* request extra documents */
 /* Status button:
    - act_edit_merchant     → har jagah (normal merchants list + verification)
    - act_update_status     → SIRF verification view me (maker ka scope wahi tak) */
@@ -1614,6 +1615,16 @@ if (isset($_SESSION['user'])) {
 													   style="background:#f5f3ff;color:#6d28d9;border:1px solid #c4b5fd">
 														<i class="bx bx-check-shield"></i>
 														<span class="label-txt">Checker</span>
+													</a>
+												<?php endif; ?>
+
+												<?php if ($canRequestDocs): ?>
+													<a href="javascript:;" class="act-btn js-xdocs-btn" title="Request / manage additional documents"
+													   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
+													   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
+													   style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe">
+														<i class="bx bx-folder-plus"></i>
+														<span class="label-txt">Docs+</span>
 													</a>
 												<?php endif; ?>
 
@@ -3267,5 +3278,174 @@ if (isset($_SESSION['user'])) {
         b.addEventListener('click', () => window.openCheckerView(b)));
 })();
 </script>
+
+<?php if ($canRequestDocs): ?>
+<!-- ═══════════ 📁 ADDITIONAL DOCUMENTS (request / manage) ═══════════ -->
+<style>
+.xd-overlay { position:fixed; inset:0; background:rgba(10,18,35,.6); backdrop-filter:blur(7px);
+              -webkit-backdrop-filter:blur(7px); z-index:1950; display:none; align-items:center; justify-content:center; padding:18px; }
+.xd-overlay.open { display:flex; }
+.xd-modal { width:560px; max-width:97vw; max-height:92vh; display:flex; flex-direction:column;
+            background:#fff; border-radius:20px; overflow:hidden; box-shadow:0 30px 90px rgba(2,6,23,.4);
+            animation:ckrRise .4s cubic-bezier(.2,.9,.3,1.25) both; }
+.xd-head { flex:0 0 auto; background:linear-gradient(135deg,#312e81,#1e1b4b); padding:20px 24px 16px; color:#fff; }
+.xd-head h3 { margin:0 0 3px; font-size:17px; font-weight:800; }
+.xd-head p { margin:0; font-size:12px; color:#c7d2fe; }
+.xd-body { flex:1 1 auto; overflow-y:auto; padding:18px 24px; }
+.xd-sec { font-size:11px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:#64748b; margin:4px 0 10px; }
+.xd-row { display:flex; gap:8px; align-items:flex-start; margin-bottom:8px; }
+.xd-row input { flex:1; border:1.5px solid #e2e8f0; border-radius:9px; padding:9px 11px; font-size:13px; outline:none; }
+.xd-row input:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.12); }
+.xd-row .ttl { flex:1.3; }
+.xd-rm { border:none; background:#fee2e2; color:#b91c1c; width:36px; border-radius:9px; cursor:pointer; font-size:16px; flex:0 0 auto; }
+.xd-add { border:1.5px dashed #c7d2fe; background:#eef2ff; color:#4338ca; border-radius:9px; padding:8px;
+          font-size:12.5px; font-weight:700; cursor:pointer; width:100%; }
+.xd-send { border:none; border-radius:11px; padding:11px; background:linear-gradient(135deg,#4f46e5,#4338ca);
+           color:#fff; font-size:13.5px; font-weight:800; cursor:pointer; }
+.xd-send:disabled { opacity:.55; cursor:not-allowed; }
+.xd-existing { margin-top:18px; border-top:1px solid #eef2f7; padding-top:14px; }
+.xd-card { border:1px solid #e6eaf2; border-radius:11px; padding:11px 13px; margin-bottom:9px; }
+.xd-card .t { font-size:13px; font-weight:700; color:#0f172a; }
+.xd-card .n { font-size:11.5px; color:#64748b; margin-top:2px; }
+.xd-pill { font-size:9.5px; font-weight:800; padding:2px 9px; border-radius:99px; }
+.xp-pending  { background:#fef9c3; color:#854d0e; }
+.xp-uploaded { background:#dbeafe; color:#1d4ed8; }
+.xp-accepted { background:#dcfce7; color:#166534; }
+.xp-rejected { background:#fee2e2; color:#b91c1c; }
+.xd-mini { font-size:11px; font-weight:700; border-radius:7px; padding:5px 10px; cursor:pointer; border:1px solid transparent; }
+.xd-acc { background:#dcfce7; color:#166534; } .xd-rej { background:#fee2e2; color:#b91c1c; }
+.xd-vw  { background:#eff6ff; color:#1d4ed8; text-decoration:none; }
+.xd-del { background:#f1f5f9; color:#64748b; }
+.xd-err { color:#dc2626; font-size:12px; font-weight:600; min-height:15px; margin-top:8px; }
+</style>
+
+<div class="xd-overlay" id="xdOverlay">
+    <div class="xd-modal">
+        <div class="xd-head">
+            <h3 style="color:white;">Additional Documents</h3>
+            <p id="xdSub">App #—</p>
+        </div>
+        <div class="xd-body">
+            <div class="xd-sec">Request new documents</div>
+            <div id="xdRows"></div>
+            <button type="button" class="xd-add" id="xdAdd">+ Add another document</button>
+            <div class="xd-err" id="xdErr"></div>
+            <button type="button" class="xd-send" id="xdSend" style="width:100%;margin-top:8px">Send request to merchant</button>
+
+            <div class="xd-existing">
+                <div class="xd-sec">Requested so far</div>
+                <div id="xdList"><div style="color:#94a3b8;font-size:12.5px">Loading…</div></div>
+            </div>
+            <button type="button" class="ckr-cancel" id="xdClose" style="width:100%;margin-top:8px">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const ov   = document.getElementById('xdOverlay');
+    const rows = document.getElementById('xdRows');
+    const sub  = document.getElementById('xdSub');
+    const err  = document.getElementById('xdErr');
+    const list = document.getElementById('xdList');
+    let curApp = '';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    function rowHtml() {
+        return '<div class="xd-row">' +
+            '<input class="ttl" type="text" maxlength="180" placeholder="Document title (e.g. Cancelled Cheque)">' +
+            '<input type="text" maxlength="400" placeholder="Note / instruction (optional)">' +
+            '<button type="button" class="xd-rm" title="Remove">×</button></div>';
+    }
+    function addRow() {
+        const d = document.createElement('div'); d.innerHTML = rowHtml();
+        const el = d.firstChild;
+        el.querySelector('.xd-rm').addEventListener('click', () => { if (rows.children.length > 1) el.remove(); });
+        rows.appendChild(el);
+    }
+    document.getElementById('xdAdd').addEventListener('click', addRow);
+
+    function open(b) {
+        curApp = b.dataset.appId || '';
+        sub.textContent = 'App #' + curApp + (b.dataset.biz ? ' · ' + b.dataset.biz : '');
+        rows.innerHTML = ''; addRow();
+        err.textContent = '';
+        document.getElementById('xdSend').disabled = false;
+        document.getElementById('xdSend').textContent = 'Send request to merchant';
+        ov.classList.add('open');
+        loadList();
+    }
+    function close(){ ov.classList.remove('open'); }
+    document.querySelectorAll('.js-xdocs-btn').forEach(b => b.addEventListener('click', () => open(b)));
+    document.getElementById('xdClose').addEventListener('click', close);
+    ov.addEventListener('click', e => { if (e.target === ov) close(); });
+
+    function loadList() {
+        const fd = new FormData(); fd.append('action','summary'); fd.append('app_id', curApp);
+        fetch('ajax_admin/extra_docs_action.php', { method:'POST', body: fd, credentials:'same-origin' })
+            .then(r => r.json())
+            .then(d => {
+                if (!d.ok) { list.innerHTML = '<div style="color:#94a3b8;font-size:12.5px">' + esc(d.message||'—') + '</div>'; return; }
+                if (!d.docs.length) { list.innerHTML = '<div style="color:#94a3b8;font-size:12.5px">No documents requested yet.</div>'; return; }
+                const pc = { pending:'xp-pending', uploaded:'xp-uploaded', submitted:'xp-uploaded', accepted:'xp-accepted', rejected:'xp-rejected' };
+                list.innerHTML = d.docs.map(x => {
+                    const st = (x.status||'pending').toLowerCase();
+                    let actions = '';
+                    if (x.file_url) actions += '<a class="xd-mini xd-vw" href="' + esc(x.file_url) + '" target="_blank">View</a> ';
+                    if (st === 'uploaded' || st === 'submitted') {
+                        actions += '<button class="xd-mini xd-acc" data-acc="' + x.id + '">Accept</button> ' +
+                                   '<button class="xd-mini xd-rej" data-rej="' + x.id + '">Reject</button> ';
+                    }
+                    actions += '<button class="xd-mini xd-del" data-del="' + x.id + '">Delete</button>';
+                    return '<div class="xd-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+                        '<div><div class="t">' + esc(x.title) + '</div>' +
+                        (x.instructions ? '<div class="n">' + esc(x.instructions) + '</div>' : '') +
+                        (x.review_note ? '<div class="n" style="color:#b91c1c">↳ ' + esc(x.review_note) + '</div>' : '') +
+                        '</div><span class="xd-pill ' + (pc[st]||'xp-pending') + '">' + st.toUpperCase() + '</span></div>' +
+                        '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
+                }).join('');
+                list.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => act('accept', b.dataset.acc)));
+                list.querySelectorAll('[data-rej]').forEach(b => b.addEventListener('click', () => {
+                    const note = prompt('Reason for rejecting (merchant will see this)?') || ''; act('reject', b.dataset.rej, note);
+                }));
+                list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+                    if (confirm('Remove this document request?')) act('delete', b.dataset.del);
+                }));
+            })
+            .catch(() => { list.innerHTML = '<div style="color:#dc2626;font-size:12.5px">Network error</div>'; });
+    }
+
+    function act(action, docId, note) {
+        const fd = new FormData(); fd.append('action', action); fd.append('doc_id', docId);
+        if (note != null) fd.append('note', note);
+        fetch('ajax_admin/extra_docs_action.php', { method:'POST', body: fd, credentials:'same-origin' })
+            .then(r => r.json()).then(d => { if (!d.ok) alert(d.message||'Failed'); loadList(); })
+            .catch(() => alert('Network error'));
+    }
+
+    document.getElementById('xdSend').addEventListener('click', () => {
+        const titles = [], notes = [];
+        rows.querySelectorAll('.xd-row').forEach(r => {
+            const ins = r.querySelectorAll('input');
+            const t = ins[0].value.trim();
+            if (t) { titles.push(t); notes.push(ins[1].value.trim()); }
+        });
+        if (!titles.length) { err.textContent = 'Add at least one document title.'; return; }
+        const btn = document.getElementById('xdSend');
+        btn.disabled = true; btn.textContent = 'Sending…';
+        const fd = new FormData(); fd.append('action','request'); fd.append('app_id', curApp);
+        titles.forEach(t => fd.append('titles[]', t));
+        notes.forEach(n => fd.append('notes[]', n));
+        fetch('ajax_admin/extra_docs_action.php', { method:'POST', body: fd, credentials:'same-origin' })
+            .then(r => r.json()).then(d => {
+                btn.disabled = false; btn.textContent = 'Send request to merchant';
+                if (d.ok) { rows.innerHTML=''; addRow(); err.textContent=''; loadList(); }
+                else err.textContent = d.message || 'Failed';
+            })
+            .catch(() => { btn.disabled = false; btn.textContent = 'Send request to merchant'; err.textContent = 'Network error'; });
+    });
+})();
+</script>
+<?php endif; ?>
 
 </div>
