@@ -5,10 +5,12 @@
 
 session_start();
 
-$isAdmin    = isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin';
-// ✅ Admin login
-if (!$isAdmin) {
-    header("Location: ../merchants-list.php");
+/* ✅ Any logged-in STAFF account (role = admin OR user) may view GST returns.
+   Merchant sessions & anonymous visitors are blocked. */
+$role    = strtolower(trim((string)($_SESSION['user']['role'] ?? '')));
+$isStaff = isset($_SESSION['user']) && in_array($role, ['admin', 'user'], true);
+if (!$isStaff) {
+    header("Location: ../admin_login.php");
     exit();
 }
 

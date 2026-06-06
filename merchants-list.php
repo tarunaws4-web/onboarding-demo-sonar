@@ -1591,8 +1591,19 @@ if (isset($_SESSION['user'])) {
 													$__chkPassed = $__chkColExists && strtolower((string)($row['checker_status'] ?? '')) === 'passed';
 												?>
 												<?php if ($__chkPassed): ?>
-													<a href="javascript:;" class="act-btn" title="Checker has final-passed this application"
-													   style="background:#dcfce7;color:#166534;cursor:default">
+													<?php
+													/* checker_by / checker_comment KMS-encrypted — decrypt for display */
+													$__ckBy  = function_exists('safe') ? safe((string)($row['checker_by'] ?? '')) : (string)($row['checker_by'] ?? '');
+													$__ckCmt = function_exists('safe') ? safe((string)($row['checker_comment'] ?? '')) : (string)($row['checker_comment'] ?? '');
+												?>
+												<a href="javascript:;" class="act-btn js-checker-view" title="View checker verification details"
+													   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
+													   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
+													   data-checklist="<?= htmlspecialchars((string)($row['checker_checklist'] ?? ''), ENT_QUOTES) ?>"
+													   data-comment="<?= htmlspecialchars($__ckCmt, ENT_QUOTES) ?>"
+													   data-by="<?= htmlspecialchars($__ckBy, ENT_QUOTES) ?>"
+													   data-at="<?= htmlspecialchars((string)($row['checker_at'] ?? ''), ENT_QUOTES) ?>"
+													   style="background:#dcfce7;color:#166534;border:1px solid #86efac">
 														<i class="bx bx-check-shield"></i>
 														<span class="label-txt">Passed</span>
 													</a>
@@ -2989,7 +3000,7 @@ if (isset($_SESSION['user'])) {
 
 	// <?php include 'template/footer-copyright.php'; ?>
 
-<?php if ($canCheckerPass): ?>
+<?php /* checker pass modal + readonly view — view part needed by makers too */ ?>
 <!-- ═══════════ ✅ MAKER-CHECKER: checker final-pass modal ═══════════ -->
 <style>
 .ckr-overlay { position:fixed; inset:0; background:rgba(10,18,35,.6); backdrop-filter:blur(7px);
@@ -2997,7 +3008,10 @@ if (isset($_SESSION['user'])) {
                align-items:center; justify-content:center; padding:18px; }
 .ckr-overlay.open { display:flex; }
 .ckr-modal { width:430px; max-width:96vw; background:#fff; border-radius:20px; overflow:hidden;
+             max-height:92vh; display:flex; flex-direction:column;
              box-shadow:0 30px 90px rgba(2,6,23,.4); animation:ckrRise .4s cubic-bezier(.2,.9,.3,1.25) both; }
+.ckr-head { flex:0 0 auto; }
+.ckr-body { flex:1 1 auto; overflow-y:auto; }
 @keyframes ckrRise { from { opacity:0; transform:translateY(24px) scale(.95);} to { opacity:1; transform:none;} }
 .ckr-head { background:linear-gradient(135deg,#064e3b,#022c22); padding:24px 26px 20px; text-align:center; color:#fff; }
 .ckr-ic { width:58px; height:58px; margin:0 auto 10px; border-radius:18px; display:grid; place-items:center;
@@ -3019,7 +3033,8 @@ if (isset($_SESSION['user'])) {
             border:1px solid #fecaca; border-radius:10px; padding:10px 12px;
             font-size:12px; color:#b91c1c; font-weight:600; line-height:1.5; }
 .ckr-err { color:#dc2626; font-size:12px; font-weight:600; margin-top:8px; min-height:15px; }
-.ckr-actions { display:flex; gap:10px; margin-top:14px; }
+.ckr-actions { display:flex; gap:10px; margin-top:14px; position:sticky; bottom:0;
+               background:#fff; padding-top:12px; box-shadow:0 -8px 12px -8px rgba(0,0,0,.12); }
 .ckr-cancel { flex:1; border:1.5px solid #e2e8f0; background:#fff; color:#475569; border-radius:11px;
               padding:11px; font-size:13.5px; font-weight:700; cursor:pointer; }
 .ckr-cancel:hover { background:#f8fafc; }
@@ -3028,7 +3043,52 @@ if (isset($_SESSION['user'])) {
           font-weight:800; cursor:pointer; transition:transform .15s, box-shadow .15s, opacity .15s; }
 .ckr-go:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 22px -6px rgba(5,150,105,.55); }
 .ckr-go:disabled { opacity:.55; cursor:not-allowed; }
+/* checklist */
+.ckr-checklist { margin-top:12px; border:1px solid #eef2f7; border-radius:12px; overflow:hidden; }
+.ckr-ci { display:flex; align-items:center; justify-content:space-between; gap:10px;
+          padding:9px 12px; border-bottom:1px solid #f1f5f9; }
+.ckr-ci:last-child { border-bottom:none; }
+.ckr-ci .lbl { font-size:12.5px; font-weight:600; color:#334155; }
+.ckr-seg { display:inline-flex; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; }
+.ckr-seg button { border:none; background:#fff; padding:5px 11px; font-size:11px; font-weight:700;
+                  color:#94a3b8; cursor:pointer; border-right:1px solid #e2e8f0; transition:all .12s; }
+.ckr-seg button:last-child { border-right:none; }
+.ckr-seg button.on-ok    { background:#16a34a; color:#fff; }
+.ckr-seg button.on-issue { background:#dc2626; color:#fff; }
+.ckr-seg button.on-na    { background:#64748b; color:#fff; }
+/* readonly view (maker) */
+.ckv-list { margin-top:4px; }
+.ckv-row { display:flex; align-items:center; justify-content:space-between; gap:10px;
+           padding:8px 0; border-bottom:1px solid #f1f5f9; font-size:12.5px; }
+.ckv-row:last-child { border-bottom:none; }
+.ckv-row .lbl { color:#334155; font-weight:600; }
+.ckv-badge { font-size:10px; font-weight:800; padding:2px 9px; border-radius:99px; }
+.ckv-ok    { background:#dcfce7; color:#166534; }
+.ckv-issue { background:#fee2e2; color:#b91c1c; }
+.ckv-na    { background:#e2e8f0; color:#475569; }
 </style>
+
+<!-- readonly checker view (maker + everyone) -->
+<div class="ckr-overlay" id="ckvOverlay">
+    <div class="ckr-modal">
+        <div class="ckr-head" style="background:linear-gradient(135deg,#065f46,#022c22)">
+            <div class="ckr-ic" style="background:linear-gradient(135deg,#22c55e,#16a34a)">🛡️</div>
+            <h3 style="color:white;">Checker Verification</h3>
+            <p id="ckvSub">App #—</p>
+        </div>
+        <div class="ckr-body">
+            <div class="ckv-list" id="ckvList"></div>
+            <div id="ckvCommentWrap" style="margin-top:12px;display:none">
+                <label style="font-size:12px;font-weight:700;color:#334155;margin-bottom:5px;display:block">Checker comment</label>
+                <div id="ckvComment" style="background:#f8fafc;border:1px solid #eef2f7;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#475569"></div>
+            </div>
+            <div id="ckvMeta" style="margin-top:12px;font-size:11.5px;color:#94a3b8"></div>
+            <div class="ckr-actions">
+                <button class="ckr-cancel" id="ckvClose" style="flex:1">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="ckr-overlay" id="ckrOverlay">
     <div class="ckr-modal">
@@ -3039,11 +3099,11 @@ if (isset($_SESSION['user'])) {
         </div>
         <div class="ckr-body">
             <div class="ckr-msg">
-                This will record that, <b>from your side, this application is FINAL OK</b>.
-                It will then appear in the maker's <b>Verification</b> list.
+                Quickly mark each item. <b>OK</b> = verified fine, <b>Issue</b> = problem found, <b>N/A</b> = not applicable.
             </div>
-            <label>Comment (optional)</label>
-            <textarea id="ckrComment" maxlength="500" placeholder="Add a note from your side (visible to the maker & in audit logs)…"></textarea>
+            <div id="ckrChecklist" class="ckr-checklist"></div>
+            <label style="margin-top:14px">Comment (optional)</label>
+            <textarea id="ckrComment" maxlength="500" placeholder="Anything extra for the maker… (optional)"></textarea>
             <div class="ckr-warn">
                 <i class='bx bx-error-circle' style="font-size:16px;flex:0 0 auto"></i>
                 <span>You can't undo this once you continue. The pass is permanent and audit-logged.</span>
@@ -3064,7 +3124,45 @@ if (isset($_SESSION['user'])) {
     const cmt  = document.getElementById('ckrComment');
     const err  = document.getElementById('ckrErr');
     const go   = document.getElementById('ckrGo');
-    let curApp = '', curBtn = null;
+    const clEl = document.getElementById('ckrChecklist');
+    let curApp = '', curBtn = null, checklist = {};
+
+    /* checklist items — keep concise; checker just taps OK/Issue/NA */
+    const ITEMS = [
+        ['documents', 'Documents complete & valid'],
+        ['email',     'Email verified'],
+        ['phone',     'Phone verified'],
+        ['pan',       'PAN / Business PAN'],
+        ['gst',       'GSTIN / GST status'],
+        ['bank',      'Bank account details'],
+        ['kyc',       'KYC (signatory)'],
+        ['name',      'Name match (PAN ↔ business)'],
+    ];
+
+    function buildChecklist() {
+        checklist = {};
+        clEl.innerHTML = ITEMS.map(([k, label]) =>
+            '<div class="ckr-ci"><span class="lbl">' + label + '</span>' +
+            '<span class="ckr-seg" data-k="' + k + '">' +
+            '<button type="button" data-v="ok">OK</button>' +
+            '<button type="button" data-v="issue">Issue</button>' +
+            '<button type="button" data-v="na">N/A</button>' +
+            '</span></div>').join('');
+        clEl.querySelectorAll('.ckr-seg').forEach(seg => {
+            seg.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+                const k = seg.dataset.k, v = btn.dataset.v;
+                checklist[k] = v;
+                seg.querySelectorAll('button').forEach(b2 => b2.className = '');
+                btn.className = 'on-' + v;
+                refreshGo();
+            }));
+        });
+    }
+    function refreshGo() {
+        const allSet = ITEMS.every(([k]) => checklist[k]);
+        go.disabled = !allSet;
+        if (allSet) err.textContent = '';
+    }
 
     document.querySelectorAll('.js-checker-btn').forEach(b =>
         b.addEventListener('click', () => {
@@ -3072,9 +3170,9 @@ if (isset($_SESSION['user'])) {
             curBtn = b;
             sub.textContent = 'App #' + curApp + (b.dataset.biz ? ' · ' + b.dataset.biz : '');
             cmt.value = ''; err.textContent = '';
-            go.disabled = false; go.innerHTML = 'Continue — Final Pass';
+            buildChecklist();
+            go.disabled = true; go.innerHTML = 'Continue — Final Pass';
             ov.classList.add('open');
-            setTimeout(() => cmt.focus(), 200);
         }));
 
     function close() { ov.classList.remove('open'); }
@@ -3084,25 +3182,34 @@ if (isset($_SESSION['user'])) {
 
     go.addEventListener('click', () => {
         if (!curApp) return;
+        if (!ITEMS.every(([k]) => checklist[k])) {
+            err.textContent = 'Please mark every item (OK / Issue / N/A) before passing.';
+            return;
+        }
         go.disabled = true;
         go.innerHTML = 'Saving…';
         const fd = new FormData();
         fd.append('action', 'pass');
         fd.append('app_id', curApp);
         fd.append('comment', cmt.value.trim());
+        fd.append('checklist', JSON.stringify(checklist));
         fetch('ajax_admin/checker_pass.php', { method: 'POST', body: fd, credentials: 'same-origin' })
             .then(r => r.json())
             .then(d => {
                 if (d.ok) {
                     go.innerHTML = '✓ Passed';
-                    /* row button → green PASSED state, no further clicks */
+                    /* row button → green PASSED view state (clickable to view) */
                     if (curBtn) {
                         curBtn.classList.remove('js-checker-btn');
-                        curBtn.style.cssText = 'background:#dcfce7;color:#166534;cursor:default';
+                        curBtn.classList.add('js-checker-view');
+                        curBtn.style.cssText = 'background:#dcfce7;color:#166534;border:1px solid #86efac';
                         curBtn.innerHTML = "<i class='bx bx-check-shield'></i><span class='label-txt'>Passed</span>";
-                        curBtn.title = 'Checker has final-passed this application';
-                        const c = curBtn.cloneNode(true);   /* strip listeners */
-                        curBtn.parentNode.replaceChild(c, curBtn);
+                        curBtn.title = 'View checker verification details';
+                        curBtn.dataset.checklist = JSON.stringify(checklist);
+                        curBtn.dataset.comment = cmt.value.trim();
+                        curBtn.dataset.by = '';   /* current actor; refreshed on reload */
+                        curBtn.dataset.at = '';
+                        curBtn.addEventListener('click', () => openCheckerView(curBtn));
                     }
                     setTimeout(close, 700);
                 } else {
@@ -3117,8 +3224,48 @@ if (isset($_SESSION['user'])) {
                 go.innerHTML = 'Continue — Final Pass';
             });
     });
+
+    /* ── readonly checker view (maker & all) ── */
+    const LABELS = {
+        documents:'Documents complete & valid', email:'Email verified', phone:'Phone verified',
+        pan:'PAN / Business PAN', gst:'GSTIN / GST status', bank:'Bank account details',
+        kyc:'KYC (signatory)', name:'Name match (PAN ↔ business)'
+    };
+    const vOv = document.getElementById('ckvOverlay');
+    function vClose(){ vOv.classList.remove('open'); }
+    document.getElementById('ckvClose').addEventListener('click', vClose);
+    vOv.addEventListener('click', e => { if (e.target === vOv) vClose(); });
+
+    window.openCheckerView = function (btn) {
+        document.getElementById('ckvSub').textContent =
+            'App #' + (btn.dataset.appId || '') + (btn.dataset.biz ? ' · ' + btn.dataset.biz : '');
+        let cl = {};
+        try { cl = JSON.parse(btn.dataset.checklist || '{}') || {}; } catch (e) {}
+        const order = ['documents','email','phone','pan','gst','bank','kyc','name'];
+        const bcls = { ok:'ckv-ok', issue:'ckv-issue', na:'ckv-na' };
+        const btxt = { ok:'OK', issue:'ISSUE', na:'N/A' };
+        let html = '';
+        order.forEach(k => {
+            if (!cl[k]) return;
+            html += '<div class="ckv-row"><span class="lbl">' + LABELS[k] + '</span>' +
+                    '<span class="ckv-badge ' + (bcls[cl[k]]||'ckv-na') + '">' + (btxt[cl[k]]||cl[k]) + '</span></div>';
+        });
+        document.getElementById('ckvList').innerHTML = html ||
+            '<div style="color:#94a3b8;font-size:12.5px;padding:10px 0">No checklist recorded (passed before this feature).</div>';
+
+        const cw = document.getElementById('ckvCommentWrap');
+        const comment = (btn.dataset.comment || '').trim();
+        if (comment) { document.getElementById('ckvComment').textContent = comment; cw.style.display = ''; }
+        else cw.style.display = 'none';
+
+        const by = (btn.dataset.by || '').trim(), at = (btn.dataset.at || '').trim();
+        document.getElementById('ckvMeta').textContent =
+            (by ? 'Passed by ' + by : 'Checker-passed') + (at ? ' · ' + at : '');
+        vOv.classList.add('open');
+    };
+    document.querySelectorAll('.js-checker-view').forEach(b =>
+        b.addEventListener('click', () => window.openCheckerView(b)));
 })();
 </script>
-<?php endif; ?>
 
 </div>
