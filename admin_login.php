@@ -733,7 +733,11 @@ function openForcePwdModal() {
         fd.append('new_password',     nw.value);
         fd.append('confirm_password', cf.value);
         fetch('auth/force_password_change.php', { method: 'POST', body: fd })
-            .then(r => r.json())
+            .then(async r => {
+                const txt = await r.text();
+                try { return JSON.parse(txt); }
+                catch (e) { throw new Error('HTTP ' + r.status + ' — ' + txt.replace(/<[^>]*>/g, ' ').trim().slice(0, 250)); }
+            })
             .then(d => {
                 if (d.status === 'success') {
                     document.getElementById('fpcForm').style.display = 'none';
@@ -752,8 +756,8 @@ function openForcePwdModal() {
                     btn.disabled = false;   /* refresh() mat bulao — wo error mita deta hai */
                 }
             })
-            .catch(() => {
-                err.textContent = 'Network error — try again';
+            .catch(e => {
+                err.textContent = e.message || 'Network error — try again';
                 btn.innerHTML = 'Update password →';
                 btn.disabled = false;
             });

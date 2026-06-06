@@ -1600,7 +1600,7 @@ if (isset($_SESSION['user'])) {
 													<a href="javascript:;" class="act-btn js-checker-btn" title="Checker — final pass this application"
 													   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
 													   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
-													   style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0">
+													   style="background:#f5f3ff;color:#6d28d9;border:1px solid #c4b5fd">
 														<i class="bx bx-check-shield"></i>
 														<span class="label-txt">Checker</span>
 													</a>
