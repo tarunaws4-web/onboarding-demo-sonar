@@ -44,12 +44,30 @@ if ($appId === '' || !preg_match('/^[a-zA-Z0-9_\-]+$/', $appId)) {
 }
 if (strlen($comment) > 500) $comment = substr($comment, 0, 500);
 
+/* ── checker checklist — quick OK/Issue/NA per parameter ──
+   Keys are whitelisted; values normalised to ok|issue|na. Stored as
+   plain JSON (not PII). Maker sees this in the verification view. */
+$CHECK_KEYS = ['documents','email','phone','pan','gst','bank','kyc','name'];
+$rawChk = $_POST['checklist'] ?? '';
+$chkArr = [];
+if (is_string($rawChk) && $rawChk !== '') {
+    $tmp = json_decode($rawChk, true);
+    if (is_array($tmp)) {
+        foreach ($CHECK_KEYS as $k) {
+            $v = strtolower(trim((string)($tmp[$k] ?? '')));
+            if (in_array($v, ['ok','issue','na'], true)) $chkArr[$k] = $v;
+        }
+    }
+}
+$checklistJson = !empty($chkArr) ? json_encode($chkArr) : '';
+
 /* ── schema (auto-add) ── */
 foreach ([
-    'checker_status'  => "VARCHAR(20) NULL",      /* 'passed' */
-    'checker_by'      => "TEXT NULL",             /* encrypted email */
-    'checker_at'      => "DATETIME NULL",
-    'checker_comment' => "TEXT NULL",             /* encrypted */
+    'checker_status'    => "VARCHAR(20) NULL",      /* 'passed' */
+    'checker_by'        => "TEXT NULL",             /* encrypted email */
+    'checker_at'        => "DATETIME NULL",
+    'checker_comment'   => "TEXT NULL",             /* encrypted */
+    'checker_checklist' => "TEXT NULL",             /* plain JSON */
 ] as $col => $ddl) {
     $r = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE '$col'");
     if ($r) {
@@ -87,14 +105,15 @@ $encComment = $comment !== '' ? encryptData($comment) : '';
 
 $up = $mysqli->prepare("
     UPDATE business_applications
-       SET checker_status  = 'passed',
-           checker_by      = ?,
-           checker_at      = NOW(),
-           checker_comment = ?
+       SET checker_status    = 'passed',
+           checker_by        = ?,
+           checker_at        = NOW(),
+           checker_comment   = ?,
+           checker_checklist = ?
      WHERE id = ? AND (checker_status IS NULL OR checker_status = '')
      LIMIT 1
 ");
-$up->bind_param("sss", $encBy, $encComment, $appId);
+$up->bind_param("ssss", $encBy, $encComment, $checklistJson, $appId);
 $ok = $up->execute();
 $affected = $up->affected_rows;
 $up->close();
