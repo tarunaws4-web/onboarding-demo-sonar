@@ -57,15 +57,22 @@ if (!in_array($ext, ['pdf','jpg','jpeg','png','webp'], true)) {
     exit;
 }
 
-$uploadDir = "../uploads/";
-if (!is_dir($uploadDir)) { mkdir($uploadDir, 0777, true); }
+$uploadDir = __DIR__ . "/../uploads/";
+if (!is_dir($uploadDir)) { @mkdir($uploadDir, 0775, true); }
 
 $fileName   = $appId . "_extradoc_" . $docId . "." . $ext;
 $targetPath = $uploadDir . $fileName;
 
-if (!move_uploaded_file($tmp, $targetPath)) {
-    echo json_encode(['status' => 'error', 'message' => 'Upload failed']);
+if (!is_writable($uploadDir)) {
+    echo json_encode(['status' => 'error', 'message' => 'Server upload folder is not writable']);
     exit;
+}
+if (!move_uploaded_file($tmp, $targetPath)) {
+    /* fallback for non-standard SAPI */
+    if (!@copy($tmp, $targetPath)) {
+        echo json_encode(['status' => 'error', 'message' => 'Could not save file on server (' . ($_FILES['file']['error'] ?? '?') . ')']);
+        exit;
+    }
 }
 
 try {
@@ -89,9 +96,10 @@ try {
 
 } catch (AwsException $e) {
     if (file_exists($targetPath)) unlink($targetPath);
-    echo json_encode(['status' => 'error', 'message' => 'S3 upload failed']);
+    error_log('[extra_doc_upload AWS] ' . $e->getAwsErrorMessage());
+    echo json_encode(['status' => 'error', 'message' => 'S3 upload failed: ' . $e->getAwsErrorMessage()]);
 } catch (\Throwable $e) {
     if (file_exists($targetPath)) unlink($targetPath);
     error_log('[extra_doc_upload] ' . $e->getMessage());
-    echo json_encode(['status' => 'error', 'message' => 'Server error']);
+    echo json_encode(['status' => 'error', 'message' => 'Server error: ' . $e->getMessage()]);
 }

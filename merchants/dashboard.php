@@ -2202,14 +2202,16 @@ if ($application_id != '') {
     .xdf-n { font-size:12.5px; color:#64748b; margin-top:3px; line-height:1.5; }
     .xdf-pill { font-size:10px; font-weight:800; padding:3px 11px; border-radius:99px; white-space:nowrap; letter-spacing:.4px; }
     /* dashed dropzone — onboarding style */
-    .xdf-drop { margin-top:12px; border:2px dashed #d7e0ec; border-radius:12px; padding:22px; text-align:center;
-                background:#fbfcff; cursor:pointer; transition:.2s; }
-    .xdf-drop:hover { border-color:#4f46e5; background:#f5f5ff; }
-    .xdf-drop.has { border-style:solid; border-color:#c7d2fe; background:#fff; text-align:left;
-                    display:flex; align-items:center; gap:12px; }
-    .xdf-dt { font-size:13px; color:#64748b; }
+    .xdf-drop { margin-top:12px; border:1.5px dashed #d7e0ec; border-radius:14px; padding:26px 18px; text-align:center;
+                background:#fbfcff; cursor:pointer; transition:.18s; }
+    .xdf-drop:hover { border-color:#a5b4fc; background:#f6f7ff; }
+    .xdf-drop .upico { font-size:30px; color:#a5b4fc; line-height:1; margin-bottom:8px; display:block; }
+    .xdf-drop.has { border-style:solid; border-color:#c7d2fe; background:#f8f9ff; text-align:left;
+                    display:flex; align-items:center; gap:14px; padding:14px 16px; }
+    .xdf-dt { font-size:13.5px; color:#475569; }
     .xdf-dt b { color:#4f46e5; font-weight:700; }
-    .xdf-fileico { font-size:26px; }
+    .xdf-dt .sm { display:block; font-size:11px; color:#94a3b8; margin-top:3px; }
+    .xdf-fileico { font-size:30px; color:#4f46e5; line-height:1; }
     .xdf-fname { font-size:12.5px; font-weight:600; color:#0f172a; flex:1; word-break:break-all; }
     .xdf-go { border:none; border-radius:9px; padding:9px 18px; background:#4338ca; color:#fff;
               font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
@@ -2226,7 +2228,7 @@ if ($application_id != '') {
     </style>
 
     <button class="xdf-fab <?= $__xdAllLocked ? 'done' : '' ?>" id="xdfFab">
-        <span class="ic"><?= $__xdAllLocked ? '✓' : '📁' ?></span>
+        <span class="ic"><i class='bx bx-folder'></i></span>
         <span><?= $__xdAllLocked ? 'Documents submitted' : 'Documents requested' ?></span>
         <?php if ($__xdAttention > 0): ?><span class="badge"><?= $__xdAttention ?></span><?php endif; ?>
     </button>
@@ -2241,7 +2243,7 @@ if ($application_id != '') {
             </div>
             <div class="xdf-body">
                 <?php if ($__xdAllLocked): ?>
-                    <div class="xdf-done-banner">✓ All documents submitted. Our team is reviewing them — no further action needed.</div>
+                    <div class="xdf-done-banner">All documents submitted. Our team is reviewing them — no further action needed.</div>
                 <?php endif; ?>
                 <?php foreach ($extraDocs as $d):
                     $st = strtolower((string)$d['status']);
@@ -2268,12 +2270,13 @@ if ($application_id != '') {
                     <?php if ($canUp): ?>
                     <div class="xdf-drop<?= $hasFile ? ' has' : '' ?>" data-docid="<?= (int)$d['id'] ?>">
                         <?php if ($hasFile): ?>
-                            <span class="xdf-fileico">📄</span>
+                            <span class="xdf-fileico"><i class='bx bxs-file-blank' style="color:#4f46e5"></i></span>
                             <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>">Uploaded — choose again to replace</span>
                             <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a>
                             <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
                         <?php else: ?>
-                            <div class="xdf-dt">Drop file here or <b>browse</b> · PDF/JPG/PNG</div>
+                            <i class='bx bx-cloud-upload upico'></i>
+                            <div class="xdf-dt"><b>Click to upload</b> or drag &amp; drop<span class="sm">PDF, JPG or PNG · max 10 MB</span></div>
                             <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>" style="display:none"></span>
                             <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
                         <?php endif; ?>
@@ -2281,11 +2284,11 @@ if ($application_id != '') {
                     </div>
                     <div class="xdf-msg js-xd-msg" data-docid="<?= (int)$d['id'] ?>"></div>
                     <?php elseif ($st === 'accepted'): ?>
-                        <div class="xdf-n" style="color:#166534;margin-top:8px">✓ Accepted by our team
+                        <div class="xdf-n" style="color:#166534;margin-top:8px">Accepted by our team
                             <?php if ($hasFile): ?> · <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a><?php endif; ?>
                         </div>
                     <?php elseif ($st === 'submitted'): ?>
-                        <div class="xdf-n" style="margin-top:8px">🔒 Submitted — locked for review
+                        <div class="xdf-n" style="margin-top:8px">Submitted — locked for review
                             <?php if ($hasFile): ?> · <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a><?php endif; ?>
                         </div>
                     <?php endif; ?>
@@ -2329,13 +2332,16 @@ if ($application_id != '') {
         function uploadDoc(id, file, drop) {
             const msg = document.querySelector('.xdf-msg[data-docid="' + id + '"]');
             const fn  = drop.querySelector('.xdf-fname');
+            const ico = drop.querySelector('.upico'); const dt = drop.querySelector('.xdf-dt');
+            if (ico) ico.style.display = 'none';
+            if (dt) dt.style.display = 'none';
             if (fn) { fn.style.display = ''; fn.textContent = file.name; }
             msg.style.color = '#4338ca'; msg.textContent = 'Uploading…';
             const fd = new FormData(); fd.append('doc_id', id); fd.append('file', file);
             fetch('../ajax/extra_doc_upload.php', { method:'POST', body: fd, credentials:'same-origin' })
                 .then(r => r.json()).then(d => {
                     if (d.status === 'success') {
-                        msg.style.color = '#166534'; msg.textContent = '✓ Uploaded';
+                        msg.style.color = '#166534'; msg.textContent = 'Uploaded';
                         setTimeout(() => location.reload(), 800);
                     } else { msg.style.color = '#b91c1c'; msg.textContent = d.message || 'Failed'; }
                 })
@@ -2348,7 +2354,7 @@ if ($application_id != '') {
             sub.disabled = true; sub.textContent = 'Submitting…';
             fetch('../ajax/extra_doc_submit.php', { method:'POST', credentials:'same-origin' })
                 .then(r => r.json()).then(d => {
-                    if (d.status === 'success') { sub.textContent = '✓ Submitted'; setTimeout(() => location.reload(), 800); }
+                    if (d.status === 'success') { sub.textContent = 'Submitted'; setTimeout(() => location.reload(), 800); }
                     else { sub.disabled = false; sub.textContent = 'Submit documents for review';
                            document.getElementById('xdfHint').textContent = d.message || 'Failed'; }
                 })
