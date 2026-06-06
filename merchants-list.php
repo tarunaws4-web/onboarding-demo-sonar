@@ -1239,6 +1239,8 @@ if (isset($_SESSION['user'])) {
 									$businessname = $row['businessname'];
 									$fullname = $row['fullname'];
 									$status = $row['status'];
+									/* PG push allowed only when application status = Verified */
+									$__isVerified = strtolower(trim((string)$status)) === 'verified';
 									$coment = $row['coment'];
 									$created_at = date('d M Y', strtotime($row['created_at']));
 
@@ -1401,9 +1403,10 @@ if (isset($_SESSION['user'])) {
 												<?php endif; ?>
 												<button type="button"
 														class="appg-push js-appg-push"
-														title="Push application payload to PG"
+														title="<?= $__isVerified ? 'Push application payload to PG' : 'Enabled only when application status is Verified' ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
-														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>">
+														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
+														<?= $__isVerified ? '' : 'disabled' ?>>
 													<i class='bx bx-upload'></i> Push to PG
 												</button>
 											</div>
@@ -1449,10 +1452,11 @@ if (isset($_SESSION['user'])) {
 												<?php endif; ?>
 												<button type="button"
 														class="appg-push js-monpg-push"
-														title="Push merchant tech payload to PG <?= $pgMerchantId !== '' ? '· PG ID: '.htmlspecialchars($pgMerchantId, ENT_QUOTES) : '' ?>"
+														title="<?= $__isVerified ? ('Push merchant tech payload to PG' . ($pgMerchantId !== '' ? ' · PG ID: '.htmlspecialchars($pgMerchantId, ENT_QUOTES) : '')) : 'Enabled only when application status is Verified' ?>"
 															data-pg-merchant-id="<?= htmlspecialchars($pgMerchantId, ENT_QUOTES) ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
-														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>">
+														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
+														<?= $__isVerified ? '' : 'disabled' ?>>
 													<i class='bx bx-upload'></i> <?= $pgMerchantId !== '' ? 'Re-push' : 'Push to PG' ?>
 												</button>
 												<?php if ($pgMerchantId !== ''): ?>
@@ -1505,11 +1509,21 @@ if (isset($_SESSION['user'])) {
 													<span class="label-txt">GST</span>
 												</a>
 
-												<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
-													target="_blank" class="act-btn act-green" title="Push to PG" style="<?= $canPushMerchant ? '' : 'display:none' ?>">
-													<i class="bx bx-upload"></i>
-													<span class="label-txt">Push</span>
-												</a>
+												<?php if ($canPushMerchant): ?>
+													<?php if ($__isVerified): ?>
+														<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
+															target="_blank" class="act-btn act-green" title="Push to PG">
+															<i class="bx bx-upload"></i>
+															<span class="label-txt">Push</span>
+														</a>
+													<?php else: ?>
+														<a href="javascript:;" class="act-btn act-green" title="Enabled only when application status is Verified"
+															style="opacity:.5;cursor:not-allowed" onclick="return false;">
+															<i class="bx bx-upload"></i>
+															<span class="label-txt">Push</span>
+														</a>
+													<?php endif; ?>
+												<?php endif; ?>
 
 												<a href="audit/view_audit.php?id=<?= $id ?>"
 													target="_blank" class="act-btn act-cyan" title="View Change Logs" style="<?= has_perm('view_audit') ? '' : 'display:none' ?>">
@@ -1586,7 +1600,7 @@ if (isset($_SESSION['user'])) {
 													<a href="javascript:;" class="act-btn js-checker-btn" title="Checker — final pass this application"
 													   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
 													   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
-													   style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0">
+													   style="background:#f5f3ff;color:#6d28d9;border:1px solid #c4b5fd">
 														<i class="bx bx-check-shield"></i>
 														<span class="label-txt">Checker</span>
 													</a>

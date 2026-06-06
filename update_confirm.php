@@ -1,4 +1,10 @@
-<?php include 'db.php';
+<?php
+/* 🔐 auth gate — was openable without login (leaked merchant PII by ?id) */
+include 'middleware.php';
+require_once __DIR__ . '/lib/permissions_helper.php';
+perm_ensure_schema();
+require_perm('view_merchants', 'merchants-list.php');
+include 'db.php';
 
 
 $fullname = "Unknown";
