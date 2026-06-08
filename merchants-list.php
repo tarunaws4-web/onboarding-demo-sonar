@@ -1552,7 +1552,7 @@ if (isset($_SESSION['user'])) {
 														<?php endif; ?>
 
 
-														<button type="button" class="act-btn act-purple js-qs-open"
+														<?php if ($__isVerified && !$isAdmin): ?><button type="button" class="act-btn" disabled title="Verified — only an admin can change the status now" style="<?= $canQuickStatus ? '' : 'display:none' ?>;background:#f1f5f9;color:#94a3b8;cursor:not-allowed"><i class="bx bx-lock-alt"></i><span class="label-txt">Locked</span></button><?php else: ?><button type="button" class="act-btn act-purple js-qs-open"
 																title="Quick Status Update"
 																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 																data-biz="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
@@ -1567,7 +1567,7 @@ if (isset($_SESSION['user'])) {
 																style="<?= $canQuickStatus ? '' : 'display:none' ?>; background:transparent">
 															<i class="bx bx-list-check"></i>
 															<span class="label-txt">Status</span>
-														</button>
+														</button><?php endif; ?>
 
 														<a href="javascript:;" class="act-btn act-amber" title="placeholder" data-perm="act_edit_merchant" style="display:none">
 														<i class="bx bxs-edit"></i>

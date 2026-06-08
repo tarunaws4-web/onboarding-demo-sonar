@@ -44,6 +44,23 @@ if ($application_id === '') {
     exit;
 }
 
+/* 🔒 LOCK — once an application status is Verified, only ADMIN can change it. */
+if (!is_admin_session()) {
+    $__lk = $mysqli->prepare("SELECT status FROM business_applications WHERE id = ? LIMIT 1");
+    if ($__lk) {
+        $__lk->bind_param("s", $application_id);
+        $__lk->execute();
+        $__lk->bind_result($__curStatus);
+        $__lk->fetch();
+        $__lk->close();
+        if (strtolower(trim((string)$__curStatus)) === 'verified') {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'This application is Verified — only an admin can change it now.']);
+            exit;
+        }
+    }
+}
+
 /* 🔒 SCOPE GUARD — act_update_status (without act_edit_merchant) sirf
    checker-passed applications par hi status badal sakta hai (maker ka
    scope verification view tak limited hai). */

@@ -61,7 +61,7 @@ $kpi['total'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 $r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE merchant_trash='n' AND submitted_at IS NOT NULL");
 $kpi['submitted'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 
-$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE merchant_trash='n' AND LOWER(status)='approved'");
+$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE merchant_trash='n' AND LOWER(status) IN ('approved','verified')");
 $kpi['approved'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 
 $r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE merchant_trash='n' AND LOWER(status) IN ('rejected','cancelled')");
