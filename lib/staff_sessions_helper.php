@@ -19,6 +19,14 @@
  *    - logout.php         → ss_mark_logout()
  * ============================================================================ */
 
+/* Idle auto-logout window. No activity for longer than this → session is
+   force-logged-out and its staff_sessions.status flips to 'forced_out' so the
+   admin list (user.php) reflects it. 30 hours = 30*60*60 seconds.
+   Change the number below if you want a shorter/longer window. */
+if (!defined('SS_IDLE_LIMIT_SECONDS')) {
+    define('SS_IDLE_LIMIT_SECONDS', 30 * 60 * 60);
+}
+
 if (!function_exists('ss_ensure_schema')) {
 
     function ss_ensure_schema(mysqli $mysqli): void
@@ -136,21 +144,33 @@ if (!function_exists('ss_ensure_schema')) {
             $blocked = (strtolower((string)$ub) === 'yes');
         }
 
-        /* 2. session row revoked? (old logins without token are tolerated) */
+        /* 2. session row revoked? (old logins without token are tolerated)
+              + idle? (active but no activity for SS_IDLE_LIMIT_SECONDS) */
         $revoked = false;
+        $idled   = false;
         if ($token !== '') {
-            $st = $mysqli->prepare("SELECT status FROM staff_sessions WHERE session_token = ? LIMIT 1");
+            $st = $mysqli->prepare("SELECT status, UNIX_TIMESTAMP(last_activity) FROM staff_sessions WHERE session_token = ? LIMIT 1");
             if ($st) {
                 $st->bind_param("s", $token);
                 $st->execute();
-                $st->bind_result($sstat);
+                $st->bind_result($sstat, $slastTs);
                 $hit = $st->fetch();
                 $st->close();
-                if ($hit && strtolower((string)$sstat) !== 'active') $revoked = true;
+                if ($hit) {
+                    $isActive = (strtolower((string)$sstat) === 'active');
+                    if (!$isActive) {
+                        $revoked = true;
+                    } elseif ($slastTs && (time() - (int)$slastTs) > SS_IDLE_LIMIT_SECONDS) {
+                        /* idle past the limit → auto force-logout */
+                        $idled = true;
+                        $up = $mysqli->prepare("UPDATE staff_sessions SET status = 'forced_out' WHERE session_token = ? LIMIT 1");
+                        if ($up) { $up->bind_param("s", $token); $up->execute(); $up->close(); }
+                    }
+                }
             }
         }
 
-        if ($blocked || $revoked) {
+        if ($blocked || $revoked || $idled) {
             if ($token !== '' && !$revoked) {
                 $up = $mysqli->prepare("UPDATE staff_sessions SET status = 'forced_out' WHERE session_token = ? LIMIT 1");
                 if ($up) { $up->bind_param("s", $token); $up->execute(); $up->close(); }
@@ -159,12 +179,15 @@ if (!function_exists('ss_ensure_schema')) {
             @session_destroy();
             $isAjax = (strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest')
                    || (strpos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false);
+            $msg = $blocked ? 'Account blocked by admin'
+                            : ($idled ? 'Signed out due to inactivity' : 'Session terminated by admin');
+            $flag = $blocked ? 'kicked' : ($idled ? 'idle' : 'kicked');
             if ($isAjax) {
                 http_response_code(401);
                 header('Content-Type: application/json');
-                echo json_encode(['status' => 'error', 'message' => $blocked ? 'Account blocked by admin' : 'Session terminated by admin']);
+                echo json_encode(['status' => 'error', 'message' => $msg]);
             } else {
-                header('Location: ' . (strpos((string)($_SERVER['SCRIPT_NAME'] ?? ''), '/ajax') !== false ? '../' : '') . 'admin_login.php?kicked=1');
+                header('Location: ' . (strpos((string)($_SERVER['SCRIPT_NAME'] ?? ''), '/ajax') !== false ? '../' : '') . 'admin_login.php?' . $flag . '=1');
             }
             exit;
         }
@@ -176,6 +199,22 @@ if (!function_exists('ss_ensure_schema')) {
             $up = $mysqli->prepare("UPDATE staff_sessions SET last_activity = NOW() WHERE session_token = ? LIMIT 1");
             if ($up) { $up->bind_param("s", $token); $up->execute(); $up->close(); }
         }
+    }
+
+    /* ── sweep idle sessions ──
+       Flip any 'active' session that has been inactive beyond the idle window
+       to 'forced_out'. Called from the admin list (user.php) so stale sessions
+       show the correct status even if that user never makes another request. */
+    function ss_sweep_idle(mysqli $mysqli): void
+    {
+        ss_ensure_schema($mysqli);
+        $secs = (int) SS_IDLE_LIMIT_SECONDS;
+        $sql  = "UPDATE staff_sessions
+                    SET status = 'forced_out'
+                  WHERE status = 'active'
+                    AND last_activity < (NOW() - INTERVAL ? SECOND)";
+        $st = $mysqli->prepare($sql);
+        if ($st) { $st->bind_param("i", $secs); $st->execute(); $st->close(); }
     }
 
     /* ── logout (self) ── */
