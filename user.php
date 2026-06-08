@@ -14,6 +14,9 @@ $canManageUsers = has_perm('act_manage_users');
 $isAdminViewer = is_admin_session();
 require_once __DIR__ . '/lib/staff_sessions_helper.php';
 ss_ensure_schema($mysqli);
+/* Idle auto-logout: flip stale 'active' sessions to 'forced_out' so the list
+   below reflects who has actually timed out. */
+ss_sweep_idle($mysqli);
 
 $query  = "SELECT u.id, u.username, u.email, u.role, u.created_at, u.created_by,
                   u.user_blocked, u.blocked_at, u.block_reason,
@@ -331,10 +334,13 @@ $current_email = $_SESSION['user']['email'] ?? '';
 .us-act {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 11.5px;
+    justify-content: center;
+    gap: 0;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 7px;
+    font-size: 0;            /* hide any stray label text — icon only */
     font-weight: 600;
     text-decoration: none !important;
     transition: 0.2s;
@@ -347,14 +353,14 @@ $current_email = $_SESSION['user']['email'] ?? '';
     background: #d97706;
     color: #fff !important;
 }
-.us-act i { font-size: 14px; }
+.us-act i { font-size: 15px; line-height: 1; }
 
 /* delete (red) variant */
 .us-act-del {
     background: #fee2e2 !important;
     color: #b91c1c !important;
     border: 1px solid #fca5a5 !important;
-    margin-left: 5px;
+    margin-left: 4px;
     cursor: pointer;
 }
 .us-act-del:hover {
@@ -369,7 +375,7 @@ $current_email = $_SESSION['user']['email'] ?? '';
     cursor: not-allowed;
     pointer-events: none;
 }
-.us-action-row { display: inline-flex; align-items: center; }
+.us-action-row { display: inline-flex; align-items: center; gap: 4px; }
 
 /* delete modal */
 .usm-modal {
@@ -670,16 +676,16 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                 <td class="text-center">
                                     <div class="us-action-row">
                                         <?php if ($canManageUsers): ?>
-                                        <a href="update_user.php?id=<?= urlencode($row['id']) ?>" target="_blank" class="us-act">
-                                            <i class="bx bxs-edit"></i> Edit
+                                        <a href="update_user.php?id=<?= urlencode($row['id']) ?>" target="_blank" class="us-act" title="Edit user">
+                                            <i class="bx bxs-edit"></i>
                                         </a>
                                         <?php
                                             $isCurrentSelf = ($email === $current_email);
                                         ?>
                                         <button type="button" class="us-act us-act-del<?= $isCurrentSelf ? ' disabled' : '' ?>"
-                                                <?= $isCurrentSelf ? 'disabled title="You cannot delete your own account"' : '' ?>
+                                                <?= $isCurrentSelf ? 'disabled title="You cannot delete your own account"' : 'title="Delete user"' ?>
                                                 onclick="openUserDeleteModal('<?= htmlspecialchars($row['id'], ENT_QUOTES) ?>', '<?= htmlspecialchars($name, ENT_QUOTES) ?>', '<?= htmlspecialchars($email, ENT_QUOTES) ?>')">
-                                            <i class="bx bxs-trash"></i> Delete
+                                            <i class="bx bxs-trash"></i>
                                         </button>
 
                                         <?php if ($isAdminViewer): ?>
@@ -687,7 +693,7 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                                     title="View activity — sessions & audit log"
                                                     data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
                                                     style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe">
-                                                <i class="bx bx-show"></i> Activity
+                                                <i class="bx bx-show"></i>
                                             </button>
                                         <?php endif; ?>
                                         <?php if ($isAdminViewer && !$isCurrentSelf): ?>
@@ -695,21 +701,21 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                                     title="Force-logout all active sessions of this user"
                                                     data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
                                                     style="background:#fff7ed;color:#c2410c;border-color:#fed7aa">
-                                                <i class="bx bx-power-off"></i> Logout
+                                                <i class="bx bx-power-off"></i>
                                             </button>
                                             <?php if (strtolower((string)($row['user_blocked'] ?? '')) === 'yes'): ?>
                                                 <button type="button" class="us-act js-ss-unblock"
                                                         title="Unblock this user"
                                                         data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
                                                         style="background:#ecfdf5;color:#047857;border-color:#a7f3d0">
-                                                    <i class="bx bx-lock-open"></i> Unblock
+                                                    <i class="bx bx-lock-open"></i>
                                                 </button>
                                             <?php else: ?>
                                                 <button type="button" class="us-act js-ss-block"
                                                         title="Block this user (login disabled + force logout)"
                                                         data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
                                                         style="background:#fef2f2;color:#b91c1c;border-color:#fecaca">
-                                                    <i class="bx bx-block"></i> Block
+                                                    <i class="bx bx-block"></i>
                                                 </button>
                                             <?php endif; ?>
                                         <?php endif; ?>

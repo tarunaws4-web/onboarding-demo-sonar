@@ -127,6 +127,19 @@ if ($reonboard) {
     }
 }
 
+/* 📝 Record WHO approved/verified — store staff email in approved_by so the
+   merchants list can show it (joined to users for the name). */
+if (isset($payload['status']) && in_array(strtolower($payload['status']), ['approved','verified'], true)) {
+    $__abr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'approved_by'");
+    if ($__abr) {
+        if (mysqli_num_rows($__abr) === 0) {
+            @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_by` VARCHAR(190) NULL");
+        }
+        mysqli_free_result($__abr);
+    }
+    $payload['approved_by'] = $adminEmail;
+}
+
 if (empty($payload)) {
     echo json_encode(['status' => 'error', 'message' => 'Nothing to update.']);
     exit;

@@ -73,6 +73,51 @@ $__chkColExists = false;
 $__r = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'checker_status'");
 if ($__r) { $__chkColExists = mysqli_num_rows($__r) > 0; mysqli_free_result($__r); }
 
+/* ── "Approved by" — stores the staff EMAIL that set status to Approved/Verified.
+      Auto-add the column, then one-time best-effort backfill from audit_logs
+      for existing approved/verified rows. The list joins users by this email
+      to show username + email. ── */
+$__abr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'approved_by'");
+if ($__abr) {
+    if (mysqli_num_rows($__abr) === 0) {
+        @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_by` VARCHAR(190) NULL");
+    }
+    mysqli_free_result($__abr);
+}
+/* Backfill (best-effort) for ANY approved/verified row still missing approved_by,
+   using the latest audit_logs.admin_email (plaintext) whose change set the status
+   to Approved/Verified. Runs every load but only touches NULL rows, so it is a
+   no-op once everything is filled. */
+@mysqli_query($mysqli, "
+    UPDATE business_applications ba
+      JOIN (
+            SELECT al.application_id, al.admin_email
+              FROM audit_logs al
+              JOIN (
+                    SELECT application_id, MAX(id) AS mid
+                      FROM audit_logs
+                     WHERE (new_value LIKE '%Verified%' OR new_value LIKE '%Approved%')
+                       AND admin_email IS NOT NULL AND admin_email <> '' AND admin_email <> 'unknown'
+                  GROUP BY application_id
+                   ) lk ON lk.application_id = al.application_id AND lk.mid = al.id
+           ) src ON src.application_id = ba.id
+       SET ba.approved_by = src.admin_email
+     WHERE (ba.approved_by IS NULL OR ba.approved_by = '')
+       AND LOWER(ba.status) IN ('approved','verified')
+");
+
+/* email → username lookup (users.email/username are KMS-encrypted, so we
+   decrypt in PHP and key by lowercased email). Used to show the approver's name. */
+$__approverMap = [];
+$__ures = @mysqli_query($mysqli, "SELECT username, email FROM users");
+if ($__ures) {
+    while ($__u = mysqli_fetch_assoc($__ures)) {
+        $__em = strtolower(trim((string) safe($__u['email'] ?? '')));
+        if ($__em !== '') $__approverMap[$__em] = trim((string) safe($__u['username'] ?? ''));
+    }
+    mysqli_free_result($__ures);
+}
+
 /* verification view ka SQL filter (sirf checker-passed rows) */
 $__verifWhere   = ($__isVerifView && $__chkColExists) ? " AND checker_status = 'passed' "    : ($__isVerifView ? " AND 1=0 " : "");
 $__verifWhereBa = ($__isVerifView && $__chkColExists) ? " AND ba.checker_status = 'passed' " : ($__isVerifView ? " AND 1=0 " : "");
@@ -1228,6 +1273,7 @@ if (isset($_SESSION['user'])) {
 									<th>Business Name</th>
 									<th>Signatory</th>
 									<th>Status</th>
+									<th>Approved By</th>
 									<th>PG Create</th>
 									<th>Merchant on PG</th>
 									<th>Flag</th>
@@ -1370,6 +1416,25 @@ if (isset($_SESSION['user'])) {
 												data-at="<?= $finalAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($finalAt)), ENT_QUOTES) : '' ?>">
 												<i class="bx bx-message-square-detail"></i> Submit Resp
 											</button>
+											<?php endif; ?>
+										</td>
+
+										<td>
+											<?php
+												$abEmail = trim((string)($row['approved_by'] ?? ''));
+												$abName  = $abEmail !== '' ? ($__approverMap[strtolower($abEmail)] ?? '') : '';
+											?>
+											<?php if ($abEmail !== '' || $abName !== ''): ?>
+												<div style="display:flex;flex-direction:column;line-height:1.3">
+													<?php if ($abName !== ''): ?>
+														<span style="font-weight:700;font-size:12px;color:#0f172a"><?= htmlspecialchars($abName) ?></span>
+													<?php endif; ?>
+													<?php if ($abEmail !== ''): ?>
+														<span style="font-size:10.5px;color:#64748b;font-family:ui-monospace,monospace" title="<?= htmlspecialchars($abEmail, ENT_QUOTES) ?>"><?= htmlspecialchars($abEmail) ?></span>
+													<?php endif; ?>
+												</div>
+											<?php else: ?>
+												<span class="text-muted">—</span>
 											<?php endif; ?>
 										</td>
 
