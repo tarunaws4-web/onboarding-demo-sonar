@@ -41,9 +41,15 @@ try {
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../auth/kms/kms_config.php';
 require_once __DIR__ . '/../auth/kms/kms_helper.php';
+require_once __DIR__ . '/../auth/aws_config.php';   /* $s3 + $bucket for S3 health check */
 require_once __DIR__ . '/../audit/audit_helper.php';
 require_once __DIR__ . '/../lib/permissions_helper.php';
 require_once __DIR__ . '/../lib/health_check_helper.php';
+
+/* aws_config.php sets $s3 / $bucket in this scope — expose to the helper via globals */
+if (isset($s3))     $GLOBALS['s3']     = $s3;
+if (isset($bucket)) $GLOBALS['bucket'] = $bucket;
+
 perm_ensure_schema();
 hc_ensure_schema($mysqli);
 
