@@ -202,7 +202,7 @@ if (!function_exists('hc_ensure_schema')) {
         $finishedAt = date('Y-m-d H:i:s');
         if ($runId === '') $runId = bin2hex(random_bytes(8));
 
-        hc_save_result($mysqli, $runId, $key, $result['status'], $result['message'],
+        $savedId = hc_save_result($mysqli, $runId, $key, $result['status'], $result['message'],
                        $result['details'], $durMs, $actor, $runKind, $startedAt, $finishedAt);
 
         return [
@@ -213,6 +213,8 @@ if (!function_exists('hc_ensure_schema')) {
             'details'     => $result['details'],
             'finished_at' => $finishedAt,
             'run_id'      => $runId,
+            'row_id'      => $savedId,   /* new health_check_log.id — for Details lookup */
+            'id'          => $savedId,
         ];
     }
 
@@ -230,7 +232,7 @@ if (!function_exists('hc_ensure_schema')) {
        then INSERT the latest. No history table sprawl. */
     function hc_save_result(mysqli $mysqli, string $runId, string $component, string $status,
                             string $message, $details, int $durMs, string $actor, string $kind,
-                            string $startedAt, string $finishedAt) {
+                            string $startedAt, string $finishedAt): int {
         try {
             $detailsJson = is_string($details) ? $details : json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $encDetails  = function_exists('encryptData') ? encryptData($detailsJson) : $detailsJson;
@@ -246,14 +248,16 @@ if (!function_exists('hc_ensure_schema')) {
                      started_at, finished_at, actor, details_encrypted)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
-            if (!$st) return;
+            if (!$st) return 0;
             /* 10 params: 5 strings, 1 int, 4 strings → "sssssissss" (no spaces) */
             $st->bind_param("sssssissss",
                 $runId, $kind, $component, $status, $message,
                 $durMs, $startedAt, $finishedAt, $actor, $encDetails);
             $st->execute();
+            $newId = (int) $st->insert_id;
             $st->close();
-        } catch (\Throwable $e) { error_log('[hc_save_result] ' . $e->getMessage()); }
+            return $newId;
+        } catch (\Throwable $e) { error_log('[hc_save_result] ' . $e->getMessage()); return 0; }
     }
 
     /* ---------- recent summary (latest row per component) ---------- */
@@ -562,6 +566,15 @@ if (!function_exists('hc_ensure_schema')) {
         return $r;
     }
 
+    /* Normalise a DOB to DD-MM-YYYY (DigiO-accepted); '' if blank/unparseable. */
+    function _hc_norm_dob(string $dob): string {
+        $dob = trim($dob);
+        if ($dob === '') return '';
+        $ts = strtotime($dob);
+        if ($ts === false) return '';
+        return date('d-m-Y', $ts);
+    }
+
     /* PEP — mirrors the PEP screening block in ajax/kyc/fetch_kyc.php. */
     function _hc_check_pep(mysqli $mysqli): array {
         $name = strtoupper(trim(hc_cfg_get($mysqli, 'hc_pep_name')));
@@ -576,6 +589,17 @@ if (!function_exists('hc_ensure_schema')) {
         $base = (string)($_ENV['DIGIO_BASE_URL'] ?? '');
         if ($base === '') return ['status' => 'fail', 'message' => 'DIGIO_BASE_URL env missing', 'details' => []];
 
+        /* DigiO validates date format strictly — only send dob if it looks
+           like a real date; an empty / malformed dob → 400. So omit unless valid. */
+        $userDetails = [
+            'client_id'   => 'hc-' . time() . random_int(100, 999),
+            'name'        => $name,
+            'pan'         => $pan,
+            'nationality' => 'INDIA',
+        ];
+        $dobNorm = _hc_norm_dob($dob);
+        if ($dobNorm !== '') $userDetails['dob'] = $dobNorm;
+
         $payload = json_encode([
             'screening_mode'     => 'SCREENING',
             'screening_settings' => [
@@ -586,14 +610,7 @@ if (!function_exists('hc_ensure_schema')) {
                 'response_mode'     => 'DETAILED',
                 'cut_off_threshold' => 20,
             ],
-            'user_details' => [
-                'client_id'   => 'hc-' . time() . random_int(100, 999),
-                'name'        => $name,
-                'pan'         => $pan,
-                'dob'         => $dob,
-                'gender'      => '',
-                'nationality' => 'INDIA',
-            ],
+            'user_details'  => $userDetails,
             'rules'         => [],
             'screeningtype' => 'SCREEN_AND_RAISE_ALERT',
         ]);
@@ -652,7 +669,7 @@ if (!function_exists('hc_ensure_schema')) {
             'duration_s'      => $dur,
             'content_type'    => $ctype,
             'request_body'    => $jsonBody,
-            'response_body'   => mb_strimwidth((string)$resp, 0, 1600, '…'),
+            'response_body'   => mb_strimwidth((string)$resp, 0, 12000, '… [truncated]'),
             'response_parsed' => is_array($parsed) ? $parsed : null,
         ];
         if ($err !== '' && $code === 0) return ['status' => 'fail', 'message' => "Network error: $err", 'details' => $det];
@@ -706,7 +723,7 @@ if (!function_exists('hc_ensure_schema')) {
             'duration_s'      => $dur,
             'content_type'    => $ctype,
             'request_body'    => $jsonBody,
-            'response_body'   => mb_strimwidth((string)$resp, 0, 1200, '…'),
+            'response_body'   => mb_strimwidth((string)$resp, 0, 12000, '… [truncated]'),
             'response_parsed' => is_array($parsed) ? $parsed : null,
         ];
         if ($err !== '' && $code === 0) return ['status' => 'fail', 'message' => "Network error: $err", 'details' => $det];
@@ -762,7 +779,7 @@ if (!function_exists('hc_ensure_schema')) {
             return ['status' => 'fail', 'message' => 'Network error: ' . $err,
                     'details' => ['url' => $url, 'duration_s' => $dur]];
         }
-        $shortBody = mb_strimwidth((string)$resp, 0, 600, '…');
+        $shortBody = mb_strimwidth((string)$resp, 0, 12000, '… [truncated]');
         $parsed    = json_decode((string)$resp, true);
 
         $payload = [
@@ -822,6 +839,18 @@ if (!function_exists('hc_ensure_schema')) {
                     'details' => ['payload_raw' => mb_strimwidth($jsonPayload, 0, 300, '…')]];
         }
 
+        /* ── type-normalise known PG fields so a hand-typed test JSON
+              doesn't fail on type validation (is_prepaid boolean,
+              service_slugs int[]) ── */
+        if (array_key_exists('is_prepaid', $arr)) {
+            $v = $arr['is_prepaid'];
+            $arr['is_prepaid'] = ($v === true || $v === 1 || $v === '1'
+                || (is_string($v) && strtolower(trim($v)) === 'true'));
+        }
+        if (isset($arr['service_slugs']) && is_array($arr['service_slugs'])) {
+            $arr['service_slugs'] = array_values(array_map('intval', $arr['service_slugs']));
+        }
+
         try {
             $result = $kmsClient->generateDataKey(['KeyId' => $KMS_KEY_ID, 'KeySpec' => 'AES_256']);
             $plainKey     = $result['Plaintext'];
@@ -874,7 +903,7 @@ if (!function_exists('hc_ensure_schema')) {
             'duration_s'      => $dur,
             'content_type'    => $ctype,
             'request_payload' => $maskedReq,
-            'response_body'   => mb_strimwidth((string)$resp, 0, 1600, '…'),
+            'response_body'   => mb_strimwidth((string)$resp, 0, 12000, '… [truncated]'),
             'response_parsed' => is_array($parsed) ? $parsed : null,
         ];
         if ($err !== '' && $code === 0) return ['status' => 'fail', 'message' => "Network error: $err", 'details' => $det];
@@ -987,7 +1016,7 @@ if (!function_exists('hc_ensure_schema')) {
             'http_code'       => $code,
             'duration_s'      => $dur,
             'content_type'    => $ctype,
-            'response_body'   => mb_strimwidth((string)$resp, 0, 1200, '…'),
+            'response_body'   => mb_strimwidth((string)$resp, 0, 12000, '… [truncated]'),
             'response_parsed' => is_array($parsed) ? $parsed : null,
         ];
 

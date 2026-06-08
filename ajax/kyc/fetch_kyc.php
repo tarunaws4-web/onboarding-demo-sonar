@@ -347,6 +347,20 @@ try {
     /* short-circuit if essential fields empty */
     if ($pepName !== '' && $pepPan !== '') {
 
+        /* DigiO rejects empty/badly-formatted dates → normalise to DD-MM-YYYY
+           and only include dob/gender when present. */
+        $pepDobTs   = $pepDob !== '' ? strtotime($pepDob) : false;
+        $pepDobNorm = $pepDobTs !== false ? date('d-m-Y', $pepDobTs) : '';
+
+        $pepUserDetails = [
+            "client_id"   => $pepClientId,
+            "name"        => $pepName,
+            "pan"         => $pepPan,
+            "nationality" => "INDIA",
+        ];
+        if ($pepDobNorm !== '')        $pepUserDetails["dob"]    = $pepDobNorm;
+        if (trim($pepGender) !== '')   $pepUserDetails["gender"] = $pepGender;
+
         $pepPayload = [
             "screening_mode" => "SCREENING",
             "screening_settings" => [
@@ -357,14 +371,7 @@ try {
                 "response_mode"     => "DETAILED",
                 "cut_off_threshold" => 20
             ],
-            "user_details" => [
-                "client_id"   => $pepClientId,
-                "name"        => $pepName,
-                "pan"         => $pepPan,
-                "dob"         => $pepDob,
-                "gender"      => $pepGender,
-                "nationality" => "INDIA"
-            ],
+            "user_details" => $pepUserDetails,
             "rules" => [],
             "screeningtype" => "SCREEN_AND_RAISE_ALERT"
         ];

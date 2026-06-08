@@ -360,11 +360,10 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--hs-bg)
         msg.textContent = r.message || '(no message)';
         meta.innerHTML = '<span>Last run: <b>' + fmtNow() + '</b></span>'
                        + (r.duration_ms != null ? '<span>Took: <b>' + r.duration_ms + ' ms</b></span>' : '');
-        if (det && r.run_id) {
-            /* row id will become visible only on next page reload — instead store
-               component key so details fetch can be done from summary lookup. */
-            det.disabled = false;
-            det.dataset.componentKey = card.dataset.component;
+        if (det) {
+            /* re-check returns the freshly-saved row id → Details works immediately */
+            if (r.row_id) det.dataset.rowId = r.row_id;
+            det.disabled = !r.row_id;
         }
     }
 
