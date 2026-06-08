@@ -2278,7 +2278,7 @@ if ($application_id != '') {
                             <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
                         <?php else: ?>
                             <i class='bx bx-cloud-upload upico'></i>
-                            <div class="xdf-dt"><b>Click to upload</b> or drag &amp; drop<span class="sm">PDF, JPG or PNG · max 10 MB</span></div>
+                            <div class="xdf-dt"><b>Click to upload</b> or drag &amp; drop<span class="sm">PDF, JPG or PNG · max 5 MB</span></div>
                             <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>" style="display:none"></span>
                             <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
                         <?php endif; ?>
@@ -2334,6 +2334,10 @@ if ($application_id != '') {
         function uploadDoc(id, file, drop) {
             const msg = document.querySelector('.xdf-msg[data-docid="' + id + '"]');
             const fn  = drop.querySelector('.xdf-fname');
+            if (file.size > 5 * 1024 * 1024) {
+                msg.style.color = '#b91c1c'; msg.textContent = 'File too large — max 5 MB';
+                return;
+            }
             const ico = drop.querySelector('.upico'); const dt = drop.querySelector('.xdf-dt');
             if (ico) ico.style.display = 'none';
             if (dt) dt.style.display = 'none';

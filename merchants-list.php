@@ -217,7 +217,7 @@ if (isset($_SESSION['user'])) {
 	/* ================= TABLE ================= */
 	.table {
 		border-collapse: separate;
-		border-spacing: 0 8px;
+		border-spacing: 0 5px;
 	}
 
 	.table tbody tr {
@@ -352,7 +352,15 @@ if (isset($_SESSION['user'])) {
 		padding: 10px 8px;
 		white-space: nowrap;
 	}
-	.merchant-compact-table td { padding: 8px; vertical-align: middle; }
+	.merchant-compact-table td { padding: 6px 8px; vertical-align: middle; }
+	/* ── compact PG cells so rows stay short & more rows fit ── */
+	.merchant-compact-table .appg-cell { gap: 3px; }
+	.merchant-compact-table .appg-push { padding: 3px 8px; font-size: 10px; }
+	.merchant-compact-table .appg-pill { padding: 2px 8px; font-size: 10px; }
+	.merchant-compact-table .appg-sub  { font-size: 9px; }
+	.merchant-compact-table .appg-eye  { width: 20px; height: 20px; font-size: 12px; }
+	.merchant-compact-table .step-pill { margin-top: 2px; }
+	.merchant-compact-table .action-group { gap: 4px; }
 	.merchant-compact-table .truncate-text { max-width: 160px; }
 	.merchant-compact-table .comment-cell { max-width: 150px; font-size: 12px; }
 	.status-badge { font-size: 11px; padding: 5px 9px; }
@@ -1447,7 +1455,8 @@ if (isset($_SESSION['user'])) {
 															<i class="bx bx-show"></i>
 														</button>
 													<?php endif; ?>
-												</div>
+												<?php if ($pgMerchantId !== ''): ?><span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:1px 7px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700" title="PG Merchant ID"><i class="bx bx-id-card" style="font-size:11px"></i><?= htmlspecialchars($pgMerchantId) ?></span><?php endif; ?>
+										</div>
 												<?php if ($monPgAt): ?>
 													<span class="appg-sub"><?= date('d M, h:i A', strtotime($monPgAt)) ?></span>
 												<?php endif; ?>
@@ -1460,13 +1469,6 @@ if (isset($_SESSION['user'])) {
 														<?= $__isVerified ? '' : 'disabled' ?>>
 													<i class='bx bx-upload'></i> <?= $pgMerchantId !== '' ? 'Re-push' : 'Push to PG' ?>
 												</button>
-												<?php if ($pgMerchantId !== ''): ?>
-													<span style="display:inline-flex;align-items:center;gap:4px;margin-top:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:3px 9px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700"
-														title="Merchant ID assigned by PG side">
-														<i class="bx bx-id-card" style="font-size:13px"></i>
-														<?= htmlspecialchars($pgMerchantId) ?>
-													</span>
-												<?php endif; ?>
 											</div>
 										</td>
 

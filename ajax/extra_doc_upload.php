@@ -56,6 +56,11 @@ if (!in_array($ext, ['pdf','jpg','jpeg','png','webp'], true)) {
     echo json_encode(['status' => 'error', 'message' => 'Only PDF / JPG / PNG / WEBP allowed']);
     exit;
 }
+/* max 5 MB */
+if ((int)($_FILES['file']['size'] ?? 0) > 5 * 1024 * 1024) {
+    echo json_encode(['status' => 'error', 'message' => 'File too large — max 5 MB']);
+    exit;
+}
 
 $uploadDir = __DIR__ . "/../uploads/";
 if (!is_dir($uploadDir)) { @mkdir($uploadDir, 0775, true); }
