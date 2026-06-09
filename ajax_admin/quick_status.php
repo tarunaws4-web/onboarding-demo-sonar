@@ -228,6 +228,35 @@ try {
         error_log('[quick_status audit] ' . $e->getMessage());
     }
 
+    /* 📩 Successful-KYC SMS — fire the SAME onboarding SMS as ajax/final_submit.php,
+       but at the moment the status flips to "Verified" (transition only).
+       Gated by the same admin setting. Never breaks the status response. */
+    try {
+        $newStatus = strtolower((string)($payload['status'] ?? ''));
+        $oldStatus = strtolower((string)($cur['status'] ?? ''));
+        if ($newStatus === 'verified' && $oldStatus !== 'verified') {
+            require_once __DIR__ . '/../lib/settings_helper.php';
+            if (function_exists('setting_is_on') ? setting_is_on('successful_kyc_sms_enabled') : true) {
+                $sg = $mysqli->prepare("SELECT number, fullname FROM business_applications WHERE id = ? LIMIT 1");
+                if ($sg) {
+                    $sg->bind_param("s", $application_id);
+                    $sg->execute();
+                    $smsRow = $sg->get_result()->fetch_assoc();
+                    $sg->close();
+                    if ($smsRow) {
+                        $GLOBALS['FAST2SMS'] = $_ENV['FAST2SMS'] ?? ($GLOBALS['FAST2SMS'] ?? '');
+                        require_once __DIR__ . '/../ajax/send_onboarding_sms.php';
+                        if (function_exists('sendOnboardingSMS')) {
+                            sendOnboardingSMS($smsRow['number'] ?? '', $smsRow['fullname'] ?? '');
+                        }
+                    }
+                }
+            }
+        }
+    } catch (\Throwable $e) {
+        error_log('[quick_status verify-sms] ' . $e->getMessage());
+    }
+
     echo json_encode([
         'status'         => 'success',
         'message'        => 'Status updated.',

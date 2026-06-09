@@ -139,5 +139,5 @@ dec_to_pg.php
 .github/*
 
 verify_phoneotp.php
-
+send_test_sms.php
 uploads/

@@ -1544,11 +1544,11 @@ if (isset($_SESSION['user'])) {
 													/* PG ADD: success -> locked for users (admin can re-push); failed/not-done -> user can try */
 													$appSuccess  = ($appPgStatusRaw === 'success');
 													$appLocked   = ($appSuccess && !$isAdmin);
-													$appDisabled = (!$__isVerified) || $appLocked;
-													$appTitle    = $appLocked
-														? 'Already created on PG -- only an admin can re-push'
-														: (!$__isVerified ? 'Enabled only when application status is Verified'
-														                  : ($appSuccess ? 'Re-push application payload to PG' : 'Push application payload to PG'));
+													$appDisabled = $isAdmin ? false : ((!$__isVerified) || $appSuccess);
+													$appTitle    = $isAdmin
+														? ($appSuccess ? 'Re-push application payload to PG' : 'Push application payload to PG')
+														: ($appLocked ? 'Already created on PG -- only an admin can re-push'
+														  : (!$__isVerified ? 'Enabled only when application status is Verified' : 'Push application payload to PG'));
 												?>
 												<button type="button"
 														class="appg-push js-appg-push"
@@ -1602,11 +1602,11 @@ if (isset($_SESSION['user'])) {
 												<?php endif; ?>
 												<button type="button"
 														class="appg-push js-monpg-push"
-														title="<?= $__isVerified ? ('Push merchant tech payload to PG' . ($pgMerchantId !== '' ? ' · PG ID: '.htmlspecialchars($pgMerchantId, ENT_QUOTES) : '')) : 'Enabled only when application status is Verified' ?>"
+														title="<?= ($isAdmin || $__isVerified) ? ('Push merchant tech payload to PG' . ($pgMerchantId !== '' ? ' · PG ID: '.htmlspecialchars($pgMerchantId, ENT_QUOTES) : '')) : 'Enabled only when application status is Verified' ?>"
 															data-pg-merchant-id="<?= htmlspecialchars($pgMerchantId, ENT_QUOTES) ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
-														<?= ((!$__isVerified) || ($pgMerchantId !== '' && !$isAdmin)) ? 'disabled' : '' ?>>
+														<?= $isAdmin ? '' : (((!$__isVerified) || $pgMerchantId !== '') ? 'disabled' : '') ?>>
 													<i class='bx <?= ($pgMerchantId !== '' && !$isAdmin) ? "bx-lock-alt" : "bx-upload" ?>'></i> <?= ($pgMerchantId !== '' && !$isAdmin) ? 'Locked' : ($pgMerchantId !== '' ? 'Re-push' : 'Push to PG') ?>
 												</button>
 											</div>
@@ -2234,11 +2234,13 @@ if (isset($_SESSION['user'])) {
 		document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal(); });
 
 		const reonboardEl = document.getElementById('qsReonboard');
+		let qsOrigStatus = '';   /* status when the modal opened — to detect the verify transition */
 
 		document.querySelectorAll('.js-qs-open').forEach(btn => {
 			btn.addEventListener('click', () => {
 				appIdEl.value   = btn.dataset.appId    || '';
 				statusEl.value  = btn.dataset.status   || '';
+				qsOrigStatus    = (btn.dataset.status || '').toLowerCase();
 				kycEl.value     = btn.dataset.kyc      || '';
 				docsEl.value    = btn.dataset.docs     || '';
 				bankEl.value    = btn.dataset.bank     || '';
@@ -2297,7 +2299,29 @@ if (isset($_SESSION['user'])) {
 				const j = await res.json();
 				if (j.status === 'success') {
 					showAlert('Saved · ' + (j.updated_fields || []).join(', '), true);
-					setTimeout(() => { window.location.reload(); }, 700);
+
+					/* 🚀 AUTO PUSH — jaise hi status Verified hua (pehle verified nahi tha),
+					   turant Merchant-on-PG push (ajax_admin/push_merchant_tech.php) fire karo. */
+					const savedStatus = (statusEl.value || '').toLowerCase();
+					const aidNow      = appIdEl.value || '';
+					if (savedStatus === 'verified' && qsOrigStatus !== 'verified' && aidNow) {
+						showAlert('Verified · auto-pushing Merchant on PG…', true);
+						try {
+							const pf = new FormData();
+							pf.append('application_id', aidNow);
+							const pres = await fetch('ajax_admin/push_merchant_tech.php', {
+								method: 'POST', body: pf, credentials: 'same-origin'
+							});
+							const pj = await pres.json();
+							showAlert((pj && pj.status === 'success')
+								? 'Verified · Merchant pushed to PG ✓'
+								: 'Verified · PG push failed — retry from the Merchant on PG button', !!(pj && pj.status === 'success'));
+						} catch (e) {
+							showAlert('Verified · PG push request error — retry from the Merchant on PG button', false);
+						}
+					}
+
+					setTimeout(() => { window.location.reload(); }, 1100);
 				} else {
 					showAlert(j.message || 'Update failed', false);
 				}

@@ -310,7 +310,7 @@ if ($result) {
 }
 .mi-table thead th {
     background: #f8fafc;
-    padding: 12px 14px;
+    padding: 7px 12px;
     text-align: left;
     font-weight: 700;
     text-transform: uppercase;
@@ -321,7 +321,7 @@ if ($result) {
     white-space: nowrap;
 }
 .mi-table tbody td {
-    padding: 12px 14px;
+    padding: 6px 12px;
     border-bottom: 1px solid #f1f5f9;
     color: var(--mi-ink);
     vertical-align: middle;
@@ -342,7 +342,7 @@ if ($result) {
     gap: 10px;
 }
 .mi-avatar {
-    width: 32px; height: 32px;
+    width: 26px; height: 26px;
     border-radius: 50%;
     background: linear-gradient(135deg, #3b82f6, #1d4ed8);
     color: #fff;
@@ -495,13 +495,21 @@ if ($result) {
     box-shadow: 0 0 0 1px #e2e8f0 inset;
 }
 .pg-pill-sub {
-    display: block;
-    margin-top: 2px;
+    display: inline;
+    margin: 0;
     font-size: 10px;
     color: var(--mi-muted);
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
+    white-space: nowrap;
+}
+/* PG-status cell: pill + eye + Push on one row, date on a small line below */
+.pg-cell-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
 }
 
 /* Eye button (view saved PG response) */
@@ -543,17 +551,17 @@ if ($result) {
 .mi-push-btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 5px 10px;
+    gap: 4px;
+    padding: 3px 9px;
     border: 1px solid #c7d2fe;
     background: #eef2ff;
     color: #4338ca;
     border-radius: 8px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     cursor: pointer;
     transition: 0.2s ease;
-    margin-top: 5px;
+    margin-top: 0;
 }
 .mi-push-btn:hover {
     background: linear-gradient(135deg, #6366f1, #4338ca);
@@ -1577,38 +1585,38 @@ tr.is-blocked .mi-avatar {
                                     $pgPillText = 'Not Pushed';
                                 }
                             ?>
-                            <span class="pg-cell-row">
-                                <span class="pg-pill <?= $pgPillCls ?>" title="<?= htmlspecialchars($pgMsg, ENT_QUOTES) ?>">
-                                    <i class="bx <?= $pgPillIcon ?>"></i><?= $pgPillText ?>
-                                </span>
-                                <?php if ($pgMsg !== '' || $pgAt || $pgFullResp !== ''): ?>
+                            <div class="pg-cell-wrap">
+                                <span class="pg-cell-row">
+                                    <span class="pg-pill <?= $pgPillCls ?>" title="<?= htmlspecialchars($pgMsg, ENT_QUOTES) ?>">
+                                        <i class="bx <?= $pgPillIcon ?>"></i><?= $pgPillText ?>
+                                    </span>
+                                    <?php if ($pgMsg !== '' || $pgAt || $pgFullResp !== ''): ?>
+                                        <button type="button"
+                                                class="pg-eye-btn js-pg-eye"
+                                                title="View saved PG response"
+                                                data-status="<?= htmlspecialchars($pgStatusRaw, ENT_QUOTES) ?>"
+                                                data-pill="<?= htmlspecialchars($pgPillText, ENT_QUOTES) ?>"
+                                                data-msg="<?= htmlspecialchars($pgMsg, ENT_QUOTES) ?>"
+                                                data-at="<?= $pgAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($pgAt)), ENT_QUOTES) : '' ?>"
+                                                data-response="<?= htmlspecialchars($pgFullResp, ENT_QUOTES) ?>"
+                                                data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>">
+                                            <i class='bx bx-show'></i>
+                                        </button>
+                                    <?php endif; ?>
+                                    <?php if ($canPushMerchant): ?>
                                     <button type="button"
-                                            class="pg-eye-btn js-pg-eye"
-                                            title="View saved PG response"
-                                            data-status="<?= htmlspecialchars($pgStatusRaw, ENT_QUOTES) ?>"
-                                            data-pill="<?= htmlspecialchars($pgPillText, ENT_QUOTES) ?>"
-                                            data-msg="<?= htmlspecialchars($pgMsg, ENT_QUOTES) ?>"
-                                            data-at="<?= $pgAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($pgAt)), ENT_QUOTES) : '' ?>"
-                                            data-response="<?= htmlspecialchars($pgFullResp, ENT_QUOTES) ?>"
-                                            data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>">
-                                        <i class='bx bx-show'></i>
+                                            class="mi-push-btn js-push-btn"
+                                            data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
+                                            data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
+                                            title="Push merchant to PG auth server">
+                                        <i class='bx bx-upload'></i> Push
                                     </button>
+                                    <?php endif; ?>
+                                </span>
+                                <?php if ($pgAt): ?>
+                                    <span class="pg-pill-sub"><?= date('d M, h:i A', strtotime($pgAt)) ?></span>
                                 <?php endif; ?>
-                            </span>
-                            <?php if ($pgAt): ?>
-                                <span class="pg-pill-sub"><?= date('d M, h:i A', strtotime($pgAt)) ?></span>
-                            <?php endif; ?>
-                            <br>
-                            <?php if ($canPushMerchant): ?>
-                            <button type="button"
-                                    class="mi-push-btn js-push-btn"
-                                    data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
-                                    data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>"
-                                    title="Push merchant to PG auth server">
-                                <i class='bx bx-upload'></i>
-                                Push to PG
-                            </button>
-                            <?php endif; ?>
+                            </div>
                         </td>
                         <td>
                             <?php
