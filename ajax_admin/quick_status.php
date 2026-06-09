@@ -17,6 +17,7 @@
  * ============================================================================ */
 
 session_start();
+date_default_timezone_set('Asia/Kolkata');   /* IST — so approved_at matches real local time */
 header('Content-Type: application/json');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
@@ -248,6 +249,13 @@ try {
         $before = [];
         $after  = [];
         foreach ($payload as $col => $val) {
+            /* approved_by is stored ENCRYPTED in the DB, but the audit log must
+               stay human-readable — log the plaintext email, not the envelope. */
+            if ($col === 'approved_by') {
+                $after[$col]  = $adminEmail;
+                $before[$col] = '';
+                continue;
+            }
             $before[$col] = (string)($cur[$col] ?? '');
             $after[$col]  = (string) $val;
         }
@@ -269,30 +277,56 @@ try {
         error_log('[quick_status audit] ' . $e->getMessage());
     }
 
-    /* 📩 Successful-KYC SMS — fire the SAME onboarding SMS as ajax/final_submit.php,
-       but at the moment the status flips to "Verified" (transition only).
-       Gated by the same admin setting. Never breaks the status response. */
+    /* 📩 Onboarding SMS — fire the SAME onboarding SMS as ajax/final_submit.php,
+       at the moment the status flips to "Verified" (transition only).
+       Logs the attempt to audit_logs so we can see WHY it did/didn't send.
+       Never breaks the status response. */
     try {
         $newStatus = strtolower((string)($payload['status'] ?? ''));
         $oldStatus = strtolower((string)($cur['status'] ?? ''));
         if ($newStatus === 'verified' && $oldStatus !== 'verified') {
-            require_once __DIR__ . '/../lib/settings_helper.php';
-            if (function_exists('setting_is_on') ? setting_is_on('successful_kyc_sms_enabled') : true) {
-                $sg = $mysqli->prepare("SELECT number, fullname FROM business_applications WHERE id = ? LIMIT 1");
-                if ($sg) {
-                    $sg->bind_param("s", $application_id);
-                    $sg->execute();
-                    $smsRow = $sg->get_result()->fetch_assoc();
-                    $sg->close();
-                    if ($smsRow) {
-                        $GLOBALS['FAST2SMS'] = $_ENV['FAST2SMS'] ?? ($GLOBALS['FAST2SMS'] ?? '');
-                        require_once __DIR__ . '/../ajax/send_onboarding_sms.php';
-                        if (function_exists('sendOnboardingSMS')) {
-                            sendOnboardingSMS($smsRow['number'] ?? '', $smsRow['fullname'] ?? '');
-                        }
-                    }
+            $GLOBALS['FAST2SMS'] = $_ENV['FAST2SMS'] ?? ($GLOBALS['FAST2SMS'] ?? '');
+            require_once __DIR__ . '/../ajax/send_onboarding_sms.php';
+
+            /* phone: prefer business_applications.number, fall back to merchant_info.phone */
+            $sg = $mysqli->prepare("
+                SELECT ba.number AS bnum, ba.fullname AS bname, mi.phone AS mphone
+                  FROM business_applications ba
+                  LEFT JOIN merchant_info mi ON mi.application_id = ba.id
+                 WHERE ba.id = ? LIMIT 1");
+            $smsNote = 'not attempted';
+            if ($sg) {
+                $sg->bind_param("s", $application_id);
+                $sg->execute();
+                $smsRow = $sg->get_result()->fetch_assoc();
+                $sg->close();
+
+                $dec = function ($v) {
+                    if (function_exists('decryptValue')) return trim((string) decryptValue($v));
+                    if (function_exists('decryptData'))  return trim((string) decryptData($v));
+                    return trim((string) $v);
+                };
+                $phone = $dec($smsRow['bnum'] ?? '');
+                if ($phone === '') $phone = $dec($smsRow['mphone'] ?? '');
+                $phone = preg_replace('/\D+/', '', $phone);
+                $name  = $dec($smsRow['bname'] ?? '');
+                if ($name === '') $name = 'Merchant';
+
+                if ($phone === '') {
+                    $smsNote = 'skipped — no phone on application/merchant';
+                } elseif (($_ENV['FAST2SMS'] ?? '') === '' || ($_ENV['FAST_SMS_URL'] ?? '') === '') {
+                    $smsNote = 'skipped — FAST2SMS env missing';
+                } elseif (function_exists('sendOnboardingSMS')) {
+                    $resp = sendOnboardingSMS($phone, $name);
+                    $smsNote = 'sent to ' . $phone . ' · gateway: ' . (is_string($resp) ? mb_strimwidth($resp, 0, 300, '…') : json_encode($resp));
+                } else {
+                    $smsNote = 'skipped — sendOnboardingSMS() missing';
                 }
             }
+            try {
+                createAuditLog($mysqli, $application_id, $adminEmail, 'VERIFY_SMS',
+                    'business_applications', $application_id, '', $smsNote);
+            } catch (\Throwable $e2) { error_log('[verify-sms audit] ' . $e2->getMessage()); }
         }
     } catch (\Throwable $e) {
         error_log('[quick_status verify-sms] ' . $e->getMessage());

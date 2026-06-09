@@ -1374,6 +1374,8 @@ if (isset($_SESSION['user'])) {
 									$flagRaw = strtolower(trim(isset($row['merchant_flag']) ? $row['merchant_flag'] : ''));
 									if ($flagRaw === 'pushed') {
 										$flagBadge = '<span class="flag-pill flag-pushed" title="Pushed to PG">✓ Pushed</span>';
+									} elseif ($flagRaw === 'pass') {
+										$flagBadge = '<span class="flag-pill flag-pushed" title="Checker passed the flag">✓ Pass</span>';
 									} elseif ($flagRaw === 'flagged') {
 										$flagBadge = '<span class="flag-pill flag-flagged" title="Flagged — needs review">⚠ Flagged</span>';
 									} else {
@@ -3369,6 +3371,16 @@ if (isset($_SESSION['user'])) {
                 Quickly mark each item. <b>OK</b> = verified fine, <b>Issue</b> = problem found, <b>N/A</b> = not applicable.
             </div>
             <div id="ckrChecklist" class="ckr-checklist"></div>
+
+            <!-- 🚩 FLAG decision — sets the FLAG column -->
+            <div class="ckr-ci ckr-flag-row">
+                <span class="lbl">Flag <small style="color:#94a3b8;font-weight:600">(FLAG column)</small></span>
+                <span class="ckr-seg ckr-flagseg" id="ckrFlagSeg">
+                    <button type="button" data-v="pass">Pass</button>
+                    <button type="button" data-v="flag">Flag</button>
+                </span>
+            </div>
+
             <label style="margin-top:14px">Comment (optional)</label>
             <textarea id="ckrComment" maxlength="500" placeholder="Anything extra for the maker… (optional)"></textarea>
             <div class="ckr-warn">
@@ -3393,6 +3405,16 @@ if (isset($_SESSION['user'])) {
     const go   = document.getElementById('ckrGo');
     const clEl = document.getElementById('ckrChecklist');
     let curApp = '', curBtn = null, checklist = {};
+    let flagChoice = '';
+    const flagSeg = document.getElementById('ckrFlagSeg');
+    if (flagSeg) {
+        flagSeg.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+            flagChoice = btn.dataset.v;
+            flagSeg.querySelectorAll('button').forEach(b2 => b2.className = '');
+            btn.className = (flagChoice === 'flag') ? 'on-issue' : 'on-ok';
+            refreshGo();
+        }));
+    }
 
     /* checklist items — keep concise; checker just taps OK/Issue/NA */
     const ITEMS = [
@@ -3426,7 +3448,7 @@ if (isset($_SESSION['user'])) {
         });
     }
     function refreshGo() {
-        const allSet = ITEMS.every(([k]) => checklist[k]);
+        const allSet = ITEMS.every(([k]) => checklist[k]) && !!flagChoice;
         go.disabled = !allSet;
         if (allSet) err.textContent = '';
     }
@@ -3438,6 +3460,8 @@ if (isset($_SESSION['user'])) {
             sub.textContent = 'App #' + curApp + (b.dataset.biz ? ' · ' + b.dataset.biz : '');
             cmt.value = ''; err.textContent = '';
             buildChecklist();
+            flagChoice = '';
+            if (flagSeg) flagSeg.querySelectorAll('button').forEach(b2 => b2.className = '');
             go.disabled = true; go.innerHTML = 'Continue — Final Pass';
             ov.classList.add('open');
         }));
@@ -3449,8 +3473,8 @@ if (isset($_SESSION['user'])) {
 
     go.addEventListener('click', () => {
         if (!curApp) return;
-        if (!ITEMS.every(([k]) => checklist[k])) {
-            err.textContent = 'Please mark every item (OK / Issue / N/A) before passing.';
+        if (!ITEMS.every(([k]) => checklist[k]) || !flagChoice) {
+            err.textContent = 'Please mark every item and the Flag (Pass / Flag) before passing.';
             return;
         }
         go.disabled = true;
@@ -3460,6 +3484,7 @@ if (isset($_SESSION['user'])) {
         fd.append('app_id', curApp);
         fd.append('comment', cmt.value.trim());
         fd.append('checklist', JSON.stringify(checklist));
+        fd.append('flag', flagChoice);
         fetch('ajax_admin/checker_pass.php', { method: 'POST', body: fd, credentials: 'same-origin' })
             .then(r => r.json())
             .then(d => {
@@ -3477,6 +3502,13 @@ if (isset($_SESSION['user'])) {
                         curBtn.dataset.by = '';   /* current actor; refreshed on reload */
                         curBtn.dataset.at = '';
                         curBtn.addEventListener('click', () => openCheckerView(curBtn));
+                        /* reflect the flag decision in the row's FLAG column */
+                        const tr = curBtn.closest('tr');
+                        const fp = tr ? tr.querySelector('.flag-pill') : null;
+                        if (fp && d.flag) {
+                            if (d.flag === 'flagged') { fp.className = 'flag-pill flag-flagged'; fp.title = 'Flagged — needs review'; fp.textContent = '⚠ Flagged'; }
+                            else                      { fp.className = 'flag-pill flag-pushed';  fp.title = 'Checker passed the flag'; fp.textContent = '✓ Pass'; }
+                        }
                     }
                     setTimeout(close, 700);
                 } else {
