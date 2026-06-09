@@ -1544,11 +1544,11 @@ if (isset($_SESSION['user'])) {
 													/* PG ADD: success -> locked for users (admin can re-push); failed/not-done -> user can try */
 													$appSuccess  = ($appPgStatusRaw === 'success');
 													$appLocked   = ($appSuccess && !$isAdmin);
-													$appDisabled = (!$__isVerified) || $appLocked;
-													$appTitle    = $appLocked
-														? 'Already created on PG -- only an admin can re-push'
-														: (!$__isVerified ? 'Enabled only when application status is Verified'
-														                  : ($appSuccess ? 'Re-push application payload to PG' : 'Push application payload to PG'));
+													$appDisabled = $isAdmin ? false : ((!$__isVerified) || $appSuccess);
+													$appTitle    = $isAdmin
+														? ($appSuccess ? 'Re-push application payload to PG' : 'Push application payload to PG')
+														: ($appLocked ? 'Already created on PG -- only an admin can re-push'
+														  : (!$__isVerified ? 'Enabled only when application status is Verified' : 'Push application payload to PG'));
 												?>
 												<button type="button"
 														class="appg-push js-appg-push"
@@ -1602,11 +1602,11 @@ if (isset($_SESSION['user'])) {
 												<?php endif; ?>
 												<button type="button"
 														class="appg-push js-monpg-push"
-														title="<?= $__isVerified ? ('Push merchant tech payload to PG' . ($pgMerchantId !== '' ? ' · PG ID: '.htmlspecialchars($pgMerchantId, ENT_QUOTES) : '')) : 'Enabled only when application status is Verified' ?>"
+														title="<?= ($isAdmin || $__isVerified) ? ('Push merchant tech payload to PG' . ($pgMerchantId !== '' ? ' · PG ID: '.htmlspecialchars($pgMerchantId, ENT_QUOTES) : '')) : 'Enabled only when application status is Verified' ?>"
 															data-pg-merchant-id="<?= htmlspecialchars($pgMerchantId, ENT_QUOTES) ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
-														<?= ((!$__isVerified) || ($pgMerchantId !== '' && !$isAdmin)) ? 'disabled' : '' ?>>
+														<?= $isAdmin ? '' : (((!$__isVerified) || $pgMerchantId !== '') ? 'disabled' : '') ?>>
 													<i class='bx <?= ($pgMerchantId !== '' && !$isAdmin) ? "bx-lock-alt" : "bx-upload" ?>'></i> <?= ($pgMerchantId !== '' && !$isAdmin) ? 'Locked' : ($pgMerchantId !== '' ? 'Re-push' : 'Push to PG') ?>
 												</button>
 											</div>
@@ -1704,6 +1704,8 @@ if (isset($_SESSION['user'])) {
 																data-kyccomment="<?= htmlspecialchars((string)($row['kyccomment'] ?? ''), ENT_QUOTES) ?>"
 																data-docscomment="<?= htmlspecialchars((string)($row['documentscomment'] ?? ''), ENT_QUOTES) ?>"
 																data-bankcomment="<?= htmlspecialchars((string)($row['bankcomment'] ?? ''), ENT_QUOTES) ?>"
+																data-kyc1="<?= htmlspecialchars((string) safe($row['kyc_status_auth1'] ?? ''), ENT_QUOTES) ?>"
+																data-kyc2="<?= htmlspecialchars((string) safe($row['kyc_status_auth2'] ?? ''), ENT_QUOTES) ?>"
 																style="<?= $canQuickStatus ? '' : 'display:none' ?>; background:transparent">
 															<i class="bx bx-list-check"></i>
 															<span class="label-txt">Status</span>
@@ -2138,6 +2140,27 @@ if (isset($_SESSION['user'])) {
 					</div>
 				</div>
 
+				<!-- 🔁 Re-KYC signatories -->
+				<div class="qs-rekyc">
+					<div class="qs-rekyc-head">
+						<div class="qs-rekyc-ic"><i class="bx bx-id-card"></i></div>
+						<div class="qs-rekyc-text">
+							<div class="qs-rekyc-title">Re-KYC a signatory</div>
+							<div class="qs-rekyc-sub">Resets the signatory's KYC to <b>not verified</b> and unlocks it, so they can redo their KYC.</div>
+						</div>
+					</div>
+					<div class="qs-rekyc-btns">
+						<div class="qs-rekyc-item">
+							<button type="button" class="qs-rekyc-btn js-rekyc" data-auth="1"><i class="bx bx-reset"></i> Re-KYC Signatory 1</button>
+							<span class="qs-kyc-state" id="qsKycState1">—</span>
+						</div>
+						<div class="qs-rekyc-item">
+							<button type="button" class="qs-rekyc-btn js-rekyc" data-auth="2"><i class="bx bx-reset"></i> Re-KYC Signatory 2</button>
+							<span class="qs-kyc-state" id="qsKycState2">—</span>
+						</div>
+					</div>
+				</div>
+
 				<div class="qs-alert" id="qsAlert"></div>
 
 				<div class="qs-foot">
@@ -2185,6 +2208,21 @@ if (isset($_SESSION['user'])) {
 	.qs-reonboard-switch input:checked + .qs-reonboard-slider::before { transform:translateX(20px); }
 	.qs-alert { display:none; padding:10px 14px; border-radius:10px; margin-top:14px; font-size:13px; font-weight:600; }
 	.qs-alert.show { display:block; }
+	.qs-rekyc { margin-top:14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:14px 16px; }
+	.qs-rekyc-head { display:flex; align-items:center; gap:12px; }
+	.qs-rekyc-ic { width:36px; height:36px; border-radius:10px; background:#dbeafe; color:#1d4ed8; display:grid; place-items:center; font-size:18px; flex-shrink:0; }
+	.qs-rekyc-title { font-size:13px; font-weight:800; color:#1d4ed8; }
+	.qs-rekyc-sub { font-size:11.5px; color:#1e3a8a; line-height:1.45; margin-top:2px; }
+	.qs-rekyc-btns { display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; }
+	.qs-rekyc-item { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+	.qs-kyc-state { font-size:11px; font-weight:800; padding:2px 9px; border-radius:99px; letter-spacing:0.3px; }
+	.qs-kyc-state.kv-verified { background:#dcfce7; color:#15803d; }
+	.qs-kyc-state.kv-pending  { background:#fef9c3; color:#854d0e; }
+	.qs-kyc-state.kv-none     { background:#f1f5f9; color:#94a3b8; }
+	.qs-kyc-state.kv-reset    { background:#dbeafe; color:#1d4ed8; }
+	.qs-rekyc-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:9px; font-size:12.5px; font-weight:700; cursor:pointer; transition:0.18s; font-family:inherit; }
+	.qs-rekyc-btn:hover { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border-color:transparent; box-shadow:0 4px 12px rgba(59,130,246,0.30); }
+	.qs-rekyc-btn:disabled { opacity:0.6; cursor:not-allowed; }
 	.qs-alert.ok  { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
 	.qs-alert.err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
 	.qs-foot { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; padding-top:14px; border-top:1px dashed #e6eaf2; }
@@ -2219,6 +2257,18 @@ if (isset($_SESSION['user'])) {
 		const docsCmtEl = document.getElementById('qsDocsCmt');
 		const bankCmtEl = document.getElementById('qsBankCmt');
 		const subEl     = document.getElementById('qsSub');
+		const kycState1 = document.getElementById('qsKycState1');
+		const kycState2 = document.getElementById('qsKycState2');
+
+		/* paint a KYC status badge from a raw status value */
+		function renderKycState(el, val) {
+			if (!el) return;
+			const v = (val || '').toString().trim().toLowerCase();
+			if (v === 'verified')      { el.textContent = 'Verified';     el.className = 'qs-kyc-state kv-verified'; }
+			else if (v === 'pending')  { el.textContent = 'Pending';      el.className = 'qs-kyc-state kv-pending'; }
+			else if (v === '')         { el.textContent = 'Not started';  el.className = 'qs-kyc-state kv-none'; }
+			else                       { el.textContent = val;            el.className = 'qs-kyc-state kv-pending'; }
+		}
 
 		function showAlert(msg, ok) {
 			alertB.textContent = msg;
@@ -2234,11 +2284,13 @@ if (isset($_SESSION['user'])) {
 		document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal(); });
 
 		const reonboardEl = document.getElementById('qsReonboard');
+		let qsOrigStatus = '';   /* status when the modal opened — to detect the verify transition */
 
 		document.querySelectorAll('.js-qs-open').forEach(btn => {
 			btn.addEventListener('click', () => {
 				appIdEl.value   = btn.dataset.appId    || '';
 				statusEl.value  = btn.dataset.status   || '';
+				qsOrigStatus    = (btn.dataset.status || '').toLowerCase();
 				kycEl.value     = btn.dataset.kyc      || '';
 				docsEl.value    = btn.dataset.docs     || '';
 				bankEl.value    = btn.dataset.bank     || '';
@@ -2247,9 +2299,46 @@ if (isset($_SESSION['user'])) {
 				docsCmtEl.value = btn.dataset.docscomment || '';
 				bankCmtEl.value = btn.dataset.bankcomment || '';
 				if (reonboardEl) reonboardEl.checked = false;     /* reset on every open */
+				renderKycState(kycState1, btn.dataset.kyc1);
+				renderKycState(kycState2, btn.dataset.kyc2);
 				subEl.textContent = 'Application #' + (btn.dataset.appId || '') + ' · ' + (btn.dataset.biz || '');
 				hideAlert();
 				openModal();
+			});
+		});
+
+		/* 🔁 Re-KYC signatory buttons — reset that signatory's KYC to not-verified. */
+		document.querySelectorAll('.js-rekyc').forEach(btn => {
+			btn.addEventListener('click', async () => {
+				const auth = btn.dataset.auth || '';
+				const aid  = appIdEl.value || '';
+				if (!aid || (auth !== '1' && auth !== '2')) return;
+				if (!window.confirm('Re-KYC Signatory ' + auth + ' for application #' + aid + '?\n\nThis sets their KYC back to "not verified" and unlocks it so they can redo KYC.')) return;
+
+				const orig = btn.innerHTML;
+				btn.disabled = true;
+				btn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Resetting…";
+				hideAlert();
+				try {
+					const fd = new FormData();
+					fd.append('application_id', aid);
+					fd.append('rekyc', auth);
+					const res = await fetch('ajax_admin/quick_status.php', { method:'POST', body: fd, credentials:'same-origin' });
+					const j = await res.json();
+					if (j.status === 'success') {
+						/* reflect the reset right here in the modal */
+						const stEl = (auth === '1') ? kycState1 : kycState2;
+						if (stEl) { stEl.textContent = 'Pending · reset ✓'; stEl.className = 'qs-kyc-state kv-reset'; }
+						showAlert('Signatory ' + auth + ' KYC reset to NOT VERIFIED — they can re-KYC now.', true);
+					} else {
+						showAlert(j.message || 'Re-KYC reset failed', false);
+					}
+				} catch (e) {
+					showAlert('Network error: ' + (e && e.message ? e.message : 'unknown'), false);
+				} finally {
+					btn.disabled = false;
+					btn.innerHTML = orig;
+				}
 			});
 		});
 
@@ -2297,7 +2386,29 @@ if (isset($_SESSION['user'])) {
 				const j = await res.json();
 				if (j.status === 'success') {
 					showAlert('Saved · ' + (j.updated_fields || []).join(', '), true);
-					setTimeout(() => { window.location.reload(); }, 700);
+
+					/* 🚀 AUTO PUSH — jaise hi status Verified hua (pehle verified nahi tha),
+					   turant Merchant-on-PG push (ajax_admin/push_merchant_tech.php) fire karo. */
+					const savedStatus = (statusEl.value || '').toLowerCase();
+					const aidNow      = appIdEl.value || '';
+					if (savedStatus === 'verified' && qsOrigStatus !== 'verified' && aidNow) {
+						showAlert('Verified · auto-pushing Merchant on PG…', true);
+						try {
+							const pf = new FormData();
+							pf.append('application_id', aidNow);
+							const pres = await fetch('ajax_admin/push_merchant_tech.php', {
+								method: 'POST', body: pf, credentials: 'same-origin'
+							});
+							const pj = await pres.json();
+							showAlert((pj && pj.status === 'success')
+								? 'Verified · Merchant pushed to PG ✓'
+								: 'Verified · PG push failed — retry from the Merchant on PG button', !!(pj && pj.status === 'success'));
+						} catch (e) {
+							showAlert('Verified · PG push request error — retry from the Merchant on PG button', false);
+						}
+					}
+
+					setTimeout(() => { window.location.reload(); }, 1100);
 				} else {
 					showAlert(j.message || 'Update failed', false);
 				}

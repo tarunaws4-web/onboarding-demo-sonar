@@ -46,6 +46,47 @@ if ($application_id === '') {
     exit;
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   🔁 RE-KYC — reset a signatory's KYC so the merchant can redo it.
+   POST: rekyc = 1 | 2  → kyc_status_authN='pending', kyc_locked_authN='no'.
+   ════════════════════════════════════════════════════════════════════════ */
+$rekyc = trim((string)($_POST['rekyc'] ?? ''));
+if ($rekyc === '1' || $rekyc === '2') {
+    if (!has_perm('act_edit_merchant') && !is_admin_session()) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => "You don't have permission to re-KYC."]);
+        exit;
+    }
+    $colS = 'kyc_status_auth' . $rekyc;   /* $rekyc is strictly 1|2 → safe */
+    $colL = 'kyc_locked_auth' . $rekyc;
+    $rk = $mysqli->prepare("UPDATE business_applications SET `$colS` = 'pending', `$colL` = 'no' WHERE id = ? LIMIT 1");
+    if (!$rk) {
+        echo json_encode(['status' => 'error', 'message' => 'DB prepare failed.']);
+        exit;
+    }
+    $rk->bind_param("s", $application_id);
+    $ok = $rk->execute();
+    $aff = $rk->affected_rows;
+    $rk->close();
+
+    try {
+        createAuditLog(
+            $mysqli, $application_id, $adminEmail, 'REKYC_RESET',
+            'business_applications', $application_id,
+            json_encode(['signatory' => (int)$rekyc, 'reset_to' => 'pending/unlocked'], JSON_UNESCAPED_UNICODE),
+            ''
+        );
+    } catch (\Throwable $e) { error_log('[quick_status rekyc audit] ' . $e->getMessage()); }
+
+    echo json_encode([
+        'status'    => $ok ? 'success' : 'error',
+        'message'   => $ok ? ('Signatory ' . $rekyc . ' KYC reset to not-verified.') : 'Re-KYC reset failed.',
+        'signatory' => (int)$rekyc,
+        'affected'  => $aff,
+    ]);
+    exit;
+}
+
 /* 🔒 LOCK — once an application status is Verified, only ADMIN can change it. */
 if (!is_admin_session()) {
     $__lk = $mysqli->prepare("SELECT status FROM business_applications WHERE id = ? LIMIT 1");
@@ -226,6 +267,35 @@ try {
         );
     } catch (\Throwable $e) {
         error_log('[quick_status audit] ' . $e->getMessage());
+    }
+
+    /* 📩 Successful-KYC SMS — fire the SAME onboarding SMS as ajax/final_submit.php,
+       but at the moment the status flips to "Verified" (transition only).
+       Gated by the same admin setting. Never breaks the status response. */
+    try {
+        $newStatus = strtolower((string)($payload['status'] ?? ''));
+        $oldStatus = strtolower((string)($cur['status'] ?? ''));
+        if ($newStatus === 'verified' && $oldStatus !== 'verified') {
+            require_once __DIR__ . '/../lib/settings_helper.php';
+            if (function_exists('setting_is_on') ? setting_is_on('successful_kyc_sms_enabled') : true) {
+                $sg = $mysqli->prepare("SELECT number, fullname FROM business_applications WHERE id = ? LIMIT 1");
+                if ($sg) {
+                    $sg->bind_param("s", $application_id);
+                    $sg->execute();
+                    $smsRow = $sg->get_result()->fetch_assoc();
+                    $sg->close();
+                    if ($smsRow) {
+                        $GLOBALS['FAST2SMS'] = $_ENV['FAST2SMS'] ?? ($GLOBALS['FAST2SMS'] ?? '');
+                        require_once __DIR__ . '/../ajax/send_onboarding_sms.php';
+                        if (function_exists('sendOnboardingSMS')) {
+                            sendOnboardingSMS($smsRow['number'] ?? '', $smsRow['fullname'] ?? '');
+                        }
+                    }
+                }
+            }
+        }
+    } catch (\Throwable $e) {
+        error_log('[quick_status verify-sms] ' . $e->getMessage());
     }
 
     echo json_encode([
