@@ -61,6 +61,15 @@ if (is_string($rawChk) && $rawChk !== '') {
 }
 $checklistJson = !empty($chkArr) ? json_encode($chkArr) : '';
 
+/* ── FLAG decision — checker can set the merchant_flag (FLAG column):
+      'pass'  → 'pass'    (green ✓ Pass)
+      'flag'  → 'flagged' (red ⚠ Flagged)
+   null → leave the existing flag unchanged. ── */
+$flagIn  = strtolower(trim((string)($_POST['flag'] ?? '')));
+$flagVal = null;
+if ($flagIn === 'pass')                              $flagVal = 'pass';
+elseif ($flagIn === 'flag' || $flagIn === 'flagged') $flagVal = 'flagged';
+
 /* ── schema (auto-add) ── */
 foreach ([
     'checker_status'    => "VARCHAR(20) NULL",      /* 'passed' */
@@ -109,11 +118,12 @@ $up = $mysqli->prepare("
            checker_by        = ?,
            checker_at        = NOW(),
            checker_comment   = ?,
-           checker_checklist = ?
+           checker_checklist = ?,
+           merchant_flag     = COALESCE(?, merchant_flag)
      WHERE id = ? AND (checker_status IS NULL OR checker_status = '')
      LIMIT 1
 ");
-$up->bind_param("ssss", $encBy, $encComment, $checklistJson, $appId);
+$up->bind_param("sssss", $encBy, $encComment, $checklistJson, $flagVal, $appId);
 $ok = $up->execute();
 $affected = $up->affected_rows;
 $up->close();
@@ -129,11 +139,11 @@ try {
         createAuditLog(
             $mysqli, $appId, $actor,
             'CHECKER_PASS', 'business_applications', 'checker_status',
-            '', 'passed' . ($comment !== '' ? (' · comment: ' . $comment) : '')
+            '', 'passed' . ($flagVal ? (' · flag: ' . $flagVal) : '') . ($comment !== '' ? (' · comment: ' . $comment) : '')
         );
     }
 } catch (\Throwable $e) {
     error_log('[checker_pass audit] ' . $e->getMessage());
 }
 
-echo json_encode(['ok' => true, 'message' => 'Application checker-passed', 'app_id' => $appId]);
+echo json_encode(['ok' => true, 'message' => 'Application checker-passed', 'app_id' => $appId, 'flag' => $flagVal]);

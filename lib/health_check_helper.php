@@ -154,6 +154,10 @@ if (!function_exists('hc_ensure_schema')) {
             /* Push merchant tech */
             'hc_pmt_url'              => ['label' => 'Push Merchant Tech — URL override','type' => 'text',   'placeholder' => 'leave blank to use IMONEYPG_MERCHANT_CREATE env', 'kind' => 'integration'],
             'hc_pmt_payload'          => ['label' => 'Push Merchant Tech — test payload (JSON, will be KMS-encrypted before send)', 'type' => 'textarea', 'placeholder' => '{"emp_id":"HC1","email":"healthcheck@imoneypg.com","first_name":"HC","last_name":"Test","contact_no":"9999999999","password":"Hc@123","user_type":"merchant","business_name":"HC Test","mpin":"1234","gst_no":"07AAFCA9368M2Z0","is_prepaid":false,"service_slugs":[9819,7314]}', 'kind' => 'integration'],
+
+            /* Onboarding SMS (FAST2SMS) — sends a REAL test SMS to this number */
+            'hc_sms_number'           => ['label' => 'Onboarding SMS — test number',   'type' => 'text', 'placeholder' => '9999999999 (a real number — a test SMS is sent)', 'kind' => 'integration'],
+            'hc_sms_name'             => ['label' => 'Onboarding SMS — name variable', 'type' => 'text', 'placeholder' => 'HC Test', 'kind' => 'integration'],
         ];
     }
 
@@ -172,6 +176,7 @@ if (!function_exists('hc_ensure_schema')) {
             ['key' => 'merchant_register',  'label' => 'Merchant Register (PG)',  'icon' => 'bx-user-plus',     'kind' => 'integration'],
             ['key' => 'push_merchant_tech', 'label' => 'Push Merchant (Tech)',    'icon' => 'bx-upload',        'kind' => 'integration'],
             ['key' => 'api_v1_application', 'label' => 'api/v1/application (self)','icon' => 'bx-network-chart', 'kind' => 'integration'],
+            ['key' => 'sms',                'label' => 'Onboarding SMS (FAST2SMS)','icon' => 'bx-message-dots',  'kind' => 'integration'],
         ];
     }
 
@@ -690,6 +695,83 @@ if (!function_exists('hc_ensure_schema')) {
         $body = ['account_number' => $account, 'ifsc' => $ifsc];
         if ($name !== '') $body['name'] = $name;
         return _hc_post_json($url, json_encode($body), 'Penny-drop');
+    }
+
+    /* Onboarding SMS — sends a REAL test SMS via FAST2SMS (same payload as
+       ajax/send_onboarding_sms.php). Needs FAST_SMS_URL + FAST2SMS env and a
+       configured test number. */
+    function _hc_check_sms(mysqli $mysqli): array {
+        $url   = $_ENV['FAST_SMS_URL'] ?? '';
+        $token = $_ENV['FAST2SMS']     ?? '';
+        $num   = preg_replace('/\D+/', '', (string) hc_cfg_get($mysqli, 'hc_sms_number'));
+        $name  = (string) hc_cfg_get($mysqli, 'hc_sms_name');
+        if ($name === '') $name = 'HC Test';
+
+        if ($url === '' || $token === '') {
+            return ['status' => 'fail', 'message' => 'FAST2SMS env missing (FAST_SMS_URL / FAST2SMS)',
+                    'details' => ['FAST_SMS_URL' => $url !== '' ? 'set' : 'MISSING', 'FAST2SMS' => $token !== '' ? 'set' : 'MISSING']];
+        }
+        if ($num === '') {
+            return ['status' => 'skipped', 'message' => 'Not configured — set a test number',
+                    'details' => ['hint' => 'system_status.php → Configure → Onboarding SMS test number']];
+        }
+
+        $payload = json_encode([
+            'variables_values' => $name,
+            'route'            => 'dlt',
+            'sender_id'        => 'iMONEY',
+            'message'          => '211459',
+            'numbers'          => $num,
+        ]);
+
+        $started = microtime(true);
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL            => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CUSTOMREQUEST  => 'POST',
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_HTTPHEADER     => ['authorization: ' . $token, 'content-type: application/json'],
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_CONNECTTIMEOUT => 7,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => false,
+        ]);
+        $resp  = curl_exec($ch);
+        $code  = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err   = curl_error($ch);
+        $ctype = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+        $dur   = round(microtime(true) - $started, 3);
+        curl_close($ch);
+        if ($resp === false) $resp = '';
+
+        $parsed = json_decode((string)$resp, true);
+        $det = [
+            'url'             => $url,
+            'http_code'       => $code,
+            'duration_s'      => $dur,
+            'content_type'    => $ctype,
+            'sent_to'         => $num,
+            'request_body'    => $payload,
+            'response_body'   => mb_strimwidth((string)$resp, 0, 12000, '… [truncated]'),
+            'response_parsed' => is_array($parsed) ? $parsed : null,
+        ];
+
+        if ($err !== '' && $code === 0) {
+            return ['status' => 'fail', 'message' => "Network error: $err", 'details' => $det];
+        }
+        /* FAST2SMS returns {"return":true,...} on success */
+        $apiOk = is_array($parsed) && (($parsed['return'] ?? null) === true);
+        if ($code >= 200 && $code < 300 && $apiOk) {
+            return ['status' => 'pass', 'message' => "SMS sent to {$num} · HTTP $code in {$dur}s", 'details' => $det];
+        }
+        if ($code >= 200 && $code < 300) {
+            return ['status' => 'warn', 'message' => "Gateway reachable but not accepted · HTTP $code", 'details' => $det];
+        }
+        if ($code >= 400 && $code < 500) {
+            return ['status' => 'warn', 'message' => "FAST2SMS rejected request · HTTP $code (check token/number)", 'details' => $det];
+        }
+        return ['status' => 'fail', 'message' => "FAST2SMS bad response · HTTP $code", 'details' => $det];
     }
 
     /* Shared POST-JSON probe: posts the given JSON body to URL, captures
