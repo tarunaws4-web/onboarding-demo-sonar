@@ -72,12 +72,13 @@ $kpi['rejected'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 $r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE merchant_trash='n' AND LOWER(status) IN ('in review','pending')");
 $kpi['inreview'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 
-/* PG ADD — application pushed/created on PG */
-$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE LOWER(TRIM(application_create_pg))='success'");
+/* PG ADD — merchant created on PG (merchant_info.merchant_create_pg). This is
+   the same "Created" pill shown on merchants_info.php. */
+$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM merchant_info WHERE LOWER(TRIM(merchant_create_pg))='success'");
 $kpi['pg_add']    = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 $kpi['pg_pushed'] = $kpi['pg_add'];   /* keep legacy key for funnel/success-rate */
 
-$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE LOWER(TRIM(application_create_pg))='error'");
+$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM merchant_info WHERE LOWER(TRIM(merchant_create_pg))='error'");
 $kpi['pg_failed'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 
 /* PG CREATE — merchant created on PG (pg_merchant_id generated). Count works
