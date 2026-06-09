@@ -91,14 +91,22 @@ if ($__abr) {
     }
     mysqli_free_result($__abr);
 }
-/* Backfill (best-effort, ENCRYPTED) for ANY approved/verified row still missing
-   approved_by, using the latest audit_logs.admin_email whose change set the status
-   to Approved/Verified. Only touches NULL rows → no-op once everything is filled. */
+/* approved_at — when the application was approved/verified (plaintext datetime) */
+$__atr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'approved_at'");
+if ($__atr) {
+    if (mysqli_num_rows($__atr) === 0) {
+        @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_at` DATETIME NULL");
+    }
+    mysqli_free_result($__atr);
+}
+/* Backfill (best-effort, ENCRYPTED email + date) for ANY approved/verified row
+   still missing approved_by, using the latest audit_logs row whose change set the
+   status to Approved/Verified. Only touches NULL rows → no-op once filled. */
 if (function_exists('encryptData')) {
     $__bf = @mysqli_query($mysqli, "
-        SELECT src.application_id AS aid, src.admin_email AS em
+        SELECT src.application_id AS aid, src.admin_email AS em, src.created_at AS dt
           FROM (
-                SELECT al.application_id, al.admin_email
+                SELECT al.application_id, al.admin_email, al.created_at
                   FROM audit_logs al
                   JOIN (
                         SELECT application_id, MAX(id) AS mid
@@ -113,11 +121,12 @@ if (function_exists('encryptData')) {
            AND LOWER(ba.status) IN ('approved','verified')
     ");
     if ($__bf) {
-        $__bfUp = $mysqli->prepare("UPDATE business_applications SET approved_by = ? WHERE id = ? LIMIT 1");
+        $__bfUp = $mysqli->prepare("UPDATE business_applications SET approved_by = ?, approved_at = ? WHERE id = ? LIMIT 1");
         while ($__bfr = mysqli_fetch_assoc($__bf)) {
             $__enc = encryptData((string)$__bfr['em']);
+            $__dt  = (string)($__bfr['dt'] ?? '');
             $__aid = (string)$__bfr['aid'];
-            if ($__bfUp) { $__bfUp->bind_param("ss", $__enc, $__aid); $__bfUp->execute(); }
+            if ($__bfUp) { $__bfUp->bind_param("sss", $__enc, $__dt, $__aid); $__bfUp->execute(); }
         }
         if ($__bfUp) $__bfUp->close();
         mysqli_free_result($__bf);
@@ -1205,7 +1214,7 @@ if (isset($_SESSION['user'])) {
 					$cnt = (int)$r['c'];
 					$stat_total += $cnt;
 					$s = strtolower(trim((string)$r['status']));
-					if ($s === 'approved')                   $stat_approved += $cnt;
+					if ($s === 'approved' || $s === 'verified') $stat_approved += $cnt;
 					elseif ($s === 'in review' || $s === 'pending') $stat_review += $cnt;
 					elseif ($s === 'rejected' || $s === 'cancelled') $stat_rejected += $cnt;
 					else                                     $stat_pending += $cnt;
@@ -1471,6 +1480,8 @@ if (isset($_SESSION['user'])) {
 											<?php
 												$abEmail = trim((string) safe($row['approved_by'] ?? ''));
 												$abName  = $abEmail !== '' ? ($__approverMap[strtolower($abEmail)] ?? '') : '';
+												$abAtRaw = trim((string)($row['approved_at'] ?? ''));
+												$abAt    = ($abAtRaw !== '' && $abAtRaw !== '0000-00-00 00:00:00') ? strtotime($abAtRaw) : 0;
 											?>
 											<?php if ($abEmail !== '' || $abName !== ''): ?>
 												<div style="display:flex;flex-direction:column;line-height:1.3">
@@ -1479,6 +1490,12 @@ if (isset($_SESSION['user'])) {
 													<?php endif; ?>
 													<?php if ($abEmail !== ''): ?>
 														<span style="font-size:10.5px;color:#64748b;font-family:ui-monospace,monospace" title="<?= htmlspecialchars($abEmail, ENT_QUOTES) ?>"><?= htmlspecialchars($abEmail) ?></span>
+													<?php endif; ?>
+													<?php if ($abAt > 0): ?>
+														<span style="font-size:10px;color:#16a34a;font-weight:600;margin-top:2px">
+															<i class="bx bx-calendar-check" style="font-size:11px;vertical-align:-1px"></i>
+															<?= date('d M Y, h:i A', $abAt) ?>
+														</span>
 													<?php endif; ?>
 												</div>
 											<?php else: ?>
@@ -1807,7 +1824,10 @@ if (isset($_SESSION['user'])) {
 					const statusText = statusCell ? statusCell.textContent.trim().toLowerCase() : '';
 
 					const matchSearch = !searchText || text.includes(searchText);
-					const matchFilter = activeFilter === 'all' || statusText === activeFilter;
+					/* "approved" chip also matches verified rows */
+					const matchFilter = activeFilter === 'all'
+						|| statusText === activeFilter
+						|| (activeFilter === 'approved' && statusText === 'verified');
 
 					if (matchSearch && matchFilter) {
 						row.style.display = '';

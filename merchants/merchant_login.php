@@ -227,6 +227,9 @@ html, body {
 }
 .mobile-brand img { height: 38px; }
 
+.form-logo { margin-bottom: 16px; }
+.form-logo img { height: 34px; }
+
 .form-header { margin-bottom: 32px; }
 .form-header .tag {
     display: inline-block;
@@ -486,8 +489,8 @@ html, body {
                     <div class="stat-label">Uptime</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-num">256-bit</div>
-                    <div class="stat-label">Encryption</div>
+                    <div class="stat-num">24/7</div>
+                    <div class="stat-label">Support</div>
                 </div>
             </div>
         </div>
@@ -506,6 +509,10 @@ html, body {
             <div class="mobile-brand">
                 <img src="../assets/images/imoneypayfav.jpg" alt="iMoneyPG">
                 <span class="brand-text">iMoneyPG</span>
+            </div>
+
+            <div class="form-logo">
+                <img src="../assets/images/imoneypaylogo.png" alt="iMoneyPG">
             </div>
 
             <div class="form-header">

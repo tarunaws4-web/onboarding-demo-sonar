@@ -139,8 +139,16 @@ if (isset($payload['status']) && in_array(strtolower($payload['status']), ['appr
         }
         mysqli_free_result($__abr);
     }
-    /* store ENCRYPTED, like other PII */
+    $__atr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'approved_at'");
+    if ($__atr) {
+        if (mysqli_num_rows($__atr) === 0) {
+            @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_at` DATETIME NULL");
+        }
+        mysqli_free_result($__atr);
+    }
+    /* store ENCRYPTED email, like other PII + the approval timestamp */
     $payload['approved_by'] = function_exists('encryptData') ? encryptData($adminEmail) : $adminEmail;
+    $payload['approved_at'] = date('Y-m-d H:i:s');
 }
 
 if (empty($payload)) {
