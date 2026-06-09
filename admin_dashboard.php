@@ -50,6 +50,8 @@ $kpi = [
     'inreview'      => 0,
     'pg_pushed'     => 0,
     'pg_failed'     => 0,
+    'pg_add'        => 0,   /* application created on PG (application_create_pg=success) */
+    'pg_create'     => 0,   /* merchant created on PG (pg_merchant_id generated) */
     'blocked'       => 0,
     'merchants'     => 0,
     'active_sess'   => 0,
@@ -70,11 +72,18 @@ $kpi['rejected'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 $r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE merchant_trash='n' AND LOWER(status) IN ('in review','pending')");
 $kpi['inreview'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 
-$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE application_create_pg='success'");
-$kpi['pg_pushed'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
+/* PG ADD — application pushed/created on PG */
+$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE LOWER(TRIM(application_create_pg))='success'");
+$kpi['pg_add']    = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
+$kpi['pg_pushed'] = $kpi['pg_add'];   /* keep legacy key for funnel/success-rate */
 
-$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE application_create_pg='error'");
+$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE LOWER(TRIM(application_create_pg))='error'");
 $kpi['pg_failed'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
+
+/* PG CREATE — merchant created on PG (pg_merchant_id generated). Count works
+   whether or not pg_merchant_id is encrypted, since we only check presence. */
+$r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM business_applications WHERE pg_merchant_id IS NOT NULL AND TRIM(pg_merchant_id) <> ''");
+$kpi['pg_create'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
 
 $r = mysqli_query($mysqli, "SELECT COUNT(*) c FROM merchant_info WHERE merchant_blocked='yes'");
 $kpi['blocked'] = $r ? (int)mysqli_fetch_assoc($r)['c'] : 0;
@@ -731,9 +740,15 @@ canvas { max-width: 100%; }
         </div>
         <div class="ad-kpi c-indigo">
             <div class="ic"><i class='bx bx-cloud-upload'></i></div>
-            <div class="lbl">Pushed to PG</div>
-            <div class="val"><?= $kpi['pg_pushed'] ?></div>
-            <div class="sub"><?= $kpi['pg_failed'] ?> failed</div>
+            <div class="lbl">PG ADD</div>
+            <div class="val"><?= $kpi['pg_add'] ?></div>
+            <div class="sub"><?= $kpi['pg_failed'] ?> failed · application on PG</div>
+        </div>
+        <div class="ad-kpi c-indigo">
+            <div class="ic"><i class='bx bx-id-card'></i></div>
+            <div class="lbl">PG CREATE</div>
+            <div class="val"><?= $kpi['pg_create'] ?></div>
+            <div class="sub">Merchant ID generated</div>
         </div>
         <div class="ad-kpi c-slate">
             <div class="ic"><i class='bx bx-block'></i></div>

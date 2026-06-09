@@ -1540,13 +1540,23 @@ if (isset($_SESSION['user'])) {
 												<?php if ($appPgAt): ?>
 													<span class="appg-sub"><?= date('d M, h:i A', strtotime($appPgAt)) ?></span>
 												<?php endif; ?>
+												<?php
+													/* PG ADD: success -> locked for users (admin can re-push); failed/not-done -> user can try */
+													$appSuccess  = ($appPgStatusRaw === 'success');
+													$appLocked   = ($appSuccess && !$isAdmin);
+													$appDisabled = (!$__isVerified) || $appLocked;
+													$appTitle    = $appLocked
+														? 'Already created on PG -- only an admin can re-push'
+														: (!$__isVerified ? 'Enabled only when application status is Verified'
+														                  : ($appSuccess ? 'Re-push application payload to PG' : 'Push application payload to PG'));
+												?>
 												<button type="button"
 														class="appg-push js-appg-push"
-														title="<?= $__isVerified ? 'Push application payload to PG' : 'Enabled only when application status is Verified' ?>"
+														title="<?= htmlspecialchars($appTitle, ENT_QUOTES) ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
-														<?= $__isVerified ? '' : 'disabled' ?>>
-													<i class='bx bx-upload'></i> Push to PG
+														<?= $appDisabled ? 'disabled' : '' ?>>
+													<i class='bx <?= $appLocked ? "bx-lock-alt" : "bx-upload" ?>'></i> <?= $appLocked ? 'Locked' : ($appSuccess ? 'Re-push' : 'Push to PG') ?>
 												</button>
 											</div>
 										</td>
@@ -1596,8 +1606,8 @@ if (isset($_SESSION['user'])) {
 															data-pg-merchant-id="<?= htmlspecialchars($pgMerchantId, ENT_QUOTES) ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
-														<?= $__isVerified ? '' : 'disabled' ?>>
-													<i class='bx bx-upload'></i> <?= $pgMerchantId !== '' ? 'Re-push' : 'Push to PG' ?>
+														<?= ((!$__isVerified) || ($pgMerchantId !== '' && !$isAdmin)) ? 'disabled' : '' ?>>
+													<i class='bx <?= ($pgMerchantId !== '' && !$isAdmin) ? "bx-lock-alt" : "bx-upload" ?>'></i> <?= ($pgMerchantId !== '' && !$isAdmin) ? 'Locked' : ($pgMerchantId !== '' ? 'Re-push' : 'Push to PG') ?>
 												</button>
 											</div>
 										</td>
