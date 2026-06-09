@@ -23,6 +23,8 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../audit/audit_helper.php';
 require_once __DIR__ . '/../lib/permissions_helper.php';
+require_once __DIR__ . '/../auth/kms/kms_config.php';
+if (!function_exists('encryptData')) { require_once __DIR__ . '/../auth/kms/kms_helper.php'; }
 perm_ensure_schema();
 
 /* 🔐 logged-in staff with edit perm */
@@ -133,11 +135,12 @@ if (isset($payload['status']) && in_array(strtolower($payload['status']), ['appr
     $__abr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'approved_by'");
     if ($__abr) {
         if (mysqli_num_rows($__abr) === 0) {
-            @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_by` VARCHAR(190) NULL");
+            @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_by` TEXT NULL");
         }
         mysqli_free_result($__abr);
     }
-    $payload['approved_by'] = $adminEmail;
+    /* store ENCRYPTED, like other PII */
+    $payload['approved_by'] = function_exists('encryptData') ? encryptData($adminEmail) : $adminEmail;
 }
 
 if (empty($payload)) {
