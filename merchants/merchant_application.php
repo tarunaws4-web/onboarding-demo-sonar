@@ -5197,6 +5197,16 @@ MOBILE RESPONSIVE
                 document.body.removeChild(link);
                 URL.revokeObjectURL(url);
 
+                /* 📝 log this manual KYC download (fire-and-forget) */
+                try {
+                    fetch('../ajax/log_kyc_download.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: 'application_id=' + encodeURIComponent(applicationid || '') +
+                              '&file=' + encodeURIComponent(pdfName)
+                    });
+                } catch (e) { /* ignore logging errors */ }
+
                 console.log("✅ DONE");
             } catch (err) {
                 console.error("❌ PDF generation failed:", err);

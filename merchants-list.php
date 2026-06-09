@@ -14,6 +14,7 @@ session_start();
 
 
 include __DIR__ . '/auth/kms/kms_config.php';
+if (!function_exists('encryptData')) { require_once __DIR__ . '/auth/kms/kms_helper.php'; }
 
 
 
@@ -80,31 +81,57 @@ if ($__r) { $__chkColExists = mysqli_num_rows($__r) > 0; mysqli_free_result($__r
 $__abr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'approved_by'");
 if ($__abr) {
     if (mysqli_num_rows($__abr) === 0) {
-        @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_by` VARCHAR(190) NULL");
+        /* TEXT — holds the KMS-encrypted email envelope (much longer than an email) */
+        @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_by` TEXT NULL");
+    } else {
+        $__abrow = mysqli_fetch_assoc($__abr);
+        if (stripos((string)($__abrow['Type'] ?? ''), 'varchar') !== false) {
+            @mysqli_query($mysqli, "ALTER TABLE business_applications MODIFY `approved_by` TEXT NULL");
+        }
     }
     mysqli_free_result($__abr);
 }
-/* Backfill (best-effort) for ANY approved/verified row still missing approved_by,
-   using the latest audit_logs.admin_email (plaintext) whose change set the status
-   to Approved/Verified. Runs every load but only touches NULL rows, so it is a
-   no-op once everything is filled. */
-@mysqli_query($mysqli, "
-    UPDATE business_applications ba
-      JOIN (
-            SELECT al.application_id, al.admin_email
-              FROM audit_logs al
-              JOIN (
-                    SELECT application_id, MAX(id) AS mid
-                      FROM audit_logs
-                     WHERE (new_value LIKE '%Verified%' OR new_value LIKE '%Approved%')
-                       AND admin_email IS NOT NULL AND admin_email <> '' AND admin_email <> 'unknown'
-                  GROUP BY application_id
-                   ) lk ON lk.application_id = al.application_id AND lk.mid = al.id
-           ) src ON src.application_id = ba.id
-       SET ba.approved_by = src.admin_email
-     WHERE (ba.approved_by IS NULL OR ba.approved_by = '')
-       AND LOWER(ba.status) IN ('approved','verified')
-");
+/* approved_at — when the application was approved/verified (plaintext datetime) */
+$__atr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'approved_at'");
+if ($__atr) {
+    if (mysqli_num_rows($__atr) === 0) {
+        @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `approved_at` DATETIME NULL");
+    }
+    mysqli_free_result($__atr);
+}
+/* Backfill (best-effort, ENCRYPTED email + date) for ANY approved/verified row
+   still missing approved_by, using the latest audit_logs row whose change set the
+   status to Approved/Verified. Only touches NULL rows → no-op once filled. */
+if (function_exists('encryptData')) {
+    $__bf = @mysqli_query($mysqli, "
+        SELECT src.application_id AS aid, src.admin_email AS em, src.created_at AS dt
+          FROM (
+                SELECT al.application_id, al.admin_email, al.created_at
+                  FROM audit_logs al
+                  JOIN (
+                        SELECT application_id, MAX(id) AS mid
+                          FROM audit_logs
+                         WHERE (new_value LIKE '%Verified%' OR new_value LIKE '%Approved%')
+                           AND admin_email IS NOT NULL AND admin_email <> '' AND admin_email <> 'unknown'
+                      GROUP BY application_id
+                       ) lk ON lk.application_id = al.application_id AND lk.mid = al.id
+               ) src
+          JOIN business_applications ba ON ba.id = src.application_id
+         WHERE (ba.approved_by IS NULL OR ba.approved_by = '')
+           AND LOWER(ba.status) IN ('approved','verified')
+    ");
+    if ($__bf) {
+        $__bfUp = $mysqli->prepare("UPDATE business_applications SET approved_by = ?, approved_at = ? WHERE id = ? LIMIT 1");
+        while ($__bfr = mysqli_fetch_assoc($__bf)) {
+            $__enc = encryptData((string)$__bfr['em']);
+            $__dt  = (string)($__bfr['dt'] ?? '');
+            $__aid = (string)$__bfr['aid'];
+            if ($__bfUp) { $__bfUp->bind_param("sss", $__enc, $__dt, $__aid); $__bfUp->execute(); }
+        }
+        if ($__bfUp) $__bfUp->close();
+        mysqli_free_result($__bf);
+    }
+}
 
 /* email → username lookup (users.email/username are KMS-encrypted, so we
    decrypt in PHP and key by lowercased email). Used to show the approver's name. */
@@ -677,6 +704,36 @@ if (isset($_SESSION['user'])) {
 	.merchant-compact-table tbody tr td:first-child { border-radius: 12px 0 0 12px; }
 	.merchant-compact-table tbody tr td:last-child  { border-radius: 0 12px 12px 0; }
 
+	/* ============================================================
+	   ❄️ FREEZE — sticky header (vertical scroll) + sticky App ID
+	   column (horizontal scroll), so row actions stay easy to target.
+	============================================================ */
+	.table-responsive.blr {
+		max-height: 72vh;
+		overflow: auto;                 /* this box becomes the scroller */
+	}
+	/* header row freezes at the top while the body scrolls under it */
+	.merchant-compact-table thead th {
+		position: sticky;
+		top: 0;
+		z-index: 3;
+		background: #f8fafc;            /* solid so rows scroll behind it */
+	}
+	/* App ID column (1st) freezes to the left on horizontal scroll */
+	.merchant-compact-table tbody tr:not(.no-results-row) td:first-child {
+		position: sticky;
+		left: 0;
+		z-index: 2;
+		background: #fff;               /* covers columns sliding underneath */
+		box-shadow: 6px 0 10px -6px rgba(15, 23, 42, 0.18);
+	}
+	/* top-left corner cell must sit above both sticky layers */
+	.merchant-compact-table thead th:first-child {
+		left: 0;
+		z-index: 4;
+		box-shadow: 6px 0 10px -6px rgba(15, 23, 42, 0.18);
+	}
+
 	/* pagination — modern pills */
 	.pagination .page-link {
 		min-width: 38px;
@@ -1157,7 +1214,7 @@ if (isset($_SESSION['user'])) {
 					$cnt = (int)$r['c'];
 					$stat_total += $cnt;
 					$s = strtolower(trim((string)$r['status']));
-					if ($s === 'approved')                   $stat_approved += $cnt;
+					if ($s === 'approved' || $s === 'verified') $stat_approved += $cnt;
 					elseif ($s === 'in review' || $s === 'pending') $stat_review += $cnt;
 					elseif ($s === 'rejected' || $s === 'cancelled') $stat_rejected += $cnt;
 					else                                     $stat_pending += $cnt;
@@ -1421,8 +1478,10 @@ if (isset($_SESSION['user'])) {
 
 										<td>
 											<?php
-												$abEmail = trim((string)($row['approved_by'] ?? ''));
+												$abEmail = trim((string) safe($row['approved_by'] ?? ''));
 												$abName  = $abEmail !== '' ? ($__approverMap[strtolower($abEmail)] ?? '') : '';
+												$abAtRaw = trim((string)($row['approved_at'] ?? ''));
+												$abAt    = ($abAtRaw !== '' && $abAtRaw !== '0000-00-00 00:00:00') ? strtotime($abAtRaw) : 0;
 											?>
 											<?php if ($abEmail !== '' || $abName !== ''): ?>
 												<div style="display:flex;flex-direction:column;line-height:1.3">
@@ -1431,6 +1490,12 @@ if (isset($_SESSION['user'])) {
 													<?php endif; ?>
 													<?php if ($abEmail !== ''): ?>
 														<span style="font-size:10.5px;color:#64748b;font-family:ui-monospace,monospace" title="<?= htmlspecialchars($abEmail, ENT_QUOTES) ?>"><?= htmlspecialchars($abEmail) ?></span>
+													<?php endif; ?>
+													<?php if ($abAt > 0): ?>
+														<span style="font-size:10px;color:#16a34a;font-weight:600;margin-top:2px">
+															<i class="bx bx-calendar-check" style="font-size:11px;vertical-align:-1px"></i>
+															<?= date('d M Y, h:i A', $abAt) ?>
+														</span>
 													<?php endif; ?>
 												</div>
 											<?php else: ?>
@@ -1475,13 +1540,23 @@ if (isset($_SESSION['user'])) {
 												<?php if ($appPgAt): ?>
 													<span class="appg-sub"><?= date('d M, h:i A', strtotime($appPgAt)) ?></span>
 												<?php endif; ?>
+												<?php
+													/* PG ADD: success -> locked for users (admin can re-push); failed/not-done -> user can try */
+													$appSuccess  = ($appPgStatusRaw === 'success');
+													$appLocked   = ($appSuccess && !$isAdmin);
+													$appDisabled = (!$__isVerified) || $appLocked;
+													$appTitle    = $appLocked
+														? 'Already created on PG -- only an admin can re-push'
+														: (!$__isVerified ? 'Enabled only when application status is Verified'
+														                  : ($appSuccess ? 'Re-push application payload to PG' : 'Push application payload to PG'));
+												?>
 												<button type="button"
 														class="appg-push js-appg-push"
-														title="<?= $__isVerified ? 'Push application payload to PG' : 'Enabled only when application status is Verified' ?>"
+														title="<?= htmlspecialchars($appTitle, ENT_QUOTES) ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
-														<?= $__isVerified ? '' : 'disabled' ?>>
-													<i class='bx bx-upload'></i> Push to PG
+														<?= $appDisabled ? 'disabled' : '' ?>>
+													<i class='bx <?= $appLocked ? "bx-lock-alt" : "bx-upload" ?>'></i> <?= $appLocked ? 'Locked' : ($appSuccess ? 'Re-push' : 'Push to PG') ?>
 												</button>
 											</div>
 										</td>
@@ -1531,8 +1606,8 @@ if (isset($_SESSION['user'])) {
 															data-pg-merchant-id="<?= htmlspecialchars($pgMerchantId, ENT_QUOTES) ?>"
 														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 														data-business="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
-														<?= $__isVerified ? '' : 'disabled' ?>>
-													<i class='bx bx-upload'></i> <?= $pgMerchantId !== '' ? 'Re-push' : 'Push to PG' ?>
+														<?= ((!$__isVerified) || ($pgMerchantId !== '' && !$isAdmin)) ? 'disabled' : '' ?>>
+													<i class='bx <?= ($pgMerchantId !== '' && !$isAdmin) ? "bx-lock-alt" : "bx-upload" ?>'></i> <?= ($pgMerchantId !== '' && !$isAdmin) ? 'Locked' : ($pgMerchantId !== '' ? 'Re-push' : 'Push to PG') ?>
 												</button>
 											</div>
 										</td>
@@ -1759,7 +1834,10 @@ if (isset($_SESSION['user'])) {
 					const statusText = statusCell ? statusCell.textContent.trim().toLowerCase() : '';
 
 					const matchSearch = !searchText || text.includes(searchText);
-					const matchFilter = activeFilter === 'all' || statusText === activeFilter;
+					/* "approved" chip also matches verified rows */
+					const matchFilter = activeFilter === 'all'
+						|| statusText === activeFilter
+						|| (activeFilter === 'approved' && statusText === 'verified');
 
 					if (matchSearch && matchFilter) {
 						row.style.display = '';

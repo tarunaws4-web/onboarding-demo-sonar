@@ -497,7 +497,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 <li class="nav-rejected">
                     <a href="rejected_application.php" class="<?= isActive('rejected_application.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-x-circle'></i></div>
-                        <div class="menu-title">Rejected Applications</div>
+                        <div class="menu-title">Rejected</div>
                     </a>
                 </li>
                 <?php endif; ?>
@@ -505,7 +505,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 <li>
                     <a href="logs_view.php" class="<?= isActive('logs_view.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-file-find'></i></div>
-                        <div class="menu-title">Application Logs</div>
+                        <div class="menu-title">Appl. Logs</div>
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>
@@ -514,7 +514,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 <li>
                     <a href="security_view.php" class="<?= isActive('security_view.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-shield-quarter'></i></div>
-                        <div class="menu-title">Security Center</div>
+                        <div class="menu-title">Security</div>
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>
@@ -559,7 +559,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 <li>
                     <a href="channels.php" class="<?= isActive('channels.php', $__currentPage) ?>">
                         <div class="parent-icon"><i class='bx bx-broadcast'></i></div>
-                        <div class="menu-title">Channel Partners</div>
+                        <div class="menu-title">Ch. Partners</div>
                         <span class="nav-badge">NEW</span>
                     </a>
                 </li>

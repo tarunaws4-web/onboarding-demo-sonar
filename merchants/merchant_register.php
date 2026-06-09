@@ -568,8 +568,8 @@ hr.my-4 {
                     <div class="stat-label">Uptime</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-num">256-bit</div>
-                    <div class="stat-label">Encryption</div>
+                    <div class="stat-num">24/7</div>
+                    <div class="stat-label">Support</div>
                 </div>
             </div>
         </div>

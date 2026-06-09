@@ -39,134 +39,167 @@ if ($ar_isAdminCreating) {
         --ar-brand-dark: #1d4ed8;
     }
 
-    body {
+    html, body {
         font-family: 'Inter', -apple-system, sans-serif;
-        background: #f4f6fb;
-        min-height: 100vh;
+        height: 100vh;
         margin: 0;
+        padding: 0;
+        overflow: hidden;            /* page itself never scrolls */
+        color: var(--ar-ink);
     }
 
     /* ============ SHELL ============ */
     .ar-shell {
-        min-height: 100vh;
+        height: 100vh;
         display: grid;
-        grid-template-columns: 1.1fr 1fr;
-        background: #fff;
+        grid-template-columns: 1fr 0.85fr;
+        background: #f5f7fa;
+        overflow: hidden;
     }
 
-    /* ============ LEFT (BRAND) ============ */
+    /* ============ LEFT (BRAND) — gradient mesh, no image ============ */
     .ar-brand-side {
         position: relative;
         overflow: hidden;
-        background: linear-gradient(135deg, #0b1220 0%, #15203a 50%, #1e2a4a 100%);
         color: #fff;
+        padding: 50px 60px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding: 50px 60px;
-    }
-    .ar-brand-side::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background-image: url('./assets/images/sales2.jpg');
-        background-size: cover;
-        background-position: center;
-        opacity: 0.18;
-        filter: saturate(1.2);
+        background:
+            radial-gradient(circle at 18% 22%, rgba(59,130,246,0.35) 0%, transparent 45%),
+            radial-gradient(circle at 82% 78%, rgba(168,85,247,0.30) 0%, transparent 50%),
+            radial-gradient(circle at 60% 15%, rgba(34,211,238,0.18) 0%, transparent 40%),
+            linear-gradient(135deg, #0a1929 0%, #1e1b4b 60%, #0f172a 100%);
     }
     .ar-brand-side::after {
         content: '';
         position: absolute;
-        inset: 0;
-        background: linear-gradient(135deg, rgba(11,18,32,0.85), rgba(30,42,74,0.7));
+        bottom: -120px; left: -120px;
+        width: 360px; height: 360px;
+        background: radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%);
+        border-radius: 50%;
+        z-index: 0;
+        pointer-events: none;
     }
     .ar-brand-side > * { position: relative; z-index: 2; }
+    .ar-brand-side,
+    .ar-brand-side h1, .ar-brand-side h2, .ar-brand-side p,
+    .ar-brand-side span, .ar-brand-side div { color: #fff; }
 
-    .ar-logo img {
-        height: 32px;
-        filter: brightness(0) invert(1);
+    /* brand row */
+    .ar-brand-row {
+        display: flex; align-items: center; gap: 12px;
+    }
+    .ar-brand-row img {
+        height: 38px;
+        background: rgba(255,255,255,.08);
+        padding: 6px 8px;
+        border-radius: 10px;
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+    }
+    .ar-brand-row .ar-brand-text {
+        font-size: 18px; font-weight: 700; letter-spacing: -0.3px;
     }
 
-    .ar-hero {
-        margin-top: auto;
-    }
+    /* hero (middle) */
     .ar-hero .ar-eyebrow {
         font-size: 12px;
         letter-spacing: 1.5px;
         text-transform: uppercase;
-        color: #f6d3a9;
+        color: #93c5fd;
         font-weight: 700;
         margin-bottom: 12px;
     }
     .ar-hero .ar-title {
-        font-size: 40px;
+        font-size: 42px;
         font-weight: 800;
         line-height: 1.1;
         margin: 0 0 16px;
-        letter-spacing: -0.5px;
+        letter-spacing: -1px;
+        color: #fff !important;
     }
-    .ar-hero .ar-title .accent { color: #f6d3a9; }
+    .ar-hero .ar-title .accent {
+        background: linear-gradient(135deg, #60a5fa, #c084fc);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent !important;
+    }
     .ar-hero .ar-sub {
         font-size: 15px;
-        color: #cbd5e1;
+        color: #cbd5e1 !important;
         line-height: 1.6;
         max-width: 460px;
-        margin: 0 0 30px;
+        margin: 0 0 28px;
     }
 
-    .ar-features {
-        display: grid;
-        gap: 14px;
-        max-width: 460px;
-        margin-bottom: 30px;
+    /* feature pills */
+    .ar-feat-pills {
+        display: flex; flex-wrap: wrap; gap: 10px;
     }
-    .ar-feat {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 14px 18px;
-        background: rgba(255,255,255,0.06);
-        backdrop-filter: blur(20px);
-        border: 1px solid rgba(255,255,255,0.10);
-        border-radius: 12px;
-        font-size: 13.5px;
-    }
-    .ar-feat .ar-feat-ic {
-        width: 36px; height: 36px;
-        border-radius: 10px;
-        background: rgba(246,211,169,0.18);
-        color: #f6d3a9;
-        display: grid; place-items: center;
-        font-size: 18px;
-        flex-shrink: 0;
-    }
-    .ar-feat-text b {
-        display: block;
-        font-weight: 700;
-        color: #fff;
-        font-size: 13.5px;
-    }
-    .ar-feat-text span {
+    .ar-feat-pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 8px 14px;
+        background: rgba(255,255,255,.08);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 100px;
         font-size: 12px;
+        font-weight: 500;
+        color: #fff;
+    }
+    .ar-feat-pill i { color: #60a5fa; font-size: 14px; }
+
+    /* stats */
+    .ar-stats-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 32px;
+    }
+    .ar-stat-card {
+        background: rgba(255,255,255,.06);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 16px;
+        padding: 14px 16px;
+    }
+    .ar-stat-num {
+        font-size: 22px;
+        font-weight: 800;
+        background: linear-gradient(135deg, #fff, #60a5fa);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    .ar-stat-label {
+        font-size: 11px;
         color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        margin-top: 2px;
     }
 
     .ar-bottom {
-        font-size: 11.5px;
-        color: #64748b;
+        font-size: 12px;
+        color: #94a3b8;
         position: relative;
         z-index: 2;
     }
 
-    /* ============ RIGHT (FORM) ============ */
+    /* ============ RIGHT (FORM) — only this side scrolls ============ */
     .ar-form-side {
+        height: 100vh;
+        overflow-y: auto;
         display: flex;
-        align-items: center;
-        justify-content: center;
         padding: 40px 50px;
+        background: #fff;
     }
     .ar-form-wrap {
+        margin: auto;                /* centers, but stays scrollable when tall */
         width: 100%;
         max-width: 520px;
     }
@@ -386,53 +419,53 @@ if ($ar_isAdminCreating) {
 
     /* ============ RESPONSIVE ============ */
     @media (max-width: 991px) {
-        .ar-shell { grid-template-columns: 1fr; }
+        html, body { overflow: auto; height: auto; }
+        .ar-shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
         .ar-brand-side { display: none; }
-        .ar-form-side { padding: 30px 20px; min-height: 100vh; }
+        .ar-form-side { padding: 30px 20px; height: auto; min-height: 100vh; overflow-y: visible; }
     }
 </style>
 
 <!-- ============ SHELL ============ -->
 <div class="ar-shell">
 
-    <!-- LEFT — BRAND -->
+    <!-- LEFT — BRAND (gradient mesh) -->
     <div class="ar-brand-side">
 
-        <div class="ar-logo">
-            <img src="assets/images/imoneypaylogo.png" alt="iMoneyPG">
+        <div class="ar-brand-row">
+            <img src="assets/images/imoneypaylogosquare.png" alt="iMoneyPG">
+            <span class="ar-brand-text">iMoneyPG</span>
         </div>
 
         <div class="ar-hero">
             <p class="ar-eyebrow">Admin Console</p>
             <h1 class="ar-title">
-                Manage merchants with <span class="accent">confidence</span>
+                Manage merchants<br>
+                with <span class="accent">confidence.</span>
             </h1>
             <p class="ar-sub">
-                iMoney is your trusted partner for streamlined vendor payouts and HRMS solutions.
-                Manage payments, compliance, and onboarding — all in one place.
+                Onboard merchants, track compliance, and run payouts — all from
+                one secure admin console built for scale.
             </p>
 
-            <div class="ar-features">
-                <div class="ar-feat">
-                    <div class="ar-feat-ic"><i class="bx bx-shield-quarter"></i></div>
-                    <div class="ar-feat-text">
-                        <b>RBI-compliant onboarding</b>
-                        <span>End-to-end KYC + AML screening</span>
-                    </div>
+            <div class="ar-feat-pills">
+                <span class="ar-feat-pill"><i class='bx bxs-check-circle'></i> RBI-compliant KYC</span>
+                <span class="ar-feat-pill"><i class='bx bxs-check-circle'></i> Role-based Access</span>
+                <span class="ar-feat-pill"><i class='bx bxs-check-circle'></i> Full Audit Trail</span>
+            </div>
+
+            <div class="ar-stats-row">
+                <div class="ar-stat-card">
+                    <div class="ar-stat-num">8M+</div>
+                    <div class="ar-stat-label">Merchants</div>
                 </div>
-                <div class="ar-feat">
-                    <div class="ar-feat-ic"><i class="bx bx-lock-alt"></i></div>
-                    <div class="ar-feat-text">
-                        <b>KMS-encrypted data</b>
-                        <span>AWS-grade encryption for every field</span>
-                    </div>
+                <div class="ar-stat-card">
+                    <div class="ar-stat-num">99.9%</div>
+                    <div class="ar-stat-label">Uptime</div>
                 </div>
-                <div class="ar-feat">
-                    <div class="ar-feat-ic"><i class="bx bx-bar-chart-alt-2"></i></div>
-                    <div class="ar-feat-text">
-                        <b>Full audit trail</b>
-                        <span>Every change tracked for compliance</span>
-                    </div>
+                <div class="ar-stat-card">
+                    <div class="ar-stat-num">24/7</div>
+                    <div class="ar-stat-label">Support</div>
                 </div>
             </div>
         </div>
