@@ -398,6 +398,16 @@ if (is_array($rawJson) && isset($rawJson['data']['merchant_id'])) {
     if ($pgMerchantId === '') $pgMerchantId = null;
 }
 
+/* who pushed — store encrypted, like other staff-email columns */
+$__pbr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'merchant_on_pg_by'");
+if ($__pbr) {
+    if (mysqli_num_rows($__pbr) === 0) {
+        @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `merchant_on_pg_by` TEXT NULL");
+    }
+    mysqli_free_result($__pbr);
+}
+$pushedByEnc = function_exists('encryptData') ? encryptData((string)$adminEmail) : (string)$adminEmail;
+
 /* ============ Update business_applications ============ */
 try {
     $u = $mysqli->prepare("
@@ -406,14 +416,15 @@ try {
                merchant_on_pg_msg        = ?,
                merchant_on_pg_response   = ?,
                merchant_on_pg_at         = NOW(),
+               merchant_on_pg_by         = ?,
                pg_merchant_id            = COALESCE(?, pg_merchant_id),
                pg_merchant_response      = ?,
                pg_merchant_response_time = NOW()
          WHERE id = ?
          LIMIT 1
     ");
-    $u->bind_param("ssssss",
-        $pgStatus, $pgMsg, $fullSavedBlob,
+    $u->bind_param("sssssss",
+        $pgStatus, $pgMsg, $fullSavedBlob, $pushedByEnc,
         $pgMerchantId, $fullSavedBlob, $application_id);
     $u->execute();
     $u->close();

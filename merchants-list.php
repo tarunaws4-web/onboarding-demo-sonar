@@ -91,6 +91,44 @@ if ($__abr) {
     }
     mysqli_free_result($__abr);
 }
+/* merchant_on_pg_by — who pushed Merchant-on-PG (encrypted email) */
+$__mbr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'merchant_on_pg_by'");
+if ($__mbr) {
+    if (mysqli_num_rows($__mbr) === 0) {
+        @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `merchant_on_pg_by` TEXT NULL");
+    }
+    mysqli_free_result($__mbr);
+}
+if (function_exists('encryptData')) {
+    $__mbf = @mysqli_query($mysqli, "
+        SELECT src.application_id AS aid, src.admin_email AS em
+          FROM (
+                SELECT al.application_id, al.admin_email
+                  FROM audit_logs al
+                  JOIN (
+                        SELECT application_id, MAX(id) AS mid
+                          FROM audit_logs
+                         WHERE action_type = 'PUSH_MERCHANT_TECH_TO_PG'
+                           AND admin_email IS NOT NULL AND admin_email <> '' AND admin_email <> 'unknown'
+                      GROUP BY application_id
+                       ) lk ON lk.application_id = al.application_id AND lk.mid = al.id
+               ) src
+          JOIN business_applications ba ON ba.id = src.application_id
+         WHERE (ba.merchant_on_pg_by IS NULL OR ba.merchant_on_pg_by = '')
+           AND ba.pg_merchant_id IS NOT NULL AND TRIM(ba.pg_merchant_id) <> ''
+    ");
+    if ($__mbf) {
+        $__mbUp = $mysqli->prepare("UPDATE business_applications SET merchant_on_pg_by = ? WHERE id = ? LIMIT 1");
+        while ($__mbr2 = mysqli_fetch_assoc($__mbf)) {
+            $__enc = encryptData((string)$__mbr2['em']);
+            $__aid = (string)$__mbr2['aid'];
+            if ($__mbUp) { $__mbUp->bind_param("ss", $__enc, $__aid); $__mbUp->execute(); }
+        }
+        if ($__mbUp) $__mbUp->close();
+        mysqli_free_result($__mbf);
+    }
+}
+
 /* approved_at — when the application was approved/verified (plaintext datetime) */
 $__atr = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'approved_at'");
 if ($__atr) {
@@ -411,6 +449,37 @@ if (isset($_SESSION['user'])) {
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
+
+	/* 🚩 flag reason eye button */
+	.flag-eye {
+		display:inline-flex; align-items:center; justify-content:center;
+		width:20px; height:20px; border-radius:6px; border:1px solid #e2e8f0;
+		background:#fff; color:#64748b; cursor:pointer; font-size:12px; padding:0; transition:.18s;
+	}
+	.flag-eye:hover { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border-color:transparent; box-shadow:0 3px 8px rgba(59,130,246,.3); }
+
+	/* 🚩 flag reason slide-over panel */
+	.fl-overlay { position:fixed; inset:0; background:rgba(11,18,32,.45); backdrop-filter:blur(3px); opacity:0; visibility:hidden; transition:.25s; z-index:10000; }
+	.fl-overlay.open { opacity:1; visibility:visible; }
+	.fl-panel { position:fixed; top:0; right:0; height:100vh; width:440px; max-width:92vw; background:#f8fafc; box-shadow:-20px 0 60px rgba(0,0,0,.22); transform:translateX(100%); transition:transform .3s cubic-bezier(.4,0,.2,1); z-index:10001; display:flex; flex-direction:column; font-family:'Inter',sans-serif; }
+	.fl-overlay.open .fl-panel { transform:translateX(0); }
+	.fl-head { padding:20px 22px; background:linear-gradient(135deg,#fff7ed,#ffedd5); border-bottom:1px solid #fed7aa; }
+	.fl-head .fl-ic { width:40px; height:40px; border-radius:12px; background:#fff; color:#c2410c; display:grid; place-items:center; font-size:22px; box-shadow:0 4px 12px rgba(194,65,12,.18); margin-bottom:10px; }
+	.fl-head h3 { margin:0; font-size:17px; font-weight:800; color:#7c2d12; letter-spacing:-.3px; }
+	.fl-head p { margin:3px 0 0; font-size:12px; color:#9a3412; }
+	.fl-close { position:absolute; top:16px; right:16px; width:32px; height:32px; border-radius:8px; border:none; background:rgba(0,0,0,.06); color:#7c2d12; cursor:pointer; font-size:18px; display:grid; place-items:center; }
+	.fl-close:hover { background:rgba(0,0,0,.12); }
+	.fl-body { flex:1; overflow-y:auto; padding:20px 22px; }
+	.fl-sec-title { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:#94a3b8; margin:0 0 10px; }
+	.fl-reason { display:flex; gap:10px; align-items:flex-start; background:#fff; border:1px solid #fee2e2; border-left:3px solid #ef4444; border-radius:10px; padding:11px 13px; margin-bottom:9px; font-size:13px; color:#0f172a; line-height:1.45; }
+	.fl-reason i { color:#ef4444; font-size:16px; flex:0 0 auto; margin-top:1px; }
+	.fl-empty { text-align:center; color:#16a34a; font-size:13px; padding:30px 10px; }
+	.fl-empty i { font-size:40px; display:block; margin-bottom:8px; }
+	.fl-kv { background:#fff; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; margin-top:6px; }
+	.fl-kv-row { display:flex; justify-content:space-between; gap:12px; padding:8px 13px; border-bottom:1px solid #f1f5f9; font-size:12.5px; }
+	.fl-kv-row:last-child { border-bottom:none; }
+	.fl-kv-row .k { color:#64748b; font-weight:600; }
+	.fl-kv-row .v { color:#0f172a; font-weight:700; font-family:ui-monospace,monospace; text-align:right; word-break:break-all; }
 
 	/* ============================================================
 	   📊 COMPACT MERCHANTS TABLE
@@ -1384,7 +1453,8 @@ if (isset($_SESSION['user'])) {
 										$flagBadge = '<span class="flag-pill flag-empty">Not Set</span>';
 									}
 
-									$isAdmin = isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin';
+									$isAdmin = function_exists('is_admin_session') ? is_admin_session()
+									           : (isset($_SESSION['user']['role']) && strtolower(trim((string)$_SESSION['user']['role'])) === 'admin');
 								?>
 
 									<?php
@@ -1601,8 +1671,14 @@ if (isset($_SESSION['user'])) {
 													<?php endif; ?>
 												<?php if ($pgMerchantId !== ''): ?><span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:1px 7px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700" title="PG Merchant ID"><i class="bx bx-id-card" style="font-size:11px"></i><?= htmlspecialchars($pgMerchantId) ?></span><?php endif; ?>
 										</div>
-												<?php if ($monPgAt): ?>
-													<span class="appg-sub"><?= date('d M, h:i A', strtotime($monPgAt)) ?></span>
+												<?php
+													$pushedBy = $pgMerchantId !== '' ? trim((string) safe($row['merchant_on_pg_by'] ?? '')) : '';
+												?>
+												<?php if ($monPgAt || $pushedBy !== ''): ?>
+													<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%">
+														<span class="appg-sub"><?= $monPgAt ? date('d M, h:i A', strtotime($monPgAt)) : '' ?></span>
+														<?php if ($pushedBy !== ''): ?><span style="font-size:9.5px;color:#94a3b8;white-space:nowrap" title="Pushed by">by <?= htmlspecialchars($pushedBy) ?></span><?php endif; ?>
+													</div>
 												<?php endif; ?>
 												<button type="button"
 														class="appg-push js-monpg-push"
@@ -1616,7 +1692,29 @@ if (isset($_SESSION['user'])) {
 											</div>
 										</td>
 
-										<td><?= $flagBadge ?></td>
+										<td>
+											<?php $flagReasonRaw = trim((string) safe($row['flag_reason'] ?? '')); ?>
+											<span style="display:inline-flex;align-items:center;gap:4px">
+												<?= $flagBadge ?>
+												<?php if ($flagRaw === 'flagged' || $flagRaw === 'pass' || $flagReasonRaw !== ''): ?>
+													<?php
+													$flagBy = trim((string) safe($row['flag_by'] ?? ''));
+													$flagAtRaw = trim((string)($row['flag_at'] ?? ''));
+													$flagAt = ($flagAtRaw !== '' && $flagAtRaw !== '0000-00-00 00:00:00') ? date('d M Y, h:i A', strtotime($flagAtRaw)) : '';
+												?>
+												<button type="button" class="flag-eye js-flag-eye"
+														title="View flag reason"
+														data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
+														data-biz="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
+														data-flag="<?= htmlspecialchars($flagRaw, ENT_QUOTES) ?>"
+														data-by="<?= htmlspecialchars($flagBy, ENT_QUOTES) ?>"
+														data-at="<?= htmlspecialchars($flagAt, ENT_QUOTES) ?>"
+														data-reason="<?= htmlspecialchars($flagReasonRaw, ENT_QUOTES) ?>">
+														<i class="bx bx-show"></i>
+													</button>
+												<?php endif; ?>
+											</span>
+										</td>
 
 										<td>
 											<?php
@@ -1662,7 +1760,7 @@ if (isset($_SESSION['user'])) {
 												</a>
 
 												<?php if ($canPushMerchant): ?>
-													<?php if ($__isVerified): ?>
+													<?php if ($isAdmin || $__isVerified): /* admin → always enabled; users → only when Verified */ ?>
 														<a href="ajax_admin/pgonboard.php?id=<?= $id ?>"
 															target="_blank" class="act-btn act-green" title="Push to PG">
 															<i class="bx bx-upload"></i>
@@ -3365,6 +3463,86 @@ if (isset($_SESSION['user'])) {
         </div>
     </div>
 </div>
+
+<!-- ============ FLAG REASON SLIDE-OVER ============ -->
+<div class="fl-overlay" id="flOverlay">
+    <div class="fl-panel" role="dialog" aria-modal="true">
+        <button type="button" class="fl-close" id="flClose"><i class="bx bx-x"></i></button>
+        <div class="fl-head">
+            <div class="fl-ic"><i class="bx bx-flag"></i></div>
+            <h3 id="flTitle">Flag Reason</h3>
+            <p id="flSub">—</p>
+        </div>
+        <div class="fl-body" id="flBody"></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const ov    = document.getElementById('flOverlay');
+    const body  = document.getElementById('flBody');
+    const title = document.getElementById('flTitle');
+    const sub   = document.getElementById('flSub');
+    if (!ov) return;
+
+    function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    function openP(){ ov.classList.add('open'); document.body.style.overflow='hidden'; }
+    function closeP(){ ov.classList.remove('open'); document.body.style.overflow=''; }
+
+    document.getElementById('flClose').addEventListener('click', closeP);
+    ov.addEventListener('click', e => { if (e.target === ov) closeP(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('open')) closeP(); });
+
+    document.querySelectorAll('.js-flag-eye').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const flag   = (btn.dataset.flag || '').toLowerCase();
+            const reason = btn.dataset.reason || '';
+            title.textContent = flag === 'flagged' ? 'Flagged — reason' : (flag === 'pass' ? 'Flag passed' : 'Flag details');
+            sub.textContent = 'Application #' + (btn.dataset.appId || '') + (btn.dataset.biz ? ' · ' + btn.dataset.biz : '');
+
+            const who = btn.dataset.by || '';
+            const when = btn.dataset.at || '';
+            let whoHtml = '';
+            if (who || when) {
+                const label = flag === 'flagged' ? 'Flagged by' : (flag === 'pass' ? 'Passed by' : 'Set by');
+                whoHtml = '<div class="fl-kv" style="margin-bottom:16px">'
+                        + (who  ? '<div class="fl-kv-row"><span class="k">' + esc(label) + '</span><span class="v">' + esc(who) + '</span></div>' : '')
+                        + (when ? '<div class="fl-kv-row"><span class="k">When</span><span class="v">' + esc(when) + '</span></div>' : '')
+                        + '</div>';
+            }
+
+            let html = whoHtml;
+            if (!reason.trim()) {
+                html += '<div class="fl-empty"><i class="bx bx-check-shield"></i>No issues recorded for this application.</div>';
+            } else {
+                /* split: "err | err | [DB VALUES] k=v, k=v" */
+                let errPart = reason, dbPart = '';
+                const m = reason.match(/\|\s*\[DB VALUES\]\s*(.+)$/i);
+                if (m) { dbPart = m[1].trim(); errPart = reason.slice(0, reason.search(/\|\s*\[DB VALUES\]/i)).trim(); }
+
+                const errs = errPart.split('|').map(s => s.trim()).filter(Boolean);
+                if (errs.length) {
+                    html += '<p class="fl-sec-title">Reasons</p>';
+                    errs.forEach(e => { html += '<div class="fl-reason"><i class="bx bx-error-circle"></i><span>' + esc(e) + '</span></div>'; });
+                }
+                if (dbPart) {
+                    html += '<p class="fl-sec-title" style="margin-top:16px">Captured values</p><div class="fl-kv">';
+                    dbPart.split(',').forEach(pair => {
+                        pair = pair.trim(); if (!pair) return;
+                        const i = pair.indexOf('=');
+                        const k = i >= 0 ? pair.slice(0, i).trim() : pair;
+                        const v = i >= 0 ? pair.slice(i + 1).trim() : '';
+                        html += '<div class="fl-kv-row"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></div>';
+                    });
+                    html += '</div>';
+                }
+            }
+            body.innerHTML = html;
+            openP();
+        });
+    });
+})();
+</script>
 
 <div class="ckr-overlay" id="ckrOverlay">
     <div class="ckr-modal">
