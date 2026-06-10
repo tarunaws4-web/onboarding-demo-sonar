@@ -1693,7 +1693,7 @@ if (isset($_SESSION['user'])) {
 										</td>
 
 										<td>
-											<?php $flagReasonRaw = trim((string)($row['flag_reason'] ?? '')); ?>
+											<?php $flagReasonRaw = trim((string) safe($row['flag_reason'] ?? '')); ?>
 											<span style="display:inline-flex;align-items:center;gap:4px">
 												<?= $flagBadge ?>
 												<?php if ($flagRaw === 'flagged' || $flagRaw === 'pass' || $flagReasonRaw !== ''): ?>
