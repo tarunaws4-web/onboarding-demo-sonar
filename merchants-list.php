@@ -1354,7 +1354,9 @@ if (isset($_SESSION['user'])) {
 									/* PG push allowed only when application status = Verified */
 									$__isVerified = strtolower(trim((string)$status)) === 'verified';
 									$coment = $row['coment'];
-									$created_at = date('d M Y', strtotime($row['created_at']));
+									$created_at  = !empty($row['created_at'])   ? date('d M Y', strtotime($row['created_at']))   : '';
+									$submitted_at = (!empty($row['submitted_at']) && $row['submitted_at'] !== '0000-00-00 00:00:00')
+									                ? date('d M Y', strtotime($row['submitted_at'])) : '';
 
 									// 🔥 STATUS BADGE
 									$badgeClass = 'badge bg-secondary';
@@ -1636,7 +1638,12 @@ if (isset($_SESSION['user'])) {
 											</div>
 										</td>
 
-										<td><small class="text-muted"><?= $created_at ?></small></td>
+										<td>
+											<div style="line-height:1.35;font-size:11px;white-space:nowrap">
+												<div><span style="color:#94a3b8">Start:</span> <b style="color:#0f172a"><?= $created_at ?: '—' ?></b></div>
+												<div><span style="color:#94a3b8">Submit:</span> <b style="color:<?= $submitted_at ? '#15803d' : '#cbd5e1' ?>"><?= $submitted_at ?: '—' ?></b></div>
+											</div>
+										</td>
 
 										<!-- COMBINED ACTIONS — all buttons icon-only with tooltips -->
 										<td>
