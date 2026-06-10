@@ -14,6 +14,7 @@
  * ============================================================================ */
 
 session_start();
+date_default_timezone_set('Asia/Kolkata');
 header('Content-Type: application/json');
 
 require_once '../db.php';
@@ -77,6 +78,8 @@ foreach ([
     'checker_at'        => "DATETIME NULL",
     'checker_comment'   => "TEXT NULL",             /* encrypted */
     'checker_checklist' => "TEXT NULL",             /* plain JSON */
+    'flag_by'           => "TEXT NULL",             /* encrypted email — who set the flag */
+    'flag_at'           => "DATETIME NULL",         /* when the flag was set */
 ] as $col => $ddl) {
     $r = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE '$col'");
     if ($r) {
@@ -131,6 +134,13 @@ $up->close();
 if (!$ok || $affected !== 1) {
     echo json_encode(['ok' => false, 'message' => 'Could not save (already passed by someone else?)']);
     exit;
+}
+
+/* ── record WHO set the flag + WHEN (for both Pass and Flag) ── */
+if ($flagVal !== null) {
+    $encFlagBy = encryptData($actor);
+    $fu = $mysqli->prepare("UPDATE business_applications SET flag_by = ?, flag_at = NOW() WHERE id = ? LIMIT 1");
+    if ($fu) { $fu->bind_param("ss", $encFlagBy, $appId); $fu->execute(); $fu->close(); }
 }
 
 /* ── audit ── */
