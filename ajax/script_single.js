@@ -741,7 +741,7 @@ const flowMap = {
 
         // 28,
 
-        21, 22, 26,
+        21, 22,
         // 23, // doi
 
         13,
@@ -4768,6 +4768,7 @@ function validateAllStepsDB() {
             if (field === "gstinfile") return;
             // 🔥 STEP 29 KO SKIP KARO (handle separately)'
             if(field == "gstin" && entity == "Proprietorship") return;
+            if(field == "gstin" && entity == "Trust") return;
             if (step == 29) return;
 
             // 🏦 CHEQUE SKIP — agar bank already verified hai to cancelled cheque optional

@@ -430,7 +430,11 @@
         <!-- BO -->
         <div id="doc_bo" class="doc-block" data-doc="bofile">
 
-            <h5 class="doc_title">Upload Directors / Partners List</h5>
+            <h5 class="doc_title"><?= (strtolower($entity) == "trust")
+
+                                            ? "Trustee / Board of Trustees Details"
+
+                                            : "Upload Directors / Partners List"; ?></h5>
 
             <label class="form-label"><?= (strtolower($entity) == "trust")
 

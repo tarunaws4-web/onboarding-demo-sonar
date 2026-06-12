@@ -1231,7 +1231,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
 
 
-            <?php if (strtolower(trim($appData['entity'])) == 'proprietorship') { ?>
+            <?php if (strtolower(trim($appData['entity'])) == 'proprietorship' ||  strtolower(trim($appData['entity'])) == 'trust') { ?>
 
                 <!-- Proprietorship: GST optional, but skipping requires declaration consent -->
                 <?php $__gstConsented = (strtolower(trim((string)($appData['gst_declaration'] ?? ''))) === 'yes'); ?>
@@ -1381,7 +1381,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <label class="form-label">Company Name</label>
 
                 <input type="text" class="form-control" id="businessname" value="<?= $appData['businessname'] ?>"
-                    placeholder="Company Name" <?= $isProprietorship ? '' : 'readonly' ?>>
+                    placeholder="Company Name" <?= ($isProprietorship || $isTrust)? '' : 'readonly' ?>>
             </div>
             <div id="businessError"
 
@@ -1402,12 +1402,12 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             <!-- GST STATUS -->
 
-            <div class="col-md-12 mb-3">
+            <div class="col-md-12 mb-3"<?= ($isProprietorship || $isTrust) ? ' style="display:none"' : '' ?>>
 
                 <label class="form-label">Nature of Business</label>
 
                 <input type="text" class="form-control" id="nob" maxlength="20"
-                    value="<?= !empty($appData['nob']) ? htmlspecialchars($appData['nob']) : 'Not Defined' ?>" <?= $isProprietorship ? '' : 'readonly' ?>>
+                    value="<?= !empty($appData['nob']) ? htmlspecialchars($appData['nob']) : 'Not Defined' ?>" <?= ($isProprietorship || $isTrust) ? '' : 'readonly' ?>>
 
             </div>
 
@@ -1418,7 +1418,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
                 <label class="form-label">Date of Incorporation</label>
 
                 <input type="date" class="form-control" id="doi" value="<?= $appData['doi'] ?>" onchange="formatDOI()"
-                    <?= $isProprietorship ? '' : 'readonly' ?>>
+                    <?= ($isProprietorship || $isTrust) ? '' : 'readonly' ?>>
 
                 <small class="text-muted">
 
@@ -1441,7 +1441,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
                 <div class="d-flex gap-2 mt-4">
 
-                    <?php if (strtolower(trim($appData['entity'])) == 'proprietorship') { ?>
+                    <?php if (strtolower(trim($appData['entity'])) == 'proprietorship' || strtolower(trim($appData['entity'])) == 'trust' ) { ?>
 
                         <!-- Proprietorship button -->
                         <button class="btn btn-primary im-skip mt-4" onclick="savePropBusinessDetails()">
@@ -1510,7 +1510,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     <div class="mb-3">
         <label class="form-label">Registered Business Address</label>
         <input type="text" class="form-control" id="registeredbsuiness" placeholder="Enter Registered Address"
-            value="<?= $appData['registeredbsuiness'] ?>"<?= $isProprietorship ? '' : 'readonly' ?>>
+            value="<?= $appData['registeredbsuiness'] ?>"<?= ($isProprietorship || $isTrust ) ? '' : 'readonly' ?>>
     </div>
 
 

@@ -72,6 +72,18 @@ $DEFAULTS = [
     // File upload
     'upload_max_size_mb'        => '5',
     'upload_allowed_types'      => 'pdf,jpg,jpeg,png',
+
+    // Channel partner — sub-merchant view controls (merchants/dashboard.php panel)
+    'cp_view_submerchants' => 'on',   // master: show "View Sub-merchants" button
+    'cp_allow_pdf'         => 'on',   // allow "See PDF / Full Application" + merchant_application access
+    // which MERCHANT fields a channel can see
+    'cp_m_merchant_id'=>'on','cp_m_email'=>'on','cp_m_phone'=>'on','cp_m_application_id'=>'on',
+    'cp_m_registered'=>'on','cp_m_channel_code'=>'on','cp_m_ip'=>'on','cp_m_location'=>'on',
+    'cp_m_device'=>'on','cp_m_last_active'=>'on','cp_m_pg'=>'on',
+    // which APPLICATION fields a channel can see
+    'cp_a_business'=>'on','cp_a_entity'=>'on','cp_a_signatory'=>'on','cp_a_pan'=>'on',
+    'cp_a_business_pan'=>'on','cp_a_gstin'=>'on','cp_a_address'=>'on','cp_a_bank'=>'on',
+    'cp_a_verify'=>'on','cp_a_documents'=>'on',
 ];
 
 /* ===== Load existing values ===== */
@@ -112,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'pep_screening_enabled','auto_flag_pep_review','auto_push_application','auto_push_merchant_tech',
             'auto_retry_failed_push','admin_2fa_required','force_https','enable_delete_buttons','secondary_bank_enabled','welcome_email_enabled',
             'successful_kyc_sms_enabled','admin_daily_digest'
-        ], true)) {
+        ], true) || strpos($k, 'cp_') === 0) {
             $newVal = isset($_POST[$k]) ? 'on' : 'off';
         }
 
@@ -146,6 +158,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             elseif (in_array($k, ['admin_session_timeout','failed_login_lockout','failed_login_lockout_mins','admin_2fa_required','force_https','enable_delete_buttons','secondary_bank_enabled'], true)) $cat = 'security';
             elseif (in_array($k, ['welcome_email_enabled','admin_daily_digest','admin_alert_email','otp_validity_seconds'], true)) $cat = 'notifications';
             elseif (strpos($k, 'upload') === 0)        $cat = 'uploads';
+            elseif (strpos($k, 'cp_') === 0)           $cat = 'channel';
 
             $upsert->bind_param("ssss", $k, $diff['new'], $cat, $adminEmail);
             $upsert->execute();
@@ -535,6 +548,7 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                 <a href="#sec-security"><i class='bx bx-shield-quarter'></i> Security</a>
                 <a href="#sec-notifications"><i class='bx bx-bell'></i> Notifications</a>
                 <a href="#sec-uploads"><i class='bx bx-cloud'></i> Uploads</a>
+                <a href="#sec-channel"><i class='bx bx-broadcast'></i> Sub-merchants</a>
             </aside>
 
             <!-- Main -->
@@ -946,6 +960,87 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                             <div class="hint">Comma-separated extensions (lowercase, no dots).</div>
                         </div>
                         <input type="text" class="st-input" name="upload_allowed_types" value="<?= htmlspecialchars($current['upload_allowed_types']) ?>" placeholder="pdf,jpg,jpeg,png">
+                    </div>
+                </section>
+
+                <!-- CHANNEL / SUB-MERCHANTS -->
+                <style>
+                    .cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:6px}
+                    .cp-card{display:flex;align-items:center;gap:11px;border:1px solid var(--st-line);border-radius:12px;padding:11px 13px;cursor:pointer;transition:.15s;background:#fff;position:relative}
+                    .cp-card:hover{border-color:#c7d2fe;background:#fafaff}
+                    .cp-card input{position:absolute;opacity:0;pointer-events:none}
+                    .cp-card .cp-ic{width:32px;height:32px;border-radius:9px;background:#f1f5f9;color:#64748b;display:grid;place-items:center;font-size:16px;flex:0 0 auto;transition:.15s}
+                    .cp-card .cp-t{font-size:12.5px;font-weight:700;color:#334155}
+                    .cp-card .cp-chk{margin-left:auto;width:22px;height:22px;border-radius:6px;border:1.5px solid #e2e8f0;display:grid;place-items:center;color:#fff;font-size:14px;transition:.15s}
+                    .cp-card input:checked ~ .cp-chk{background:#4f46e5;border-color:#4f46e5}
+                    .cp-card input:checked + .cp-ic{background:#eef2ff;color:#4f46e5}
+                    .cp-card input:not(:checked) ~ .cp-chk i{opacity:0}
+                    .cp-sub{font-size:11.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#94a3b8;margin:18px 0 4px}
+                </style>
+                <section class="st-section" id="sec-channel">
+                    <div class="st-section-head">
+                        <div class="ic" style="background:linear-gradient(135deg,#ede9fe,#c4b5fd);color:#6d28d9;"><i class='bx bx-broadcast'></i></div>
+                        <div>
+                            <h2>Sub-merchants (Channel Partner)</h2>
+                            <p>Control what a channel-partner merchant can see about their sub-merchants on their dashboard.</p>
+                        </div>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Show “View Sub-merchants” button</div>
+                            <div class="hint">When OFF, channel partners cannot open the sub-merchants panel on their dashboard.</div>
+                        </div>
+                        <label class="st-switch">
+                            <input type="checkbox" name="cp_view_submerchants" <?= isOn($current['cp_view_submerchants']) ? 'checked' : '' ?>>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Allow “See PDF / Full Application”</div>
+                            <div class="hint">When OFF, the See-PDF button is hidden and channel partners cannot open a sub-merchant’s full application page.</div>
+                        </div>
+                        <label class="st-switch">
+                            <input type="checkbox" name="cp_allow_pdf" <?= isOn($current['cp_allow_pdf']) ? 'checked' : '' ?>>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <?php
+                        $CP_M = [
+                            'cp_m_merchant_id'=>['Merchant ID','bx-hash'], 'cp_m_email'=>['Email','bx-envelope'],
+                            'cp_m_phone'=>['Phone','bx-phone'], 'cp_m_application_id'=>['Application ID','bx-id-card'],
+                            'cp_m_registered'=>['Registered On','bx-calendar'], 'cp_m_channel_code'=>['Channel Code','bx-broadcast'],
+                            'cp_m_ip'=>['IP Address','bx-globe'], 'cp_m_location'=>['Location','bx-map'],
+                            'cp_m_device'=>['Device','bx-devices'], 'cp_m_last_active'=>['Last Active','bx-time'],
+                            'cp_m_pg'=>['PG Auth (Merchant Create)','bx-cloud-upload'],
+                        ];
+                        $CP_A = [
+                            'cp_a_business'=>['Business Name','bx-buildings'], 'cp_a_entity'=>['Entity Type','bx-category'],
+                            'cp_a_signatory'=>['Signatory','bx-user'], 'cp_a_pan'=>['PAN','bx-id-card'],
+                            'cp_a_business_pan'=>['Business PAN','bx-id-card'], 'cp_a_gstin'=>['GSTIN','bx-receipt'],
+                            'cp_a_address'=>['Operating Address','bx-map-pin'], 'cp_a_bank'=>['Bank Details','bx-credit-card'],
+                            'cp_a_verify'=>['Verification badges','bx-check-shield'], 'cp_a_documents'=>['Documents','bx-folder'],
+                        ];
+                        function cp_card($k,$lbl,$ic,$current){
+                            $on = strtolower(trim((string)($current[$k] ?? 'on'))) === 'on';
+                            echo '<label class="cp-card"><input type="checkbox" name="'.$k.'" '.($on?'checked':'').'>'
+                               . '<span class="cp-ic"><i class="bx '.$ic.'"></i></span>'
+                               . '<span class="cp-t">'.htmlspecialchars($lbl).'</span>'
+                               . '<span class="cp-chk"><i class="bx bx-check"></i></span></label>';
+                        }
+                    ?>
+
+                    <div class="cp-sub">Merchant fields (eye / detail)</div>
+                    <div class="cp-grid">
+                        <?php foreach ($CP_M as $k=>$d) cp_card($k,$d[0],$d[1],$current); ?>
+                    </div>
+
+                    <div class="cp-sub">Application fields (detail)</div>
+                    <div class="cp-grid">
+                        <?php foreach ($CP_A as $k=>$d) cp_card($k,$d[0],$d[1],$current); ?>
                     </div>
                 </section>
 

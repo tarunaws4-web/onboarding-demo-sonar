@@ -629,6 +629,7 @@ if (isset($_SESSION['user'])) {
 		margin-bottom: 22px;
 	}
 	.stat-card {
+		position: relative;
 		background: #fff;
 		border: 1px solid #eef2f7;
 		border-radius: 16px;
@@ -638,10 +639,20 @@ if (isset($_SESSION['user'])) {
 		gap: 14px;
 		transition: 0.25s ease;
 		box-shadow: 0 2px 10px rgba(11,18,32,0.03);
+		overflow: hidden;
+	}
+	.stat-card::after {
+		content: '';
+		position: absolute;
+		top: -40px; right: -40px;
+		width: 120px; height: 120px;
+		border-radius: 50%;
+		opacity: 0.10;
+		pointer-events: none;
 	}
 	.stat-card:hover {
 		transform: translateY(-3px);
-		box-shadow: 0 12px 30px rgba(11,18,32,0.08);
+		box-shadow: 0 16px 34px rgba(11,18,32,0.10);
 	}
 	.stat-ic {
 		width: 48px;
@@ -650,12 +661,22 @@ if (isset($_SESSION['user'])) {
 		display: grid;
 		place-items: center;
 		font-size: 26px;
+		color: #fff;
 		flex-shrink: 0;
+		box-shadow: 0 8px 18px -6px rgba(11,18,32,0.35);
 	}
-	.stat-card.stat-blue  .stat-ic { background: #eff6ff; color: #2563eb; }
-	.stat-card.stat-green .stat-ic { background: #f0fdf4; color: #16a34a; }
-	.stat-card.stat-amber .stat-ic { background: #fffbeb; color: #d97706; }
-	.stat-card.stat-red   .stat-ic { background: #fef2f2; color: #dc2626; }
+	.stat-card.stat-blue  { background: linear-gradient(135deg,#f5f8ff,#fff); }
+	.stat-card.stat-green { background: linear-gradient(135deg,#f3fdf7,#fff); }
+	.stat-card.stat-amber { background: linear-gradient(135deg,#fffaf0,#fff); }
+	.stat-card.stat-red   { background: linear-gradient(135deg,#fff5f5,#fff); }
+	.stat-card.stat-blue  .stat-ic { background: linear-gradient(135deg,#3b82f6,#2563eb); box-shadow:0 8px 18px -6px rgba(37,99,235,.55); }
+	.stat-card.stat-green .stat-ic { background: linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 8px 18px -6px rgba(22,163,74,.55); }
+	.stat-card.stat-amber .stat-ic { background: linear-gradient(135deg,#fbbf24,#d97706); box-shadow:0 8px 18px -6px rgba(217,119,6,.55); }
+	.stat-card.stat-red   .stat-ic { background: linear-gradient(135deg,#f87171,#dc2626); box-shadow:0 8px 18px -6px rgba(220,38,38,.55); }
+	.stat-card.stat-blue::after  { background: #2563eb; }
+	.stat-card.stat-green::after { background: #16a34a; }
+	.stat-card.stat-amber::after { background: #d97706; }
+	.stat-card.stat-red::after   { background: #dc2626; }
 
 	.stat-body { min-width: 0; }
 	.stat-label {
@@ -1853,12 +1874,22 @@ if (isset($_SESSION['user'])) {
 													   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
 													   data-checklist="<?= htmlspecialchars((string)($row['checker_checklist'] ?? ''), ENT_QUOTES) ?>"
 													   data-comment="<?= htmlspecialchars($__ckCmt, ENT_QUOTES) ?>"
+													   data-flag="<?= htmlspecialchars($flagRaw, ENT_QUOTES) ?>"
 													   data-by="<?= htmlspecialchars($__ckBy, ENT_QUOTES) ?>"
 													   data-at="<?= htmlspecialchars((string)($row['checker_at'] ?? ''), ENT_QUOTES) ?>"
 													   style="background:#dcfce7;color:#166534;border:1px solid #86efac">
 														<i class="bx bx-check-shield"></i>
 														<span class="label-txt">Passed</span>
 													</a>
+												<?php if ($isAdmin): ?>
+												<a href="javascript:;" class="act-btn js-checker-btn" title="Re-run checker (admin only)"
+												   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
+												   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
+												   style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa">
+													<i class="bx bx-revision"></i>
+													<span class="label-txt">Re-check</span>
+												</a>
+												<?php endif; ?>
 												<?php elseif ($canCheckerPass): ?>
 													<a href="javascript:;" class="act-btn js-checker-btn" title="Checker — final pass this application"
 													   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
@@ -3452,6 +3483,10 @@ if (isset($_SESSION['user'])) {
         </div>
         <div class="ckr-body">
             <div class="ckv-list" id="ckvList"></div>
+            <div id="ckvFlagWrap" class="ckv-row" style="margin-top:6px;display:none">
+                <span class="lbl">Flag decision</span>
+                <span id="ckvFlag" class="ckv-badge"></span>
+            </div>
             <div id="ckvCommentWrap" style="margin-top:12px;display:none">
                 <label style="font-size:12px;font-weight:700;color:#334155;margin-bottom:5px;display:block">Checker comment</label>
                 <div id="ckvComment" style="background:#f8fafc;border:1px solid #eef2f7;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#475569"></div>
@@ -3459,6 +3494,7 @@ if (isset($_SESSION['user'])) {
             <div id="ckvMeta" style="margin-top:12px;font-size:11.5px;color:#94a3b8"></div>
             <div class="ckr-actions">
                 <button class="ckr-cancel" id="ckvClose" style="flex:1">Close</button>
+                <button class="ckr-go" id="ckvEdit" style="flex:1.2;display:none;background:linear-gradient(135deg,#f59e0b,#d97706)"><i class="bx bx-revision"></i> Re-check / Edit</button>
             </div>
         </div>
     </div>
@@ -3737,6 +3773,14 @@ if (isset($_SESSION['user'])) {
         document.getElementById('ckvList').innerHTML = html ||
             '<div style="color:#94a3b8;font-size:12.5px;padding:10px 0">No checklist recorded (passed before this feature).</div>';
 
+        /* flag decision */
+        const fw = document.getElementById('ckvFlagWrap');
+        const fb = document.getElementById('ckvFlag');
+        const fl = (btn.dataset.flag || '').toLowerCase().trim();
+        if (fl === 'pass' || fl === 'pushed') { fb.textContent = '✓ PASS'; fb.className = 'ckv-badge ckv-ok'; fw.style.display = ''; }
+        else if (fl === 'flagged') { fb.textContent = '⚠ FLAGGED'; fb.className = 'ckv-badge ckv-issue'; fw.style.display = ''; }
+        else fw.style.display = 'none';
+
         const cw = document.getElementById('ckvCommentWrap');
         const comment = (btn.dataset.comment || '').trim();
         if (comment) { document.getElementById('ckvComment').textContent = comment; cw.style.display = ''; }
@@ -3745,6 +3789,26 @@ if (isset($_SESSION['user'])) {
         const by = (btn.dataset.by || '').trim(), at = (btn.dataset.at || '').trim();
         document.getElementById('ckvMeta').textContent =
             (by ? 'Passed by ' + by : 'Checker-passed') + (at ? ' · ' + at : '');
+
+        /* admin can re-check/edit an already-passed application */
+        const ed = document.getElementById('ckvEdit');
+        if (ed) {
+            if (<?= is_admin_session() ? 'true' : 'false' ?>) {
+                ed.style.display = '';
+                const aid = btn.dataset.appId || '', biz = btn.dataset.biz || '';
+                ed.onclick = function () {
+                    vOv.classList.remove('open');
+                    /* prefer the row's own checker button; else fake one */
+                    let t = document.querySelector('.js-checker-btn[data-app-id="' + (window.CSS && CSS.escape ? CSS.escape(aid) : aid) + '"]');
+                    if (t) { t.click(); return; }
+                    const fake = document.createElement('a');
+                    fake.className = 'js-checker-btn'; fake.dataset.appId = aid; fake.dataset.biz = biz;
+                    document.body.appendChild(fake);
+                    if (typeof window.openCheckerModal === 'function') window.openCheckerModal(fake);
+                    else fake.click();
+                };
+            } else { ed.style.display = 'none'; }
+        }
         vOv.classList.add('open');
     };
     document.querySelectorAll('.js-checker-view').forEach(b =>

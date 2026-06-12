@@ -598,15 +598,17 @@ if ($application_id != '') {
 if ($application_id) {
 
     $q = mysqli_query($mysqli, "
-        SELECT onboarding_step 
-        FROM business_applications 
+        SELECT onboarding_step, status
+        FROM business_applications
         WHERE id='$application_id'
     ");
 
     $row = mysqli_fetch_assoc($q);
 
-    /* 🔥 onboarding complete (step 5) → dashboard pe bhej do */
-    if ((int)($row['onboarding_step'] ?? 0) === 5) {
+    /* 🔥 onboarding complete (step 5) OR application Verified → dashboard pe bhej do */
+    $__obStep  = (int)($row['onboarding_step'] ?? 0);
+    $__appStat = strtolower(trim((string)($row['status'] ?? '')));
+    if ($__obStep === 5 || $__appStat === 'verified') {
         header("Location: merchants/dashboard.php");
         exit;
     }
@@ -698,6 +700,7 @@ $email_verified = $appData['email_verified'] ?? 0;
 $phone_verified = $appData['phone_verified'] ?? 0;
 
 $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
+$isTrust = strtolower(trim($appData['entity'])) == "trust";
 
 ?>
 
