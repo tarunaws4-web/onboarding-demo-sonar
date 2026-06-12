@@ -1510,7 +1510,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
     <div class="mb-3">
         <label class="form-label">Registered Business Address</label>
         <input type="text" class="form-control" id="registeredbsuiness" placeholder="Enter Registered Address"
-            value="<?= $appData['registeredbsuiness'] ?>"<?= $isProprietorship ? '' : 'readonly' ?>>
+            value="<?= $appData['registeredbsuiness'] ?>"<?= ($isProprietorship || $isTrust ) ? '' : 'readonly' ?>>
     </div>
 
 
