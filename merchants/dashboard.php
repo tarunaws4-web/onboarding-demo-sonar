@@ -2109,6 +2109,7 @@ if ($application_id != '') {
                       const searchWrap=document.getElementById('cwSearchWrap');
                       const searchInp=document.getElementById('cwSearch');
                       let ROWS=[];
+                      let FIELDS={application_id:true,pg:true,device:true,location:true,ip:true};
 
                       function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
                       function vCls(v){v=(v||'').toLowerCase();if(v==='verified'||v==='success'||v==='active'||v==='approved')return 'ok';if(v===''||v==='—'||v==='not started'||v==='never')return 'na';if(v==='blocked'||v==='failed'||v==='error'||v==='forced out')return 'rd';return 'no';}
@@ -2133,6 +2134,7 @@ if ($application_id != '') {
                         smFetch(ENDP+'?action=list').then(d=>{
                           if(d.status!=='success'){body.innerHTML='<div class="cw-empty"><i class="bx bx-error-circle"></i>'+esc(d.message||'Failed')+'</div>';return;}
                           ROWS=d.rows||[];
+                          if(d.fields) FIELDS=d.fields;
                           sub.textContent=d.count+' merchant'+(d.count===1?'':'s')+' under your channel';
                           renderList(ROWS);
                           searchInp.oninput=function(){const q=this.value.trim().toLowerCase();renderList(ROWS.filter(r=>((r.business||'')+' '+(r.name||'')+' '+(r.email||'')+' '+(r.application_id||'')).toLowerCase().indexOf(q)>=0));};
@@ -2171,23 +2173,27 @@ if ($application_id != '') {
                           if(dev.indexOf('mobile')>=0||dev.indexOf('android')>=0||dev.indexOf('iphone')>=0) di='bx-mobile-alt';
                           else if(dev.indexOf('tablet')>=0||dev.indexOf('ipad')>=0) di='bx-tab';
                           const onclk=' onclick="cwOpenDetail('+r.merchant_id+",'"+esc(r.application_id||'')+"','"+esc((r.business||r.name||'').replace(/'/g,''))+"')\"";
-                          return '<tr'+onclk+'>'
-                            +'<td><div class="cw-mc"><div class="cw-av">'+esc(ini)+'</div><div style="min-width:0">'
+                          let cells = '<td><div class="cw-mc"><div class="cw-av">'+esc(ini)+'</div><div style="min-width:0">'
                             +  '<div class="nm">'+esc(r.business||r.name||'—')+(r.is_channel?' <span class="cw-pill ch">Channel</span>':'')+'</div>'
                             +  '<div class="id">ID: '+esc(r.merchant_id)+(r.channel_code?' · '+esc(r.channel_code):'')+'</div>'
-                            +'</div></div></td>'
-                            +'<td>'+(r.application_id?'<span class="cw-idchip">'+esc(r.application_id)+'</span>':'<span class="cw-c2"><span class="mut">—</span></span>')+'</td>'
-                            +'<td class="cw-c2">'+esc(r.email||'—')+(r.phone?'<div class="mut">'+esc(r.phone)+'</div>':'')+'</td>'
-                            +'<td><span class="cw-pill '+(sc==='ok'?'ok':(sc==='rd'?'no':'na'))+'">'+esc(stx)+'</span></td>'
-                            +'<td>'+pg+(r.last_active?'<div class="cw-c2 mut" style="font-size:11px;margin-top:3px">'+esc(r.last_active)+'</div>':'')+'</td>'
-                            +'<td>'+(r.device?'<div class="cw-dev"><i class="bx '+di+'"></i><span>'+esc(r.device)+'</span></div>':'<span class="cw-c2 mut">—</span>')+'</td>'
-                            +'<td class="cw-c2">'+(r.location?esc(r.location):'<span class="mut">—</span>')+'</td>'
-                            +'<td class="cw-c2" style="font-family:ui-monospace,monospace">'+(r.ip?esc(r.ip):'<span class="mut">—</span>')+'</td>'
-                            +'</tr>';
+                            +'</div></div></td>';
+                          if(FIELDS.application_id!==false) cells+='<td>'+(r.application_id?'<span class="cw-idchip">'+esc(r.application_id)+'</span>':'<span class="cw-c2"><span class="mut">—</span></span>')+'</td>';
+                          cells+='<td class="cw-c2">'+esc(r.email||'—')+(r.phone?'<div class="mut">'+esc(r.phone)+'</div>':'')+'</td>';
+                          cells+='<td><span class="cw-pill '+(sc==='ok'?'ok':(sc==='rd'?'no':'na'))+'">'+esc(stx)+'</span></td>';
+                          if(FIELDS.pg!==false)       cells+='<td>'+pg+(r.last_active?'<div class="cw-c2 mut" style="font-size:11px;margin-top:3px">'+esc(r.last_active)+'</div>':'')+'</td>';
+                          if(FIELDS.device!==false)   cells+='<td>'+(r.device?'<div class="cw-dev"><i class="bx '+di+'"></i><span>'+esc(r.device)+'</span></div>':'<span class="cw-c2 mut">—</span>')+'</td>';
+                          if(FIELDS.location!==false) cells+='<td class="cw-c2">'+(r.location?esc(r.location):'<span class="mut">—</span>')+'</td>';
+                          if(FIELDS.ip!==false)       cells+='<td class="cw-c2" style="font-family:ui-monospace,monospace">'+(r.ip?esc(r.ip):'<span class="mut">—</span>')+'</td>';
+                          return '<tr'+onclk+'>'+cells+'</tr>';
                         }).join('');
-                        h+='<div class="cw-tblwrap"><table class="cw-tbl"><thead><tr>'
-                          +'<th>Merchant</th><th>Application</th><th>Contact</th><th>Status</th><th>PG Create</th><th>Device</th><th>Location</th><th>IP Address</th>'
-                          +'</tr></thead><tbody>'+tr+'</tbody></table></div>';
+                        let thead='<th>Merchant</th>'
+                          +(FIELDS.application_id!==false?'<th>Application</th>':'')
+                          +'<th>Contact</th><th>Status</th>'
+                          +(FIELDS.pg!==false?'<th>PG Create</th>':'')
+                          +(FIELDS.device!==false?'<th>Device</th>':'')
+                          +(FIELDS.location!==false?'<th>Location</th>':'')
+                          +(FIELDS.ip!==false?'<th>IP Address</th>':'');
+                        h+='<div class="cw-tblwrap"><table class="cw-tbl"><thead><tr>'+thead+'</tr></thead><tbody>'+tr+'</tbody></table></div>';
                         body.innerHTML=h;
                       }
 

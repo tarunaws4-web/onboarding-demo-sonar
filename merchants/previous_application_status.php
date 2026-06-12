@@ -1,7 +1,11 @@
 <?php
 
 $t = time();
-$photograph = getSignedUrl($docData['photograph']);
+/* Photo: signatory 1 → fall back to signatory 2 → (else initial-letter avatar below) */
+$photograph = getSignedUrl($docData['photograph'] ?? '');
+if (empty($photograph)) {
+    $photograph = getSignedUrl($docData['signatoryphotoadnfile'] ?? '');
+}
 $statusBadge = "warning";
 $statusText = htmlspecialchars($appData['status']);
 

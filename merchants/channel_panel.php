@@ -91,25 +91,33 @@ if ($action === 'list') {
             $out[] = [
                 'merchant_id'    => (int)$r['merchant_id'],
                 'name'           => $dec($r['username']),
-                'email'          => $dec($r['email']),
-                'phone'          => $dec($r['phone']),
-                'application_id' => (string)($r['application_id'] ?? ''),
+                'email'          => $cp('cp_m_email') ? $dec($r['email']) : '',
+                'phone'          => $cp('cp_m_phone') ? $dec($r['phone']) : '',
+                'application_id' => $cp('cp_m_application_id') ? (string)($r['application_id'] ?? '') : '',
                 'is_channel'     => (int)($r['is_channel'] ?? 0) === 1,
-                'channel_code'   => (string)($r['channel_code'] ?? ''),
+                'channel_code'   => $cp('cp_m_channel_code') ? (string)($r['channel_code'] ?? '') : '',
                 'business'       => chc_clean_name($dec($r['biz'])),
                 'app_status'     => (string)($r['app_status'] ?? ''),
-                'pg_status'      => strtolower(trim((string)($r['merchant_create_pg'] ?? ''))),
+                'pg_status'      => $cp('cp_m_pg') ? strtolower(trim((string)($r['merchant_create_pg'] ?? ''))) : '',
                 'sess'           => $sStat === '' ? 'never' : ($isActive ? 'active' : ($sStat === 'active' ? 'idle' : $sStat)),
-                'ip'             => (string)($r['sess_ip'] ?? ''),
-                'location'       => (string)($r['sess_loc'] ?? ''),
-                'device'         => (string)($r['sess_dev'] ?? ''),
-                'last_active'    => $last ? date('d M, h:i A', strtotime($last)) : '',
+                'ip'             => $cp('cp_m_ip') ? (string)($r['sess_ip'] ?? '') : '',
+                'location'       => $cp('cp_m_location') ? (string)($r['sess_loc'] ?? '') : '',
+                'device'         => $cp('cp_m_device') ? (string)($r['sess_dev'] ?? '') : '',
+                'last_active'    => $cp('cp_m_last_active') && $last ? date('d M, h:i A', strtotime($last)) : '',
                 'created_at'     => !empty($r['app_created']) ? date('d M Y', strtotime($r['app_created'])) : '',
             ];
         }
         $st->close();
     }
-    echo json_encode(['status' => 'success', 'count' => count($out), 'rows' => $out], JSON_UNESCAPED_UNICODE);
+    /* which columns the channel may see — used by the table to hide whole columns */
+    $fields = [
+        'application_id' => $cp('cp_m_application_id'),
+        'pg'             => $cp('cp_m_pg'),
+        'device'         => $cp('cp_m_device'),
+        'location'       => $cp('cp_m_location'),
+        'ip'             => $cp('cp_m_ip'),
+    ];
+    echo json_encode(['status' => 'success', 'count' => count($out), 'rows' => $out, 'fields' => $fields], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
