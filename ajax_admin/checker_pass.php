@@ -106,7 +106,9 @@ if (!$row) {
     echo json_encode(['ok' => false, 'message' => 'Application not found']);
     exit;
 }
-if (strtolower((string)($row['checker_status'] ?? '')) === 'passed') {
+/* ADMIN can re-run the checker even after it's passed; others cannot repeat. */
+$__isAdmin = function_exists('is_admin_session') ? is_admin_session() : false;
+if (strtolower((string)($row['checker_status'] ?? '')) === 'passed' && !$__isAdmin) {
     echo json_encode(['ok' => false, 'message' => 'Already checker-passed — this action cannot be repeated.']);
     exit;
 }
@@ -115,6 +117,8 @@ if (strtolower((string)($row['checker_status'] ?? '')) === 'passed') {
 $encBy      = encryptData($actor);
 $encComment = $comment !== '' ? encryptData($comment) : '';
 
+/* admin may overwrite an existing pass; non-admin only sets a fresh one */
+$whereGuard = $__isAdmin ? '' : " AND (checker_status IS NULL OR checker_status = '')";
 $up = $mysqli->prepare("
     UPDATE business_applications
        SET checker_status    = 'passed',
@@ -123,7 +127,7 @@ $up = $mysqli->prepare("
            checker_comment   = ?,
            checker_checklist = ?,
            merchant_flag     = COALESCE(?, merchant_flag)
-     WHERE id = ? AND (checker_status IS NULL OR checker_status = '')
+     WHERE id = ?" . $whereGuard . "
      LIMIT 1
 ");
 $up->bind_param("sssss", $encBy, $encComment, $checklistJson, $flagVal, $appId);
@@ -131,7 +135,7 @@ $ok = $up->execute();
 $affected = $up->affected_rows;
 $up->close();
 
-if (!$ok || $affected !== 1) {
+if (!$ok || ($affected !== 1 && !$__isAdmin)) {
     echo json_encode(['ok' => false, 'message' => 'Could not save (already passed by someone else?)']);
     exit;
 }

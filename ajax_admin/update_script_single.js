@@ -4614,6 +4614,7 @@ function validateAllStepsDB() {
             // 🔥 GST FILE SKIP
             if (field === "gstinfile") return;
             // 🔥 STEP 29 KO SKIP KARO (handle separately)
+            if(field == "gstin" && entity == "Trust") return;
             if (step == 29) return;
 
             let value = kycData[field];

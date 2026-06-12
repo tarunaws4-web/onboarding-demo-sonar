@@ -7,10 +7,11 @@ $statusText = htmlspecialchars($appData['status']);
 
 $onboardingStep = $appData['onboarding_step'] ?? 0;
 
-// $statusBadge = "warning";
-// $statusText  = htmlspecialchars($appData["status"]);
+/* application is "done" if submitted (step 5) OR already Verified/Approved by admin */
+$__statLc = strtolower(trim((string)($appData['status'] ?? '')));
+$appDone  = ((int)$onboardingStep >= 5) || in_array($__statLc, ['verified','approved'], true);
 
-if ($onboardingStep < 5) {
+if (!$appDone) {
 
     $statusBadge = "warning";
     $statusText = "Finish Your Application";
@@ -157,12 +158,12 @@ if ($application_id != '' && $status != "Cancelled" && $merchant_trash != "y") {
 
 <div class="mt-3">
     <a target="_blank"
-       href="' . (($appData["onboarding_step"] ?? 0) < 5
+       href="' . (!$appDone
         ? '../index.php?t=' . time()
         : 'merchant_application.php?id=' . urlencode($id) . '&gstin=' . urlencode($gstin) . '&pan=' . urlencode($pan) . '&t=' . time()) . '"
        class="btn-primary-modern">
-       
-       ' . (($appData["onboarding_step"] ?? 0) < 5 ? 'Complete Application' : 'View Application') . '
+
+       ' . (!$appDone ? 'Complete Application' : 'View Application') . '
        
        <i class="bx bx-right-arrow-alt"></i>
     </a>

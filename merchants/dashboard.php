@@ -11,6 +11,10 @@ include '../auth/kms/kms_config.php';
 require_once __DIR__ . '/../lib/channel_helper.php';
 chc_ensure_schema($mysqli);
 
+/* Settings — channel-partner view controls */
+require_once __DIR__ . '/../lib/settings_helper.php';
+$cpViewOn = setting_is_on('cp_view_submerchants');
+
 /* =========================
    🔐 DECRYPT FUNCTION
 ========================= */
@@ -1951,6 +1955,12 @@ if ($application_id != '') {
                                         style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease">
                                     <i class='bx bx-link'></i> Copy invite link
                                 </button>
+                                <?php if ($cpViewOn): ?>
+                                <button type="button" onclick="openSubMerchants()"
+                                        style="display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,.55);color:#fde68a;border:1px solid rgba(252,211,77,.45);padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease">
+                                    <i class='bx bx-group'></i> View Sub-merchants
+                                </button>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <script>
@@ -1979,6 +1989,269 @@ if ($application_id != '') {
                             }
                         }
                         </script>
+                    <?php endif; ?>
+
+                    <?php if ($__ownCh): ?>
+                    <!-- ============ CHANNEL SUB-MERCHANTS — full-page workspace ============ -->
+                    <style>
+                      .cw-ov{position:fixed;inset:0;background:rgba(11,18,32,.42);backdrop-filter:blur(2px);z-index:2147483590;opacity:0;visibility:hidden;transition:.25s}
+                      .cw-ov.open{opacity:1;visibility:visible}
+                      .cw-ws{position:fixed;top:0;right:0;height:100vh;width:72vw;min-width:420px;max-width:1180px;background:#fbfbfd;z-index:2147483600;display:flex;flex-direction:column;font-family:'Inter',system-ui,sans-serif;color:#0f172a;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-24px 0 70px rgba(0,0,0,.22)}
+                      .cw-ws.open{transform:translateX(0)}
+                      @media(max-width:900px){.cw-ws{width:100vw;min-width:0}}
+                      .cw-top{display:flex;align-items:center;gap:14px;padding:15px 26px;border-bottom:1px solid #ececf1;background:#fff;flex:0 0 auto}
+                      .cw-back,.cw-x{width:34px;height:34px;border-radius:10px;border:1px solid #ececf1;background:#fff;color:#475569;cursor:pointer;display:grid;place-items:center;font-size:18px;transition:.12s}
+                      .cw-back:hover,.cw-x:hover{background:#f4f4f7;color:#0f172a}
+                      .cw-ttl{font-size:16px;font-weight:700;line-height:1.15}
+                      .cw-ttl small{display:block;font-size:12px;color:#94a3b8;font-weight:500;margin-top:2px}
+                      .cw-search{margin-left:auto;position:relative}
+                      .cw-search input{width:300px;max-width:38vw;padding:9px 14px 9px 36px;border:1px solid #ececf1;border-radius:10px;font-size:13px;background:#f7f7f9;outline:none;color:#0f172a}
+                      .cw-search input:focus{background:#fff;border-color:#c7d2fe;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+                      .cw-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:16px}
+                      .cw-body{flex:1;overflow-y:auto;padding:20px 26px}
+                      .cw-inner{max-width:1060px;margin:0 auto}
+                      .cw-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px}
+                      @media(max-width:760px){.cw-stats{grid-template-columns:repeat(2,1fr)}}
+                      .cw-kpi{position:relative;background:#fff;border:1px solid #ececf1;border-radius:12px;padding:11px 13px;overflow:hidden}
+                      .cw-kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+                      .cw-kpi.k1::before{background:#4f46e5}.cw-kpi.k2::before{background:#16a34a}.cw-kpi.k3::before{background:#d97706}.cw-kpi.k4::before{background:#0ea5e9}.cw-kpi.k5::before{background:#94a3b8}
+                      .cw-kpi .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;margin-bottom:8px}
+                      .cw-kpi.k1 .ic{background:#eef2ff;color:#4f46e5}.cw-kpi.k2 .ic{background:#e7f8ee;color:#16a34a}.cw-kpi.k3 .ic{background:#fff6e6;color:#d97706}.cw-kpi.k4 .ic{background:#e0f2fe;color:#0284c7}.cw-kpi.k5 .ic{background:#f1f5f9;color:#64748b}
+                      .cw-kpi .l{font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#94a3b8;white-space:nowrap}
+                      .cw-kpi .n{font-size:21px;font-weight:800;line-height:1.05;margin-top:3px;color:#0f172a}
+                      .cw-kpi .s{font-size:10px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+                      /* SS2-style full table */
+                      .cw-tblwrap{background:#fff;border:1px solid #ececf1;border-radius:14px;overflow-x:auto}
+                      .cw-tbl{width:100%;border-collapse:collapse;min-width:840px}
+                      .cw-tbl th{text-align:left;font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#94a3b8;padding:11px 14px;background:#fafafc;border-bottom:1px solid #eef0f4;white-space:nowrap}
+                      .cw-tbl td{padding:10px 14px;border-bottom:1px solid #f4f4f7;vertical-align:middle;font-size:12.5px;color:#0f172a;white-space:nowrap}
+                      .cw-tbl tbody tr{cursor:pointer;transition:.1s}
+                      .cw-tbl tbody tr:last-child td{border-bottom:none}
+                      .cw-tbl tbody tr:hover td{background:#fafaff}
+                      .cw-mc{display:flex;align-items:center;gap:10px}
+                      .cw-mc .nm{font-weight:700;font-size:13px;color:#0f172a;display:flex;align-items:center;gap:6px}
+                      .cw-mc .id{font-size:11px;color:#94a3b8;margin-top:1px;font-family:'JetBrains Mono',ui-monospace,monospace}
+                      .cw-c2{color:#475569} .cw-c2 .mut{color:#94a3b8;font-size:11px}
+                      .cw-idchip{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;font-weight:700;background:#f1f2f5;color:#475569;padding:3px 9px;border-radius:7px}
+                      .cw-st{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:3px 10px;border-radius:99px}
+                      .cw-st.ok{background:#e7f8ee;color:#15803d}.cw-st.rd{background:#fdecec;color:#b91c1c}.cw-st.gr{background:#f1f2f5;color:#64748b}
+                      .cw-dev{display:flex;align-items:center;gap:8px;color:#475569}
+                      .cw-dev i{font-size:18px;color:#94a3b8}
+                      .cw-dev .br{font-size:11px;color:#94a3b8}
+                      .cw-list{background:#fff;border:1px solid #ececf1;border-radius:14px;overflow:hidden}
+                      .cw-item{display:flex;align-items:center;gap:11px;padding:9px 14px;border-bottom:1px solid #f4f4f7;cursor:pointer;transition:.1s}
+                      .cw-item:last-child{border-bottom:none}
+                      .cw-item:hover{background:#fafaff}
+                      .cw-av{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#eef2ff,#e0e7ff);color:#4f46e5;display:grid;place-items:center;font-weight:800;font-size:12.5px;flex:0 0 auto}
+                      .cw-nm{font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px;line-height:1.2}
+                      .cw-em{font-size:11px;color:#94a3b8;margin-top:1px}
+                      .cw-pill{font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;text-transform:uppercase;letter-spacing:.3px}
+                      .cw-pill.ok{background:#e7f8ee;color:#15803d}.cw-pill.no{background:#fff6e6;color:#b45309}.cw-pill.na{background:#f1f2f5;color:#94a3b8}.cw-pill.ch{background:#fdf0d5;color:#92600a}
+                      .cw-right{margin-left:auto;display:flex;align-items:center;gap:18px}
+                      .cw-meta{text-align:right;font-size:11.5px;color:#94a3b8;line-height:1.5}
+                      .cw-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+                      .cw-dot.g{background:#22c55e}.cw-dot.a{background:#f59e0b}.cw-dot.r{background:#ef4444}.cw-dot.s{background:#cbd5e1}
+                      .cw-chev{color:#cbd5e1;font-size:24px;display:flex}
+                      .cw-d-head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+                      .cw-d-head .cw-av{width:44px;height:44px;border-radius:12px;font-size:17px}
+                      .cw-d-head h2{margin:0;font-size:18px;font-weight:800}
+                      .cw-d-head p{margin:1px 0 0;font-size:12.5px;color:#94a3b8}
+                      .cw-sec{margin:16px 0 6px;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#94a3b8;display:flex;align-items:center;gap:7px}
+                      .cw-sec i{color:#6366f1;font-size:14px}
+                      .cw-rows{background:#fff;border:1px solid #ececf1;border-radius:13px;padding:0 16px}
+                      .cw-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+                      @media(max-width:680px){.cw-grid{grid-template-columns:1fr}.cw-stats{grid-template-columns:repeat(2,1fr)}}
+                      .cw-row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #f4f4f7;min-height:32px;align-items:center}
+                      .cw-row.full{grid-column:1/-1}
+                      .cw-row .k{font-size:12px;color:#94a3b8;font-weight:500;flex:0 0 auto}
+                      .cw-row .v{font-size:12.5px;font-weight:600;text-align:right;word-break:break-word}
+                      .cw-row .v.mono{font-family:'JetBrains Mono',ui-monospace,monospace;color:#4f46e5}
+                      .cw-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 11px;border-radius:99px}
+                      .cw-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+                      .cw-badge.ok{background:#e7f8ee;color:#15803d}.cw-badge.no{background:#fff6e6;color:#b45309}.cw-badge.rd{background:#fdecec;color:#b91c1c}.cw-badge.gr{background:#f1f2f5;color:#94a3b8}
+                      .cw-vwrap{display:flex;flex-wrap:wrap;gap:8px}
+                      .cw-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0 22px;background:#fff;border:1px solid #ececf1;border-radius:13px;padding:8px 16px}
+                      .cw-slot{display:flex;align-items:center;gap:7px;font-size:11.5px;padding:4px 0;color:#94a3b8}
+                      .cw-slot.y{color:#15803d;font-weight:600}
+                      .cw-slot i{font-size:14px}
+                      .cw-pdf{display:inline-flex;align-items:center;gap:9px;margin-top:14px;background:linear-gradient(135deg,#6366f1,#4f46e5 55%,#7c3aed);color:#fff;border:none;border-radius:12px;padding:11px 20px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;transition:.18s;box-shadow:0 10px 24px -10px rgba(79,70,229,.7)}
+                      .cw-pdf i{font-size:17px}
+                      .cw-pdf:hover{transform:translateY(-2px);box-shadow:0 16px 30px -10px rgba(79,70,229,.85)}
+                      .cw-pdf:active{transform:translateY(0)}
+                      .cw-empty{text-align:center;color:#94a3b8;padding:64px 10px;font-size:13.5px}
+                      .cw-empty i{font-size:50px;display:block;margin-bottom:10px;color:#d8dbe2}
+                    </style>
+
+                    <div class="cw-ov" id="cwOv"></div>
+                    <div class="cw-ws" id="cwWs">
+                      <div class="cw-top">
+                        <button class="cw-back" id="cwBack" style="display:none"><i class="bx bx-left-arrow-alt"></i></button>
+                        <div class="cw-ttl" id="cwTitle">My Sub-merchants<small id="cwSub">Loading…</small></div>
+                        <div class="cw-search" id="cwSearchWrap"><i class="bx bx-search"></i><input id="cwSearch" placeholder="Search merchants…" autocomplete="off"></div>
+                        <button class="cw-x" id="cwClose"><i class="bx bx-x"></i></button>
+                      </div>
+                      <div class="cw-body"><div class="cw-inner" id="cwBody"></div></div>
+                    </div>
+
+                    <script>
+                    (function(){
+                      const ENDP='channel_panel.php';
+                      const ws=document.getElementById('cwWs');
+                      const ov=document.getElementById('cwOv');
+                      if(ws && ws.parentNode!==document.body) document.body.appendChild(ws);
+                      if(ov && ov.parentNode!==document.body) document.body.appendChild(ov);
+                      const body=document.getElementById('cwBody');
+                      const sub=document.getElementById('cwSub');
+                      const titleSmall=sub;
+                      const ttl=document.getElementById('cwTitle');
+                      const backBtn=document.getElementById('cwBack');
+                      const searchWrap=document.getElementById('cwSearchWrap');
+                      const searchInp=document.getElementById('cwSearch');
+                      let ROWS=[];
+
+                      function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+                      function vCls(v){v=(v||'').toLowerCase();if(v==='verified'||v==='success'||v==='active'||v==='approved')return 'ok';if(v===''||v==='—'||v==='not started'||v==='never')return 'na';if(v==='blocked'||v==='failed'||v==='error'||v==='forced out')return 'rd';return 'no';}
+                      function badge(v){return '<span class="cw-badge '+vCls(v)+'">'+esc(v||'—')+'</span>';}
+                      function open(){ov.classList.add('open');ws.classList.add('open');document.body.style.overflow='hidden';}
+                      function close(){ov.classList.remove('open');ws.classList.remove('open');document.body.style.overflow='';}
+                      document.getElementById('cwClose').addEventListener('click',close);
+                      ov.addEventListener('click',close);
+                      backBtn.addEventListener('click',showList);
+                      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ws.classList.contains('open')){ if(backBtn.style.display!=='none') showList(); else close(); }});
+
+                      function smFetch(u){return fetch(u,{credentials:'same-origin'}).then(r=>r.text().then(t=>{try{return JSON.parse(t)}catch(e){throw new Error('HTTP '+r.status+' · '+t.replace(/<[^>]*>/g,'').trim().slice(0,160))}}));}
+
+                      window.openSubMerchants=function(){
+                        open(); showList();
+                      };
+
+                      function showList(){
+                        backBtn.style.display='none'; searchWrap.style.display='';
+                        ttl.childNodes[0].nodeValue='My Sub-merchants';
+                        body.innerHTML='<div class="cw-empty"><i class="bx bx-loader-alt bx-spin"></i>Loading sub-merchants…</div>';
+                        smFetch(ENDP+'?action=list').then(d=>{
+                          if(d.status!=='success'){body.innerHTML='<div class="cw-empty"><i class="bx bx-error-circle"></i>'+esc(d.message||'Failed')+'</div>';return;}
+                          ROWS=d.rows||[];
+                          sub.textContent=d.count+' merchant'+(d.count===1?'':'s')+' under your channel';
+                          renderList(ROWS);
+                          searchInp.oninput=function(){const q=this.value.trim().toLowerCase();renderList(ROWS.filter(r=>((r.business||'')+' '+(r.name||'')+' '+(r.email||'')+' '+(r.application_id||'')).toLowerCase().indexOf(q)>=0));};
+                        }).catch(err=>{body.innerHTML='<div class="cw-empty"><i class="bx bx-error-circle"></i>'+esc(err&&err.message?err.message:'Network error')+'</div>';});
+                      }
+
+                      function renderList(rows){
+                        /* breakdown across ALL rows (not filtered) */
+                        let nVer=0,nRev=0,nPend=0,nNot=0;
+                        ROWS.forEach(r=>{const s=(r.app_status||'').toLowerCase().trim();
+                          if(s==='verified'||s==='approved')nVer++;
+                          else if(s==='in review')nRev++;
+                          else if(s===''||s==='not completed'||s==='not started')nNot++;
+                          else nPend++;});
+                        const sMap={active:['g','Active'],idle:['a','Idle'],logged_out:['s','Logged out'],forced_out:['r','Forced out'],never:['s','Never']};
+                        function kpi(c,ic,n,l,s){return '<div class="cw-kpi '+c+'"><div class="ic"><i class="bx '+ic+'"></i></div><div class="l">'+l+'</div><div class="n">'+n+'</div><div class="s">'+s+'</div></div>';}
+                        let h='<div class="cw-stats">'
+                          +kpi('k1','bx-group',ROWS.length,'Sub-merchants','Total under you')
+                          +kpi('k2','bx-check-double',nVer,'Verified','Live merchants')
+                          +kpi('k3','bx-time-five',nRev,'In Review','Needs attention')
+                          +kpi('k4','bx-loader-circle',nPend,'Pending','In progress')
+                          +kpi('k5','bx-user-x',nNot,'Not Onboarded','No application')
+                          +'</div>';
+                        if(!rows.length){ h+='<div class="cw-empty"><i class="bx bx-user-x"></i>No matching sub-merchants.</div>'; body.innerHTML=h; return; }
+                        const tr=rows.map(function(r){
+                          const ini=(r.business||r.name||'?').trim().charAt(0).toUpperCase()||'?';
+                          const s=(r.app_status||'').toLowerCase();
+                          let sc='gr',stx='Not Started',si='bx-minus-circle';
+                          if(s==='verified'||s==='approved'){sc='ok';stx=r.app_status;si='bx-check-circle';}
+                          else if(s!==''){sc='rd';stx=r.app_status;si='bx-time-five';}
+                          let pg='<span class="cw-st gr"><i class="bx bx-minus-circle"></i>Not pushed</span>';
+                          if(r.pg_status==='success') pg='<span class="cw-st ok"><i class="bx bx-check-circle"></i>Created</span>';
+                          else if(r.pg_status==='error'||r.pg_status==='failed') pg='<span class="cw-st rd"><i class="bx bx-x-circle"></i>Failed</span>';
+                          const dev=(r.device||'').toLowerCase();
+                          let di='bx-desktop';
+                          if(dev.indexOf('mobile')>=0||dev.indexOf('android')>=0||dev.indexOf('iphone')>=0) di='bx-mobile-alt';
+                          else if(dev.indexOf('tablet')>=0||dev.indexOf('ipad')>=0) di='bx-tab';
+                          const onclk=' onclick="cwOpenDetail('+r.merchant_id+",'"+esc(r.application_id||'')+"','"+esc((r.business||r.name||'').replace(/'/g,''))+"')\"";
+                          return '<tr'+onclk+'>'
+                            +'<td><div class="cw-mc"><div class="cw-av">'+esc(ini)+'</div><div style="min-width:0">'
+                            +  '<div class="nm">'+esc(r.business||r.name||'—')+(r.is_channel?' <span class="cw-pill ch">Channel</span>':'')+'</div>'
+                            +  '<div class="id">ID: '+esc(r.merchant_id)+(r.channel_code?' · '+esc(r.channel_code):'')+'</div>'
+                            +'</div></div></td>'
+                            +'<td>'+(r.application_id?'<span class="cw-idchip">'+esc(r.application_id)+'</span>':'<span class="cw-c2"><span class="mut">—</span></span>')+'</td>'
+                            +'<td class="cw-c2">'+esc(r.email||'—')+(r.phone?'<div class="mut">'+esc(r.phone)+'</div>':'')+'</td>'
+                            +'<td><span class="cw-pill '+(sc==='ok'?'ok':(sc==='rd'?'no':'na'))+'">'+esc(stx)+'</span></td>'
+                            +'<td>'+pg+(r.last_active?'<div class="cw-c2 mut" style="font-size:11px;margin-top:3px">'+esc(r.last_active)+'</div>':'')+'</td>'
+                            +'<td>'+(r.device?'<div class="cw-dev"><i class="bx '+di+'"></i><span>'+esc(r.device)+'</span></div>':'<span class="cw-c2 mut">—</span>')+'</td>'
+                            +'<td class="cw-c2">'+(r.location?esc(r.location):'<span class="mut">—</span>')+'</td>'
+                            +'<td class="cw-c2" style="font-family:ui-monospace,monospace">'+(r.ip?esc(r.ip):'<span class="mut">—</span>')+'</td>'
+                            +'</tr>';
+                        }).join('');
+                        h+='<div class="cw-tblwrap"><table class="cw-tbl"><thead><tr>'
+                          +'<th>Merchant</th><th>Application</th><th>Contact</th><th>Status</th><th>PG Create</th><th>Device</th><th>Location</th><th>IP Address</th>'
+                          +'</tr></thead><tbody>'+tr+'</tbody></table></div>';
+                        body.innerHTML=h;
+                      }
+
+                      window.cwOpenDetail=function(mid,appId,biz){
+                        backBtn.style.display=''; searchWrap.style.display='none';
+                        ttl.childNodes[0].nodeValue='Merchant Detail';
+                        sub.textContent=biz||'';
+                        body.innerHTML='<div class="cw-empty"><i class="bx bx-loader-alt bx-spin"></i>Loading…</div>';
+                        const jobs=[smFetch(ENDP+'?action=info&mid='+mid)];
+                        if(appId) jobs.push(smFetch(ENDP+'?action=app&app_id='+encodeURIComponent(appId)));
+                        Promise.all(jobs).then(res=>{
+                          const info=res[0], appR=res[1];
+                          if(info.status!=='success'){body.innerHTML='<div class="cw-empty"><i class="bx bx-error-circle"></i>'+esc(info.message||'Failed')+'</div>';return;}
+                          renderDetail(info, (appR&&appR.status==='success')?appR.app:null, appId);
+                        }).catch(err=>{body.innerHTML='<div class="cw-empty"><i class="bx bx-error-circle"></i>'+esc(err&&err.message?err.message:'Network error')+'</div>';});
+                      };
+
+                      function row(k,v,mono,full){return '<div class="cw-row'+(full?' full':'')+'"><span class="k">'+esc(k)+'</span><span class="v'+(mono?' mono':'')+'">'+(v||'—')+'</span></div>';}
+                      function listOf(obj,mono){mono=mono||[];return '<div class="cw-rows"><div class="cw-grid">'+Object.keys(obj).map(k=>row(k,esc(obj[k]||'—'),mono.indexOf(k)>=0)).join('')+'</div></div>';}
+
+                      const DOCMAP={aadhaarfile:'Aadhaar (S1)',personalpanfile:'Personal PAN (S1)',photographfile:'Photo (S1)',addressfile:'Address (S1)',aadhaaradnfile:'Aadhaar (S2)',personalpanadnfile:'Personal PAN (S2)',signatoryphotoadnfile:'Photo (S2)',addressadnfile:'Address (S2)',coifile:'COI',moafile:'MOA',aoafile:'AOA',brfile:'Board Resolution',udyamfile:'Udyam',gstinfile:'GST Certificate',businesspanfile:'Business PAN',bofile:'Business Ownership',rentfile:'Rent Agreement',annexurebfile:'Annexure B',cancelledchequefile:'Cancelled Cheque',signatorysignfile:'Signature (S1)',signatorysignadnfile:'Signature (S2)',appfile:'Application PDF'};
+
+                      function renderDetail(d, a, appId){
+                        const ini=(d.name||'M').trim().charAt(0).toUpperCase()||'M';
+                        let h='<div class="cw-d-head"><div class="cw-av">'+esc(ini)+'</div><div><h2>'+esc(d.name||'Merchant')+'</h2><p>'+esc(d.email||'')+'</p></div></div>';
+                        h+='<div class="cw-sec"><i class="bx bx-user"></i> Merchant Account</div>'+listOf(d.account,['Merchant ID','Application ID']);
+                        h+='<div class="cw-sec"><i class="bx bx-shield-quarter"></i> Access & Security</div>'
+                          +'<div class="cw-rows"><div class="cw-grid">'
+                          +row('Account Status',badge(d.acct_status))
+                          +row('Session',badge(d.sess))
+                          +Object.keys(d.security).map(k=>row(k,esc(d.security[k]||'—'),k==='IP Address')).join('')
+                          +'</div></div>';
+                        if(d.pg){
+                          h+='<div class="cw-sec"><i class="bx bx-cloud-upload"></i> PG Auth — Merchant Create</div>'
+                            +'<div class="cw-rows"><div class="cw-grid">'
+                            +row('PG Create',badge(d.pg['PG Create']))
+                            +row('Pushed At',esc(d.pg['Pushed At']||'—'))
+                            +row('Response',esc(d.pg['Response']||'—'),false,true)
+                            +'</div></div>';
+                        }
+                        if(a){
+                          if(a.identity && Object.keys(a.identity).length)
+                            h+='<div class="cw-sec"><i class="bx bx-buildings"></i> Identity</div>'+listOf(a.identity,['PAN','GSTIN']);
+                          if(a.bank)
+                            h+='<div class="cw-sec"><i class="bx bx-credit-card"></i> Bank Details</div>'+listOf(a.bank,['Account Number','IFSC']);
+                          if(a.verify)
+                            h+='<div class="cw-sec"><i class="bx bx-check-shield"></i> Verification</div><div class="cw-vwrap">'
+                              +Object.keys(a.verify).map(k=>'<span class="cw-badge '+vCls(a.verify[k])+'">'+esc(k)+': '+esc(a.verify[k]||'—')+'</span>').join('')+'</div>';
+                          const dks=Object.keys(a.docs||{});
+                          if(dks.length){
+                            const present=dks.filter(k=>a.docs[k]).length;
+                            h+='<div class="cw-sec"><i class="bx bx-folder"></i> Documents <span style="color:#94a3b8;margin-left:6px;text-transform:none;letter-spacing:0;font-weight:600">'+present+' / '+dks.length+' present</span></div>'
+                              +'<div class="cw-slots">'+dks.map(k=>'<div class="cw-slot '+(a.docs[k]?'y':'')+'"><i class="bx '+(a.docs[k]?'bx-check-circle':'bx-x-circle')+'"></i>'+esc(DOCMAP[k]||k.replace(/file$/,''))+'</div>').join('')+'</div>';
+                          }
+                          if(a.allow_pdf)
+                            h+='<div><a class="cw-pdf" href="merchant_application.php?id='+encodeURIComponent(appId)+'" target="_blank"><i class="bx bx-file-blank"></i> See PDF / Full Application</a></div>';
+                        } else {
+                          h+='<div class="cw-sec"><i class="bx bx-file"></i> Application</div><div class="cw-rows"><div class="cw-row full"><span class="k">No application started yet</span><span class="v">—</span></div></div>';
+                        }
+                        body.innerHTML=h;
+                        body.parentNode.scrollTop=0;
+                      }
+                    })();
+                    </script>
                     <?php endif; ?>
 
                     <?php if (!empty($IS_BLOCKED)): ?>

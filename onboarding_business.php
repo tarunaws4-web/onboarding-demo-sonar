@@ -1231,7 +1231,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
 
 
-            <?php if (strtolower(trim($appData['entity'])) == 'proprietorship') { ?>
+            <?php if (strtolower(trim($appData['entity'])) == 'proprietorship' ||  strtolower(trim($appData['entity'])) == 'trust') { ?>
 
                 <!-- Proprietorship: GST optional, but skipping requires declaration consent -->
                 <?php $__gstConsented = (strtolower(trim((string)($appData['gst_declaration'] ?? ''))) === 'yes'); ?>
@@ -1402,7 +1402,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
 
             <!-- GST STATUS -->
 
-            <div class="col-md-12 mb-3">
+            <div class="col-md-12 mb-3"<?= $isProprietorship ? ' style="display:none"' : '' ?>>
 
                 <label class="form-label">Nature of Business</label>
 

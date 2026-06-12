@@ -227,6 +227,39 @@ if (empty($application_id)) {
     die("❌ Invalid Application ID");
 }
 
+/* 🔐 MERCHANT-SCOPE GUARD
+   Staff (user) sessions keep the existing admin/user access. For a MERCHANT
+   session, this application may be viewed only if it is the merchant's OWN
+   application OR the merchant is the PARENT CHANNEL of the application's owner
+   (i.e. the parent channel's session is active). */
+if (isset($_SESSION['merchant_info']) && !isset($_SESSION['user'])) {
+    $__myMid   = (int)($_SESSION['merchant_info']['merchant_id'] ?? 0);
+    $__isOwner = false; $__isParent = false;
+    if ($__myMid > 0) {
+        $__c = $mysqli->prepare("SELECT merchant_id, parent_channel_id FROM merchant_info WHERE application_id = ? LIMIT 1");
+        if ($__c) {
+            $__c->bind_param("s", $application_id);
+            $__c->execute();
+            $__r = $__c->get_result()->fetch_assoc();
+            $__c->close();
+            if ($__r) {
+                $__isOwner  = ((int)$__r['merchant_id'] === $__myMid);
+                $__isParent = ((int)($__r['parent_channel_id'] ?? 0) === $__myMid);
+            }
+        }
+    }
+    $__allowed = $__isOwner || $__isParent;
+    /* a PARENT channel viewing a sub-merchant's application needs the admin setting ON */
+    if (!$__isOwner && $__isParent) {
+        require_once __DIR__ . '/../lib/settings_helper.php';
+        if (!setting_is_on('cp_allow_pdf')) $__allowed = false;
+    }
+    if (!$__allowed) {
+        header("Location: dashboard.php");
+        exit;
+    }
+}
+
 /* =========================
    🔐 IDOR GUARD — merchant can only ever view their OWN application.
    If the ?id= in the URL differs from the session's application_id,
