@@ -700,6 +700,7 @@ $email_verified = $appData['email_verified'] ?? 0;
 $phone_verified = $appData['phone_verified'] ?? 0;
 
 $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
+$istrust = strtolower(trim($appData['entity'])) == "Trust";
 
 ?>
 
