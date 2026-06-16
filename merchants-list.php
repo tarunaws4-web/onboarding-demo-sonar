@@ -1828,6 +1828,7 @@ if (isset($_SESSION['user'])) {
 																data-kyc="<?= htmlspecialchars((string)($row['kycverification'] ?? ''), ENT_QUOTES) ?>"
 																data-docs="<?= htmlspecialchars((string)($row['documentsverification'] ?? ''), ENT_QUOTES) ?>"
 																data-bank="<?= htmlspecialchars((string)($row['bankverification'] ?? ''), ENT_QUOTES) ?>"
+																data-prepaid="<?= htmlspecialchars((string)($row['is_prepaid'] ?? ''), ENT_QUOTES) ?>"
 																data-coment="<?= htmlspecialchars((string)($row['coment'] ?? ''), ENT_QUOTES) ?>"
 																data-kyccomment="<?= htmlspecialchars((string)($row['kyccomment'] ?? ''), ENT_QUOTES) ?>"
 																data-docscomment="<?= htmlspecialchars((string)($row['documentscomment'] ?? ''), ENT_QUOTES) ?>"
@@ -2261,6 +2262,15 @@ if (isset($_SESSION['user'])) {
 						</select>
 						<input type="text" name="bankcomment" id="qsBankCmt" class="qs-input qs-cmt" placeholder="Bank comment (optional)">
 					</div>
+					<div class="qs-pair">
+						<label>Billing Type <span style="color:#dc2626">*</span></label>
+						<select name="billing_type" id="qsBilling" class="qs-input" required>
+							<option value="">-- select --</option>
+							<option value="prepaid">Prepaid (is_prepaid: true)</option>
+							<option value="postpaid">Postpaid (is_prepaid: false)</option>
+						</select>
+						<span class="qs-cmt" style="font-size:11px;color:#94a3b8;">Sent to PG on push as is_prepaid.</span>
+					</div>
 				</div>
 
 				<!-- 🔁 Re-onboard danger zone -->
@@ -2394,6 +2404,7 @@ if (isset($_SESSION['user'])) {
 		const kycCmtEl  = document.getElementById('qsKycCmt');
 		const docsCmtEl = document.getElementById('qsDocsCmt');
 		const bankCmtEl = document.getElementById('qsBankCmt');
+		const billingEl = document.getElementById('qsBilling');
 		const subEl     = document.getElementById('qsSub');
 		const kycState1 = document.getElementById('qsKycState1');
 		const kycState2 = document.getElementById('qsKycState2');
@@ -2436,6 +2447,10 @@ if (isset($_SESSION['user'])) {
 				kycCmtEl.value  = btn.dataset.kyccomment  || '';
 				docsCmtEl.value = btn.dataset.docscomment || '';
 				bankCmtEl.value = btn.dataset.bankcomment || '';
+				if (billingEl) {
+					const pp = (btn.dataset.prepaid || '').toString().trim();
+					billingEl.value = (pp === '1') ? 'prepaid' : (pp === '0' ? 'postpaid' : '');
+				}
 				if (reonboardEl) reonboardEl.checked = false;     /* reset on every open */
 				renderKycState(kycState1, btn.dataset.kyc1);
 				renderKycState(kycState2, btn.dataset.kyc2);
@@ -2503,6 +2518,13 @@ if (isset($_SESSION['user'])) {
 					'Continue?'
 				);
 				if (!ok) return;
+			}
+
+			/* Billing Type is required */
+			if (billingEl && !billingEl.value) {
+				showAlert('Please select Billing Type (Prepaid / Postpaid).', false);
+				billingEl.focus();
+				return;
 			}
 
 			hideAlert();

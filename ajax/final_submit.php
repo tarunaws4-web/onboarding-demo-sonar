@@ -426,6 +426,16 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
             $tech_last_name = $tech_first_name;
         }
 
+        /* prepaid/postpaid flag — defaults to postpaid (false) here; admin can
+           change it later from the Quick Status modal (stored in is_prepaid). */
+        @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN is_prepaid TINYINT(1) NOT NULL DEFAULT 0");
+        $__isPrepaid = false;
+        if ($__pr = $mysqli->prepare("SELECT is_prepaid FROM business_applications WHERE id = ? LIMIT 1")) {
+            $__pr->bind_param("s", $id); $__pr->execute();
+            $__prow = $__pr->get_result()->fetch_assoc(); $__pr->close();
+            $__isPrepaid = ((int)($__prow['is_prepaid'] ?? 0) === 1);
+        }
+
         /* build merchant tech payload — emp_id = our application_id (unique per merchant on our side) */
         $techPayload = [
             "emp_id"        => $id,
@@ -438,7 +448,7 @@ if (setting_is_on('successful_kyc_sms_enabled')) {
             "business_name" => $tech_business,
             "mpin"          => "1234",                 /* placeholder */
             "gst_no"        => $tech_gst,
-            "is_prepaid"    => false,
+            "is_prepaid"    => $__isPrepaid,
             "service_slugs" => [9819, 7314]                  /* placeholder array */
         ];
 
