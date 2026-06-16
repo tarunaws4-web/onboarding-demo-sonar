@@ -193,6 +193,19 @@ if (isset($payload['status']) && in_array(strtolower($payload['status']), ['appr
     $payload['approved_at'] = date('Y-m-d H:i:s');
 }
 
+/* 💳 Prepaid / Postpaid (required from the Quick Status modal) → is_prepaid.
+   1 = prepaid (is_prepaid:true), 0 = postpaid (is_prepaid:false). Picked up by
+   ajax_admin/push_merchant_tech.php and ajax/final_submit.php tech payloads. */
+if (isset($_POST['billing_type'])) {
+    $bt = strtolower(trim((string) $_POST['billing_type']));
+    if (!in_array($bt, ['prepaid', 'postpaid'], true)) {
+        echo json_encode(['status' => 'error', 'message' => 'Select Prepaid or Postpaid.']);
+        exit;
+    }
+    @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN is_prepaid TINYINT(1) NOT NULL DEFAULT 0");
+    $payload['is_prepaid'] = ($bt === 'prepaid') ? 1 : 0;
+}
+
 if (empty($payload)) {
     echo json_encode(['status' => 'error', 'message' => 'Nothing to update.']);
     exit;
@@ -220,7 +233,7 @@ $types  = '';
 $params = [];
 foreach ($payload as $col => $val) {
     $sets[]   = "`$col` = ?";
-    if ($col === 'onboarding_step') {
+    if ($col === 'onboarding_step' || $col === 'is_prepaid') {
         $types   .= 'i';
         $params[] = (int) $val;
     } else {

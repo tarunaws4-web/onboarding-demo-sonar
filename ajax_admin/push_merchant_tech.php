@@ -39,6 +39,9 @@ require_once __DIR__ . '/../audit/audit_helper.php';
 require_once __DIR__ . '/../lib/pg_push_helper.php';
 pg_ensure_response_columns($mysqli);
 
+/* prepaid/postpaid flag (1 = prepaid → is_prepaid:true, 0 = postpaid → false) */
+@mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN is_prepaid TINYINT(1) NOT NULL DEFAULT 0");
+
 /* 🔐 must be logged-in staff with push permission */
 if (!isset($_SESSION['user'])) {
     echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
@@ -142,7 +145,7 @@ function encryptFullPayloadTechPush($payload)
    + channel partner linkage (so PG knows this merchant rolls up to a channel) ============ */
 $stmt = $mysqli->prepare("
     SELECT
-        ba.businessname, ba.gstin, ba.fullname,
+        ba.businessname, ba.gstin, ba.fullname, ba.is_prepaid,
         mi.email, mi.phone, mi.password,
         mi.parent_channel_id, mi.parent_channel_code,
         p.channel_code AS parent_channel_code_authoritative,
@@ -213,7 +216,7 @@ $techPayload = [
     "business_name" => $tech_business,
     "mpin"          => "1234",             /* placeholder */
     "gst_no"        => $tech_gst,
-    "is_prepaid"    => false,
+    "is_prepaid"    => ((int)($rowMer['is_prepaid'] ?? 0) === 1),  /* prepaid→true, postpaid→false (set from Quick Status) */
     "service_slugs" => [9819, 7314]       /* placeholder array */
 ];
 
