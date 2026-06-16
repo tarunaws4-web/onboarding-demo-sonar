@@ -408,6 +408,29 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     .dark-mode-icon { font-size: 20px; transition: 0.3s ease; }
     .dark-mode-icon:hover { transform: rotate(20deg); }
 
+    /* navbar profile avatar + dropdown */
+    .tb-profile-item { position: relative; }
+    .tb-avatar {
+        width: 38px; height: 38px; border-radius: 50%;
+        display: grid !important; place-items: center;
+        background: linear-gradient(135deg, var(--sb-brand), var(--sb-brand-dark));
+        color: #fff !important; font-weight: 800; font-size: 14px;
+        text-decoration: none; box-shadow: 0 4px 12px rgba(29,78,216,.28);
+    }
+    .tb-pmenu {
+        position: absolute; top: 48px; right: 0; min-width: 210px;
+        background: #fff; border: 1px solid #e6eaf2; border-radius: 14px;
+        box-shadow: 0 16px 40px rgba(11,18,32,.16); padding: 8px; display: none; z-index: 6000;
+    }
+    .tb-pmenu.show { display: block; }
+    .tb-pmenu-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 10px; border-bottom: 1px solid #eef2f7; margin-bottom: 6px; }
+    .tb-pmenu-av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--sb-brand), var(--sb-brand-dark)); color: #fff; font-weight: 800; font-size: 13px; flex: 0 0 auto; }
+    .tb-pmenu-id .nm { font-weight: 800; color: #0f172a; font-size: 13px; line-height: 1.2; }
+    .tb-pmenu-id .rl { font-size: 11px; color: #94a3b8; }
+    .tb-pmenu-link { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 9px; color: #dc2626; font-weight: 700; font-size: 13px; text-decoration: none; }
+    .tb-pmenu-link:hover { background: #fef2f2; }
+    .tb-pmenu-link i { font-size: 17px; }
+
     /* ============ MOBILE / RESPONSIVE (custom, robust) ============ */
     .mobile-toggle-menu { cursor: pointer; }
     /* navbar logo — hidden on desktop (sidebar already shows it), shown on mobile */
@@ -741,8 +764,8 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                             </a>
                         </li>
 
-                        <li class="nav-item dark-mode d-none d-sm-flex">
-                            <a class="nav-link topbar-icon-btn dark-mode-icon" href="javascript:;">
+                        <li class="nav-item dark-mode d-flex">
+                            <a class="nav-link topbar-icon-btn dark-mode-icon" href="javascript:;" title="Dark mode">
                                 <i class='bx bx-moon'></i>
                             </a>
                         </li>
@@ -752,6 +775,20 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                                 <i class='bx bx-bell'></i>
                                 <span class="notif-dot"></span>
                             </a>
+                        </li>
+
+                        <li class="nav-item tb-profile-item">
+                            <a class="nav-link tb-avatar" href="javascript:;" id="tbAvatar" title="<?= $__userName ?>"><?= $__userInit ?></a>
+                            <div class="tb-pmenu" id="tbPmenu">
+                                <div class="tb-pmenu-head">
+                                    <div class="tb-pmenu-av"><?= $__userInit ?></div>
+                                    <div class="tb-pmenu-id">
+                                        <div class="nm"><?= $__userName ?></div>
+                                        <div class="rl">Signed in</div>
+                                    </div>
+                                </div>
+                                <a class="tb-pmenu-link" href="logout.php"><i class='bx bx-log-out-circle'></i> Logout</a>
+                            </div>
                         </li>
 
                     </ul>
@@ -898,9 +935,23 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
             e.preventDefault();
             searchBox.classList.toggle('d-none');
             searchBox.style.cssText = searchBox.classList.contains('d-none')
-                ? '' : 'display:block;position:fixed;top:64px;left:12px;right:12px;max-width:none;z-index:6000;background:#fff;padding:8px;border-radius:12px;box-shadow:0 12px 30px rgba(11,18,32,.18);';
+                ? '' : 'display:block;position:fixed;top:62px;right:12px;left:auto;width:min(300px,72vw);max-width:none;z-index:6000;background:#fff;padding:8px;border-radius:12px;box-shadow:0 12px 30px rgba(11,18,32,.18);';
             if (!searchBox.classList.contains('d-none')) { var inp = searchBox.querySelector('input'); if (inp) inp.focus(); }
         });
+    }
+
+    /* ---- Navbar profile avatar dropdown ---- */
+    var tbAv = document.getElementById('tbAvatar');
+    var tbMenu = document.getElementById('tbPmenu');
+    if (tbAv && tbMenu) {
+        tbAv.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            tbMenu.classList.toggle('show');
+        });
+        document.addEventListener('click', function (e) {
+            if (!tbMenu.contains(e.target) && e.target !== tbAv) tbMenu.classList.remove('show');
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tbMenu.classList.remove('show'); });
     }
 })();
 </script>
