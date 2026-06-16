@@ -3194,7 +3194,7 @@ MOBILE RESPONSIVE
                                             <div id="viPanel">
                                                 <div class="vi-head">
                                                     <div>
-                                                        <h3 style="color:white;"><?= htmlspecialchars($appData['businessname'] ?? 'Application') ?></h3>
+                                                        <h3 style="color:white !important;"><?= htmlspecialchars($appData['businessname'] ?? 'Application') ?></h3>
                                                         <p>Full compliance &amp; verification details · staff view</p>
                                                     </div>
                                                     <button type="button" class="vi-x" id="viClose">&times;</button>

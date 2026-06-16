@@ -419,7 +419,8 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         .sidebar-wrapper {
             position: fixed !important; top: 0; left: 0;
             width: 260px !important; max-width: 84vw;
-            z-index: 5000; height: 100vh;
+            z-index: 5000 !important; height: 100vh;   /* must beat the .sidebar-wrapper{z-index:20} rule in responsive-fixes.css and sit above the backdrop (4998) */
+            background: #ffffff !important;
             transform: translateX(-100%);
             transition: transform .3s cubic-bezier(.4,0,.2,1);
             box-shadow: 12px 0 40px rgba(11,18,32,.18);
