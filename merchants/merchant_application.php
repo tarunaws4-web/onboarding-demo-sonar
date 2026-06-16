@@ -2106,14 +2106,15 @@ $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
         }
 
         .blr {
-            background-color: rgba(254, 254, 254, 0.8) !important;
-            backdrop-filter: blur(20px) !important;
-
+            background-color: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
         }
 
         .previewstruct td {
-            background-color: rgba(254, 254, 254, 0.8) !important;
-            backdrop-filter: blur(20px) !important;
+            background-color: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
         }
 
         tr:hover td {
