@@ -4096,7 +4096,7 @@ MOBILE RESPONSIVE
                                             <table class="table table-bordered mt-4 text-center" class="blr">
                                                 <!-- preview authorized 1 -->
                                                 <tr>
-                                                    <td class="text-primary" style="margin-bottom: -10px;">Authorized
+                                                    <td class="text-primary" style="margin-bottom: -10px; width: 100%;">Authorized
                                                         Director 1</td>
                                                 </tr>
 
