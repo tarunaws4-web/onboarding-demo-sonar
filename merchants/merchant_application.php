@@ -2121,28 +2121,16 @@ $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
             background: rgba(59, 130, 246, 0.08);
         }
 
-        /* ===== Clean, consistent KYC sheet =====
-           The #kycPreview had a glassy inline background (rgba .08 + blur) that
-           let the page gradient show through and made sections look transparent.
-           A stylesheet !important rule overrides the inline style. We also force
-           every table inside the sheet to full width so no section looks "half". */
+        /* ===== Clean KYC sheet =====
+           Only kill the glassy inline background (rgba .08 + blur) so the sheet
+           reads as solid white. DO NOT touch the width — the original 210mm cap
+           (set above) must stay so every section lines up at the same width. */
         #kycPreview {
             background: #ffffff !important;
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
             border: 1px solid #e6eaf2 !important;
             box-shadow: 0 10px 40px rgba(11, 18, 32, 0.08) !important;
-            margin-left: auto !important;
-            margin-right: auto !important;
-            max-width: 100% !important;
-        }
-        #kycPreview table { width: 100% !important; }
-        #kycPreview .previewstruct { width: 100% !important; max-width: 100% !important; }
-        /* kill the decorative gradient behind the sheet → clean solid surface */
-        .bs-stepper-content,
-        #stepper3,
-        .bs-stepper {
-            background: #eef2f7 !important;
         }
 
         .avatar-circle {
