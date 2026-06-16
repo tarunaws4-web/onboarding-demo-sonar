@@ -376,6 +376,30 @@ foreach ($docData as $key => $value) {
 // error_log('[FILE-DATA] ' . print_r($fileData, true));
 
 /* =========================
+   📎 ADDITIONAL (ON-REQUEST) DOCUMENTS
+   Show a section + attach to the KYC download ONLY for docs the merchant
+   has actually uploaded (status uploaded / submitted / accepted). If none,
+   $__extraDocs stays empty and the section is not rendered at all.
+========================= */
+require_once __DIR__ . '/../lib/extra_docs_helper.php';
+$__extraDocs = [];
+foreach (xd_list($mysqli, $application_id) as $__xd) {
+    $__url = is_string($__xd['file_url'] ?? '') ? trim($__xd['file_url']) : '';
+    $__st  = strtolower((string)($__xd['status'] ?? ''));
+    if ($__url === '' || !in_array($__st, ['uploaded', 'submitted', 'accepted'], true)) continue;
+
+    $__extraDocs[] = $__xd;
+
+    /* attach to the merged KYC PDF download */
+    if (stripos($__url, 'http') === 0) {
+        $fileData['extradoc_' . $__xd['id']] = $__url;
+    } else {
+        $__signed = getSignedUrl($__url);
+        $fileData['extradoc_' . $__xd['id']] = $__signed ?: $__url;
+    }
+}
+
+/* =========================
    👤 MERCHANT INFO
 ========================= */
 $merchantname = $merData['username'] ?? '';
@@ -4509,6 +4533,43 @@ MOBILE RESPONSIVE
 
                                             </table>
                                         </div>
+
+                                        <!-- ADDITIONAL (ON-REQUEST) DOCUMENTS — only when merchant has uploaded -->
+                                        <?php if (!empty($__extraDocs)): ?>
+                                        <div style="max-width:780px;margin:22px auto 4px;background:#fff;border:1px solid #e6eaf2;border-radius:14px;overflow:hidden;box-shadow:0 6px 22px rgba(11,18,32,.05);">
+                                            <div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #eef2f7;">
+                                                <span style="width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#eef4ff;color:#3b82f6;"><i class='bx bx-folder-open' style="font-size:19px;"></i></span>
+                                                <div>
+                                                    <div style="font-weight:800;color:#0f172a;font-size:14px;line-height:1.2;">Additional Documents</div>
+                                                    <div style="font-size:11.5px;color:#94a3b8;">Requested by our team &middot; included in your KYC download</div>
+                                                </div>
+                                                <span style="margin-left:auto;font-weight:800;color:#3b82f6;background:#eff6ff;padding:3px 11px;border-radius:999px;font-size:12px;"><?= count($__extraDocs) ?></span>
+                                            </div>
+                                            <?php foreach ($__extraDocs as $__d):
+                                                $__u    = (string)$__d['file_url'];
+                                                $__path = parse_url($__u, PHP_URL_PATH) ?: $__u;
+                                                $__ext  = strtolower(pathinfo($__path, PATHINFO_EXTENSION));
+                                                $__view = (stripos($__u, 'http') === 0 && stripos($__u, $_SERVER['HTTP_HOST'] ?? '') === false)
+                                                          ? 'fetch_file.php?url=' . urlencode($__u) : $__u;
+                                                $__isPdf = ($__ext === 'pdf');
+                                                $__st    = strtolower((string)$__d['status']);
+                                                $__badge = $__st === 'accepted' ? ['#16a34a','#dcfce7','Accepted']
+                                                         : ($__st === 'submitted' ? ['#2563eb','#dbeafe','Submitted'] : ['#d97706','#fef3c7','Uploaded']);
+                                            ?>
+                                            <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #f3f6fb;">
+                                                <span style="width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:<?= $__isPdf ? '#fef2f2' : '#f0f9ff' ?>;color:<?= $__isPdf ? '#ef4444' : '#0ea5e9' ?>;flex:0 0 auto;"><i class='bx <?= $__isPdf ? 'bxs-file-pdf' : 'bx-image' ?>' style="font-size:17px;"></i></span>
+                                                <div style="flex:1;min-width:0;">
+                                                    <div style="font-weight:700;color:#0f172a;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($__d['title']) ?></div>
+                                                    <?php if (!empty($__d['instructions'])): ?>
+                                                    <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= htmlspecialchars($__d['instructions']) ?></div>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <span style="font-weight:700;font-size:11px;color:<?= $__badge[0] ?>;background:<?= $__badge[1] ?>;padding:2px 9px;border-radius:999px;flex:0 0 auto;"><?= $__badge[2] ?></span>
+                                                <a href="<?= htmlspecialchars($__view) ?>" target="_blank" rel="noopener" style="flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:12px;color:#3b82f6;text-decoration:none;border:1px solid #dbe7ff;background:#f5f9ff;padding:5px 11px;border-radius:8px;"><i class='bx bx-show' style="font-size:15px;"></i> View</a>
+                                            </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                        <?php endif; ?>
 
                                         <!-- /////////////// -->
                                         <div class="d-flex justify-content-center align-items-center"
