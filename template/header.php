@@ -22,10 +22,10 @@
 	<link href="assets/css/bootstrap.min.css" rel="stylesheet">
 	<link href="assets/css/bootstrap-extended.css" rel="stylesheet">
 	<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&amp;display=swap" rel="stylesheet">
-	<link href="assets/css/app.css?v=resp7" rel="stylesheet">
+	<link href="assets/css/app.css?v=resp8" rel="stylesheet">
 	<link href="assets/css/icons.css" rel="stylesheet">
 	<!-- global responsive fixes (cache-busted, loads on every admin page) -->
-	<link href="assets/css/responsive-fixes.css?v=resp7" rel="stylesheet">
+	<link href="assets/css/responsive-fixes.css?v=resp8" rel="stylesheet">
 	<!-- Theme Style CSS -->
 	<link rel="stylesheet" href="assets/css/dark-theme.css"/>
 	<link rel="stylesheet" href="assets/css/semi-dark.css"/>
