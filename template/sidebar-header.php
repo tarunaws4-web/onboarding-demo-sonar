@@ -410,6 +410,9 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
 
     /* ============ MOBILE / RESPONSIVE (custom, robust) ============ */
     .mobile-toggle-menu { cursor: pointer; }
+    /* navbar logo — hidden on desktop (sidebar already shows it), shown on mobile */
+    .topbar-logo { display: none; align-items: center; margin-right: 4px; }
+    .topbar-logo img { height: 26px; width: auto; display: block; }
     .cw-sb-backdrop {
         position: fixed; inset: 0; background: rgba(11,18,32,.45);
         z-index: 4998; opacity: 0; visibility: hidden; transition: .25s;
@@ -431,6 +434,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         .page-wrapper, .page-footer { margin-left: 0 !important; }
         .navbar { padding: 10px 14px !important; }
         .mobile-toggle-menu { display: flex !important; align-items: center; }
+        .topbar-logo { display: inline-flex !important; }
         .topbar-search { display: none; }
         /* KPI / stat grids → 2 columns on tablets, 1 on phones */
         .stat-row, .ad-kpi-row { grid-template-columns: repeat(2, 1fr) !important; }
@@ -716,6 +720,11 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
             <nav class="navbar navbar-expand gap-3">
 
                 <div class="mobile-toggle-menu"><i class='bx bx-menu'></i></div>
+
+                <!-- Navbar logo (shown on mobile, where the sidebar logo is off-canvas) -->
+                <a href="admin_dashboard.php" class="topbar-logo">
+                    <img src="assets/images/imoneypaylogo.png" alt="iMoneyPG">
+                </a>
 
                 <!-- Search bar -->
                 <div class="topbar-search d-none d-md-block">
