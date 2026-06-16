@@ -27,6 +27,10 @@ $canEditMerchant   = function_exists('has_perm') ? has_perm('act_edit_merchant')
 $canPushMerchant   = function_exists('has_perm') ? has_perm('act_push_merchant')   : true;
 $canDeleteMerchant = function_exists('has_perm') ? has_perm('act_delete_merchant') : true;
 
+/* TRUE only for an internal staff session (not a merchant). Used to gate the
+   "View Full Info" compliance panel + the extra signatory fields. */
+$isStaffView = isset($_SESSION['user']) && !isset($_SESSION['merchant_info']);
+
 // Merchant
 if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['username'])) {
 
@@ -3072,6 +3076,18 @@ MOBILE RESPONSIVE
                                                     <span class="dl-spin"></span>
                                                 </button>
 
+                                                <?php if ($isStaffView): ?>
+                                                <div style="display:flex;justify-content:center;margin-top:10px;">
+                                                    <button type="button" id="viewFullInfoBtn"
+                                                        style="display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border:1px solid #dbe7ff;border-radius:999px;background:#fff;color:#1d4ed8;font-size:12.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 2px 8px rgba(29,78,216,.08);transition:.18s;"
+                                                        onmouseover="this.style.background='#eff4ff';this.style.boxShadow='0 4px 14px rgba(29,78,216,.16)'"
+                                                        onmouseout="this.style.background='#fff';this.style.boxShadow='0 2px 8px rgba(29,78,216,.08)'">
+                                                        <i class='bx bx-detail' style="font-size:16px;"></i>
+                                                        <span>View Full Info</span>
+                                                    </button>
+                                                </div>
+                                                <?php endif; ?>
+
                                                 <div class="dl-kyc-mobile-hint">
                                                     <i class='bx bx-laptop'></i>
                                                     <div>
@@ -3082,6 +3098,224 @@ MOBILE RESPONSIVE
                                             </div>
 
                                         </div>
+
+                                        <?php if ($isStaffView):
+                                            $fmtDT = function ($v) {
+                                                $v = trim((string)$v);
+                                                if ($v === '' || strpos($v, '0000-00-00') === 0) return '';
+                                                $t = strtotime($v);
+                                                return $t ? date('d M Y, h:i A', $t) : $v;
+                                            };
+                                            $g = function ($k) use ($appData) { return trim((string)($appData[$k] ?? '')); };
+                                            $prefixOf = function ($gender) {
+                                                $gender = strtolower(trim($gender));
+                                                return ($gender === 'm' || $gender === 'male') ? 'Mr. '
+                                                     : (($gender === 'f' || $gender === 'female') ? 'Ms. ' : '');
+                                            };
+                                            $row = function ($label, $val) {
+                                                $val  = trim((string)$val);
+                                                $disp = $val !== '' ? htmlspecialchars($val) : '—';
+                                                echo '<div class="vi-row"><span class="vi-k">' . htmlspecialchars($label) . '</span><span class="vi-v">' . $disp . '</span></div>';
+                                            };
+                                            $badge = function ($label, $val) {
+                                                $v = strtolower(trim((string)$val));
+                                                if ($v === '') { echo '<div class="vi-row"><span class="vi-k">' . htmlspecialchars($label) . '</span><span class="vi-v">—</span></div>'; return; }
+                                                $tone = '#64748b'; $bg = '#f1f5f9';
+                                                if (in_array($v, ['verified','success','done','approved','accepted','pass','completed','active','clear'], true)) { $tone = '#16a34a'; $bg = '#dcfce7'; }
+                                                elseif (in_array($v, ['flagged','failed','error','rejected','fail'], true)) { $tone = '#dc2626'; $bg = '#fee2e2'; }
+                                                elseif (in_array($v, ['pending','in review','under_review','in progress','initiated'], true)) { $tone = '#d97706'; $bg = '#fef3c7'; }
+                                                echo '<div class="vi-row"><span class="vi-k">' . htmlspecialchars($label) . '</span><span class="vi-badge" style="color:' . $tone . ';background:' . $bg . '">' . htmlspecialchars((string)$val) . '</span></div>';
+                                            };
+                                            /* show Signatory 2 for any non-proprietorship entity (so its designation
+                                               can be set even before the merchant fills sig-2 details), or whenever
+                                               sig-2 data already exists. */
+                                            $hasSig2 = !$isProprietorship
+                                                || ($g('fullnameadn') !== '' || $g('aadhaarnumberadn') !== '' || $g('pannumberadn') !== '');
+
+                                            $isAdminStaff = function_exists('is_admin_session') && is_admin_session();
+                                            $DESIGNATIONS = ['Proprietor','Partner','Designated Partner','Director','Managing Director','Authorized Signatory','Trustee','Managing Trustee','Karta','Secretary','President','Chairman','CEO','CFO','Treasurer','Member'];
+                                            /* email → username for the "updated by" stamp */
+                                            $__uMap = [];
+                                            if ($ures = @mysqli_query($mysqli, "SELECT username, email FROM users")) {
+                                                while ($urow = mysqli_fetch_assoc($ures)) {
+                                                    $em = strtolower(trim((string) decryptValue($urow['email'] ?? '')));
+                                                    if ($em !== '') $__uMap[$em] = trim((string) decryptValue($urow['username'] ?? ''));
+                                                }
+                                            }
+                                            $desigRow = function ($which, $curVal, $byEmail, $atRaw) use ($DESIGNATIONS, $isAdminStaff, $fmtDT, $__uMap) {
+                                                $byEmail = strtolower(trim((string)$byEmail));
+                                                $locked  = $byEmail !== '';
+                                                $canEdit = !$locked || $isAdminStaff;
+                                                $curVal  = trim((string)$curVal);
+                                                $opts = '<option value="">— select —</option>';
+                                                foreach ($DESIGNATIONS as $d) {
+                                                    $sel = (strcasecmp($d, $curVal) === 0) ? ' selected' : '';
+                                                    $opts .= '<option value="' . htmlspecialchars($d) . '"' . $sel . '>' . htmlspecialchars($d) . '</option>';
+                                                }
+                                                echo '<div class="vi-row" style="flex-direction:column;align-items:stretch;gap:8px;">';
+                                                echo '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span class="vi-k">Designation</span>'
+                                                   . '<span class="vi-v vi-desig-cur-' . $which . '" style="text-align:right;">' . ($curVal !== '' ? htmlspecialchars($curVal) : '—') . '</span></div>';
+                                                if ($canEdit) {
+                                                    echo '<div style="display:flex;gap:6px;">'
+                                                       . '<select class="vi-desig-sel" data-which="' . $which . '" style="flex:1;min-width:0;padding:7px 9px;border:1px solid #dbe7ff;border-radius:8px;font-size:12.5px;color:#0f172a;background:#fff;">' . $opts . '</select>'
+                                                       . '<button type="button" class="vi-desig-btn" data-which="' . $which . '" style="flex:0 0 auto;padding:7px 14px;border:none;border-radius:8px;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Update</button>'
+                                                       . '</div>';
+                                                }
+                                                echo '<div class="vi-desig-stamp-' . $which . '" style="font-size:10.5px;color:#94a3b8;line-height:1.45;">';
+                                                if ($locked) {
+                                                    $nm = $__uMap[$byEmail] ?? $byEmail;
+                                                    echo '<i class="bx bx-lock-alt" style="font-size:11px;"></i> Updated by <b style="color:#475569;">' . htmlspecialchars($nm) . '</b><br>'
+                                                       . htmlspecialchars($byEmail) . ($atRaw ? ' &middot; ' . htmlspecialchars($fmtDT($atRaw)) : '')
+                                                       . ($isAdminStaff ? '' : ' &middot; locked');
+                                                }
+                                                echo '</div>';
+                                                echo '</div>';
+                                            };
+                                        ?>
+                                        <style>
+                                            #viOverlay { position:fixed; inset:0; background:rgba(10,18,35,.55); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:.25s; z-index:13000; }
+                                            #viOverlay.open { opacity:1; visibility:visible; }
+                                            #viPanel { position:fixed; top:0; right:0; height:100vh; width:460px; max-width:94vw; background:#f8fafc; box-shadow:-22px 0 60px rgba(11,18,32,.25); transform:translateX(100%); transition:transform .32s cubic-bezier(.4,0,.2,1); z-index:13001; display:flex; flex-direction:column; font-family:'Inter',sans-serif; }
+                                            #viOverlay.open #viPanel { transform:translateX(0); }
+                                            .vi-head { padding:18px 20px; background:linear-gradient(135deg,#1d4ed8,#3b82f6); color:#fff; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+                                            .vi-head h3 { margin:0; font-size:16px; font-weight:800; line-height:1.25; }
+                                            .vi-head p { margin:3px 0 0; font-size:11.5px; opacity:.85; }
+                                            .vi-x { background:rgba(255,255,255,.18); border:none; color:#fff; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px; flex:0 0 auto; display:grid; place-items:center; }
+                                            .vi-body { flex:1; overflow-y:auto; padding:16px; }
+                                            .vi-sec { background:#fff; border:1px solid #e6eaf2; border-radius:14px; padding:6px 14px 10px; margin-bottom:14px; }
+                                            .vi-sec-h { font-size:11px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; color:#3b82f6; padding:11px 0 8px; border-bottom:1px solid #eef2f7; margin-bottom:4px; display:flex; align-items:center; gap:7px; }
+                                            .vi-row { display:flex; gap:14px; align-items:flex-start; padding:7px 0; border-bottom:1px dashed #f1f5f9; font-size:12.5px; }
+                                            .vi-row:last-child { border-bottom:none; }
+                                            .vi-k { flex:0 0 42%; color:#64748b; font-weight:600; }
+                                            .vi-v { flex:1; color:#0f172a; font-weight:600; word-break:break-word; }
+                                            .vi-badge { font-size:11px; font-weight:800; padding:2px 10px; border-radius:999px; text-transform:capitalize; }
+                                        </style>
+                                        <div id="viOverlay">
+                                            <div id="viPanel">
+                                                <div class="vi-head">
+                                                    <div>
+                                                        <h3><?= htmlspecialchars($appData['businessname'] ?? 'Application') ?></h3>
+                                                        <p>Full compliance &amp; verification details · staff view</p>
+                                                    </div>
+                                                    <button type="button" class="vi-x" id="viClose">&times;</button>
+                                                </div>
+                                                <div class="vi-body">
+
+                                                    <div class="vi-sec">
+                                                        <div class="vi-sec-h"><i class='bx bx-buildings'></i> Business Verification</div>
+                                                        <?php $row('Entity Type', $g('entity')); ?>
+                                                        <?php $badge('GST Status', $g('gststatus') ?: $g('gst_verified')); ?>
+                                                        <?php $row('GSTIN', $g('gstin')); ?>
+                                                        <?php $badge('PAN Status', $g('pan_status')); ?>
+                                                        <?php $row('PAN (Business)', $g('pan')); ?>
+                                                        <?php $row('PAN Name (as per dept.)', $g('business_pan_name')); ?>
+                                                        <?php $row('PAN Verified At', $fmtDT($g('pan_verified_at'))); ?>
+                                                        <?php $badge('Phone Verified', $g('phone_verified')); ?>
+                                                        <?php $badge('Email Verified', $g('email_verified')); ?>
+                                                    </div>
+
+                                                    <div class="vi-sec">
+                                                        <div class="vi-sec-h"><i class='bx bx-user'></i> Signatory 1</div>
+                                                        <?php $row('Name', trim($prefixOf($g('gender_auth1')) . ($g('fullname') ?: $g('applicantname')))); ?>
+                                                        <?php $desigRow('1', $g('designation'), $g('designation_by'), $g('designation_at')); ?>
+                                                        <?php $row('Father / Guardian', $g('fathername_auth1')); ?>
+                                                        <?php $row('Gender', $g('gender_auth1')); ?>
+                                                        <?php $row('Date of Birth', $g('dob_auth1')); ?>
+                                                        <?php $row('Mobile', $g('number')); ?>
+                                                        <?php $row('Personal Email', $g('personalemail')); ?>
+                                                        <?php $row('Address', $g('address_auth1')); ?>
+                                                        <?php $badge('KYC Status', $g('kyc_status_auth1')); ?>
+                                                        <?php $row('KYC Type', $g('kyc_type')); ?>
+                                                        <?php $row('KYC Done At', $fmtDT($g('kyc_fetched_at1') ?: $g('kyc_updated_at'))); ?>
+                                                        <?php $badge('Digio Status', $g('digio_status1')); ?>
+                                                        <?php $badge('PEP Flag', $g('merchant_pep_flag')); ?>
+                                                        <?php $row('PEP Risk', $g('merchant_pep_risk')); ?>
+                                                        <?php $row('PEP Score', $g('merchant_pep_score')); ?>
+                                                        <?php $row('PEP Checked At', $fmtDT($g('merchant_pep_checked_at'))); ?>
+                                                    </div>
+
+                                                    <?php if ($hasSig2): ?>
+                                                    <div class="vi-sec">
+                                                        <div class="vi-sec-h"><i class='bx bx-user'></i> Signatory 2</div>
+                                                        <?php $row('Name', trim($prefixOf($g('gender_auth2')) . $g('fullnameadn'))); ?>
+                                                        <?php $desigRow('2', $g('designationadn'), $g('designationadn_by'), $g('designationadn_at')); ?>
+                                                        <?php $row('Father / Guardian', $g('fathername_auth2')); ?>
+                                                        <?php $row('Gender', $g('gender_auth2')); ?>
+                                                        <?php $row('Date of Birth', $g('dob_auth2')); ?>
+                                                        <?php $row('Mobile', $g('numberadn')); ?>
+                                                        <?php $row('Personal Email', $g('personalemailadn')); ?>
+                                                        <?php $row('Address', $g('address_auth2')); ?>
+                                                        <?php $badge('KYC Status', $g('kyc_status_auth2')); ?>
+                                                        <?php $row('KYC Type', $g('kyc_type2')); ?>
+                                                        <?php $row('KYC Done At', $fmtDT($g('kyc_fetched_at2') ?: $g('kyc_update_at2'))); ?>
+                                                        <?php $badge('Digio Status', $g('digio_status2')); ?>
+                                                        <?php $badge('PEP Flag', $g('merchant_pep_flag_adn')); ?>
+                                                        <?php $row('PEP Risk', $g('merchant_pep_risk_adn')); ?>
+                                                        <?php $row('PEP Score', $g('merchant_pep_score_adn')); ?>
+                                                    </div>
+                                                    <?php endif; ?>
+
+                                                    <div class="vi-sec">
+                                                        <div class="vi-sec-h"><i class='bx bx-credit-card'></i> Bank Verification</div>
+                                                        <?php $badge('Bank Verification', $g('bankverification')); ?>
+                                                        <?php $row('Reviewer Comment', $g('bankcomment')); ?>
+                                                        <?php $row('Bank Added At', $fmtDT($g('bank_added_at'))); ?>
+                                                        <?php $row('Bank Added By', $g('bank_added_by')); ?>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <script>
+                                            (function () {
+                                                var ov = document.getElementById('viOverlay');
+                                                var btn = document.getElementById('viewFullInfoBtn');
+                                                var cl = document.getElementById('viClose');
+                                                if (!ov || !btn) return;
+                                                btn.addEventListener('click', function () { ov.classList.add('open'); document.body.style.overflow = 'hidden'; });
+                                                function close() { ov.classList.remove('open'); document.body.style.overflow = ''; }
+                                                if (cl) cl.addEventListener('click', close);
+                                                ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+                                                document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+                                                /* ---- Update Designation (Signatory 1 / 2) ---- */
+                                                var APP_ID = <?= json_encode($application_id) ?>;
+                                                var IS_ADMIN = <?= $isAdminStaff ? 'true' : 'false' ?>;
+                                                ov.querySelectorAll('.vi-desig-btn').forEach(function (btn) {
+                                                    btn.addEventListener('click', function () {
+                                                        var which = btn.dataset.which;
+                                                        var sel = ov.querySelector('.vi-desig-sel[data-which="' + which + '"]');
+                                                        var val = sel ? sel.value : '';
+                                                        if (!val) { alert('Please select a designation'); return; }
+                                                        btn.disabled = true; var old = btn.textContent; btn.textContent = '…';
+                                                        var fd = new FormData();
+                                                        fd.append('app_id', APP_ID); fd.append('which', which); fd.append('value', val);
+                                                        fetch('../ajax_admin/update_designation.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+                                                            .then(function (r) { return r.json(); })
+                                                            .then(function (d) {
+                                                                btn.disabled = false; btn.textContent = old;
+                                                                if (!d.ok) { alert(d.message || 'Failed'); return; }
+                                                                var cur = ov.querySelector('.vi-desig-cur-' + which);
+                                                                if (cur) cur.textContent = d.value;
+                                                                /* live-reflect into the application FORM designation cell */
+                                                                var formId = (which === '2') ? 'designationadn' : 'designation';
+                                                                var formCell = document.getElementById(formId);
+                                                                if (formCell) formCell.textContent = d.value;
+                                                                var stamp = ov.querySelector('.vi-desig-stamp-' + which);
+                                                                if (stamp) stamp.innerHTML = '<i class="bx bx-lock-alt" style="font-size:11px;"></i> Updated by <b style="color:#475569;">' +
+                                                                    (d.by_name || '') + '</b><br>' + (d.by_email || '') + ' &middot; ' + (d.at || '') + (IS_ADMIN ? '' : ' &middot; locked');
+                                                                /* non-admins lose the editor after their one update */
+                                                                if (!IS_ADMIN) {
+                                                                    var box = btn.closest('div'); if (box) box.style.display = 'none';
+                                                                }
+                                                            })
+                                                            .catch(function () { btn.disabled = false; btn.textContent = old; alert('Network error'); });
+                                                    });
+                                                });
+                                            })();
+                                        </script>
+                                        <?php endif; ?>
+
                                     </div>
                                 </div>
                             </div>
@@ -3287,6 +3521,12 @@ MOBILE RESPONSIVE
                                                             </span>
                                                         </td>
                                                     </tr>
+                                                    <?php if ($isStaffView): ?>
+                                                    <tr>
+                                                        <td>Father / Guardian Name</td>
+                                                        <td><span><?= htmlspecialchars(trim($appData['fathername_auth1'] ?? '')) ?: '-' ?></span></td>
+                                                    </tr>
+                                                    <?php endif; ?>
                                                     <tr>
                                                         <td>Designation</td>
                                                         <td><span id="designation"><?= strtolower(trim($appData['entity'])) == 'proprietorship'
@@ -3366,6 +3606,12 @@ MOBILE RESPONSIVE
                                                                 ?>
                                                             </span></td>
                                                     </tr>
+                                                    <?php if ($isStaffView): ?>
+                                                    <tr>
+                                                        <td>Father / Guardian Name</td>
+                                                        <td><span><?= htmlspecialchars(trim($appData['fathername_auth2'] ?? '')) ?: '-' ?></span></td>
+                                                    </tr>
+                                                    <?php endif; ?>
                                                     <tr>
                                                         <td>Designation</td>
                                                         <td><span id="designationadn"></span></td>
