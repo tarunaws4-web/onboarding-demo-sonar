@@ -84,7 +84,30 @@ try {
     if ($action === 'summary') {
         $appId = trim((string)($_POST['app_id'] ?? ''));
         if ($appId === '') { echo json_encode(['ok' => false, 'message' => 'app_id required']); $__done = true; exit; }
-        echo json_encode(['ok' => true, 'docs' => xd_list($mysqli, $appId)]); $__done = true; exit;
+
+        $docs = xd_list($mysqli, $appId);
+
+        /* email → username map (users.email/username are KMS-encrypted; xd_decrypt
+           returns the value as-is if it isn't an envelope). Lets us show WHO
+           requested and WHO accepted/rejected each document. */
+        $emap = [];
+        if ($ures = @mysqli_query($mysqli, "SELECT username, email FROM users")) {
+            while ($u = mysqli_fetch_assoc($ures)) {
+                $em = strtolower(trim((string) xd_decrypt($u['email'] ?? '')));
+                if ($em !== '') $emap[$em] = trim((string) xd_decrypt($u['username'] ?? ''));
+            }
+        }
+        foreach ($docs as &$d) {
+            $rb = strtolower(trim((string)($d['reviewed_by']  ?? '')));
+            $qb = strtolower(trim((string)($d['requested_by'] ?? '')));
+            $d['reviewed_by_email']  = $rb;
+            $d['reviewed_by_name']   = $rb !== '' ? ($emap[$rb] ?? '') : '';
+            $d['requested_by_email'] = $qb;
+            $d['requested_by_name']  = $qb !== '' ? ($emap[$qb] ?? '') : '';
+        }
+        unset($d);
+
+        echo json_encode(['ok' => true, 'docs' => $docs]); $__done = true; exit;
     }
 
     /* ── accept / reject / delete (by doc_id) ── */

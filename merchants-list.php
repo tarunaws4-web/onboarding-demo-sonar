@@ -3820,7 +3820,12 @@ if (isset($_SESSION['user'])) {
 <!-- ═══════════ 📁 ADDITIONAL DOCUMENTS (request / manage) ═══════════ -->
 <style>
 .xd-overlay { position:fixed; inset:0; background:rgba(10,18,35,.6); backdrop-filter:blur(7px);
-              -webkit-backdrop-filter:blur(7px); z-index:1950; display:none; align-items:center; justify-content:center; padding:18px; }
+              -webkit-backdrop-filter:blur(7px); z-index:12000; display:none; align-items:center; justify-content:center; padding:18px; }
+.xd-who { margin-top:8px; padding-top:8px; border-top:1px dashed #e6eaf2; display:flex; flex-wrap:wrap; gap:14px; }
+.xd-who-item { font-size:11px; }
+.xd-who-lbl { display:block; color:#94a3b8; font-weight:600; text-transform:uppercase; letter-spacing:.3px; font-size:9.5px; margin-bottom:1px; }
+.xd-who-name { font-weight:700; color:#0f172a; font-size:12px; line-height:1.2; }
+.xd-who-mail { color:#94a3b8; font-size:10px; }
 .xd-overlay.open { display:flex; }
 .xd-modal { width:560px; max-width:97vw; max-height:92vh; display:flex; flex-direction:column;
             background:#fff; border-radius:20px; overflow:hidden; box-shadow:0 30px 90px rgba(2,6,23,.4);
@@ -3925,6 +3930,13 @@ if (isset($_SESSION['user'])) {
                 if (!d.ok) { list.innerHTML = '<div style="color:#94a3b8;font-size:12.5px">' + esc(d.message||'—') + '</div>'; return; }
                 if (!d.docs.length) { list.innerHTML = '<div style="color:#94a3b8;font-size:12.5px">No documents requested yet.</div>'; return; }
                 const pc = { pending:'xp-pending', uploaded:'xp-uploaded', submitted:'xp-uploaded', accepted:'xp-accepted', rejected:'xp-rejected' };
+                const fmtD = v => { if (!v) return ''; const t = new Date(String(v).replace(' ','T')); return isNaN(t) ? '' : t.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); };
+                const whoItem = (lbl, name, mail, date) => {
+                    if (!name && !mail) return '';
+                    return '<div class="xd-who-item"><span class="xd-who-lbl">' + lbl + (date ? ' · ' + esc(date) : '') + '</span>' +
+                           '<span class="xd-who-name">' + esc(name || mail) + '</span>' +
+                           (mail ? '<div class="xd-who-mail">' + esc(mail) + '</div>' : '') + '</div>';
+                };
                 list.innerHTML = d.docs.map(x => {
                     const st = (x.status||'pending').toLowerCase();
                     let actions = '';
@@ -3934,11 +3946,22 @@ if (isset($_SESSION['user'])) {
                                    '<button class="xd-mini xd-rej" data-rej="' + x.id + '">Reject</button> ';
                     }
                     actions += '<button class="xd-mini xd-del" data-del="' + x.id + '">Delete</button>';
+
+                    /* who requested / who accepted-rejected */
+                    let who = '';
+                    who += whoItem('Requested by', x.requested_by_name, x.requested_by_email, fmtD(x.requested_at));
+                    if (st === 'accepted' || st === 'rejected') {
+                        who += whoItem((st === 'accepted' ? 'Accepted by' : 'Rejected by'),
+                                       x.reviewed_by_name, x.reviewed_by_email, fmtD(x.reviewed_at));
+                    }
+                    if (who) who = '<div class="xd-who">' + who + '</div>';
+
                     return '<div class="xd-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
                         '<div><div class="t">' + esc(x.title) + '</div>' +
                         (x.instructions ? '<div class="n">' + esc(x.instructions) + '</div>' : '') +
                         (x.review_note ? '<div class="n" style="color:#b91c1c">↳ ' + esc(x.review_note) + '</div>' : '') +
                         '</div><span class="xd-pill ' + (pc[st]||'xp-pending') + '">' + st.toUpperCase() + '</span></div>' +
+                        who +
                         '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
                 }).join('');
                 list.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => act('accept', b.dataset.acc)));

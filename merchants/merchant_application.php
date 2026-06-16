@@ -376,6 +376,30 @@ foreach ($docData as $key => $value) {
 // error_log('[FILE-DATA] ' . print_r($fileData, true));
 
 /* =========================
+   📎 ADDITIONAL (ON-REQUEST) DOCUMENTS
+   Show a section + attach to the KYC download ONLY for docs the merchant
+   has actually uploaded (status uploaded / submitted / accepted). If none,
+   $__extraDocs stays empty and the section is not rendered at all.
+========================= */
+require_once __DIR__ . '/../lib/extra_docs_helper.php';
+$__extraDocs = [];
+foreach (xd_list($mysqli, $application_id) as $__xd) {
+    $__url = is_string($__xd['file_url'] ?? '') ? trim($__xd['file_url']) : '';
+    $__st  = strtolower((string)($__xd['status'] ?? ''));
+    if ($__url === '' || !in_array($__st, ['uploaded', 'submitted', 'accepted'], true)) continue;
+
+    $__extraDocs[] = $__xd;
+
+    /* attach to the merged KYC PDF download */
+    if (stripos($__url, 'http') === 0) {
+        $fileData['extradoc_' . $__xd['id']] = $__url;
+    } else {
+        $__signed = getSignedUrl($__url);
+        $fileData['extradoc_' . $__xd['id']] = $__signed ?: $__url;
+    }
+}
+
+/* =========================
    👤 MERCHANT INFO
 ========================= */
 $merchantname = $merData['username'] ?? '';
@@ -2082,18 +2106,31 @@ $isProprietorship = strtolower(trim($appData['entity'])) == "proprietorship";
         }
 
         .blr {
-            background-color: rgba(254, 254, 254, 0.8) !important;
-            backdrop-filter: blur(20px) !important;
-
+            background-color: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
         }
 
         .previewstruct td {
-            background-color: rgba(254, 254, 254, 0.8) !important;
-            backdrop-filter: blur(20px) !important;
+            background-color: #ffffff !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
         }
 
         tr:hover td {
             background: rgba(59, 130, 246, 0.08);
+        }
+
+        /* ===== Clean KYC sheet =====
+           Only kill the glassy inline background (rgba .08 + blur) so the sheet
+           reads as solid white. DO NOT touch the width — the original 210mm cap
+           (set above) must stay so every section lines up at the same width. */
+        #kycPreview {
+            background: #ffffff !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+            border: 1px solid #e6eaf2 !important;
+            box-shadow: 0 10px 40px rgba(11, 18, 32, 0.08) !important;
         }
 
         .avatar-circle {
@@ -4059,7 +4096,7 @@ MOBILE RESPONSIVE
                                             <table class="table table-bordered mt-4 text-center" class="blr">
                                                 <!-- preview authorized 1 -->
                                                 <tr>
-                                                    <td class="text-primary" style="margin-bottom: -10px;">Authorized
+                                                    <td class="text-primary" style="margin-bottom: -10px; width: 100%;">Authorized
                                                         Director 1</td>
                                                 </tr>
 
@@ -4506,6 +4543,32 @@ MOBILE RESPONSIVE
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>
+
+                                                <!-- ADDITIONAL (ON-REQUEST) DOCUMENTS — rendered like every other doc
+                                                     so they appear in the page preview AND the downloaded KYC PDF.
+                                                     Shown only when the merchant has actually uploaded them. -->
+                                                <?php if (!empty($__extraDocs)): ?>
+                                                <tr>
+                                                    <td colspan="2" style="color:rgb(3, 106, 216);">Additional Documents (on request)</td>
+                                                </tr>
+                                                <?php foreach ($__extraDocs as $__d):
+                                                    $__u = (string)$__d['file_url']; ?>
+                                                <tr>
+                                                    <td>
+                                                        <strong><?= htmlspecialchars($__d['title']) ?></strong><br>
+                                                        <?php if (!empty($__d['instructions'])): ?>
+                                                        <span style="color:#888;font-size:13px;"><?= htmlspecialchars($__d['instructions']) ?></span><br>
+                                                        <?php endif; ?>
+                                                        <a href="<?= htmlspecialchars($__u) ?>" target="_blank">
+                                                            View uploaded file
+                                                        </a>
+                                                        <div id="extradocpreview_<?= (int)$__d['id'] ?>" data-fileurl="<?= htmlspecialchars($__u) ?>">
+                                                            <?= renderFilePreview($__u) ?>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                <?php endforeach; ?>
+                                                <?php endif; ?>
 
                                             </table>
                                         </div>

@@ -1436,7 +1436,7 @@ word-wrap: break-word; overflow-wrap: break-word; white-space: normal;" class="k
             <div>
 
                 <!-- <div class="mt-2 text-danger small">
-                    Once you continue, you won't be able to edit your GST number.*
+                    Once you continue, you won't be able to edit your GST number.* 
                 </div> -->
 
                 <div class="d-flex gap-2 mt-4">

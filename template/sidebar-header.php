@@ -46,8 +46,18 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         overflow: hidden !important; /* prevent simplebar parasitic scroll */
     }
 
-    /* Sticky header */
+    /* Sticky header — must override the stale app.css rule that pins this
+       fixed (position:fixed; width:250px; height:60px; z-index:5), which
+       pulled the logo bar out of the sidebar flex column and hid it behind
+       the top navbar. Force it back to an in-flow flex child. */
     .sidebar-header {
+        position: relative !important;
+        top: auto !important;
+        bottom: auto !important;
+        left: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        z-index: auto !important;
         flex-shrink: 0;
         padding: 18px 18px 14px;
         border-bottom: 1px solid var(--sb-line);
@@ -56,6 +66,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         justify-content: space-between;
         background: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
     }
+    .sidebar-header .logo-icon { width: auto !important; height: 32px !important; }
     .sidebar-header .logo-wrap { display: flex; align-items: center; gap: 10px; }
     .sidebar-header .logo-icon {
         height: 30px;
@@ -324,13 +335,17 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     .sb-menu-item.danger:hover { background: #fef2f2; color: #b91c1c; }
     .sb-menu-divider { height: 1px; background: #f1f5f9; margin: 6px -2px; }
 
-    /* ============ TOP HEADER ============ */
+    /* ============ TOP HEADER — sticky + blurred ============ */
     header {
-        backdrop-filter: blur(20px);
-        background: rgba(255, 255, 255, 0.85) !important;
+        position: sticky !important;
+        top: 0;
+        z-index: 3000;
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        backdrop-filter: blur(20px) saturate(160%);
+        background: rgba(255, 255, 255, 0.78) !important;
         border-bottom: 1px solid var(--sb-line);
     }
-    .topbar { z-index: 2000; }
+    .topbar { z-index: 3000; }
     .navbar { padding: 12px 24px !important; }
 
     .topbar-search {
@@ -393,9 +408,67 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     .dark-mode-icon { font-size: 20px; transition: 0.3s ease; }
     .dark-mode-icon:hover { transform: rotate(20deg); }
 
-    @media (max-width: 768px) {
-        .sidebar-wrapper { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.10); height: 100vh; }
+    /* ============ MOBILE / RESPONSIVE (custom, robust) ============ */
+    .mobile-toggle-menu { cursor: pointer; }
+    .cw-sb-backdrop {
+        position: fixed; inset: 0; background: rgba(11,18,32,.45);
+        z-index: 4998; opacity: 0; visibility: hidden; transition: .25s;
+    }
+    @media (max-width: 1200px) {
+        /* off-canvas sidebar */
+        .sidebar-wrapper {
+            position: fixed !important; top: 0; left: 0;
+            width: 260px !important; max-width: 84vw;
+            z-index: 5000; height: 100vh;
+            transform: translateX(-100%);
+            transition: transform .3s cubic-bezier(.4,0,.2,1);
+            box-shadow: 12px 0 40px rgba(11,18,32,.18);
+        }
+        .wrapper.cw-sb-open .sidebar-wrapper { transform: translateX(0); }
+        .wrapper.cw-sb-open .cw-sb-backdrop  { opacity: 1; visibility: visible; }
+        /* content takes full width */
+        .page-wrapper, .page-footer { margin-left: 0 !important; }
+        .navbar { padding: 10px 14px !important; }
+        .mobile-toggle-menu { display: flex !important; align-items: center; }
         .topbar-search { display: none; }
+        /* KPI / stat grids → 2 columns on tablets, 1 on phones */
+        .stat-row, .ad-kpi-row { grid-template-columns: repeat(2, 1fr) !important; }
+        /* wide tables scroll horizontally instead of breaking layout */
+        .table-responsive, .merchant-card .table-responsive { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+        /* sticky-scroll table boxes: drop the height cap, keep horizontal scroll so rows show */
+        .table-responsive.blr { max-height: none !important; overflow: auto !important; }
+        /* footer is position:fixed (left:250) in the theme — on mobile that overlaps content; make it flow */
+        .page-footer { position: static !important; left: 0 !important; width: 100% !important; }
+        .page-wrapper, .page-content { padding-bottom: 16px !important; }
+        /* keep table columns intact + horizontally scrollable instead of squashing to blank */
+        .merchant-compact-table, .us-table, .mi-table { min-width: 760px; }
+        /* sub-merchant workspace panel full width on mobile */
+        #cwWs, #smPanel1, #smPanel2 { width: 100vw !important; min-width: 0 !important; max-width: 100vw !important; }
+
+        /* ---- page heroes / section navs stack on mobile ---- */
+        /* System status */
+        .hs-hero { flex-direction: column; align-items: flex-start !important; gap: 14px !important; }
+        .hs-hero-actions { margin-left: 0 !important; align-items: stretch !important; width: 100%; flex-direction: row !important; flex-wrap: wrap; }
+        .hs-grid { grid-template-columns: 1fr !important; }
+        /* Channels */
+        .ch-hero { grid-template-columns: 1fr !important; }
+        .ch-stats { flex-wrap: wrap; }
+        .ch-grid { grid-template-columns: 1fr !important; }
+        .ch-toolbar { flex-direction: column; align-items: stretch !important; }
+        /* Settings — sidebar nav + save bar should not float/overlap content */
+        .st-side { position: static !important; top: auto !important; }
+        .st-savebar { position: static !important; top: auto !important; flex-wrap: wrap; gap: 10px; }
+        /* SLA / aging + generic 3-4 col grids */
+        .sla-row, .ad-quick-row { grid-template-columns: 1fr !important; }
+        /* table toolbars (search + filter chips + actions) stack instead of squashing */
+        .mi-toolbar, .toolbar-row { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+        .mi-search, .search-wrapper { width: 100% !important; max-width: none !important; }
+        .mi-chips, .filter-chips { flex-wrap: wrap !important; }
+        .mi-flogout-all-btn { margin-left: 0 !important; }
+    }
+    @media (max-width: 560px) {
+        .stat-row, .ad-kpi-row { grid-template-columns: 1fr 1fr !important; }
+        .navbar { padding: 8px 10px !important; }
     }
 </style>
 
@@ -695,5 +768,129 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') menu.classList.remove('show');
     });
+})();
+</script>
+
+<script>
+/* ============ Mobile shell: hamburger off-canvas, dark mode, notif, search ============ */
+(function () {
+    var wrapper = document.querySelector('.wrapper');
+    var burger  = document.querySelector('.mobile-toggle-menu');
+    if (wrapper && !wrapper.querySelector('.cw-sb-backdrop')) {
+        var bd = document.createElement('div');
+        bd.className = 'cw-sb-backdrop';
+        wrapper.appendChild(bd);
+        bd.addEventListener('click', function(){ wrapper.classList.remove('cw-sb-open'); });
+    }
+    function closeSb(){ if(wrapper) wrapper.classList.remove('cw-sb-open'); }
+
+    /* hamburger — own off-canvas; block the theme's desktop "toggled" behaviour on mobile */
+    if (burger && wrapper) {
+        burger.addEventListener('click', function (e) {
+            if (window.innerWidth <= 1024) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                wrapper.classList.toggle('cw-sb-open');
+                wrapper.classList.remove('toggled');   /* undo theme handler if it ran */
+            }
+        }, true);
+    }
+    /* close drawer when a sidebar link is tapped (mobile) */
+    document.querySelectorAll('.sidebar-wrapper a').forEach(function(a){
+        a.addEventListener('click', function(){ if (window.innerWidth <= 1024) closeSb(); });
+    });
+    window.addEventListener('resize', function(){ if (window.innerWidth > 1024) closeSb(); });
+
+    /* ---- Dark mode (persisted) ---- */
+    try {
+        if (localStorage.getItem('cwTheme') === 'dark') document.documentElement.classList.add('dark-theme');
+    } catch(e){}
+    function syncDarkIcon(){
+        var ic = document.querySelector('.dark-mode-icon i');
+        if (!ic) return;
+        var on = document.documentElement.classList.contains('dark-theme');
+        ic.className = on ? 'bx bx-sun' : 'bx bx-moon';
+    }
+    syncDarkIcon();
+    var darkBtn = document.querySelector('.dark-mode-icon');
+    if (darkBtn) {
+        darkBtn.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            var on = document.documentElement.classList.toggle('dark-theme');
+            try { localStorage.setItem('cwTheme', on ? 'dark' : 'light'); } catch(err){}
+            syncDarkIcon();
+        }, true);
+    }
+
+    /* ---- Notification button → live feed (ajax_admin/notifications.php) ---- */
+    var notifBtn = document.querySelector('.topbar-icon-btn .bx-bell');
+    if (notifBtn) {
+        var nb  = notifBtn.closest('a');
+        var dot = nb.querySelector('.notif-dot');
+        if (dot) dot.style.display = 'none';        /* hidden until we know there's something */
+
+        var TONES = { rd:'#ef4444', am:'#f59e0b', bl:'#3b82f6', gr:'#22c55e' };
+
+        var pop = document.createElement('div');
+        pop.style.cssText = 'position:absolute;top:48px;right:0;width:320px;max-height:70vh;overflow:auto;background:#fff;border:1px solid #e6eaf2;border-radius:14px;box-shadow:0 16px 44px rgba(11,18,32,.18);font-size:13px;color:#475569;display:none;z-index:6000';
+        pop.innerHTML = '<div style="padding:13px 16px;border-bottom:1px solid #eef2f7;font-weight:800;color:#0f172a;display:flex;align-items:center;justify-content:space-between">Notifications<span id="nfTot" style="font-size:11px;font-weight:700;color:#94a3b8"></span></div><div id="nfBody" style="padding:8px"><div style="padding:18px 14px;color:#94a3b8;text-align:center">Loading…</div></div>';
+        nb.style.position = 'relative';
+        nb.appendChild(pop);
+
+        var loaded = false;
+        function render(d){
+            var body = pop.querySelector('#nfBody');
+            var tot  = pop.querySelector('#nfTot');
+            var items = (d && d.items) || [];
+            tot.textContent = (d && d.total > 0) ? (d.total + ' need attention') : '';
+            if (!items.length) {
+                body.innerHTML = '<div style="padding:22px 14px;color:#94a3b8;text-align:center">You’re all caught up — nothing pending.</div>';
+                return;
+            }
+            body.innerHTML = items.map(function(it){
+                var col = TONES[it.tone] || '#64748b';
+                return '<a href="'+it.url+'" style="display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;text-decoration:none;color:inherit;transition:.15s" onmouseover="this.style.background=\'#f6f8fc\'" onmouseout="this.style.background=\'transparent\'">'
+                     + '<span style="flex:0 0 32px;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:'+col+'1a;color:'+col+'"><i class="bx '+it.icon+'" style="font-size:17px"></i></span>'
+                     + '<span style="flex:1;min-width:0"><span style="display:block;font-weight:700;color:#0f172a;line-height:1.2">'+it.label+'</span><span style="display:block;color:#94a3b8;font-size:11px">'+it.sub+'</span></span>'
+                     + '<span style="flex:0 0 auto;font-weight:800;color:'+col+';background:'+col+'14;padding:2px 9px;border-radius:999px;font-size:12px">'+it.count+'</span></a>';
+            }).join('');
+        }
+        function load(){
+            fetch('ajax_admin/notifications.php', { credentials:'same-origin' })
+                .then(function(r){ return r.json(); })
+                .then(function(d){
+                    loaded = true;
+                    if (d && d.status === 'success') {
+                        render(d);
+                        if (dot) dot.style.display = (d.total > 0) ? 'block' : 'none';
+                    } else {
+                        render({ items: [] });
+                    }
+                })
+                .catch(function(){ pop.querySelector('#nfBody').innerHTML = '<div style="padding:18px 14px;color:#ef4444;text-align:center">Could not load notifications.</div>'; });
+        }
+
+        load();   /* prime the red dot on page load */
+        nb.addEventListener('click', function(e){
+            e.preventDefault(); e.stopImmediatePropagation();
+            var show = pop.style.display === 'none';
+            pop.style.display = show ? 'block' : 'none';
+            if (show) load();   /* refresh each open */
+        });
+        document.addEventListener('click', function(e){ if(!nb.contains(e.target)) pop.style.display='none'; });
+    }
+
+    /* ---- Mobile search icon → reveal the quick-search ---- */
+    var mSearch = document.querySelector('.nav-item.d-md-none .bx-search');
+    var searchBox = document.querySelector('.topbar-search');
+    if (mSearch && searchBox) {
+        mSearch.closest('a').addEventListener('click', function(e){
+            e.preventDefault();
+            searchBox.classList.toggle('d-none');
+            searchBox.style.cssText = searchBox.classList.contains('d-none')
+                ? '' : 'display:block;position:fixed;top:64px;left:12px;right:12px;max-width:none;z-index:6000;background:#fff;padding:8px;border-radius:12px;box-shadow:0 12px 30px rgba(11,18,32,.18);';
+            if (!searchBox.classList.contains('d-none')) { var inp = searchBox.querySelector('input'); if (inp) inp.focus(); }
+        });
+    }
 })();
 </script>

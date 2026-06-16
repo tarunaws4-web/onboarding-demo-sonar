@@ -5368,3 +5368,38 @@ input::placeholder {
 	}
 
 }
+/* =====================================================================
+   📱 GLOBAL RESPONSIVE FIXES (loaded on every admin page via header.php)
+   ===================================================================== */
+@media (max-width: 1200px) {
+    /* footer is position:fixed left:250 in the theme — overlaps content on small screens */
+    .page-footer { position: static !important; left: 0 !important; width: 100% !important; }
+    .page-wrapper, .page-content { padding-bottom: 16px !important; }
+
+    /* search box must NOT stretch vertically (flex-grow caused a tall empty gap) */
+    .search-wrapper, .mi-search { flex: 0 0 auto !important; width: 100% !important; max-width: none !important; }
+    .toolbar-row, .mi-toolbar { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+    .filter-chips, .mi-chips { flex-wrap: wrap !important; }
+    .mi-flogout-all-btn { margin-left: 0 !important; }
+
+    /* KPI / stat grids */
+    .stat-row, .ad-kpi-row { grid-template-columns: repeat(2, 1fr) !important; }
+
+    /* page heroes stack */
+    .hs-hero { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+    .hs-hero-actions { margin-left: 0 !important; align-items: stretch !important; width: 100%; flex-direction: row !important; flex-wrap: wrap; }
+    .hs-grid { grid-template-columns: 1fr !important; }
+    .ch-hero { grid-template-columns: 1fr !important; }
+    .ch-stats { flex-wrap: wrap !important; }
+    .ch-grid { grid-template-columns: 1fr !important; }
+    .ch-toolbar { flex-direction: column !important; align-items: stretch !important; }
+    .st-side { position: static !important; top: auto !important; }
+    .st-savebar { position: static !important; top: auto !important; flex-wrap: wrap; gap: 10px; }
+
+    /* wide tables scroll horizontally instead of breaking / clipping */
+    .table-responsive, .table-responsive.blr { max-height: none !important; overflow: auto !important; -webkit-overflow-scrolling: touch; }
+    .merchant-compact-table, .us-table, .mi-table { min-width: 760px; }
+}
+@media (max-width: 560px) {
+    .stat-row, .ad-kpi-row { grid-template-columns: 1fr 1fr !important; }
+}

@@ -1,0 +1,80 @@
+/* ============================================================================
+   GLOBAL RESPONSIVE FIXES — loaded on every admin page (header.php)
+   Separate file + cache-busted so it always loads fresh.
+   ============================================================================ */
+/* keep the navbar below the sidebar so the logo is never covered */
+.sidebar-wrapper { z-index: 20 !important; }
+.topbar { z-index: 10 !important; }
+/* Desktop: leave the theme navbar as-is (solid white, fixed). The frosted /
+   sticky treatment is applied on phones only — see the media block below. */
+
+@media (max-width: 1200px) {
+
+    /* footer is position:fixed left:250 in the theme — overlaps content on small screens */
+    .page-footer { position: static !important; left: 0 !important; right: auto !important; width: 100% !important; }
+    .page-wrapper, .page-content { padding-bottom: 16px !important; }
+
+    /* PHONE-ONLY frosted, sticky navbar — mostly opaque so the blur reads
+       clearly and content doesn't bleed through. Sidebar is off-canvas here
+       so the bar spans full width. */
+    header,
+    .top-header,
+    .topbar {
+        position: sticky !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 1200 !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+        backdrop-filter: blur(20px) saturate(180%) !important;
+        background: rgba(255, 255, 255, 0.9) !important;
+        border-bottom: 1px solid rgba(226, 232, 240, 0.8) !important;
+        box-shadow: 0 4px 18px rgba(11, 18, 32, 0.06) !important;
+    }
+
+    /* search box must NOT stretch vertically (flex-grow caused a tall empty gap + floating icon).
+       Covers every per-page search wrapper class used across the admin. */
+    .search-wrapper, .mi-search, .topbar-search,
+    .us-search, .rj-search, .tr-search, .lv-search, .sl-search, .ch-search, .mp-search-card {
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        height: auto !important;
+        min-height: 0 !important;
+        align-self: auto !important;
+    }
+    /* icon is absolutely positioned at top:50% — keep it tracking the input, not a stretched box */
+    .us-search-icon, .mi-search-icon, .search-icon,
+    .sl-search > i, .lv-search > i, .rj-search > i, .tr-search > i, .ch-search > i {
+        top: 50% !important;
+    }
+    .toolbar-row, .mi-toolbar { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+    .filter-chips, .mi-chips { flex-wrap: wrap !important; }
+    .mi-flogout-all-btn { margin-left: 0 !important; }
+
+    /* KPI / stat grids */
+    .stat-row, .ad-kpi-row { grid-template-columns: repeat(2, 1fr) !important; }
+
+    /* page heroes stack */
+    .hs-hero { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+    .hs-hero-actions { margin-left: 0 !important; align-items: stretch !important; width: 100% !important; flex-direction: row !important; flex-wrap: wrap !important; }
+    .hs-grid { grid-template-columns: 1fr !important; }
+
+    /* CHANNELS hero — stack description above the stat cards */
+    .ch-hero { grid-template-columns: 1fr !important; }
+    .ch-stats { flex-wrap: wrap !important; }
+    .ch-grid { grid-template-columns: 1fr !important; }
+    .ch-toolbar { flex-direction: column !important; align-items: stretch !important; }
+
+    /* Settings nav + save bar should not float over content */
+    .st-side { position: static !important; top: auto !important; }
+    .st-savebar { position: static !important; top: auto !important; flex-wrap: wrap !important; gap: 10px !important; }
+
+    /* wide tables scroll horizontally instead of clipping / leaving a blank box */
+    .table-responsive, .table-responsive.blr { max-height: none !important; overflow: auto !important; -webkit-overflow-scrolling: touch; }
+    .merchant-compact-table, .us-table, .mi-table { min-width: 760px; }
+}
+
+@media (max-width: 560px) {
+    .stat-row, .ad-kpi-row { grid-template-columns: 1fr 1fr !important; }
+}
