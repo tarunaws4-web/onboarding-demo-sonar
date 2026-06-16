@@ -2700,7 +2700,7 @@ function loadPanPreview() {
 
 function fetchPanName() {
     let pan = document.getElementById("pannumber").value;
-    fetch("ajax_admin/fetch_pan.php", {
+    fetch("ajax_admin/fetch_business_pan.php", {
         method: "POST",
         headers: {
             "Content-Type": "application/x-www-form-urlencoded"
