@@ -3512,13 +3512,10 @@ MOBILE RESPONSIVE
                                                 <table class="table table-bordered align-middle">
                                                     <tr>
                                                         <td>Full Name</td>
-                                                        <td><span id="fullname">
-                                                                <?php
+                                                        <td><?php
                                                                 $gender = strtolower($appData['gender_auth1'] ?? '');
                                                                 $prefix = ($gender == 'm') ? 'Mr.' : (($gender == 'f') ? 'Ms.' : '');
-                                                                echo $prefix . ' ' . ($appData['fullname'] ?? '');
-                                                                ?>
-                                                            </span>
+                                                            ?><span class="sig-prefix"><?= $prefix ? $prefix . ' ' : '' ?></span><span id="fullname"><?= htmlspecialchars($appData['fullname'] ?? '') ?></span>
                                                         </td>
                                                     </tr>
                                                     <?php if ($isStaffView): ?>
@@ -3598,13 +3595,10 @@ MOBILE RESPONSIVE
                                                 <table class="table table-bordered align-middle">
                                                     <tr>
                                                         <td>Full Name</td>
-                                                        <td><span id="fullnameadn">
-                                                                <?php
+                                                        <td><?php
                                                                 $gender = strtolower($appData['gender_auth2'] ?? '');
                                                                 $prefix = ($gender == 'm') ? 'Mr.' : (($gender == 'f') ? 'Ms.' : '');
-                                                                echo $prefix . ' ' . ($appData['fullnameadn'] ?? '');
-                                                                ?>
-                                                            </span></td>
+                                                            ?><span class="sig-prefix"><?= $prefix ? $prefix . ' ' : '' ?></span><span id="fullnameadn"><?= htmlspecialchars($appData['fullnameadn'] ?? '') ?></span></td>
                                                     </tr>
                                                     <?php if ($isStaffView): ?>
                                                     <tr>
