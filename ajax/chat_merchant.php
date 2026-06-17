@@ -7,6 +7,7 @@
  */
 session_start();
 header('Content-Type: application/json');
+date_default_timezone_set('Asia/Kolkata');   /* IST — chat timestamps match real local time */
 ini_set('display_errors', '0');
 
 include '../db.php';
@@ -41,7 +42,14 @@ if ($action === 'fetch') {
         'messages'  => chat_fetch($mysqli, $appId, $from),
         'seen_upto' => (int)($meta['staff_seen_msg_id'] ?? 0),  // how far staff has read my msgs
         'status'    => $meta['status'] ?? 'open',
+        'peer_typing' => chat_is_typing($meta['staff_typing_at'] ?? null),  // support currently typing?
     ]); exit;
+}
+
+/* ---------- TYPING ping (merchant is typing) ---------- */
+if ($action === 'typing') {
+    chat_set_typing($mysqli, $appId, 'merchant');
+    echo json_encode(['ok' => true]); exit;
 }
 
 /* ---------- UNREAD (for the bubble badge) ---------- */

@@ -989,7 +989,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     #msgPanel{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:97vw;background:#fff;box-shadow:-22px 0 60px rgba(11,18,32,.25);
         transform:translateX(100%);transition:transform .32s cubic-bezier(.4,0,.2,1);z-index:13501;display:flex;font-family:'Inter',sans-serif;overflow:hidden;}
     #msgOverlay.open #msgPanel{transform:translateX(0);}
-    .msg-inbox{flex:0 0 300px;border-right:1px solid #eef2f7;display:flex;flex-direction:column;min-width:0;}
+    .msg-inbox{flex:0 0 340px;border-right:1px solid #eef2f7;display:flex;flex-direction:column;min-width:0;}
     .msg-inbox-head{padding:16px 16px 10px;border-bottom:1px solid #eef2f7;}
     .msg-inbox-head h3{margin:0 0 10px;font-size:16px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px;}
     .msg-search{position:relative;}
@@ -1004,9 +1004,11 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     .msg-row .av{width:38px;height:38px;border-radius:50%;flex:0 0 auto;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;overflow:hidden;}
     .msg-row .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
     .msg-row .mid{flex:1;min-width:0;}
-    .msg-row .nm{font-weight:700;font-size:13px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .msg-row .nm{font-weight:700;font-size:13px;color:#0f172a;display:flex;align-items:center;gap:5px;min-width:0;}
+    .msg-row .nm .nmtext{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+    .msg-row .dotonline,.msg-row .dotoffline{flex:0 0 auto;margin-left:0;}
     .msg-row .pv{font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
-    .msg-row .rt{flex:0 0 auto;text-align:right;}
+    .msg-row .rt{flex:0 0 auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
     .msg-row .tm{font-size:10px;color:#94a3b8;}
     .msg-row .ub{display:inline-block;margin-top:4px;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:#fff;font-size:10px;font-weight:900;padding:0 5px;line-height:18px;}
     .msg-chat{flex:1;display:flex;flex-direction:column;min-width:0;}
@@ -1038,12 +1040,28 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     .msg-info-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed #f1f5f9;font-size:12.5px;}
     .msg-info-row .k{color:#64748b;font-weight:600;} .msg-info-row .v{color:#0f172a;font-weight:700;text-align:right;word-break:break-word;}
     .msg-online-dot{position:absolute;bottom:-1px;right:-1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff;}
-    .msg-tick{font-size:13px;margin-left:4px;vertical-align:middle;}
+    .msg-tick{font-size:13px;margin-left:4px;vertical-align:middle;letter-spacing:-4px;padding-right:3px;}
     .msg-tick.sent{color:rgba(255,255,255,.65);} .msg-tick.seen{color:#7dd3fc;}
+    .msg-loading{margin:auto;display:inline-flex;align-items:center;gap:6px;}
+    .msg-loading span{width:9px;height:9px;border-radius:50%;background:#bcd0ff;display:inline-block;animation:msgBlink 1.2s infinite ease-in-out both;}
+    .msg-loading span:nth-child(2){animation-delay:.18s;background:#7ea6ff;} .msg-loading span:nth-child(3){animation-delay:.36s;background:#3b82f6;}
+    .msg-typing{align-self:flex-end;display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);padding:11px 14px;border-radius:14px;border-bottom-right-radius:5px;}
+    .msg-typing span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.9);display:inline-block;animation:msgBlink 1.2s infinite ease-in-out both;}
+    .msg-typing span:nth-child(2){animation-delay:.18s;} .msg-typing span:nth-child(3){animation-delay:.36s;}
+    @keyframes msgBlink{0%,80%,100%{transform:scale(.5);opacity:.4;}40%{transform:scale(1);opacity:1;}}
+    .msg-typing.peer{align-self:flex-start;background:#fff;border:1px solid #e6eaf2;}
+    .msg-typing.peer span{background:#94a3b8;}
+    .msg-chat-head .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
+    .msg-chat-head .av{overflow:hidden;}
+    .msg-filterbar{display:flex;gap:6px;padding:0 14px 10px;border-bottom:1px solid #eef2f7;flex-wrap:wrap;}
+    .msg-filterbar button{font-size:11.5px;font-weight:700;color:#64748b;background:#f1f5f9;border:0;border-radius:99px;padding:5px 12px;cursor:pointer;transition:.15s;}
+    .msg-filterbar button:hover{background:#e2e8f0;}
+    .msg-filterbar button.active{background:#2563eb;color:#fff;}
     .msg-file-chip{display:none;align-items:center;gap:8px;background:#eff4ff;border:1px solid #dbe7ff;border-radius:9px;padding:6px 10px;font-size:12px;color:#1d4ed8;font-weight:600;}
     .msg-file-chip .rm{margin-left:auto;cursor:pointer;color:#94a3b8;}
     .msg-row .dotonline{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-left:6px;vertical-align:middle;}
-    .msg-closed-tag{font-size:9.5px;font-weight:800;color:#64748b;background:#f1f5f9;border-radius:99px;padding:1px 7px;margin-left:6px;}
+    .msg-row .dotoffline{display:inline-block;width:8px;height:8px;border-radius:50%;background:#cbd5e1;margin-left:6px;vertical-align:middle;}
+    .msg-closed-tag{font-size:9px;font-weight:800;color:#64748b;background:#f1f5f9;border-radius:99px;padding:1px 7px;margin-left:0;}
     .msg-sysline{align-self:center;font-size:11px;color:#94a3b8;background:#eef2f7;border-radius:99px;padding:4px 12px;margin:4px 0;}
     #chatLightbox{position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:14000;display:none;align-items:center;justify-content:center;padding:30px;cursor:zoom-out;}
     #chatLightbox.open{display:flex;} #chatLightbox img{max-width:92vw;max-height:92vh;border-radius:10px;}
@@ -1062,6 +1080,12 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     </span>
                 </h3>
                 <div class="msg-search"><i class='bx bx-search'></i><input type="text" id="msgSearch" placeholder="Search merchant / app id…"></div>
+                <div class="msg-filterbar" id="msgFilterBar">
+                    <button data-f="all" class="active">All</button>
+                    <button data-f="unread">Unread</button>
+                    <button data-f="online">Online</button>
+                    <button data-f="closed">Closed</button>
+                </div>
             </div>
             <div id="msgNewBox" style="display:none;border-bottom:1px solid #eef0f4;background:#f8fafc;padding:12px 14px;">
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
@@ -1119,10 +1143,11 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         chip=document.getElementById('msgFileChip'), chipName=document.getElementById('msgFileName'), chipRm=document.getElementById('msgFileRm'),
         lb=document.getElementById('chatLightbox'), lbImg=document.getElementById('chatLightboxImg');
     if(!btn && !navBtn) return;
-    var curApp=null, curName='', lastId=0, pollT=null, open=false, seenUpto=0, pendingFile=null, threadsCanDelete=false;
+    var curApp=null, curName='', lastId=0, pollT=null, open=false, seenUpto=0, pendingFile=null, threadsCanDelete=false, curFilter='all';
     function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
     function ini(s){s=(s||'').trim();return s?s[0].toUpperCase():'M';}
     function fmt(t){try{var d=new Date(String(t).replace(' ','T'));return isNaN(d)?'':d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return''}}
+    function fmtShort(t){try{var d=new Date(String(t).replace(' ','T'));if(isNaN(d))return'';var n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});}catch(e){return''}}
 
     function loadThreads(){
         var q=encodeURIComponent(search.value.trim());
@@ -1130,17 +1155,26 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
             if(!d||!d.ok){ list.innerHTML='<div class="msg-empty" style="padding:30px 16px;">'+((d&&d.message)||'Error')+'</div>'; return; }
             setDot(d.unread);
             threadsCanDelete=!!d.can_delete;
+            var all=d.threads||[];
+            var arr=all.filter(function(t){
+                if(curFilter==='unread') return t.unread>0;
+                if(curFilter==='online') return !!t.online;
+                if(curFilter==='closed') return !!t.closed;
+                return true;
+            });
+            if(!arr.length){ list.innerHTML='<div class="msg-empty" style="padding:30px 16px;">'+(all.length?'No '+curFilter+' conversations.':'No conversations yet.')+'</div>'; return; }
+            d={threads:arr,unread:d.unread,can_delete:d.can_delete,ok:true};
             if(!d.threads.length){ list.innerHTML='<div class="msg-empty" style="padding:30px 16px;">No conversations yet.</div>'; return; }
             list.innerHTML=d.threads.map(function(t){
                 var more=threadsCanDelete?'<button class="msg-row-more" data-app="'+esc(t.app_id)+'" data-name="'+esc(t.name)+'" title="Options"><i class="bx bx-dots-vertical-rounded"></i></button>':'';
                 var av=t.avatar?'<div class="av"><img src="'+esc(t.avatar)+'" alt="" onerror="this.parentNode.textContent=\''+esc(ini(t.name))+'\'"></div>':'<div class="av">'+esc(ini(t.name))+'</div>';
-                return '<div class="msg-row'+(t.app_id===curApp?' active':'')+'" data-app="'+esc(t.app_id)+'" data-name="'+esc(t.name)+'">'+
+                return '<div class="msg-row'+(t.app_id===curApp?' active':'')+'" data-app="'+esc(t.app_id)+'" data-name="'+esc(t.name)+'" data-avatar="'+esc(t.avatar||'')+'">'+
                     av+
-                    '<div class="mid"><div class="nm">'+esc(t.name)+(t.online?'<span class="dotonline" title="Online"></span>':'')+(t.closed?'<span class="msg-closed-tag">Closed</span>':'')+'</div><div class="pv">'+esc(t.preview||'')+'</div></div>'+
-                    '<div class="rt"><div class="tm">'+fmt(t.at)+'</div>'+(t.unread>0?'<span class="ub">'+t.unread+'</span>':'')+'</div>'+more+'</div>';
+                    '<div class="mid"><div class="nm"><span class="nmtext">'+esc(t.name)+'</span>'+(t.online?'<span class="dotonline" title="Online"></span>':'<span class="dotoffline" title="Offline"></span>')+'</div><div class="pv">'+esc(t.preview||'')+'</div></div>'+
+                    '<div class="rt"><div class="tm">'+fmtShort(t.at)+'</div>'+(t.unread>0?'<span class="ub">'+t.unread+'</span>':'')+(t.closed?'<span class="msg-closed-tag">Closed</span>':'')+'</div>'+more+'</div>';
             }).join('');
             list.querySelectorAll('.msg-row').forEach(function(r){
-                r.addEventListener('click',function(){ openThread(r.dataset.app, r.dataset.name); });
+                r.addEventListener('click',function(){ openThread(r.dataset.app, r.dataset.name, r.dataset.avatar); });
             });
             list.querySelectorAll('.msg-row-more').forEach(function(b){
                 b.addEventListener('click',function(e){ e.stopPropagation(); openRowMenu(b); });
@@ -1158,6 +1192,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         if(!msgs||!msgs.length){ applyTicks(); return; }
         if(thread.querySelector('.msg-empty')) thread.innerHTML='';
         msgs.forEach(function(m){ if(m.id<=lastId)return; lastId=m.id;
+            if(m.sender==='system'){ var sl=document.createElement('div'); sl.className='msg-sysline'; sl.textContent=m.body||'Chat closed — marked resolved'; thread.appendChild(sl); return; }
             var staff=(m.sender==='staff'); var div=document.createElement('div'); div.className='msg-b '+(staff?'staff':'merchant'); div.setAttribute('data-id',m.id);
             var h=''; if(!staff && m.label) h+='<span class="who">'+esc(m.label)+'</span>';
             if(m.body) h+=esc(m.body).replace(/\n/g,'<br>');
@@ -1174,13 +1209,20 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     function loadThread(){ if(!curApp)return;
         fetch(EP+'?action=fetch&app_id='+encodeURIComponent(curApp)+'&after='+lastId,{credentials:'same-origin'})
             .then(r=>r.json()).then(d=>{ if(!d||!d.ok)return;
+                var ld=document.getElementById('msgLoading'); if(ld) ld.remove();
                 if(typeof d.seen_upto!=='undefined') seenUpto=d.seen_upto;
                 setOnline(!!d.online);
                 var sub=document.getElementById('msgCSub');
-                if(sub) sub.textContent='#'+curApp+' · '+(d.online?'Online':'Offline')+(d.status==='closed'?' · Closed':'');
+                if(sub) sub.innerHTML='#'+esc(curApp)+' · '+(d.online?'<span style="color:#16a34a;font-weight:700;">Online</span>':'<span style="color:#94a3b8;">Offline</span>')+(d.status==='closed'?' · <span style="color:#94a3b8;">Closed</span>':'');
                 renderMsgs(d.messages);
-                setClosedLine(d.status==='closed');
+                setPeerTyping(!!d.peer_typing);
             }).catch(()=>{});
+    }
+    function setPeerTyping(on){
+        var t=document.getElementById('msgPeerTyping');
+        if(on){ if(!t){ t=document.createElement('div'); t.id='msgPeerTyping'; t.className='msg-typing peer'; t.innerHTML='<span></span><span></span><span></span>'; }
+            thread.appendChild(t); thread.scrollTop=thread.scrollHeight; }
+        else if(t){ t.remove(); }
     }
     function setClosedLine(isClosed){
         var ex=document.getElementById('msgClosedLine');
@@ -1189,10 +1231,13 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
             thread.appendChild(ex); /* keep it pinned at the bottom */
         } else if(ex){ ex.remove(); }
     }
-    function openThread(app,name){
-        curApp=app; curName=name||app; lastId=0; seenUpto=0; pendingFile=null; if(chip)chip.style.display='none'; thread.innerHTML='';
+    function openThread(app,name,avatar){
+        curApp=app; curName=name||app; lastId=0; seenUpto=0; pendingFile=null; if(chip)chip.style.display='none';
+        thread.innerHTML='<div class="msg-loading" id="msgLoading"><span></span><span></span><span></span></div>';
         head.style.display='flex'; foot.style.display='flex'; panel.classList.add('show-chat');
-        document.getElementById('msgCAv').textContent=ini(curName);
+        var cav=document.getElementById('msgCAv');
+        cav.innerHTML=(avatar?'<img src="'+esc(avatar)+'" alt="" onerror="this.outerHTML=\''+esc(ini(curName))+'\'">':esc(ini(curName)))+'<span class="msg-online-dot" id="msgOnline" style="display:none;"></span>';
+        onlineDot=document.getElementById('msgOnline');
         document.getElementById('msgCName').textContent=curName;
         document.getElementById('msgCSub').textContent='#'+app;
         info.classList.remove('open');
@@ -1206,8 +1251,11 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         if(dot) dot.style.display=(n>0)?'block':'none';
         if(navBadge) navBadge.style.display=(n>0)?'inline-block':'none'; }
 
-    function openPanel(){ open=true; ov.classList.add('open'); loadThreads(); }
-    function closePanel(){ open=false; ov.classList.remove('open'); stopPoll(); }
+    var threadsT=null;
+    function openPanel(){ open=true; ov.classList.add('open'); loadThreads();
+        if(threadsT) clearInterval(threadsT);
+        threadsT=setInterval(function(){ if(open) loadThreads(); },8000); /* keep inbox preview/status/online fresh */ }
+    function closePanel(){ open=false; ov.classList.remove('open'); stopPoll(); if(threadsT){clearInterval(threadsT);threadsT=null;} }
     if(btn) btn.addEventListener('click',function(e){ e.preventDefault(); openPanel(); });
     if(navBtn) navBtn.addEventListener('click',function(e){ e.preventDefault(); openPanel(); });
     closeB.addEventListener('click',closePanel);
@@ -1216,6 +1264,22 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     if(backB) backB.addEventListener('click',function(){ panel.classList.remove('show-chat'); });
 
     var sBuf=null; search.addEventListener('input',function(){ clearTimeout(sBuf); sBuf=setTimeout(loadThreads,250); });
+
+    /* inbox filter bar */
+    var fbar=document.getElementById('msgFilterBar');
+    if(fbar) fbar.querySelectorAll('button').forEach(function(b){
+        b.addEventListener('click',function(){
+            curFilter=b.getAttribute('data-f')||'all';
+            fbar.querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===b);});
+            loadThreads();
+        });
+    });
+
+    /* typing ping (throttled) — tells the merchant "support is typing" */
+    var typingPingAt=0;
+    function pingTyping(){ if(!curApp)return; var now=Date.now(); if(now-typingPingAt<2500)return; typingPingAt=now;
+        var fd=new FormData(); fd.append('action','typing'); fd.append('app_id',curApp);
+        fetch(EP,{method:'POST',body:fd,credentials:'same-origin'}).catch(()=>{}); }
 
     /* ---- Start a new chat ---- */
     var newBtn=document.getElementById('msgNewBtn'), newBox=document.getElementById('msgNewBox'),
@@ -1277,16 +1341,18 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         }).catch(()=>alert('Network error'));
     });
 
-    function doSend(){ var b=txt.value.trim(); if((!b&&!pendingFile)||!curApp)return; send.disabled=true;
+    function showTyping(){ var t=document.getElementById('msgTyping'); if(!t){ t=document.createElement('div'); t.id='msgTyping'; t.className='msg-typing'; t.innerHTML='<span></span><span></span><span></span>'; thread.appendChild(t); thread.scrollTop=thread.scrollHeight; } }
+    function hideTyping(){ var t=document.getElementById('msgTyping'); if(t) t.remove(); }
+    function doSend(){ var b=txt.value.trim(); if((!b&&!pendingFile)||!curApp)return; send.disabled=true; showTyping();
         var fd=new FormData(); fd.append('action','send'); fd.append('app_id',curApp); fd.append('body',b);
         if(pendingFile) fd.append('file',pendingFile);
-        fetch(EP,{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()).then(d=>{ send.disabled=false;
+        fetch(EP,{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()).then(d=>{ send.disabled=false; hideTyping();
             if(d&&d.ok){ txt.value=''; txt.style.height='auto'; pendingFile=null; if(fileInp)fileInp.value=''; if(chip)chip.style.display='none'; loadThread(); } else alert((d&&d.message)||'Failed'); })
-            .catch(()=>{ send.disabled=false; alert('Network error'); });
+            .catch(()=>{ send.disabled=false; hideTyping(); alert('Network error'); });
     }
     send.addEventListener('click',doSend);
     txt.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); doSend(); } });
-    txt.addEventListener('input',function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,90)+'px'; });
+    txt.addEventListener('input',function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,90)+'px'; pingTyping(); });
 
     /* attach (admin can send images/documents too) */
     if(attach){ attach.addEventListener('click',()=>fileInp.click());
@@ -1299,7 +1365,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         if(!confirm('Close this chat? The merchant will get a fresh chat box next time. Full history stays in your records.')) return;
         var fd=new FormData(); fd.append('action','close'); fd.append('app_id',curApp);
         fetch(EP,{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()).then(d=>{
-            if(d&&d.ok){ setClosedLine(true); thread.scrollTop=thread.scrollHeight; loadThread(); loadThreads(); }
+            if(d&&d.ok){ loadThread(); loadThreads(); thread.scrollTop=thread.scrollHeight; }
             else alert((d&&d.message)||'Failed'); }).catch(()=>alert('Network error'));
     });
     /* image lightbox */

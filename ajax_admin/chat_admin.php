@@ -6,6 +6,7 @@
  */
 session_start();
 header('Content-Type: application/json');
+date_default_timezone_set('Asia/Kolkata');   /* IST — chat timestamps match real local time */
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 ini_set('error_log', __DIR__ . '/chat_err.log');
@@ -132,7 +133,15 @@ if ($action === 'fetch') {
         'seen_upto' => (int)($meta['merchant_seen_msg_id'] ?? 0),   // how far merchant has read
         'online'    => chat_merchant_online($meta['merchant_last_seen'] ?? null),
         'status'    => $meta['status'] ?? 'open',
+        'peer_typing' => chat_is_typing($meta['merchant_typing_at'] ?? null),  // merchant currently typing?
     ]); exit;
+}
+
+/* ---------- TYPING ping (staff is typing) ---------- */
+if ($action === 'typing') {
+    $appId = trim((string)($_POST['app_id'] ?? ''));
+    if ($appId !== '') chat_set_typing($mysqli, $appId, 'staff');
+    echo json_encode(['ok' => true]); exit;
 }
 
 /* ---------- CLOSE session ---------- */

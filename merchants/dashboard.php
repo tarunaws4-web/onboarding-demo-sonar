@@ -334,7 +334,7 @@ if ($application_id != '') {
             z-index: 2;
             max-width: 1300px;
             margin: 0 auto;
-            padding: 14px 22px 18px;
+            padding: 12px 22px 14px;
         }
 
         /* TOP ROW (logo + nav + profile) */
@@ -369,7 +369,7 @@ if ($application_id != '') {
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            padding: 14px 0 12px;
+            padding: 10px 0 6px;
         }
         .welcome-left { min-width: 0; }
         .welcome-eyebrow {
@@ -381,7 +381,7 @@ if ($application_id != '') {
             margin: 0 0 4px;
         }
         .welcome-title {
-            font-size: 22px;
+            font-size: 19px;
             font-weight: 700;
             line-height: 1.2;
             margin: 0;
@@ -420,16 +420,16 @@ if ($application_id != '') {
         .stat-row {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            margin-top: 6px;
+            gap: 9px;
+            margin-top: 4px;
         }
         .stat-card {
             background: rgba(255,255,255,0.96);
-            border-radius: 12px;
-            padding: 10px 12px;
+            border-radius: 11px;
+            padding: 8px 11px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
             transition: .2s ease;
             border: 1px solid rgba(255,255,255,0.4);
         }
@@ -438,12 +438,12 @@ if ($application_id != '') {
             background: #fff;
         }
         .stat-card .ic {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
             display: grid;
             place-items: center;
-            font-size: 17px;
+            font-size: 15px;
             flex-shrink: 0;
         }
         .stat-card.blue   .ic { background: #eff6ff; color: #2563eb; }
@@ -604,12 +604,12 @@ if ($application_id != '') {
         =============================== */
         .welcome-sub {
             color: #94a3b8;
-            font-size: 12px;
-            margin: 6px 0 0;
+            font-size: 11.5px;
+            margin: 4px 0 0;
             max-width: 480px;
             line-height: 1.4;
         }
-        .progress-mini { margin-top: 12px; max-width: 520px; }
+        .progress-mini { margin-top: 9px; max-width: 520px; }
         .progress-mini-bar {
             height: 5px;
             background: rgba(255,255,255,0.08);
@@ -1935,30 +1935,28 @@ if ($application_id != '') {
                         $__inviteUrl = 'https://onboarding.imoneypg.com/merchants/merchant_register.php?channel_partner=' . rawurlencode($__ownChCode);
                     ?>
                     <?php if ($__ownCh && $__ownChCode !== ''): ?>
-                        <div style="margin-top:16px;padding:16px 18px;background:linear-gradient(135deg,rgba(245,158,11,.16),rgba(217,119,6,.08));border:1px solid rgba(252,211,77,.45);border-radius:14px;">
-                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                                <i class='bx bx-broadcast' style="color:#fbbf24;font-size:18px"></i>
-                                <span style="font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fcd34d">You are a Channel Partner</span>
+                        <div style="margin-top:12px;padding:11px 14px;background:linear-gradient(135deg,rgba(245,158,11,.13),rgba(217,119,6,.06));border:1px solid rgba(252,211,77,.38);border-radius:12px;">
+                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <i class='bx bx-broadcast' style="color:#fbbf24;font-size:16px"></i>
+                                <span style="font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fcd34d">Channel Partner</span>
+                                <code style="font-family:ui-monospace,monospace;font-size:10.5px;background:rgba(245,158,11,.22);color:#fde68a;padding:2px 8px;border-radius:6px"><?= htmlspecialchars($__ownChCode) ?></code>
                                 <?php if ($__ownChSusp): ?>
                                     <span style="font-size:10px;font-weight:800;background:rgba(239,68,68,.25);color:#fca5a5;padding:2px 8px;border-radius:99px">SUSPENDED</span>
                                 <?php endif; ?>
+                                <span style="font-size:11px;color:#94a3b8;margin-left:auto;">Share your invite link to onboard sub-merchants</span>
                             </div>
-                            <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
-                                Share this link — anyone who registers through it gets locked under your channel
-                                <code style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;background:rgba(245,158,11,.25);color:#fde68a;padding:1px 7px;border-radius:5px;margin-left:2px"><?= htmlspecialchars($__ownChCode) ?></code>
-                            </div>
-                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;">
                                 <input type="text" readonly id="chInviteUrl" value="<?= htmlspecialchars($__inviteUrl, ENT_QUOTES) ?>"
                                        onclick="this.select()"
-                                       style="flex:1;min-width:220px;background:rgba(15,23,42,.5);border:1px solid rgba(148,163,184,.3);color:#e2e8f0;font-size:11.5px;font-family:ui-monospace,monospace;padding:9px 12px;border-radius:9px;outline:none">
+                                       style="flex:1;min-width:220px;background:rgba(15,23,42,.45);border:1px solid rgba(148,163,184,.28);color:#e2e8f0;font-size:11px;font-family:ui-monospace,monospace;padding:8px 11px;border-radius:8px;outline:none">
                                 <button type="button" id="chInviteCopy" onclick="copyChannelInvite()"
-                                        style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease">
-                                    <i class='bx bx-link'></i> Copy invite link
+                                        style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:8px 14px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;transition:transform .15s ease">
+                                    <i class='bx bx-link'></i> Copy link
                                 </button>
                                 <?php if ($cpViewOn): ?>
                                 <button type="button" onclick="openSubMerchants()"
-                                        style="display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,.55);color:#fde68a;border:1px solid rgba(252,211,77,.45);padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease">
-                                    <i class='bx bx-group'></i> View Sub-merchants
+                                        style="display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,.5);color:#fde68a;border:1px solid rgba(252,211,77,.4);padding:8px 14px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;transition:transform .15s ease">
+                                    <i class='bx bx-group'></i> Sub-merchants
                                 </button>
                                 <?php endif; ?>
                             </div>
@@ -2724,37 +2722,46 @@ if ($application_id != '') {
     .ch-bubble i{font-size:23px;}
     .ch-bubble .ch-badge{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:#fff;
         font-size:10px;font-weight:900;display:grid;place-items:center;padding:0 5px;border:2px solid #fff;}
-    .ch-panel{position:fixed;right:24px;bottom:84px;z-index:1450;width:370px;max-width:92vw;height:520px;max-height:78vh;
-        background:#fff;border:1px solid #e6eaf2;border-radius:18px;box-shadow:0 30px 80px rgba(2,6,23,.35);
+    .ch-panel{position:fixed;right:24px;bottom:82px;z-index:1450;width:338px;max-width:92vw;height:460px;max-height:72vh;
+        background:#fff;border:1px solid #eaedf3;border-radius:16px;box-shadow:0 18px 48px rgba(2,6,23,.18);
         display:none;flex-direction:column;overflow:hidden;}
-    .ch-panel.open{display:flex;animation:chRise .28s cubic-bezier(.2,.9,.3,1.2) both;}
-    @keyframes chRise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
-    .ch-head{flex:0 0 auto;padding:15px 17px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;display:flex;align-items:center;gap:11px;}
-    .ch-head .av{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:19px;}
-    .ch-head .t{font-weight:800;font-size:14.5px;line-height:1.2;}
-    .ch-head .s{font-size:11px;opacity:.85;}
-    .ch-head .x{margin-left:auto;background:rgba(255,255,255,.18);border:none;color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:17px;}
-    .ch-body{flex:1 1 auto;overflow-y:auto;padding:16px;background:#f6f8fc;display:flex;flex-direction:column;gap:9px;}
-    .ch-empty{margin:auto;text-align:center;color:#94a3b8;font-size:12.5px;padding:20px;}
-    .ch-msg{max-width:80%;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.45;word-wrap:break-word;}
+    .ch-panel.open{display:flex;animation:chRise .26s cubic-bezier(.2,.9,.3,1.2) both;}
+    @keyframes chRise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+    .ch-head{flex:0 0 auto;padding:12px 14px;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;display:flex;align-items:center;gap:10px;}
+    .ch-head .av{width:31px;height:31px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:16px;}
+    .ch-head .t{font-weight:700;font-size:13px;line-height:1.2;}
+    .ch-head .s{font-size:10px;opacity:.82;margin-top:1px;}
+    .ch-head .x{margin-left:auto;background:rgba(255,255,255,.16);border:none;color:#fff;width:26px;height:26px;border-radius:7px;cursor:pointer;font-size:15px;line-height:1;}
+    .ch-body{flex:1 1 auto;overflow-y:auto;padding:13px;background:#f7f9fc;display:flex;flex-direction:column;gap:7px;}
+    .ch-empty{margin:auto;text-align:center;color:#9aa6b8;font-size:12px;padding:18px;line-height:1.5;}
+    .ch-msg{max-width:82%;padding:7px 11px;border-radius:13px;font-size:12.5px;line-height:1.4;word-wrap:break-word;}
     .ch-msg.me{align-self:flex-end;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border-bottom-right-radius:5px;}
     .ch-msg.them{align-self:flex-start;background:#fff;color:#0f172a;border:1px solid #e6eaf2;border-bottom-left-radius:5px;}
     .ch-msg .mt{display:block;font-size:9.5px;opacity:.7;margin-top:4px;text-align:right;}
     .ch-msg .who{display:block;font-size:9.5px;font-weight:800;opacity:.8;margin-bottom:2px;}
     .ch-msg img{max-width:100%;border-radius:9px;margin-top:5px;display:block;}
     .ch-msg a.doc{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;font-weight:700;color:inherit;text-decoration:underline;}
-    .ch-foot{flex:0 0 auto;border-top:1px solid #eef2f7;padding:10px;background:#fff;}
+    .ch-foot{flex:0 0 auto;border-top:1px solid #eef2f7;padding:9px;background:#fff;}
     .ch-file-chip{display:none;align-items:center;gap:8px;background:#eff4ff;border:1px solid #dbe7ff;border-radius:9px;padding:6px 10px;margin-bottom:8px;font-size:12px;color:#1d4ed8;font-weight:600;}
     .ch-file-chip .rm{margin-left:auto;cursor:pointer;color:#94a3b8;}
     .ch-inrow{display:flex;align-items:flex-end;gap:8px;}
-    .ch-inrow textarea{flex:1;border:1px solid #e2e8f0;border-radius:11px;padding:9px 11px;font-size:13px;resize:none;max-height:90px;outline:none;font-family:inherit;}
-    .ch-inrow textarea:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.12);}
-    .ch-attach,.ch-send{flex:0 0 auto;width:40px;height:40px;border-radius:11px;border:none;cursor:pointer;display:grid;place-items:center;font-size:19px;}
+    .ch-inrow textarea{flex:1;border:1px solid #e4e8ef;border-radius:10px;padding:8px 11px;font-size:12.5px;resize:none;max-height:84px;outline:none;font-family:inherit;}
+    .ch-inrow textarea:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.1);}
+    .ch-attach,.ch-send{flex:0 0 auto;width:37px;height:37px;border-radius:10px;border:none;cursor:pointer;display:grid;place-items:center;font-size:18px;}
     .ch-attach{background:#f1f5f9;color:#475569;} .ch-attach:hover{background:#e2e8f0;}
     .ch-send{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;}
     .ch-send:disabled{opacity:.5;cursor:not-allowed;}
-    .ch-msg .ck{font-size:12px;margin-left:4px;vertical-align:middle;}
+    .ch-msg .ck{font-size:12px;margin-left:4px;vertical-align:middle;letter-spacing:-4px;padding-right:3px;}
     .ch-msg .ck.sent{color:rgba(255,255,255,.6);} .ch-msg .ck.seen{color:#7dd3fc;}
+    .ch-loading{margin:auto;display:inline-flex;align-items:center;gap:6px;}
+    .ch-loading span{width:9px;height:9px;border-radius:50%;background:#bcd0ff;display:inline-block;animation:chBlink 1.2s infinite ease-in-out both;}
+    .ch-loading span:nth-child(2){animation-delay:.18s;background:#7ea6ff;} .ch-loading span:nth-child(3){animation-delay:.36s;background:#3b82f6;}
+    .ch-typing{align-self:flex-end;display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);padding:10px 13px;border-radius:14px;border-bottom-right-radius:5px;}
+    .ch-typing span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.9);display:inline-block;animation:chBlink 1.2s infinite ease-in-out both;}
+    .ch-typing span:nth-child(2){animation-delay:.18s;} .ch-typing span:nth-child(3){animation-delay:.36s;}
+    @keyframes chBlink{0%,80%,100%{transform:scale(.5);opacity:.4;}40%{transform:scale(1);opacity:1;}}
+    .ch-typing.peer{align-self:flex-start;background:#fff;border:1px solid #e6eaf2;}
+    .ch-typing.peer span{background:#94a3b8;}
     .ch-msg img{cursor:zoom-in;}
     #chMerchLb{position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:14000;display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;}
     #chMerchLb.open{display:flex;} #chMerchLb img{max-width:92vw;max-height:92vh;border-radius:10px;}
@@ -2843,10 +2850,12 @@ if ($application_id != '') {
         function load(){
             fetch(ENDPOINT+'?action=fetch&after='+lastId,{credentials:'same-origin'})
                 .then(r=>r.json()).then(d=>{ if(d&&d.ok){
+                    var l=document.getElementById('chLoading'); if(l) l.remove();
                     if(typeof d.seen_upto!=='undefined') seenUpto=d.seen_upto;
                     if(d.status==='closed' && chState!=='closed'){ chState='closed'; lastId=0; setClosedNote(); }
                     else if(d.status && d.status!=='closed' && chState==='closed'){ chState='open'; clearClosedNote(); }
                     render(d.messages);
+                    setPeerTyping(!!d.peer_typing);
                 } }).catch(()=>{});
         }
         body.addEventListener('click',function(e){ var im=e.target.closest('img.ch-img'); if(im&&lb){ lbImg.src=im.src; lb.classList.add('open'); } });
@@ -2854,6 +2863,8 @@ if ($application_id != '') {
         function startPoll(){ stopPoll(); pollT=setInterval(load,4000); }
         function stopPoll(){ if(pollT){clearInterval(pollT);pollT=null;} }
         function openPanel(){ open=true; panel.classList.add('open'); badge.style.display='none';
+            if(empty) empty.style.display='none';
+            if(!document.getElementById('chLoading')){ var l=document.createElement('div'); l.id='chLoading'; l.className='ch-loading'; l.innerHTML='<span></span><span></span><span></span>'; body.appendChild(l); }
             load(); startPoll(); setTimeout(()=>txt.focus(),200); }
         function closePanel(){ open=false; panel.classList.remove('open'); stopPoll(); }
         bubble.addEventListener('click',()=> open?closePanel():openPanel());
@@ -2864,21 +2875,29 @@ if ($application_id != '') {
                 if(pendingFile){ chipName.textContent=pendingFile.name; chip.style.display='flex'; } });
             chipRm.addEventListener('click',function(){ pendingFile=null; fileInp.value=''; chip.style.display='none'; });
         }
+        function showTyping(){ var t=document.getElementById('chTyping'); if(!t){ t=document.createElement('div'); t.id='chTyping'; t.className='ch-typing'; t.innerHTML='<span></span><span></span><span></span>'; body.appendChild(t); body.scrollTop=body.scrollHeight; } }
+        function hideTyping(){ var t=document.getElementById('chTyping'); if(t) t.remove(); }
+        function setPeerTyping(on){ var t=document.getElementById('chPeerTyping');
+            if(on){ if(!t){ t=document.createElement('div'); t.id='chPeerTyping'; t.className='ch-typing peer'; t.innerHTML='<span></span><span></span><span></span>'; } body.appendChild(t); body.scrollTop=body.scrollHeight; }
+            else if(t){ t.remove(); } }
+        var typingPingAt=0;
+        function pingTyping(){ var now=Date.now(); if(now-typingPingAt<2500)return; typingPingAt=now;
+            var fd=new FormData(); fd.append('action','typing'); fetch(ENDPOINT,{method:'POST',body:fd,credentials:'same-origin'}).catch(()=>{}); }
         function doSend(){
             var b=txt.value.trim();
             if(!b && !pendingFile) return;
-            send.disabled=true;
+            send.disabled=true; showTyping();
             var fd=new FormData(); fd.append('action','send'); fd.append('body',b);
             if(pendingFile) fd.append('file',pendingFile);
             fetch(ENDPOINT,{method:'POST',body:fd,credentials:'same-origin'})
-                .then(r=>r.json()).then(d=>{ send.disabled=false;
+                .then(r=>r.json()).then(d=>{ send.disabled=false; hideTyping();
                     if(d&&d.ok){ txt.value=''; pendingFile=null; if(fileInp)fileInp.value=''; chip.style.display='none'; load(); }
                     else { alert((d&&d.message)||'Could not send'); } })
-                .catch(()=>{ send.disabled=false; alert('Network error'); });
+                .catch(()=>{ send.disabled=false; hideTyping(); alert('Network error'); });
         }
         send.addEventListener('click',doSend);
         txt.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); doSend(); } });
-        txt.addEventListener('input',function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,90)+'px'; });
+        txt.addEventListener('input',function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,90)+'px'; pingTyping(); });
 
         /* background unread poll (panel closed) so the badge lights up */
         setInterval(function(){ if(open) return;

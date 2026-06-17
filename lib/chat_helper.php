@@ -20,7 +20,7 @@ if (!function_exists('chat_ensure_schema')) {
 
     function chat_ensure_schema(mysqli $mysqli): void
     {
-        if (!empty($_SESSION['__chat_schema_ok3'])) return;
+        if (!empty($_SESSION['__chat_schema_ok4'])) return;
         @mysqli_query($mysqli, "
             CREATE TABLE IF NOT EXISTS chat_threads (
                 id              INT AUTO_INCREMENT PRIMARY KEY,
@@ -67,11 +67,13 @@ if (!function_exists('chat_ensure_schema')) {
             "ADD COLUMN closed_by VARCHAR(190) NULL",
             "ADD COLUMN merchant_clear_after_id INT NOT NULL DEFAULT 0",
             "MODIFY COLUMN closed_by TEXT NULL",
+            "ADD COLUMN staff_typing_at DATETIME NULL",
+            "ADD COLUMN merchant_typing_at DATETIME NULL",
         ] as $alt) {
             try { @mysqli_query($mysqli, "ALTER TABLE chat_threads $alt"); }
             catch (\Throwable $e) { /* column already exists / already correct — ignore */ }
         }
-        $_SESSION['__chat_schema_ok3'] = 1;
+        $_SESSION['__chat_schema_ok4'] = 1;
     }
 
     /* latest message id in a thread (for seen markers / clearing) */
@@ -109,14 +111,28 @@ if (!function_exists('chat_ensure_schema')) {
     function chat_close(mysqli $mysqli, string $appId, string $byLabel): bool
     {
         chat_ensure_schema($mysqli);
-        $maxId = chat_latest_id($mysqli, $appId);
         $now   = date('Y-m-d H:i:s');
+
+        /* insert a permanent system message marking the close, so it stays inline in history */
+        $sysId = 0;
+        $sysBody = chat_encrypt('Chat closed — marked resolved');
+        $sysLbl  = chat_encrypt('System');
+        if ($ins = $mysqli->prepare("INSERT INTO chat_messages
+                (application_id, sender_type, sender_label, body, attach_url, attach_type, attach_name, created_at)
+                VALUES (?, 'system', ?, ?, '', '', '', ?)")) {
+            $ins->bind_param('ssss', $appId, $sysLbl, $sysBody, $now);
+            if ($ins->execute()) $sysId = (int)$ins->insert_id;
+            $ins->close();
+        }
+        /* clear pointer = the system message id, so the merchant starts fresh (won't see this marker) */
+        $clearId = $sysId > 0 ? $sysId : chat_latest_id($mysqli, $appId);
+
         $st = $mysqli->prepare("UPDATE chat_threads SET status='closed', closed_at=?, closed_by=?,
                 merchant_clear_after_id=?, merchant_unread=0, last_sender='system'
                 WHERE application_id=?");
         if (!$st) return false;
         $encBy = chat_encrypt($byLabel);
-        $st->bind_param('ssis', $now, $encBy, $maxId, $appId);
+        $st->bind_param('ssis', $now, $encBy, $clearId, $appId);
         $ok = $st->execute(); $st->close();
         return (bool)$ok;
     }
@@ -126,8 +142,9 @@ if (!function_exists('chat_ensure_schema')) {
     {
         chat_ensure_schema($mysqli);
         $out = ['status' => 'open', 'merchant_seen_msg_id' => 0, 'staff_seen_msg_id' => 0,
-                'merchant_last_seen' => null, 'merchant_clear_after_id' => 0];
-        $st = $mysqli->prepare("SELECT status, merchant_seen_msg_id, staff_seen_msg_id, merchant_last_seen, merchant_clear_after_id
+                'merchant_last_seen' => null, 'merchant_clear_after_id' => 0,
+                'staff_typing_at' => null, 'merchant_typing_at' => null];
+        $st = $mysqli->prepare("SELECT status, merchant_seen_msg_id, staff_seen_msg_id, merchant_last_seen, merchant_clear_after_id, staff_typing_at, merchant_typing_at
                                 FROM chat_threads WHERE application_id = ? LIMIT 1");
         if ($st) {
             $st->bind_param('s', $appId); $st->execute();
@@ -135,6 +152,24 @@ if (!function_exists('chat_ensure_schema')) {
             if ($r) $out = $r;
         }
         return $out;
+    }
+
+    /* mark a side as currently typing (NOW). $who = 'staff' | 'merchant' */
+    function chat_set_typing(mysqli $mysqli, string $appId, string $who): void
+    {
+        chat_ensure_schema($mysqli);
+        $col = $who === 'staff' ? 'staff_typing_at' : 'merchant_typing_at';
+        if ($st = $mysqli->prepare("UPDATE chat_threads SET $col = NOW() WHERE application_id = ?")) {
+            $st->bind_param('s', $appId); $st->execute(); $st->close();
+        }
+    }
+
+    /* is the given timestamp within the last $secs seconds? (peer-typing check) */
+    function chat_is_typing(?string $ts, int $secs = 6): bool
+    {
+        if (!$ts) return false;
+        $t = strtotime($ts); if (!$t) return false;
+        return (time() - $t) <= $secs;
     }
 
     /* ---- KMS-aware decrypt (returns input as-is if not an envelope) ---- */
