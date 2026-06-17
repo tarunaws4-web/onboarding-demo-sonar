@@ -73,6 +73,14 @@ $DEFAULTS = [
     'upload_max_size_mb'        => '5',
     'upload_allowed_types'      => 'pdf,jpg,jpeg,png',
 
+    // Chat / Messaging (merchant ⇄ support)
+    'chat_enabled'              => 'on',   // master on/off for the whole chat system
+    'chat_allow_image'          => 'on',   // merchant may attach images
+    'chat_allow_document'       => 'on',   // merchant may attach documents
+    'chat_allowed_doc_types'    => 'pdf,doc,docx', // allowed document extensions
+    'chat_max_size_mb'          => '5',    // per-attachment size limit
+    'chat_allow_delete'         => 'off',  // allow staff to permanently delete a chat thread + messages
+
     // Channel partner — sub-merchant view controls (merchants/dashboard.php panel)
     'cp_view_submerchants' => 'on',   // master: show "View Sub-merchants" button
     'cp_allow_pdf'         => 'on',   // allow "See PDF / Full Application" + merchant_application access
@@ -123,7 +131,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'maintenance_mode','registration_open','pan_verification_required','gst_verification_required',
             'pep_screening_enabled','auto_flag_pep_review','auto_push_application','auto_push_merchant_tech',
             'auto_retry_failed_push','admin_2fa_required','force_https','enable_delete_buttons','secondary_bank_enabled','welcome_email_enabled',
-            'successful_kyc_sms_enabled','admin_daily_digest'
+            'successful_kyc_sms_enabled','admin_daily_digest',
+            'chat_enabled','chat_allow_image','chat_allow_document','chat_allow_delete'
         ], true) || strpos($k, 'cp_') === 0) {
             $newVal = isset($_POST[$k]) ? 'on' : 'off';
         }
@@ -158,6 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             elseif (in_array($k, ['admin_session_timeout','failed_login_lockout','failed_login_lockout_mins','admin_2fa_required','force_https','enable_delete_buttons','secondary_bank_enabled'], true)) $cat = 'security';
             elseif (in_array($k, ['welcome_email_enabled','admin_daily_digest','admin_alert_email','otp_validity_seconds'], true)) $cat = 'notifications';
             elseif (strpos($k, 'upload') === 0)        $cat = 'uploads';
+            elseif (strpos($k, 'chat_') === 0)         $cat = 'chat';
             elseif (strpos($k, 'cp_') === 0)           $cat = 'channel';
 
             $upsert->bind_param("ssss", $k, $diff['new'], $cat, $adminEmail);
@@ -548,6 +558,7 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                 <a href="#sec-security"><i class='bx bx-shield-quarter'></i> Security</a>
                 <a href="#sec-notifications"><i class='bx bx-bell'></i> Notifications</a>
                 <a href="#sec-uploads"><i class='bx bx-cloud'></i> Uploads</a>
+                <a href="#sec-chat"><i class='bx bx-message-rounded-dots'></i> Chat</a>
                 <a href="#sec-channel"><i class='bx bx-broadcast'></i> Sub-merchants</a>
             </aside>
 
@@ -960,6 +971,77 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                             <div class="hint">Comma-separated extensions (lowercase, no dots).</div>
                         </div>
                         <input type="text" class="st-input" name="upload_allowed_types" value="<?= htmlspecialchars($current['upload_allowed_types']) ?>" placeholder="pdf,jpg,jpeg,png">
+                    </div>
+                </section>
+
+                <!-- CHAT / MESSAGING -->
+                <section class="st-section" id="sec-chat">
+                    <div class="st-section-head">
+                        <div class="ic" style="background:linear-gradient(135deg,#dbeafe,#bfdbfe);color:#1d4ed8;"><i class='bx bx-message-rounded-dots'></i></div>
+                        <div>
+                            <h2>Chat / Messaging</h2>
+                            <p>Live merchant ⇄ support chat. All messages &amp; attachments are stored encrypted.</p>
+                        </div>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Enable Chat System</div>
+                            <div class="hint">Master switch. When OFF, the chat bubble disappears for merchants and the Messages inbox is hidden for staff.</div>
+                        </div>
+                        <label class="st-switch">
+                            <input type="checkbox" name="chat_enabled" <?= isOn($current['chat_enabled']) ? 'checked' : '' ?>>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Allow Image Attachments</div>
+                            <div class="hint">Let merchants attach images (jpg, png, webp, gif) in chat.</div>
+                        </div>
+                        <label class="st-switch">
+                            <input type="checkbox" name="chat_allow_image" <?= isOn($current['chat_allow_image']) ? 'checked' : '' ?>>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Allow Document Attachments</div>
+                            <div class="hint">Let merchants attach documents in chat.</div>
+                        </div>
+                        <label class="st-switch">
+                            <input type="checkbox" name="chat_allow_document" <?= isOn($current['chat_allow_document']) ? 'checked' : '' ?>>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Allowed Document Types</div>
+                            <div class="hint">Comma-separated extensions for chat documents (lowercase, no dots).</div>
+                        </div>
+                        <input type="text" class="st-input" name="chat_allowed_doc_types" value="<?= htmlspecialchars($current['chat_allowed_doc_types']) ?>" placeholder="pdf,doc,docx">
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Max Attachment Size</div>
+                            <div class="hint">Per chat attachment.</div>
+                        </div>
+                        <input type="number" min="1" max="25" class="st-input small" name="chat_max_size_mb" value="<?= htmlspecialchars($current['chat_max_size_mb']) ?>"> <span style="font-size:11.5px;color:#64748b;margin-left:6px;">MB</span>
+                    </div>
+
+                    <div class="st-row">
+                        <div>
+                            <div class="lbl">Allow Deleting Chat Threads</div>
+                            <div class="hint">When ON, staff can permanently delete a chat thread from the inbox. This also wipes all of its messages from the database. Keep OFF to preserve every conversation.</div>
+                        </div>
+                        <label class="st-switch">
+                            <input type="checkbox" name="chat_allow_delete" <?= isOn($current['chat_allow_delete']) ? 'checked' : '' ?>>
+                            <span class="slider"></span>
+                        </label>
                     </div>
                 </section>
 

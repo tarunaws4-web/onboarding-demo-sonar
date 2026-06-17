@@ -85,6 +85,11 @@ if (
         $d2->execute();
         $d2->close();
 
+        /* chat thread + messages (non-fatal if chat tables don't exist yet) */
+        $__appEsc = $mysqli->real_escape_string($app_id);
+        @$mysqli->query("DELETE FROM chat_messages WHERE application_id = '$__appEsc'");
+        @$mysqli->query("DELETE FROM chat_threads  WHERE application_id = '$__appEsc'");
+
         /* business_applications */
         $d3 = $mysqli->prepare("DELETE FROM business_applications WHERE id = ?");
         $d3->bind_param("s", $app_id);

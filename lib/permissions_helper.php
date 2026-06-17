@@ -38,6 +38,7 @@ if (!function_exists('perm_views_catalog')) {
             'view_channels'          => 'Channel partners list & sub-merchant drill-down',
             'view_verification'      => 'Verification tab — checker-passed applications (MAKER)',
             'view_sla_aging'         => 'SLA / Aging — pending applications by age',
+            'view_messages'          => 'Messages — merchant chat inbox & replies',
         ];
     }
 

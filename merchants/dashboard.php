@@ -1996,9 +1996,9 @@ if ($application_id != '') {
                     <style>
                       .cw-ov{position:fixed;inset:0;background:rgba(11,18,32,.42);backdrop-filter:blur(2px);z-index:2147483590;opacity:0;visibility:hidden;transition:.25s}
                       .cw-ov.open{opacity:1;visibility:visible}
-                      .cw-ws{position:fixed;top:0;right:0;height:100vh;width:72vw;min-width:420px;max-width:1180px;background:#fbfbfd;z-index:2147483600;display:flex;flex-direction:column;font-family:'Inter',system-ui,sans-serif;color:#0f172a;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-24px 0 70px rgba(0,0,0,.22)}
+                      .cw-ws{position:fixed;top:0;right:0;height:100vh;width:600px;min-width:0;max-width:94vw;background:#fbfbfd;z-index:2147483600;display:flex;flex-direction:column;font-family:'Inter',system-ui,sans-serif;color:#0f172a;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-24px 0 70px rgba(0,0,0,.22)}
                       .cw-ws.open{transform:translateX(0)}
-                      @media(max-width:900px){.cw-ws{width:100vw;min-width:0}}
+                      @media(max-width:640px){.cw-ws{width:100vw;max-width:100vw}}
                       .cw-top{display:flex;align-items:center;gap:14px;padding:15px 26px;border-bottom:1px solid #ececf1;background:#fff;flex:0 0 auto}
                       .cw-back,.cw-x{width:34px;height:34px;border-radius:10px;border:1px solid #ececf1;background:#fff;color:#475569;cursor:pointer;display:grid;place-items:center;font-size:18px;transition:.12s}
                       .cw-back:hover,.cw-x:hover{background:#f4f4f7;color:#0f172a}
@@ -2442,6 +2442,8 @@ if ($application_id != '') {
         $__xdAttention  = $__xdNeedUpload + $__xdUploaded;            /* needs merchant action */
         $__xdCanSubmit  = ($__xdNeedUpload === 0 && $__xdUploaded > 0);
         $__xdAllLocked  = ($__xdAttention === 0);                      /* everything submitted/accepted */
+        /* hide the whole doc widget once every requested doc is ACCEPTED by admin */
+        $__xdNotAccepted = count(array_filter($extraDocs, fn($d) => strtolower((string)$d['status']) !== 'accepted'));
     ?>
     <!-- 📁 Additional documents — floating pill + premium popup -->
     <style>
@@ -2508,12 +2510,25 @@ if ($application_id != '') {
                        padding:12px 14px; font-size:13px; font-weight:600; text-align:center; }
     </style>
 
-    <button class="xdf-fab <?= $__xdAllLocked ? 'done' : '' ?>" id="xdfFab">
+    <?php if ($__xdNotAccepted > 0): ?>
+    <!-- compact doc-request icon — sits in the bottom-right cluster, above the chat bubble -->
+    <style>
+    .xdf-fab { position:fixed; right:24px; bottom:84px; z-index:1400; width:44px; height:44px; padding:0;
+               border-radius:50%; gap:0; justify-content:center; background:#fff; color:#4338ca;
+               border:1px solid #e6eaf2; box-shadow:0 8px 22px -8px rgba(67,56,202,.4); }
+    .xdf-fab:hover { transform:translateY(-2px); background:#f6f7ff; }
+    .xdf-fab > span:not(.ic):not(.badge) { display:none; }   /* hide the text label, keep it an icon */
+    .xdf-fab .ic { font-size:19px; }
+    .xdf-fab .badge { position:absolute; top:-4px; right:-4px; background:#ef4444; color:#fff; }
+    .xdf-ring { display:none; }   /* keep the cluster clean — badge alone signals attention */
+    </style>
+    <button class="xdf-fab" id="xdfFab" title="<?= $__xdNeedUpload > 0 ? 'Documents requested' : 'Documents under review' ?>">
         <span class="ic"><i class='bx bx-folder'></i></span>
-        <span><?= $__xdAllLocked ? 'Documents submitted' : 'Documents requested' ?></span>
-        <?php if ($__xdAttention > 0): ?><span class="badge"><?= $__xdAttention ?></span><?php endif; ?>
+        <span>Documents</span>
+        <?php if ($__xdNeedUpload > 0): ?><span class="badge"><?= $__xdNeedUpload ?></span><?php endif; ?>
     </button>
-    <?php if ($__xdAttention > 0): ?><span class="xdf-ring"></span><?php endif; ?>
+    <?php if ($__xdNeedUpload > 0): ?><span class="xdf-ring"></span><?php endif; ?>
+    <?php endif; ?>
 
     <div class="xdf-overlay" id="xdfOverlay">
         <div class="xdf-modal">
@@ -2685,6 +2700,192 @@ if ($application_id != '') {
 
         setTimeout(cleanup, 120000);   /* hard cleanup after 2 min */
         document.body.appendChild(ifr);
+    })();
+    </script>
+    <?php endif; ?>
+
+    <?php
+    /* ===================== 💬 SUPPORT CHAT WIDGET ===================== */
+    require_once __DIR__ . '/../lib/settings_helper.php';
+    require_once __DIR__ . '/../lib/chat_helper.php';
+    if (chat_enabled() && $application_id !== ''):
+        $__chatUnread = chat_merchant_unread($mysqli, (string)$application_id);
+        $__chatAccept = [];
+        if (chat_allow_image())    $__chatAccept[] = 'image/*';
+        if (chat_allow_document()) foreach (chat_allowed_exts() as $e) { if (!in_array($e,['jpg','jpeg','png','webp','gif'],true)) $__chatAccept[] = '.' . $e; }
+        $__chatAcceptStr = implode(',', $__chatAccept);
+        $__chatCanAttach = chat_allow_image() || chat_allow_document();
+    ?>
+    <style>
+    .ch-bubble{position:fixed;right:24px;bottom:24px;z-index:1450;width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;
+        background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;display:grid;place-items:center;
+        box-shadow:0 10px 26px -8px rgba(29,78,216,.65);transition:transform .15s,box-shadow .15s;}
+    .ch-bubble:hover{transform:translateY(-2px);box-shadow:0 14px 32px -8px rgba(29,78,216,.75);}
+    .ch-bubble i{font-size:23px;}
+    .ch-bubble .ch-badge{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:#fff;
+        font-size:10px;font-weight:900;display:grid;place-items:center;padding:0 5px;border:2px solid #fff;}
+    .ch-panel{position:fixed;right:24px;bottom:84px;z-index:1450;width:370px;max-width:92vw;height:520px;max-height:78vh;
+        background:#fff;border:1px solid #e6eaf2;border-radius:18px;box-shadow:0 30px 80px rgba(2,6,23,.35);
+        display:none;flex-direction:column;overflow:hidden;}
+    .ch-panel.open{display:flex;animation:chRise .28s cubic-bezier(.2,.9,.3,1.2) both;}
+    @keyframes chRise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+    .ch-head{flex:0 0 auto;padding:15px 17px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;display:flex;align-items:center;gap:11px;}
+    .ch-head .av{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:19px;}
+    .ch-head .t{font-weight:800;font-size:14.5px;line-height:1.2;}
+    .ch-head .s{font-size:11px;opacity:.85;}
+    .ch-head .x{margin-left:auto;background:rgba(255,255,255,.18);border:none;color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:17px;}
+    .ch-body{flex:1 1 auto;overflow-y:auto;padding:16px;background:#f6f8fc;display:flex;flex-direction:column;gap:9px;}
+    .ch-empty{margin:auto;text-align:center;color:#94a3b8;font-size:12.5px;padding:20px;}
+    .ch-msg{max-width:80%;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.45;word-wrap:break-word;}
+    .ch-msg.me{align-self:flex-end;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border-bottom-right-radius:5px;}
+    .ch-msg.them{align-self:flex-start;background:#fff;color:#0f172a;border:1px solid #e6eaf2;border-bottom-left-radius:5px;}
+    .ch-msg .mt{display:block;font-size:9.5px;opacity:.7;margin-top:4px;text-align:right;}
+    .ch-msg .who{display:block;font-size:9.5px;font-weight:800;opacity:.8;margin-bottom:2px;}
+    .ch-msg img{max-width:100%;border-radius:9px;margin-top:5px;display:block;}
+    .ch-msg a.doc{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;font-weight:700;color:inherit;text-decoration:underline;}
+    .ch-foot{flex:0 0 auto;border-top:1px solid #eef2f7;padding:10px;background:#fff;}
+    .ch-file-chip{display:none;align-items:center;gap:8px;background:#eff4ff;border:1px solid #dbe7ff;border-radius:9px;padding:6px 10px;margin-bottom:8px;font-size:12px;color:#1d4ed8;font-weight:600;}
+    .ch-file-chip .rm{margin-left:auto;cursor:pointer;color:#94a3b8;}
+    .ch-inrow{display:flex;align-items:flex-end;gap:8px;}
+    .ch-inrow textarea{flex:1;border:1px solid #e2e8f0;border-radius:11px;padding:9px 11px;font-size:13px;resize:none;max-height:90px;outline:none;font-family:inherit;}
+    .ch-inrow textarea:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.12);}
+    .ch-attach,.ch-send{flex:0 0 auto;width:40px;height:40px;border-radius:11px;border:none;cursor:pointer;display:grid;place-items:center;font-size:19px;}
+    .ch-attach{background:#f1f5f9;color:#475569;} .ch-attach:hover{background:#e2e8f0;}
+    .ch-send{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;}
+    .ch-send:disabled{opacity:.5;cursor:not-allowed;}
+    .ch-msg .ck{font-size:12px;margin-left:4px;vertical-align:middle;}
+    .ch-msg .ck.sent{color:rgba(255,255,255,.6);} .ch-msg .ck.seen{color:#7dd3fc;}
+    .ch-msg img{cursor:zoom-in;}
+    #chMerchLb{position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:14000;display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;}
+    #chMerchLb.open{display:flex;} #chMerchLb img{max-width:92vw;max-height:92vh;border-radius:10px;}
+    </style>
+    <div id="chMerchLb"><img id="chMerchLbImg" src="" alt=""></div>
+
+    <button class="ch-bubble" id="chBubble" title="Chat with support">
+        <i class='bx bx-message-rounded-dots'></i>
+        <span class="ch-badge" id="chBadge" style="<?= $__chatUnread>0?'':'display:none' ?>"><?= $__chatUnread ?: '' ?></span>
+    </button>
+
+    <div class="ch-panel" id="chPanel">
+        <div class="ch-head">
+            <div class="av"><i class='bx bx-headphone'></i></div>
+            <div><div class="t">Support</div><div class="s">We typically reply within a few hours</div></div>
+            <button class="x" id="chClose">&times;</button>
+        </div>
+        <div class="ch-body" id="chBody"><div class="ch-empty" id="chEmpty">Send us your query — our team will get back to you here.</div></div>
+        <div class="ch-foot">
+            <div class="ch-file-chip" id="chFileChip"><i class='bx bx-paperclip'></i><span id="chFileName"></span><span class="rm" id="chFileRm">&times;</span></div>
+            <div class="ch-inrow">
+                <?php if ($__chatCanAttach): ?>
+                <button class="ch-attach" id="chAttach" title="Attach"><i class='bx bx-paperclip'></i></button>
+                <input type="file" id="chFile" accept="<?= htmlspecialchars($__chatAcceptStr) ?>" style="display:none">
+                <?php endif; ?>
+                <textarea id="chText" rows="1" placeholder="Type a message…"></textarea>
+                <button class="ch-send" id="chSend"><i class='bx bx-send'></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function(){
+        var ENDPOINT='../ajax/chat_merchant.php';
+        var bubble=document.getElementById('chBubble'), panel=document.getElementById('chPanel'),
+            body=document.getElementById('chBody'), empty=document.getElementById('chEmpty'),
+            txt=document.getElementById('chText'), send=document.getElementById('chSend'),
+            badge=document.getElementById('chBadge'), closeB=document.getElementById('chClose'),
+            fileInp=document.getElementById('chFile'), attach=document.getElementById('chAttach'),
+            chip=document.getElementById('chFileChip'), chipName=document.getElementById('chFileName'), chipRm=document.getElementById('chFileRm');
+        var lastId=0, open=false, pollT=null, pendingFile=null, seenUpto=0;
+        var lb=document.getElementById('chMerchLb'), lbImg=document.getElementById('chMerchLbImg');
+        function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+        function fmt(t){try{var d=new Date(String(t).replace(' ','T'));return isNaN(d)?'':d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return''}}
+        function applyTicks(){
+            body.querySelectorAll('.ch-msg.me[data-id]').forEach(function(el){
+                var id=parseInt(el.getAttribute('data-id'),10), tk=el.querySelector('.ck'); if(!tk)return;
+                if(id<=seenUpto){ tk.className='ck seen'; tk.innerHTML='&#10003;&#10003;'; }
+                else { tk.className='ck sent'; tk.innerHTML='&#10003;'; }
+            });
+        }
+        function render(list){
+            if(!list||!list.length){ applyTicks(); return; }
+            if(empty) empty.style.display='none';
+            list.forEach(function(m){
+                if(m.id<=lastId) return; lastId=m.id;
+                var mine=(m.sender==='merchant');
+                var div=document.createElement('div'); div.className='ch-msg '+(mine?'me':'them'); div.setAttribute('data-id',m.id);
+                var html='';
+                if(!mine && m.label) html+='<span class="who">'+esc(m.label)+'</span>';
+                if(m.body) html+=esc(m.body).replace(/\n/g,'<br>');
+                if(m.attach_url){
+                    if(m.attach_type==='image'){ html+='<img class="ch-img" src="'+esc(m.attach_url)+'" alt="">'; }
+                    else { html+='<a class="doc" href="'+esc(m.attach_url)+'" target="_blank" rel="noopener"><i class="bx bxs-file"></i> '+esc(m.attach_name||'Document')+'</a>'; }
+                }
+                html+='<span class="mt">'+fmt(m.at)+(mine?'<span class="ck sent">&#10003;</span>':'')+'</span>';
+                div.innerHTML=html; body.appendChild(div);
+            });
+            applyTicks();
+            body.scrollTop=body.scrollHeight;
+        }
+        var chState='open';
+        function setClosedNote(){
+            body.querySelectorAll('.ch-msg').forEach(function(e){e.remove();});
+            if(empty) empty.style.display='none';
+            var n=document.getElementById('chClosedNote');
+            if(!n){
+                n=document.createElement('div'); n.id='chClosedNote';
+                n.style.cssText='text-align:center;margin:12px 8px;';
+                n.innerHTML='<span style="display:inline-block;background:#eef2f7;color:#64748b;font-size:12px;line-height:1.5;padding:7px 13px;border-radius:12px;">This chat was closed by Support. Send a message to start a new conversation.</span>';
+                body.appendChild(n);
+            }
+            body.scrollTop=body.scrollHeight;
+        }
+        function clearClosedNote(){ var n=document.getElementById('chClosedNote'); if(n) n.remove(); }
+        function load(){
+            fetch(ENDPOINT+'?action=fetch&after='+lastId,{credentials:'same-origin'})
+                .then(r=>r.json()).then(d=>{ if(d&&d.ok){
+                    if(typeof d.seen_upto!=='undefined') seenUpto=d.seen_upto;
+                    if(d.status==='closed' && chState!=='closed'){ chState='closed'; lastId=0; setClosedNote(); }
+                    else if(d.status && d.status!=='closed' && chState==='closed'){ chState='open'; clearClosedNote(); }
+                    render(d.messages);
+                } }).catch(()=>{});
+        }
+        body.addEventListener('click',function(e){ var im=e.target.closest('img.ch-img'); if(im&&lb){ lbImg.src=im.src; lb.classList.add('open'); } });
+        if(lb) lb.addEventListener('click',function(){ lb.classList.remove('open'); lbImg.src=''; });
+        function startPoll(){ stopPoll(); pollT=setInterval(load,4000); }
+        function stopPoll(){ if(pollT){clearInterval(pollT);pollT=null;} }
+        function openPanel(){ open=true; panel.classList.add('open'); badge.style.display='none';
+            load(); startPoll(); setTimeout(()=>txt.focus(),200); }
+        function closePanel(){ open=false; panel.classList.remove('open'); stopPoll(); }
+        bubble.addEventListener('click',()=> open?closePanel():openPanel());
+        closeB.addEventListener('click',closePanel);
+
+        if(attach){ attach.addEventListener('click',()=>fileInp.click());
+            fileInp.addEventListener('change',function(){ pendingFile=fileInp.files[0]||null;
+                if(pendingFile){ chipName.textContent=pendingFile.name; chip.style.display='flex'; } });
+            chipRm.addEventListener('click',function(){ pendingFile=null; fileInp.value=''; chip.style.display='none'; });
+        }
+        function doSend(){
+            var b=txt.value.trim();
+            if(!b && !pendingFile) return;
+            send.disabled=true;
+            var fd=new FormData(); fd.append('action','send'); fd.append('body',b);
+            if(pendingFile) fd.append('file',pendingFile);
+            fetch(ENDPOINT,{method:'POST',body:fd,credentials:'same-origin'})
+                .then(r=>r.json()).then(d=>{ send.disabled=false;
+                    if(d&&d.ok){ txt.value=''; pendingFile=null; if(fileInp)fileInp.value=''; chip.style.display='none'; load(); }
+                    else { alert((d&&d.message)||'Could not send'); } })
+                .catch(()=>{ send.disabled=false; alert('Network error'); });
+        }
+        send.addEventListener('click',doSend);
+        txt.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); doSend(); } });
+        txt.addEventListener('input',function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,90)+'px'; });
+
+        /* background unread poll (panel closed) so the badge lights up */
+        setInterval(function(){ if(open) return;
+            fetch(ENDPOINT+'?action=unread',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{
+                if(d&&d.ok&&d.unread>0){ badge.textContent=d.unread; badge.style.display='grid'; }
+            }).catch(()=>{});
+        }, 15000);
     })();
     </script>
     <?php endif; ?>
