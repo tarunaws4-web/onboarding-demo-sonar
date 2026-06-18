@@ -50,7 +50,11 @@ curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_FOLLOWLOCATION => true,
     CURLOPT_SSL_VERIFYPEER => false,
-    CURLOPT_TIMEOUT => 30
+    CURLOPT_TIMEOUT => 30,
+    CURLOPT_USERAGENT => 'Mozilla/5.0',
+    CURLOPT_HTTPHEADER => [
+        'Accept: image/png,image/*,*/*'
+    ]
 ]);
 
 $bin = curl_exec($ch);
