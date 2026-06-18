@@ -39,6 +39,8 @@ if (!function_exists('perm_views_catalog')) {
             'view_verification'      => 'Verification tab — checker-passed applications (MAKER)',
             'view_sla_aging'         => 'SLA / Aging — pending applications by age',
             'view_messages'          => 'Messages — merchant chat inbox & replies',
+            'view_developer'         => 'Developer tools & testing (no-OTP create, PG push tester, delete)',
+            'view_vkyc'              => 'Video KYC — start live video calls & verify merchants',
         ];
     }
 

@@ -1825,6 +1825,8 @@ if (isset($_SESSION['user'])) {
 																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 																data-biz="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
 																data-status="<?= htmlspecialchars((string)($row['status'] ?? ''), ENT_QUOTES) ?>"
+																data-age-days="<?= !empty($row['created_at']) ? (int)floor((time() - strtotime((string)$row['created_at'])) / 86400) : 0 ?>"
+																data-delay="<?= htmlspecialchars((string)($row['delay_reason'] ?? ''), ENT_QUOTES) ?>"
 																data-kyc="<?= htmlspecialchars((string)($row['kycverification'] ?? ''), ENT_QUOTES) ?>"
 																data-docs="<?= htmlspecialchars((string)($row['documentsverification'] ?? ''), ENT_QUOTES) ?>"
 																data-bank="<?= htmlspecialchars((string)($row['bankverification'] ?? ''), ENT_QUOTES) ?>"
@@ -1840,7 +1842,16 @@ if (isset($_SESSION['user'])) {
 															<span class="label-txt">Status</span>
 														</button><?php endif; ?>
 
-														<a href="javascript:;" class="act-btn act-amber" title="placeholder" data-perm="act_edit_merchant" style="display:none">
+														<?php if (has_perm('view_vkyc')): ?>
+															<button type="button" class="act-btn js-vkyc-start" title="Start Video KYC call" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#0ea5e9;">
+																<i class="bx bx-video"></i><span class="label-txt">Video KYC</span>
+															</button>
+															<button type="button" class="act-btn js-vkyc-report" title="View Video KYC report" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#6366f1;padding:0 9px;">
+																<i class="bx bx-show"></i>
+															</button>
+															<?php endif; ?>
+
+															<a href="javascript:;" class="act-btn act-amber" title="placeholder" data-perm="act_edit_merchant" style="display:none">
 														<i class="bx bxs-edit"></i>
 														<span class="label-txt">Edit</span>
 													</a>
@@ -2223,7 +2234,7 @@ if (isset($_SESSION['user'])) {
 
 				<div class="qs-grid">
 					<div class="qs-pair">
-						<label>Application Status</label>
+						<label><i class='bx bx-list-check ic-app'></i> Application Status</label>
 						<select name="status" id="qsStatus" class="qs-input">
 							<option value="">-- no change --</option>
 							<option>Not Completed</option><option>In Review</option><option>Verified</option>
@@ -2234,7 +2245,7 @@ if (isset($_SESSION['user'])) {
 					</div>
 
 					<div class="qs-pair">
-						<label>KYC Status</label>
+						<label><i class='bx bx-user-check ic-kyc'></i> KYC Status</label>
 						<select name="kycverification" id="qsKyc" class="qs-input">
 							<option value="">-- no change --</option>
 							<option>Not Completed</option><option>In Review</option><option>Verified</option>
@@ -2244,7 +2255,7 @@ if (isset($_SESSION['user'])) {
 					</div>
 
 					<div class="qs-pair">
-						<label>Documents Status</label>
+						<label><i class='bx bx-folder ic-doc'></i> Documents Status</label>
 						<select name="documentsverification" id="qsDocs" class="qs-input">
 							<option value="">-- no change --</option>
 							<option>Not Completed</option><option>In Review</option><option>Verified</option>
@@ -2254,7 +2265,7 @@ if (isset($_SESSION['user'])) {
 					</div>
 
 					<div class="qs-pair">
-						<label>Bank Status</label>
+						<label><i class='bx bx-credit-card ic-bank'></i> Bank Status</label>
 						<select name="bankverification" id="qsBank" class="qs-input">
 							<option value="">-- no change --</option>
 							<option>Not Completed</option><option>In Review</option><option>Verified</option>
@@ -2262,14 +2273,21 @@ if (isset($_SESSION['user'])) {
 						</select>
 						<input type="text" name="bankcomment" id="qsBankCmt" class="qs-input qs-cmt" placeholder="Bank comment (optional)">
 					</div>
-					<div class="qs-pair">
-						<label>Billing Type <span style="color:#dc2626">*</span></label>
+					<div class="qs-pair" style="grid-column:1 / -1;">
+						<label><i class='bx bx-wallet ic-bill'></i> Billing Type <span style="color:#dc2626">*</span></label>
 						<select name="billing_type" id="qsBilling" class="qs-input" required>
 							<option value="">-- select --</option>
 							<option value="prepaid">Prepaid (is_prepaid: true)</option>
 							<option value="postpaid">Postpaid (is_prepaid: false)</option>
 						</select>
 						<span class="qs-cmt" style="font-size:11px;color:#94a3b8;">Sent to PG on push as is_prepaid.</span>
+					</div>
+
+					<!-- ⏱ Delayed decision reason — shown only when app is >3 days old and a decision is chosen -->
+					<div class="qs-pair" id="qsDelayWrap" style="display:none;grid-column:1 / -1;padding:9px 12px;gap:4px;">
+						<label><i class='bx bx-time-five ic-delay'></i> Reason for delayed decision <span style="color:#dc2626">*</span></label>
+						<textarea name="delay_reason" id="qsDelay" class="qs-input" rows="2" style="resize:vertical;font-family:inherit;min-height:42px;height:42px;line-height:1.4;padding:8px 11px;width:100%;box-sizing:border-box;" placeholder="Why was this decision delayed?"></textarea>
+						<span class="qs-cmt" style="font-size:10.5px;color:#b45309;" id="qsDelayHint">Required for applications older than 3 days. Saved to the audit log.</span>
 					</div>
 				</div>
 
@@ -2322,28 +2340,40 @@ if (isset($_SESSION['user'])) {
 	</div>
 
 	<style>
-	.qs-overlay { position:fixed; inset:0; background:rgba(11,18,32,0.55); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:9999; padding:20px; }
+	.qs-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.32); backdrop-filter:blur(16px) saturate(120%); -webkit-backdrop-filter:blur(16px) saturate(120%); display:none; align-items:center; justify-content:center; z-index:9999; padding:22px;
+		font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif; }
 	.qs-overlay.show { display:flex; }
-	.qs-modal { background:#fff; border-radius:18px; width:100%; max-width:680px; max-height:92vh; overflow-y:auto; box-shadow:0 30px 80px rgba(0,0,0,0.25); animation:qsPop 0.25s ease; }
-	@keyframes qsPop { from { transform:scale(0.92); opacity:0 } to { transform:scale(1); opacity:1 } }
-	.qs-head { padding:22px 24px 14px; border-bottom:1px solid #e6eaf2; position:relative; }
-	.qs-close { position:absolute; top:14px; right:14px; width:32px; height:32px; border-radius:8px; background:#f1f5f9; color:#475569; border:none; cursor:pointer; font-size:18px; display:grid; place-items:center; }
-	.qs-close:hover { background:#e2e8f0; color:#0e1726; }
-	.qs-icon { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; display:grid; place-items:center; font-size:22px; margin-bottom:10px; box-shadow:0 6px 16px rgba(168,85,247,0.30); }
-	.qs-title { margin:0 0 4px; font-size:20px; font-weight:800; color:#0e1726; letter-spacing:-0.3px; font-family:'Inter',sans-serif; }
-	.qs-sub   { margin:0; font-size:13px; color:#64748b; font-family:'Inter',sans-serif; }
-	.qs-body  { padding:18px 24px 22px; font-family:'Inter',sans-serif; }
-	.qs-grid  { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+	.qs-modal { position:relative; width:100%; max-width:640px; max-height:90vh; overflow-y:auto; border-radius:26px; animation:qsPop 0.32s cubic-bezier(.2,.9,.3,1.2);
+		background:linear-gradient(165deg, rgba(255,255,255,0.72) 0%, rgba(243,240,255,0.66) 55%, rgba(235,243,255,0.66) 100%);
+		backdrop-filter:blur(44px) saturate(200%); -webkit-backdrop-filter:blur(44px) saturate(200%);
+		border:1px solid rgba(255,255,255,0.85); box-shadow:0 44px 100px -24px rgba(76,29,149,0.40), inset 0 1px 0 rgba(255,255,255,0.85); }
+	@keyframes qsPop { from { transform:scale(0.94) translateY(10px); opacity:0 } to { transform:none; opacity:1 } }
+	.qs-head { padding:18px 22px 12px; position:sticky; top:0; z-index:2; backdrop-filter:blur(24px) saturate(180%); -webkit-backdrop-filter:blur(24px) saturate(180%);
+		background:linear-gradient(180deg,rgba(255,255,255,0.6),rgba(255,255,255,0.25)); border-bottom:1px solid rgba(15,23,42,0.05); }
+	.qs-close { position:absolute; top:14px; right:14px; width:30px; height:30px; border-radius:50%; background:rgba(120,130,150,0.14); color:#475569; border:none; cursor:pointer; font-size:16px; display:grid; place-items:center; transition:.15s; }
+	.qs-close:hover { background:rgba(120,130,150,0.26); color:#0e1726; }
+	.qs-icon { width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; display:grid; place-items:center; font-size:19px; margin-bottom:9px; box-shadow:0 8px 20px rgba(168,85,247,0.4); }
+	.qs-title { margin:0 0 2px; font-size:19px; font-weight:700; color:#0e1726; letter-spacing:-0.4px; }
+	.qs-sub   { margin:0; font-size:12.5px; color:#64748b; }
+	.qs-body  { padding:16px 22px 18px; }
+	.qs-grid  { display:grid; grid-template-columns:1fr 1fr; gap:11px 12px; }
 	@media (max-width: 640px) { .qs-grid { grid-template-columns:1fr; } }
-	.qs-pair { display:flex; flex-direction:column; gap:6px; background:#f8fafc; border:1px solid #e6eaf2; border-radius:12px; padding:12px 14px; }
-	.qs-pair label { font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#64748b; }
-	.qs-input { width:100%; height:38px; padding:0 12px; border:1px solid #e6eaf2; border-radius:8px; font-size:13px; background:#fff; color:#0e1726; font-family:inherit; transition:0.18s; }
-	.qs-input:focus { outline:none; border-color:#a855f7; box-shadow:0 0 0 4px rgba(168,85,247,0.12); }
+	.qs-pair { display:flex; flex-direction:column; gap:7px; background:rgba(255,255,255,0.92); border:1px solid rgba(255,255,255,0.9); box-shadow:0 4px 16px -6px rgba(15,23,42,0.12); border-radius:16px; padding:12px 14px; }
+	.qs-pair label { display:flex; align-items:center; gap:7px; font-size:10.5px; font-weight:700; letter-spacing:0.7px; text-transform:uppercase; color:#64748b; }
+	.qs-pair label i { width:22px; height:22px; border-radius:7px; display:grid; place-items:center; font-size:13px; }
+	.qs-pair label .ic-app  { background:#eff6ff; color:#2563eb; }
+	.qs-pair label .ic-kyc  { background:#f0fdf4; color:#16a34a; }
+	.qs-pair label .ic-doc  { background:#fffbeb; color:#d97706; }
+	.qs-pair label .ic-bank { background:#f5f3ff; color:#7c3aed; }
+	.qs-pair label .ic-bill { background:#fdf2f8; color:#db2777; }
+	.qs-pair label .ic-delay{ background:#fff7ed; color:#ea580c; }
+	.qs-input { width:100%; height:36px; padding:0 12px; border:1px solid rgba(15,23,42,0.10); border-radius:10px; font-size:13px; background:rgba(255,255,255,0.85); color:#0e1726; font-family:inherit; transition:0.18s; }
+	.qs-input:focus { outline:none; border-color:#a855f7; background:#fff; box-shadow:0 0 0 4px rgba(168,85,247,0.14); }
 	.qs-input.qs-cmt { font-size:12.5px; }
 	select.qs-input { appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='%2364748b' width='14' height='14' viewBox='0 0 24 24'><path d='M7 10l5 5 5-5z'/></svg>"); background-repeat:no-repeat; background-position:right 10px center; padding-right:30px; }
-	.qs-reonboard { margin-top:16px; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:14px 16px; }
-	.qs-reonboard-head { display:flex; align-items:center; gap:12px; }
-	.qs-reonboard-ic { width:36px; height:36px; border-radius:10px; background:#fecaca; color:#b91c1c; display:grid; place-items:center; font-size:18px; flex-shrink:0; }
+	.qs-reonboard { margin-top:11px; background:rgba(254,242,242,0.7); border:1px solid rgba(252,165,165,0.6); border-radius:14px; padding:11px 14px; }
+	.qs-reonboard-head { display:flex; align-items:center; gap:11px; }
+	.qs-reonboard-ic { width:32px; height:32px; border-radius:9px; background:#fecaca; color:#b91c1c; display:grid; place-items:center; font-size:16px; flex-shrink:0; }
 	.qs-reonboard-text { flex:1; min-width:0; }
 	.qs-reonboard-title { font-size:13px; font-weight:800; color:#b91c1c; }
 	.qs-reonboard-sub   { font-size:11.5px; color:#7f1d1d; line-height:1.45; margin-top:2px; }
@@ -2356,12 +2386,12 @@ if (isset($_SESSION['user'])) {
 	.qs-reonboard-switch input:checked + .qs-reonboard-slider::before { transform:translateX(20px); }
 	.qs-alert { display:none; padding:10px 14px; border-radius:10px; margin-top:14px; font-size:13px; font-weight:600; }
 	.qs-alert.show { display:block; }
-	.qs-rekyc { margin-top:14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:14px 16px; }
-	.qs-rekyc-head { display:flex; align-items:center; gap:12px; }
-	.qs-rekyc-ic { width:36px; height:36px; border-radius:10px; background:#dbeafe; color:#1d4ed8; display:grid; place-items:center; font-size:18px; flex-shrink:0; }
+	.qs-rekyc { margin-top:11px; background:rgba(239,246,255,0.7); border:1px solid rgba(191,219,254,0.7); border-radius:14px; padding:11px 14px; }
+	.qs-rekyc-head { display:flex; align-items:center; gap:11px; }
+	.qs-rekyc-ic { width:32px; height:32px; border-radius:9px; background:#dbeafe; color:#1d4ed8; display:grid; place-items:center; font-size:16px; flex-shrink:0; }
 	.qs-rekyc-title { font-size:13px; font-weight:800; color:#1d4ed8; }
 	.qs-rekyc-sub { font-size:11.5px; color:#1e3a8a; line-height:1.45; margin-top:2px; }
-	.qs-rekyc-btns { display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; }
+	.qs-rekyc-btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:9px; }
 	.qs-rekyc-item { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
 	.qs-kyc-state { font-size:11px; font-weight:800; padding:2px 9px; border-radius:99px; letter-spacing:0.3px; }
 	.qs-kyc-state.kv-verified { background:#dcfce7; color:#15803d; }
@@ -2373,11 +2403,11 @@ if (isset($_SESSION['user'])) {
 	.qs-rekyc-btn:disabled { opacity:0.6; cursor:not-allowed; }
 	.qs-alert.ok  { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
 	.qs-alert.err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
-	.qs-foot { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; padding-top:14px; border-top:1px dashed #e6eaf2; }
-	.qs-btn { height:42px; padding:0 18px; border-radius:10px; font-weight:600; font-size:13.5px; border:1px solid transparent; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:0.18s; }
-	.qs-btn-cancel { background:#f1f5f9; color:#475569; border-color:#e2e8f0; }
-	.qs-btn-cancel:hover { background:#e2e8f0; }
-	.qs-btn-save { background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; box-shadow:0 6px 16px rgba(168,85,247,0.30); }
+	.qs-foot { display:flex; gap:10px; justify-content:flex-end; margin-top:12px; padding-top:11px; border-top:1px dashed #e6eaf2; }
+	.qs-btn { height:38px; padding:0 18px; border-radius:10px; font-weight:600; font-size:13.5px; border:1px solid transparent; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:0.18s; }
+	.qs-btn-cancel { background:rgba(120,130,150,0.12); color:#475569; border-color:transparent; }
+	.qs-btn-cancel:hover { background:rgba(120,130,150,0.2); }
+	.qs-btn-save { background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; box-shadow:0 8px 20px rgba(168,85,247,0.4); }
 	.qs-btn-save:hover { transform:translateY(-1px); box-shadow:0 10px 22px rgba(168,85,247,0.42); }
 	.qs-btn-save:disabled { opacity:0.7; cursor:not-allowed; transform:none; }
 	.act-btn.act-purple { background:#faf5ff !important; color:#7c3aed !important; border:1px solid #ddd6fe !important; }
@@ -2408,6 +2438,16 @@ if (isset($_SESSION['user'])) {
 		const subEl     = document.getElementById('qsSub');
 		const kycState1 = document.getElementById('qsKycState1');
 		const kycState2 = document.getElementById('qsKycState2');
+		const delayWrap = document.getElementById('qsDelayWrap');
+		const delayEl   = document.getElementById('qsDelay');
+		let   qsAgeDays = 0;
+		const DECISION_STATUSES = ['verified','approved','rejected','cancelled'];
+		function toggleDelay(){
+			const dec  = DECISION_STATUSES.includes((statusEl.value || '').toLowerCase());
+			const need = qsAgeDays > 3 && dec;
+			if (delayWrap) delayWrap.style.display = need ? '' : 'none';
+			return need;
+		}
 
 		/* paint a KYC status badge from a raw status value */
 		function renderKycState(el, val) {
@@ -2452,6 +2492,9 @@ if (isset($_SESSION['user'])) {
 					billingEl.value = (pp === '1') ? 'prepaid' : (pp === '0' ? 'postpaid' : '');
 				}
 				if (reonboardEl) reonboardEl.checked = false;     /* reset on every open */
+				qsAgeDays = parseInt(btn.dataset.ageDays || '0', 10) || 0;
+				if (delayEl) delayEl.value = btn.dataset.delay || '';
+				toggleDelay();
 				renderKycState(kycState1, btn.dataset.kyc1);
 				renderKycState(kycState2, btn.dataset.kyc2);
 				subEl.textContent = 'Application #' + (btn.dataset.appId || '') + ' · ' + (btn.dataset.biz || '');
@@ -2459,6 +2502,9 @@ if (isset($_SESSION['user'])) {
 				openModal();
 			});
 		});
+
+		/* show/hide the delayed-reason box when the chosen status changes */
+		if (statusEl) statusEl.addEventListener('change', toggleDelay);
 
 		/* 🔁 Re-KYC signatory buttons — reset that signatory's KYC to not-verified. */
 		document.querySelectorAll('.js-rekyc').forEach(btn => {
@@ -2524,6 +2570,13 @@ if (isset($_SESSION['user'])) {
 			if (billingEl && !billingEl.value) {
 				showAlert('Please select Billing Type (Prepaid / Postpaid).', false);
 				billingEl.focus();
+				return;
+			}
+
+			/* Delayed-decision reason required when app > 3 days old and a decision is chosen */
+			if (toggleDelay() && delayEl && delayEl.value.trim() === '') {
+				showAlert('This application is ' + qsAgeDays + ' days old — please add a reason for the delayed decision.', false);
+				delayEl.focus();
 				return;
 			}
 
@@ -4031,3 +4084,114 @@ if (isset($_SESSION['user'])) {
 <?php endif; ?>
 
 </div>
+<script>
+/* Start Video KYC — creates a room then opens the agent video page in a new tab */
+document.addEventListener('click', function(e){
+    var b = e.target.closest('.js-vkyc-start');
+    if(!b) return;
+    e.preventDefault();
+    var app = b.getAttribute('data-app-id'); if(!app) return;
+    var orig = b.innerHTML; b.disabled = true; b.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i><span class='label-txt'>Calling…</span>";
+    var fd = new FormData(); fd.append('application_id', app);
+    fetch('vkyc/start.php', { method:'POST', body: fd, credentials:'same-origin' })
+        .then(r=>r.json()).then(function(d){
+            b.disabled=false; b.innerHTML=orig;
+            if(d && d.ok){ window.open('vkyc/'+d.agent_url, '_blank'); }
+            else { alert((d&&d.message)||'Could not start Video KYC'); }
+        }).catch(function(){ b.disabled=false; b.innerHTML=orig; alert('Network error'); });
+});
+</script>
+
+
+<!-- ===== Video KYC Report (right slide-over drawer) ===== -->
+<style>
+  #vkrOv{position:fixed;inset:0;z-index:21000;display:none;background:rgba(10,14,26,.42);backdrop-filter:blur(4px);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;}
+  #vkrOv.show{display:block;}
+  .vkr-panel{position:fixed;top:0;right:0;height:100vh;width:430px;max-width:94vw;display:flex;flex-direction:column;
+    background:linear-gradient(170deg,rgba(255,255,255,.96),rgba(244,247,252,.94));backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);
+    border-left:1px solid rgba(255,255,255,.9);box-shadow:-30px 0 80px rgba(15,23,42,.4);transform:translateX(100%);transition:transform .34s cubic-bezier(.4,0,.2,1);}
+  #vkrOv.show .vkr-panel{transform:translateX(0);}
+  .vkr-hd{flex:0 0 auto;display:flex;align-items:center;gap:11px;padding:18px 20px 14px;border-bottom:1px solid rgba(15,23,42,.06);}
+  .vkr-hd .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:18px;}
+  .vkr-hd h3{margin:0;font-size:16px;font-weight:800;color:#0f172a;letter-spacing:-.3px;}
+  .vkr-hd .sub{font-size:11.5px;color:#94a3b8;margin-top:1px;}
+  .vkr-x{margin-left:auto;width:30px;height:30px;border-radius:50%;border:none;background:rgba(15,23,42,.07);color:#475569;cursor:pointer;font-size:16px;}
+  .vkr-x:hover{background:rgba(15,23,42,.14);}
+  .vkr-body{flex:1;overflow-y:auto;padding:16px 20px 28px;}
+  .vkr-vwrap{position:relative;width:100%;aspect-ratio:16/10;background:#0b1220;border-radius:16px;overflow:hidden;box-shadow:0 12px 30px rgba(15,23,42,.18);}
+  .vkr-vwrap video{width:100%;height:100%;object-fit:contain;background:#000;}
+  .vkr-vwrap .none{position:absolute;inset:0;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;color:#7e8aa3;font-size:12px;} .vkr-vwrap .none i{font-size:28px;}
+  .vkr-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:3px 11px;border-radius:99px;}
+  .vkr-badge.approve{background:#dcfce7;color:#15803d;} .vkr-badge.reject{background:#fee2e2;color:#b91c1c;} .vkr-badge.none{background:#eef2f7;color:#64748b;}
+  .vkr-shots{display:flex;gap:7px;overflow-x:auto;margin-top:11px;padding-bottom:3px;}
+  .vkr-shots .s{flex:0 0 auto;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1.5px solid #e2e8f0;cursor:pointer;transition:.15s;} .vkr-shots .s:hover{transform:scale(1.06);border-color:#60a5fa;} .vkr-shots .s img{width:100%;height:100%;object-fit:cover;} .vkr-shots .lbl{align-self:center;font-size:11px;color:#94a3b8;white-space:nowrap;}
+  .vkr-time{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 4px;}
+  .vkr-t{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #eef2f7;border-radius:13px;padding:9px 11px;}
+  .vkr-t .tic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:16px;flex:0 0 auto;background:#eef4ff;color:#2563eb;}
+  .vkr-t .k{font-size:9.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;font-weight:700;} .vkr-t .v{font-size:12.5px;color:#0f172a;font-weight:700;margin-top:1px;}
+  .vkr-sec{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#94a3b8;margin:18px 0 9px;}
+  .vkr-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(15,23,42,.06);font-size:13px;}
+  .vkr-row .k{color:#64748b;} .vkr-row .v{font-weight:700;color:#0f172a;text-align:right;} .vkr-row .v .db{display:block;font-size:10.5px;color:#94a3b8;font-weight:500;margin-top:1px;}
+  .vkr-checks{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:11px 0 4px;}
+  .vkr-chk{display:flex;align-items:center;gap:8px;font-size:12.5px;background:#fff;border:1px solid #eef2f7;border-radius:10px;padding:8px 10px;color:#334155;} .vkr-chk i{font-size:17px;} .vkr-chk .yes{color:#16a34a;} .vkr-chk .no{color:#cbd5e1;}
+  .vkr-note{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:11px 13px;font-size:12.5px;color:#854d0e;margin-top:12px;}
+  .vkr-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;height:70%;color:#94a3b8;font-size:13px;text-align:center;padding:30px;} .vkr-empty i{font-size:38px;}
+  #vkrLb{position:fixed;inset:0;z-index:22000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;backdrop-filter:blur(6px);} #vkrLb.show{display:flex;} #vkrLb img{max-width:94vw;max-height:94vh;border-radius:12px;}
+</style>
+<div id="vkrOv">
+  <div class="vkr-panel">
+    <div class="vkr-hd"><div class="ic"><i class='bx bx-video'></i></div><div><h3>Video KYC Report</h3><div class="sub" id="vkrSub">—</div></div>
+      <a id="vkrPdf" href="#" target="_blank" rel="noopener" title="Download PDF report" style="display:none;margin-left:auto;background:#eef4ff;color:#1d4ed8;font-weight:800;font-size:12px;padding:7px 12px;border-radius:9px;text-decoration:none;display:none;align-items:center;gap:6px;"><i class='bx bxs-file-pdf'></i> PDF</a>
+      <button class="vkr-x" id="vkrClose" style="margin-left:10px;">&times;</button></div>
+    <div class="vkr-body" id="vkrBody"></div>
+  </div>
+</div>
+<div id="vkrLb"><img src="" alt=""></div>
+<script>
+(function(){
+  var ov=document.getElementById('vkrOv'),body=document.getElementById('vkrBody'),sub=document.getElementById('vkrSub'),lb=document.getElementById('vkrLb');
+  function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+  function fmt(t){ if(!t) return '—'; try{var d=new Date(String(t).replace(' ','T'));return isNaN(d)?t:d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return t;} }
+  function dur(s){ if(s==null) return '—'; s=parseInt(s,10); var m=Math.floor(s/60),x=s%60; return (m?m+'m ':'')+x+'s'; }
+  function chk(ok,l){ return '<div class="vkr-chk">'+(ok?'<i class="bx bxs-check-circle yes"></i>':'<i class="bx bx-circle no"></i>')+esc(l)+'</div>'; }
+  function close(){ ov.classList.remove('show'); }
+  var pdfBtn=document.getElementById('vkrPdf');
+  function open(app){
+    ov.classList.add('show'); sub.textContent='#'+app; pdfBtn.style.display='none'; body.innerHTML='<div class="vkr-empty"><i class="bx bx-loader-alt bx-spin"></i> Loading report…</div>';
+    fetch('vkyc/report.php?application_id='+encodeURIComponent(app),{credentials:'same-origin'}).then(r=>r.json()).then(function(d){
+      if(!d||!d.ok){ body.innerHTML='<div class="vkr-empty"><i class="bx bx-error-circle"></i> Could not load report.</div>'; return; }
+      if(!d.has){ body.innerHTML='<div class="vkr-empty"><i class="bx bx-video-off"></i> No Video KYC session yet for #'+esc(app)+'.</div>'; return; }
+      pdfBtn.href='vkyc/report_pdf.php?application_id='+encodeURIComponent(app); pdfBtn.style.display='inline-flex';
+      var badge=d.decision==='approve'?'<span class="vkr-badge approve"><i class="bx bx-check"></i> Approved</span>':d.decision==='reject'?'<span class="vkr-badge reject"><i class="bx bx-x"></i> Rejected</span>':'<span class="vkr-badge none">'+esc(d.status||'—')+'</span>';
+      sub.innerHTML='#'+esc(d.application_id)+' &nbsp; '+badge;
+      var c=d.checklist||{};
+      var h = d.recording ? '<div class="vkr-vwrap"><video src="'+esc(d.recording)+'" controls playsinline preload="auto"></video></div>' : '<div class="vkr-vwrap"><div class="none"><i class="bx bx-video-off"></i> No recording saved</div></div>';
+      if(d.captures&&d.captures.length){ h+='<div class="vkr-shots" id="vkrShots"><span class="lbl">'+d.captures.length+' shots</span>'+d.captures.map(x=>'<div class="s" data-u="'+esc(x.url)+'"><img src="'+esc(x.url)+'" onerror="this.closest(\'.s\').style.display=\'none\'"></div>').join('')+'</div>'; }
+      else h+='<div class="vkr-shots"><span class="lbl">No screenshots captured</span></div>';
+      h+='<div class="vkr-time">'
+        +'<div class="vkr-t"><div class="tic"><i class="bx bx-play-circle"></i></div><div><div class="k">Started</div><div class="v">'+fmt(d.created_at)+'</div></div></div>'
+        +'<div class="vkr-t"><div class="tic" style="background:#f0fdf4;color:#16a34a"><i class="bx bx-check-circle"></i></div><div><div class="k">Accepted</div><div class="v">'+fmt(d.accepted_at)+'</div></div></div>'
+        +'<div class="vkr-t"><div class="tic" style="background:#fef2f2;color:#dc2626"><i class="bx bx-stop-circle"></i></div><div><div class="k">Ended</div><div class="v">'+fmt(d.ended_at)+'</div></div></div>'
+        +'<div class="vkr-t"><div class="tic" style="background:#f5f3ff;color:#7c3aed"><i class="bx bx-time-five"></i></div><div><div class="k">Duration</div><div class="v">'+dur(d.duration_sec)+'</div></div></div>'
+        +'</div>';
+      h+='<div class="vkr-sec">Verification checklist</div>';
+      if(c&&Object.keys(c).length){
+        h+='<div class="vkr-row"><span class="k">Document shown</span><span class="v">'+esc(c.doc_type||'—')+'</span></div>';
+        h+='<div class="vkr-row"><span class="k">Name on ID</span><span class="v">'+esc(c.doc_name||'—')+'<span class="db">records: '+esc(c.db_name||'—')+'</span></span></div>';
+        h+='<div class="vkr-row"><span class="k">ID / number</span><span class="v">'+esc(c.doc_number||'—')+'<span class="db">PAN records: '+esc(c.db_pan||'—')+'</span></span></div>';
+        h+='<div class="vkr-checks">'+chk(c.face_match,'Face match')+chk(c.live_person,'Live person')+chk(c.pan_match,'PAN match')+chk(c.docs_clear,'Docs valid')+'</div>';
+        if(c.extra) h+='<div class="vkr-row"><span class="k">Notes</span><span class="v">'+esc(c.extra)+'</span></div>';
+      } else h+='<div style="font-size:12.5px;color:#94a3b8">No checklist recorded.</div>';
+      if(d.note) h+='<div class="vkr-note"><b>Agent note:</b> '+esc(d.note)+'</div>';
+      h+='<div class="vkr-sec">Audit</div><div class="vkr-row"><span class="k">Started by</span><span class="v">'+esc(d.started_by||'—')+'</span></div><div class="vkr-row" style="border:none"><span class="k">Decided by</span><span class="v">'+esc(d.decided_by||'—')+'</span></div>';
+      body.innerHTML=h;
+      body.querySelectorAll('.vkr-shots .s').forEach(s=>s.onclick=function(){ lb.querySelector('img').src=this.dataset.u; lb.classList.add('show'); });
+    }).catch(function(){ body.innerHTML='<div class="vkr-empty"><i class="bx bx-error-circle"></i> Network error.</div>'; });
+  }
+  document.getElementById('vkrClose').onclick=close;
+  ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+  lb.addEventListener('click',function(){ lb.classList.remove('show'); lb.querySelector('img').src=''; });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ov.classList.contains('show')) close(); });
+  document.addEventListener('click',function(e){ var b=e.target.closest('.js-vkyc-report'); if(b){ e.preventDefault(); open(b.getAttribute('data-app-id')); } });
+})();
+</script>

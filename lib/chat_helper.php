@@ -154,6 +154,36 @@ if (!function_exists('chat_ensure_schema')) {
         return $out;
     }
 
+    /* fetch up to $limit messages OLDER than $beforeId (for lazy "load earlier") */
+    function chat_fetch_before(mysqli $mysqli, string $appId, int $beforeId, int $limit = 30): array
+    {
+        chat_ensure_schema($mysqli);
+        $out = [];
+        if ($beforeId <= 0) return $out;
+        $st = $mysqli->prepare("SELECT * FROM (
+                                    SELECT id, sender_type, sender_label, body, attach_url, attach_type, attach_name, created_at
+                                    FROM chat_messages WHERE application_id = ? AND id < ? ORDER BY id DESC LIMIT ?
+                                ) t ORDER BY id ASC");
+        if (!$st) return $out;
+        $st->bind_param('sii', $appId, $beforeId, $limit);
+        $st->execute();
+        $res = $st->get_result();
+        while ($r = $res->fetch_assoc()) {
+            $out[] = [
+                'id'          => (int)$r['id'],
+                'sender'      => $r['sender_type'],
+                'label'       => chat_decrypt($r['sender_label'] ?? ''),
+                'body'        => chat_decrypt($r['body'] ?? ''),
+                'attach_url'  => $r['attach_url'] ? chat_decrypt($r['attach_url']) : '',
+                'attach_type' => $r['attach_type'] ?? '',
+                'attach_name' => $r['attach_name'] ? chat_decrypt($r['attach_name']) : '',
+                'at'          => $r['created_at'],
+            ];
+        }
+        $st->close();
+        return $out;
+    }
+
     /* mark a side as currently typing (NOW). $who = 'staff' | 'merchant' */
     function chat_set_typing(mysqli $mysqli, string $appId, string $who): void
     {
@@ -285,10 +315,20 @@ if (!function_exists('chat_ensure_schema')) {
     {
         chat_ensure_schema($mysqli);
         $out = [];
-        $st = $mysqli->prepare("SELECT id, sender_type, sender_label, body, attach_url, attach_type, attach_name, created_at
-                                FROM chat_messages WHERE application_id = ? AND id > ? ORDER BY id ASC LIMIT 500");
+        if ($afterId > 0) {
+            /* incremental poll — only new messages */
+            $st = $mysqli->prepare("SELECT id, sender_type, sender_label, body, attach_url, attach_type, attach_name, created_at
+                                    FROM chat_messages WHERE application_id = ? AND id > ? ORDER BY id ASC LIMIT 500");
+            $st && $st->bind_param('si', $appId, $afterId);
+        } else {
+            /* first open — only the most recent 30 (fast initial load, fewer KMS decrypts) */
+            $st = $mysqli->prepare("SELECT * FROM (
+                                        SELECT id, sender_type, sender_label, body, attach_url, attach_type, attach_name, created_at
+                                        FROM chat_messages WHERE application_id = ? ORDER BY id DESC LIMIT 30
+                                    ) t ORDER BY id ASC");
+            $st && $st->bind_param('s', $appId);
+        }
         if (!$st) return $out;
-        $st->bind_param('si', $appId, $afterId);
         $st->execute();
         $res = $st->get_result();
         while ($r = $res->fetch_assoc()) {

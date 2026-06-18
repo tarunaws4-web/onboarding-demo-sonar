@@ -144,6 +144,15 @@ if ($action === 'typing') {
     echo json_encode(['ok' => true]); exit;
 }
 
+/* ---------- OLDER messages (lazy load earlier) ---------- */
+if ($action === 'older') {
+    $appId  = trim((string)($_GET['app_id'] ?? $_POST['app_id'] ?? ''));
+    $before = (int)($_GET['before'] ?? $_POST['before'] ?? 0);
+    if ($appId === '' || $before <= 0) { echo json_encode(['ok' => false, 'message' => 'bad params']); exit; }
+    $msgs = chat_fetch_before($mysqli, $appId, $before, 30);
+    echo json_encode(['ok' => true, 'messages' => $msgs, 'has_more' => count($msgs) >= 30]); exit;
+}
+
 /* ---------- CLOSE session ---------- */
 if ($action === 'close') {
     $appId = trim((string)($_POST['app_id'] ?? ''));

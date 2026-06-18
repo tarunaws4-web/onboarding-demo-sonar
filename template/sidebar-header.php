@@ -670,6 +670,15 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                     </a>
                 </li>
                 <?php endif; ?>
+                <?php if ($__can('view_developer')): ?>
+                <li>
+                    <a href="dev/index.php" target="_blank" rel="noopener" title="Developer tools (opens in new tab)">
+                        <div class="parent-icon"><i class='bx bx-code-block'></i></div>
+                        <div class="menu-title">Developer</div>
+                        <span class="nav-badge" style="background:#0ea5e9;color:#fff;">dev</span>
+                    </a>
+                </li>
+                <?php endif; ?>
                 <?php if ($__can('view_channels')): ?>
                 <li>
                     <a href="channels.php" class="<?= isActive('channels.php', $__currentPage) ?>">
@@ -1025,6 +1034,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     .msg-b.staff{align-self:flex-end;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border-bottom-right-radius:5px;}
     .msg-b.merchant{align-self:flex-start;background:#fff;border:1px solid #e6eaf2;color:#0f172a;border-bottom-left-radius:5px;}
     .msg-b .who{display:block;font-size:9.5px;font-weight:800;opacity:.8;margin-bottom:2px;}
+    .msg-b.staff .who{color:rgba(255,255,255,.85);text-align:right;}
     .msg-b .mt{display:block;font-size:9.5px;opacity:.7;margin-top:4px;text-align:right;}
     .msg-b img{max-width:100%;border-radius:9px;margin-top:5px;display:block;}
     .msg-b a.doc{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;font-weight:700;color:inherit;text-decoration:underline;}
@@ -1053,7 +1063,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     .msg-typing.peer span{background:#94a3b8;}
     .msg-chat-head .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
     .msg-chat-head .av{overflow:hidden;}
-    .msg-filterbar{display:flex;gap:6px;padding:0 14px 10px;border-bottom:1px solid #eef2f7;flex-wrap:wrap;}
+    .msg-filterbar{display:flex;gap:6px;padding:12px 14px 12px;margin-top:4px;border-top:1px solid #f3f6fb;border-bottom:1px solid #eef2f7;flex-wrap:wrap;}
     .msg-filterbar button{font-size:11.5px;font-weight:700;color:#64748b;background:#f1f5f9;border:0;border-radius:99px;padding:5px 12px;cursor:pointer;transition:.15s;}
     .msg-filterbar button:hover{background:#e2e8f0;}
     .msg-filterbar button.active{background:#2563eb;color:#fff;}
@@ -1063,6 +1073,8 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     .msg-row .dotoffline{display:inline-block;width:8px;height:8px;border-radius:50%;background:#cbd5e1;margin-left:6px;vertical-align:middle;}
     .msg-closed-tag{font-size:9px;font-weight:800;color:#64748b;background:#f1f5f9;border-radius:99px;padding:1px 7px;margin-left:0;}
     .msg-sysline{align-self:center;font-size:11px;color:#94a3b8;background:#eef2f7;border-radius:99px;padding:4px 12px;margin:4px 0;}
+    .msg-older-btn{align-self:center;margin:2px 0 8px;font-size:11.5px;font-weight:700;color:#2563eb;background:#eff4ff;border:1px solid #dbe7ff;border-radius:99px;padding:6px 16px;cursor:pointer;}
+    .msg-older-btn:hover{background:#dbe7ff;} .msg-older-btn:disabled{opacity:.6;cursor:default;}
     #chatLightbox{position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:14000;display:none;align-items:center;justify-content:center;padding:30px;cursor:zoom-out;}
     #chatLightbox.open{display:flex;} #chatLightbox img{max-width:92vw;max-height:92vh;border-radius:10px;}
     @media(max-width:760px){ .msg-inbox{flex-basis:100%;} #msgPanel.show-chat .msg-inbox{display:none;} #msgPanel:not(.show-chat) .msg-chat{display:none;} }
@@ -1143,7 +1155,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         chip=document.getElementById('msgFileChip'), chipName=document.getElementById('msgFileName'), chipRm=document.getElementById('msgFileRm'),
         lb=document.getElementById('chatLightbox'), lbImg=document.getElementById('chatLightboxImg');
     if(!btn && !navBtn) return;
-    var curApp=null, curName='', lastId=0, pollT=null, open=false, seenUpto=0, pendingFile=null, threadsCanDelete=false, curFilter='all';
+    var curApp=null, curName='', lastId=0, pollT=null, open=false, seenUpto=0, pendingFile=null, threadsCanDelete=false, curFilter='all', firstId=0, threadInit=false;
     function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
     function ini(s){s=(s||'').trim();return s?s[0].toUpperCase():'M';}
     function fmt(t){try{var d=new Date(String(t).replace(' ','T'));return isNaN(d)?'':d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return''}}
@@ -1188,21 +1200,47 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
             else { tk.className='msg-tick sent'; tk.innerHTML='&#10003;'; }
         });
     }
+    function buildMsgEl(m){
+        if(m.sender==='system'){ var sl=document.createElement('div'); sl.className='msg-sysline'; sl.textContent=m.body||'Chat closed — marked resolved'; return sl; }
+        var staff=(m.sender==='staff'); var div=document.createElement('div'); div.className='msg-b '+(staff?'staff':'merchant'); div.setAttribute('data-id',m.id);
+        var h=''; if(m.label) h+='<span class="who">'+esc(m.label)+'</span>';
+        if(m.body) h+=esc(m.body).replace(/\n/g,'<br>');
+        if(m.attach_url){ if(m.attach_type==='image'){ h+='<img class="ch-img" src="'+esc(m.attach_url)+'" style="cursor:zoom-in">'; }
+            else { h+='<a class="doc" href="'+esc(m.attach_url)+'" target="_blank" rel="noopener"><i class="bx bxs-file"></i> '+esc(m.attach_name||'Document')+'</a>'; } }
+        h+='<span class="mt">'+fmt(m.at)+(staff?'<span class="msg-tick sent">&#10003;</span>':'')+'</span>';
+        div.innerHTML=h; return div;
+    }
     function renderMsgs(msgs){
         if(!msgs||!msgs.length){ applyTicks(); return; }
         if(thread.querySelector('.msg-empty')) thread.innerHTML='';
         msgs.forEach(function(m){ if(m.id<=lastId)return; lastId=m.id;
-            if(m.sender==='system'){ var sl=document.createElement('div'); sl.className='msg-sysline'; sl.textContent=m.body||'Chat closed — marked resolved'; thread.appendChild(sl); return; }
-            var staff=(m.sender==='staff'); var div=document.createElement('div'); div.className='msg-b '+(staff?'staff':'merchant'); div.setAttribute('data-id',m.id);
-            var h=''; if(!staff && m.label) h+='<span class="who">'+esc(m.label)+'</span>';
-            if(m.body) h+=esc(m.body).replace(/\n/g,'<br>');
-            if(m.attach_url){ if(m.attach_type==='image'){ h+='<img class="ch-img" src="'+esc(m.attach_url)+'" style="cursor:zoom-in">'; }
-                else { h+='<a class="doc" href="'+esc(m.attach_url)+'" target="_blank" rel="noopener"><i class="bx bxs-file"></i> '+esc(m.attach_name||'Document')+'</a>'; } }
-            h+='<span class="mt">'+fmt(m.at)+(staff?'<span class="msg-tick sent">&#10003;</span>':'')+'</span>';
-            div.innerHTML=h; thread.appendChild(div);
+            if(firstId===0||m.id<firstId) firstId=m.id;
+            thread.appendChild(buildMsgEl(m));
         });
         applyTicks();
         thread.scrollTop=thread.scrollHeight;
+    }
+    function showOlderBtn(){
+        if(document.getElementById('msgOlderBtn')) return;
+        var b=document.createElement('button'); b.id='msgOlderBtn'; b.className='msg-older-btn'; b.textContent='Load earlier messages';
+        b.addEventListener('click',loadOlder);
+        thread.insertBefore(b, thread.firstChild);
+    }
+    function loadOlder(){
+        if(!curApp||!firstId) return;
+        var b=document.getElementById('msgOlderBtn'); if(b){ b.textContent='Loading…'; b.disabled=true; }
+        var prevH=thread.scrollHeight, prevTop=thread.scrollTop;
+        fetch(EP+'?action=older&app_id='+encodeURIComponent(curApp)+'&before='+firstId,{credentials:'same-origin'})
+            .then(r=>r.json()).then(d=>{
+                if(!d||!d.ok){ if(b){b.textContent='Load earlier messages';b.disabled=false;} return; }
+                var anchor=document.getElementById('msgOlderBtn');
+                (d.messages||[]).forEach(function(m){ if(firstId===0||m.id<firstId) firstId=m.id;
+                    thread.insertBefore(buildMsgEl(m), anchor ? anchor.nextSibling : thread.firstChild); });
+                applyTicks();
+                thread.scrollTop = prevTop + (thread.scrollHeight - prevH); /* keep position */
+                if(d.has_more){ if(b){ b.textContent='Load earlier messages'; b.disabled=false; } }
+                else if(b){ b.remove(); }
+            }).catch(()=>{ if(b){b.textContent='Load earlier messages';b.disabled=false;} });
     }
     function setOnline(on){ if(onlineDot) onlineDot.style.display=on?'block':'none';
         var sub=document.getElementById('msgCSub'); }
@@ -1215,6 +1253,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 var sub=document.getElementById('msgCSub');
                 if(sub) sub.innerHTML='#'+esc(curApp)+' · '+(d.online?'<span style="color:#16a34a;font-weight:700;">Online</span>':'<span style="color:#94a3b8;">Offline</span>')+(d.status==='closed'?' · <span style="color:#94a3b8;">Closed</span>':'');
                 renderMsgs(d.messages);
+                if(!threadInit){ threadInit=true; if((d.messages||[]).length>=30) showOlderBtn(); }
                 setPeerTyping(!!d.peer_typing);
             }).catch(()=>{});
     }
@@ -1232,7 +1271,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         } else if(ex){ ex.remove(); }
     }
     function openThread(app,name,avatar){
-        curApp=app; curName=name||app; lastId=0; seenUpto=0; pendingFile=null; if(chip)chip.style.display='none';
+        curApp=app; curName=name||app; lastId=0; firstId=0; threadInit=false; seenUpto=0; pendingFile=null; if(chip)chip.style.display='none';
         thread.innerHTML='<div class="msg-loading" id="msgLoading"><span></span><span></span><span></span></div>';
         head.style.display='flex'; foot.style.display='flex'; panel.classList.add('show-chat');
         var cav=document.getElementById('msgCAv');

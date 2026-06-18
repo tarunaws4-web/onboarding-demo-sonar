@@ -81,6 +81,12 @@ $DEFAULTS = [
     'chat_max_size_mb'          => '5',    // per-attachment size limit
     'chat_allow_delete'         => 'off',  // allow staff to permanently delete a chat thread + messages
 
+    // Video KYC
+    'vkyc_enabled'           => 'on',   // master on/off for the whole Video KYC feature
+    'vkyc_recording_enabled' => 'on',   // allow recording the call
+    'vkyc_capture_enabled'   => 'on',   // allow screenshot capture
+    'vkyc_pdf_enabled'       => 'on',   // allow downloading the PDF report
+
     // Channel partner — sub-merchant view controls (merchants/dashboard.php panel)
     'cp_view_submerchants' => 'on',   // master: show "View Sub-merchants" button
     'cp_allow_pdf'         => 'on',   // allow "See PDF / Full Application" + merchant_application access
@@ -132,7 +138,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'pep_screening_enabled','auto_flag_pep_review','auto_push_application','auto_push_merchant_tech',
             'auto_retry_failed_push','admin_2fa_required','force_https','enable_delete_buttons','secondary_bank_enabled','welcome_email_enabled',
             'successful_kyc_sms_enabled','admin_daily_digest',
-            'chat_enabled','chat_allow_image','chat_allow_document','chat_allow_delete'
+            'chat_enabled','chat_allow_image','chat_allow_document','chat_allow_delete',
+            'vkyc_enabled','vkyc_recording_enabled','vkyc_capture_enabled','vkyc_pdf_enabled'
         ], true) || strpos($k, 'cp_') === 0) {
             $newVal = isset($_POST[$k]) ? 'on' : 'off';
         }
@@ -168,6 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             elseif (in_array($k, ['welcome_email_enabled','admin_daily_digest','admin_alert_email','otp_validity_seconds'], true)) $cat = 'notifications';
             elseif (strpos($k, 'upload') === 0)        $cat = 'uploads';
             elseif (strpos($k, 'chat_') === 0)         $cat = 'chat';
+            elseif (strpos($k, 'vkyc_') === 0)         $cat = 'vkyc';
             elseif (strpos($k, 'cp_') === 0)           $cat = 'channel';
 
             $upsert->bind_param("ssss", $k, $diff['new'], $cat, $adminEmail);
@@ -559,6 +567,7 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                 <a href="#sec-notifications"><i class='bx bx-bell'></i> Notifications</a>
                 <a href="#sec-uploads"><i class='bx bx-cloud'></i> Uploads</a>
                 <a href="#sec-chat"><i class='bx bx-message-rounded-dots'></i> Chat</a>
+                <a href="#sec-vkyc"><i class='bx bx-video'></i> Video KYC</a>
                 <a href="#sec-channel"><i class='bx bx-broadcast'></i> Sub-merchants</a>
             </aside>
 
@@ -1042,6 +1051,28 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                             <input type="checkbox" name="chat_allow_delete" <?= isOn($current['chat_allow_delete']) ? 'checked' : '' ?>>
                             <span class="slider"></span>
                         </label>
+                    </div>
+                </section>
+
+                <!-- VIDEO KYC -->
+                <section class="st-section" id="sec-vkyc">
+                    <div class="st-head"><h2><i class='bx bx-video'></i> Video KYC</h2><p>Live video verification calls with merchants — controls below are DB-driven and apply instantly.</p></div>
+
+                    <div class="st-row">
+                        <div><div class="lbl">Enable Video KYC</div><div class="hint">Master switch. When OFF, the "Video KYC" button is hidden, no calls can be started, and merchants won't receive call requests.</div></div>
+                        <label class="st-switch"><input type="checkbox" name="vkyc_enabled" <?= isOn($current['vkyc_enabled']) ? 'checked' : '' ?>><span class="slider"></span></label>
+                    </div>
+                    <div class="st-row">
+                        <div><div class="lbl">Allow Call Recording</div><div class="hint">When ON, the agent can record the call (video + audio) and it is uploaded to secure storage. OFF hides the Record button and blocks recording uploads.</div></div>
+                        <label class="st-switch"><input type="checkbox" name="vkyc_recording_enabled" <?= isOn($current['vkyc_recording_enabled']) ? 'checked' : '' ?>><span class="slider"></span></label>
+                    </div>
+                    <div class="st-row">
+                        <div><div class="lbl">Allow Screenshot Capture</div><div class="hint">When ON, the agent can capture screenshots of the merchant's documents during the call. OFF hides the Capture button.</div></div>
+                        <label class="st-switch"><input type="checkbox" name="vkyc_capture_enabled" <?= isOn($current['vkyc_capture_enabled']) ? 'checked' : '' ?>><span class="slider"></span></label>
+                    </div>
+                    <div class="st-row">
+                        <div><div class="lbl">Allow Download PDF Report</div><div class="hint">When ON, staff can download the Video KYC report as a PDF (with checklist + screenshots). OFF hides the PDF button.</div></div>
+                        <label class="st-switch"><input type="checkbox" name="vkyc_pdf_enabled" <?= isOn($current['vkyc_pdf_enabled']) ? 'checked' : '' ?>><span class="slider"></span></label>
                     </div>
                 </section>
 

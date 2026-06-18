@@ -2463,49 +2463,77 @@ if ($application_id != '') {
     .xdf-overlay { position:fixed; inset:0; background:rgba(15,23,42,.5); backdrop-filter:blur(6px);
                    -webkit-backdrop-filter:blur(6px); z-index:1500; display:none; align-items:center; justify-content:center; padding:18px; }
     .xdf-overlay.open { display:flex; }
-    .xdf-modal { width:560px; max-width:96vw; max-height:90vh; display:flex; flex-direction:column;
-                 background:#fff; border-radius:22px; overflow:hidden; box-shadow:0 30px 80px rgba(2,6,23,.4);
-                 animation:xdfRise .4s cubic-bezier(.2,.9,.3,1.25) both; }
-    @keyframes xdfRise { from { opacity:0; transform:translateY(22px) scale(.97);} to { opacity:1; transform:none;} }
-    .xdf-head { flex:0 0 auto; padding:24px 26px 18px; position:relative; border-bottom:1px solid #eef2f7; }
-    .xdf-head h3 { margin:0 0 4px; font-size:19px; font-weight:800; color:#0f172a; letter-spacing:-.3px; }
-    .xdf-head p { margin:0; font-size:13px; color:#64748b; }
-    .xdf-x { position:absolute; top:20px; right:20px; width:34px; height:34px; border:none; border-radius:10px;
-             background:#f1f5f9; color:#475569; font-size:17px; cursor:pointer; }
-    .xdf-x:hover { background:#e2e8f0; }
-    .xdf-body { flex:1 1 auto; overflow-y:auto; padding:18px 24px; }
-    .xdf-item { padding:18px 0; border-bottom:1px solid #f1f5f9; }
-    .xdf-item:last-child { border-bottom:none; }
-    .xdf-irow { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
-    .xdf-t { font-size:15px; font-weight:700; color:#0f172a; }
-    .xdf-n { font-size:12.5px; color:#64748b; margin-top:3px; line-height:1.5; }
-    .xdf-pill { font-size:10px; font-weight:800; padding:3px 11px; border-radius:99px; white-space:nowrap; letter-spacing:.4px; }
-    /* dashed dropzone — onboarding style */
-    .xdf-drop { margin-top:12px; border:1.5px dashed #d7e0ec; border-radius:14px; padding:26px 18px; text-align:center;
-                background:#fbfcff; cursor:pointer; transition:.18s; }
-    .xdf-drop:hover { border-color:#a5b4fc; background:#f6f7ff; }
-    .xdf-drop .upico { font-size:30px; color:#a5b4fc; line-height:1; margin-bottom:8px; display:block; }
-    .xdf-drop.has { border-style:solid; border-color:#c7d2fe; background:#f8f9ff; text-align:left;
-                    display:flex; align-items:center; gap:14px; padding:14px 16px; }
-    .xdf-dt { font-size:13.5px; color:#475569; }
-    .xdf-dt b { color:#4f46e5; font-weight:700; }
-    .xdf-dt .sm { display:block; font-size:11px; color:#94a3b8; margin-top:3px; }
-    .xdf-fileico { font-size:30px; color:#4f46e5; line-height:1; }
-    .xdf-fname { font-size:12.5px; font-weight:600; color:#0f172a; flex:1; word-break:break-all; }
-    .xdf-go { border:none; border-radius:9px; padding:9px 18px; background:#4338ca; color:#fff;
-              font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
-    .xdf-go:disabled { opacity:.5; cursor:not-allowed; }
-    .xdf-msg { font-size:11.5px; font-weight:700; margin-top:7px; }
-    .xdf-view { font-size:11.5px; color:#1d4ed8; text-decoration:none; }
+    .xdf-modal { width:500px; max-width:96vw; max-height:90vh; display:flex; flex-direction:column;
+                 background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 24px 70px rgba(2,6,23,.34);
+                 animation:xdfRise .35s cubic-bezier(.2,.9,.3,1.25) both; }
+    @keyframes xdfRise { from { opacity:0; transform:translateY(20px) scale(.97);} to { opacity:1; transform:none;} }
+    /* dark premium header */
+    .xdf-head { flex:0 0 auto; padding:20px 22px 18px; position:relative; background:linear-gradient(135deg,#0b1220 0%,#1e2a4a 100%); color:#fff; }
+    .xdf-head h3 { margin:0 0 3px; font-size:17px; font-weight:800; color:#fff; letter-spacing:-.3px; }
+    .xdf-head p { margin:0; font-size:12px; color:#a9b6cf; }
+    .xdf-x { position:absolute; top:16px; right:16px; width:32px; height:32px; border:none; border-radius:9px;
+             background:rgba(255,255,255,.14); color:#fff; font-size:16px; cursor:pointer; }
+    .xdf-x:hover { background:rgba(255,255,255,.26); }
+    .xdf-prgwrap { margin-top:14px; }
+    .xdf-prgwrap .lbl { display:flex; justify-content:space-between; font-size:11px; color:#cbd5e1; margin-bottom:6px; font-weight:600; }
+    .xdf-prgwrap .track { height:6px; border-radius:99px; background:rgba(255,255,255,.16); overflow:hidden; }
+    .xdf-prgwrap .track > i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#34d399,#22c55e); transition:width .4s; }
+    .xdf-body { flex:1 1 auto; overflow-y:auto; padding:14px 16px; background:#f6f8fc; }
+    /* compact checklist card per doc */
+    .xdf-item { display:flex; gap:11px; background:#fff; border:1px solid #eef0f5; border-radius:13px; padding:12px 13px; margin-bottom:10px; position:relative; overflow:hidden; }
+    .xdf-item:last-child { margin-bottom:0; }
+    .xdf-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:#cbd5e1; }
+    .xdf-item.is-pending::before, .xdf-item.is-rejected::before { background:#f59e0b; }
+    .xdf-item.is-rejected::before { background:#ef4444; }
+    .xdf-item.is-uploaded::before, .xdf-item.is-accepted::before { background:#22c55e; }
+    .xdf-item.is-submitted::before { background:#3b82f6; }
+    .xdf-step { width:26px; height:26px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center; font-size:12px; font-weight:800; background:#eef2f7; color:#64748b; margin-top:1px; }
+    .xdf-step.done { background:#dcfce7; color:#16a34a; }
+    .xdf-main { flex:1; min-width:0; }
+    .xdf-irow { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .xdf-t { font-size:13.5px; font-weight:700; color:#0f172a; }
+    .xdf-n { font-size:11.5px; color:#94a3b8; margin-top:2px; line-height:1.5; }
+    .xdf-pill { font-size:9px; font-weight:800; padding:3px 9px; border-radius:99px; white-space:nowrap; letter-spacing:.4px; }
+    /* compact inline dropzone */
+    .xdf-drop { margin-top:10px; border:1.4px dashed #d7e0ec; border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:9px;
+                font-size:12px; color:#64748b; cursor:pointer; background:#fcfdff; transition:.15s; }
+    .xdf-drop:hover, .xdf-drop.dragover { border-color:#a5b4fc; background:#f6f7ff; }
+    .xdf-drop .di { font-size:18px; color:#6366f1; flex:0 0 auto; }
+    .xdf-drop .dt { font-weight:600; color:#475569; } .xdf-drop .dt b { color:#4f46e5; }
+    .xdf-drop .sm { margin-left:auto; font-size:10px; color:#aab4c4; white-space:nowrap; }
+    /* uploaded / uploading file row */
+    .xdf-file { margin-top:10px; display:flex; align-items:center; gap:11px; border:1px solid #eceff5; border-radius:10px; padding:9px 11px; background:#fff; }
+    .xdf-file .fico { width:38px; height:38px; border-radius:9px; display:grid; place-items:center; font-size:18px; flex:0 0 auto; color:#fff; }
+    .xdf-file .fico.pdf{background:#ef4444;} .xdf-file .fico.img{background:#7c3aed;} .xdf-file .fico.doc{background:#2563eb;} .xdf-file .fico.gen{background:#64748b;}
+    .xdf-file .fmid { flex:1; min-width:0; }
+    .xdf-file .fname { font-size:12.5px; font-weight:600; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .xdf-file .fsub { font-size:11px; color:#94a3b8; margin-top:2px; }
+    .xdf-file .fsub.err { color:#dc2626; } .xdf-file .fsub.ok { color:#16a34a; }
+    .xdf-prog { height:6px; border-radius:99px; background:#eef2f7; margin-top:7px; overflow:hidden; display:none; }
+    .xdf-prog > i { display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#6366f1,#4338ca); transition:width .2s; }
+    .xdf-facts { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+    .xdf-iconbtn { width:30px; height:30px; border:none; border-radius:8px; background:#f1f5f9; color:#64748b; cursor:pointer; display:grid; place-items:center; font-size:16px; text-decoration:none; }
+    .xdf-iconbtn:hover { background:#e2e8f0; color:#0f172a; }
+    .xdf-iconbtn.del:hover { background:#fee2e2; color:#dc2626; }
     .xdf-foot { flex:0 0 auto; padding:16px 24px; border-top:1px solid #eef2f7; background:#fff; }
-    .xdf-submit { width:100%; border:none; outline:none; border-radius:12px; padding:13px; font-size:14px; font-weight:800;
-                  background:#16a34a; color:#fff; cursor:pointer; transition:transform .15s, box-shadow .15s; }
-    .xdf-submit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 24px -8px rgba(22,163,74,.6); }
-    .xdf-submit:focus { outline:none; box-shadow:0 0 0 4px rgba(22,163,74,.2); }
+    .xdf-submit { width:100%; border:none; outline:none; border-radius:11px; padding:13px; font-size:14px; font-weight:800;
+                  background:#4f46e5; color:#fff; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+    .xdf-submit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 12px 26px -8px rgba(79,70,229,.55); }
     .xdf-submit:disabled { background:#cbd5e1; color:#fff; cursor:not-allowed; }
     .xdf-hint { font-size:11.5px; color:#94a3b8; text-align:center; margin-top:8px; }
     .xdf-done-banner { background:#dcfce7; border:1px solid #86efac; color:#166534; border-radius:12px;
-                       padding:12px 14px; font-size:13px; font-weight:600; text-align:center; }
+                       padding:12px 14px; font-size:13px; font-weight:600; text-align:center; margin-top:8px; }
+    /* success popup */
+    .xdf-success { position:fixed; inset:0; z-index:1600; display:none; align-items:center; justify-content:center; background:rgba(15,23,42,.45); backdrop-filter:blur(3px); padding:18px; }
+    .xdf-success.open { display:flex; }
+    .xdf-success .card { background:#fff; border-radius:18px; padding:30px 34px; text-align:center; box-shadow:0 24px 60px rgba(2,6,23,.3); animation:xdfRise .3s cubic-bezier(.2,.9,.3,1.25) both; max-width:300px; }
+    .xdf-check { width:74px; height:74px; margin:0 auto 16px; border-radius:50%; background:#eef2ff; display:grid; place-items:center; position:relative; }
+    .xdf-check::before { content:''; position:absolute; inset:-8px; border-radius:50%; border:2px solid #c7d2fe; opacity:.6; animation:xdfPing 1.6s ease-out infinite; }
+    @keyframes xdfPing { 0%{transform:scale(.85);opacity:.6;} 100%{transform:scale(1.25);opacity:0;} }
+    .xdf-check i { font-size:38px; color:#16a34a; }
+    .xdf-success h4 { margin:0 0 18px; font-size:15.5px; font-weight:700; color:#0f172a; }
+    .xdf-success .done { border:none; border-radius:10px; background:#4f46e5; color:#fff; font-size:13.5px; font-weight:800; padding:10px 30px; cursor:pointer; }
+    .xdf-success .done:hover { background:#4338ca; }
     </style>
 
     <?php if ($__xdNotAccepted > 0): ?>
@@ -2530,16 +2558,27 @@ if ($application_id != '') {
 
     <div class="xdf-overlay" id="xdfOverlay">
         <div class="xdf-modal">
+            <?php
+                $__xdTotal = count($extraDocs);
+                $__xdDone  = count(array_filter($extraDocs, fn($x) => !empty($x['file_url'])));
+                $__xdPct   = $__xdTotal ? round($__xdDone / $__xdTotal * 100) : 0;
+                $__xdIdx   = 0;
+            ?>
             <div class="xdf-head">
                 <button class="xdf-x" id="xdfClose">✕</button>
                 <h3>Additional documents</h3>
                 <p>Requested by our verification team. Upload each, then submit.</p>
+                <div class="xdf-prgwrap">
+                    <div class="lbl"><span><?= $__xdDone ?> of <?= $__xdTotal ?> uploaded</span><span><?= $__xdPct ?>%</span></div>
+                    <div class="track"><i style="width:<?= $__xdPct ?>%"></i></div>
+                </div>
             </div>
             <div class="xdf-body">
                 <?php if ($__xdAllLocked): ?>
                     <div class="xdf-done-banner">All documents submitted. Our team is reviewing them — no further action needed.</div>
                 <?php endif; ?>
                 <?php foreach ($extraDocs as $d):
+                    $__xdIdx++;
                     $st = strtolower((string)$d['status']);
                     $pc = [
                         'pending'  => ['#fef9c3','#854d0e','PENDING'],
@@ -2551,7 +2590,15 @@ if ($application_id != '') {
                     $canUp   = in_array($st, ['pending','rejected','uploaded'], true);
                     $hasFile = !empty($d['file_url']);
                 ?>
-                <div class="xdf-item">
+                <?php
+                    $fext = $hasFile ? strtolower((string)pathinfo((string)parse_url((string)$d['file_url'], PHP_URL_PATH), PATHINFO_EXTENSION)) : '';
+                    $ficoCls = in_array($fext,['jpg','jpeg','png','webp','gif'],true) ? 'img' : ($fext==='pdf' ? 'pdf' : (in_array($fext,['doc','docx'],true) ? 'doc' : 'gen'));
+                    $ficoGlyph = $ficoCls==='img' ? 'bx-image' : ($ficoCls==='pdf' ? 'bxs-file-pdf' : 'bxs-file-blank');
+                ?>
+                <?php $stepDone = ($hasFile || in_array($st,['uploaded','submitted','accepted'],true)); ?>
+                <div class="xdf-item is-<?= $st ?>" data-docid="<?= (int)$d['id'] ?>">
+                    <div class="xdf-step <?= $stepDone ? 'done' : '' ?>"><?php if ($stepDone): ?><i class='bx bx-check'></i><?php else: ?><?= $__xdIdx ?><?php endif; ?></div>
+                    <div class="xdf-main">
                     <div class="xdf-irow">
                         <div>
                             <div class="xdf-t"><?= htmlspecialchars($d['title']) ?></div>
@@ -2562,30 +2609,38 @@ if ($application_id != '') {
                     </div>
 
                     <?php if ($canUp): ?>
-                    <div class="xdf-drop<?= $hasFile ? ' has' : '' ?>" data-docid="<?= (int)$d['id'] ?>">
-                        <?php if ($hasFile): ?>
-                            <span class="xdf-fileico"><i class='bx bxs-file-blank' style="color:#4f46e5"></i></span>
-                            <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>">Uploaded — choose again to replace</span>
-                            <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a>
-                            <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
-                        <?php else: ?>
-                            <i class='bx bx-cloud-upload upico'></i>
-                            <div class="xdf-dt"><b>Click to upload</b> or drag &amp; drop<span class="sm">PDF, JPG or PNG · max 5 MB</span></div>
-                            <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>" style="display:none"></span>
-                            <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
-                        <?php endif; ?>
-                        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" data-docid="<?= (int)$d['id'] ?>" class="js-xd-file" hidden>
+                    <div class="xdf-drop js-xd-drop" data-docid="<?= (int)$d['id'] ?>" style="<?= $hasFile ? 'display:none' : '' ?>">
+                        <i class='bx bx-cloud-upload di'></i>
+                        <span class="dt"><b>Browse</b> or drag &amp; drop</span>
+                        <span class="sm">PDF/JPG/PNG · 5 MB</span>
                     </div>
-                    <div class="xdf-msg js-xd-msg" data-docid="<?= (int)$d['id'] ?>"></div>
+                    <div class="xdf-file js-xd-row" data-docid="<?= (int)$d['id'] ?>" style="<?= $hasFile ? '' : 'display:none' ?>">
+                        <div class="fico <?= $ficoCls ?> js-xd-fico"><i class='bx <?= $ficoGlyph ?>'></i></div>
+                        <div class="fmid">
+                            <div class="fname js-xd-fname"><?= $hasFile ? 'Uploaded document' : '' ?></div>
+                            <div class="fsub js-xd-fsub<?= $hasFile ? ' ok' : '' ?>"><?= $hasFile ? 'Uploaded' : '' ?></div>
+                            <div class="xdf-prog js-xd-prog"><i></i></div>
+                        </div>
+                        <div class="xdf-facts">
+                            <?php if ($hasFile): ?><a class="xdf-iconbtn js-xd-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank" title="View"><i class='bx bx-show'></i></a><?php endif; ?>
+                            <button type="button" class="xdf-iconbtn del js-xd-replace" data-docid="<?= (int)$d['id'] ?>" title="Replace file"><i class='bx bx-revision'></i></button>
+                        </div>
+                    </div>
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" data-docid="<?= (int)$d['id'] ?>" class="js-xd-file" hidden>
                     <?php elseif ($st === 'accepted'): ?>
-                        <div class="xdf-n" style="color:#166534;margin-top:8px">Accepted by our team
-                            <?php if ($hasFile): ?> · <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a><?php endif; ?>
+                        <div class="xdf-file">
+                            <div class="fico <?= $ficoCls ?>"><i class='bx <?= $ficoGlyph ?>'></i></div>
+                            <div class="fmid"><div class="fname">Accepted by our team</div><div class="fsub ok">Verified</div></div>
+                            <?php if ($hasFile): ?><div class="xdf-facts"><a class="xdf-iconbtn" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank" title="View"><i class='bx bx-show'></i></a></div><?php endif; ?>
                         </div>
                     <?php elseif ($st === 'submitted'): ?>
-                        <div class="xdf-n" style="margin-top:8px">Submitted — locked for review
-                            <?php if ($hasFile): ?> · <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a><?php endif; ?>
+                        <div class="xdf-file">
+                            <div class="fico <?= $ficoCls ?>"><i class='bx <?= $ficoGlyph ?>'></i></div>
+                            <div class="fmid"><div class="fname">Submitted — locked for review</div><div class="fsub">Under review</div></div>
+                            <?php if ($hasFile): ?><div class="xdf-facts"><a class="xdf-iconbtn" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank" title="View"><i class='bx bx-show'></i></a></div><?php endif; ?>
                         </div>
                     <?php endif; ?>
+                    </div><!-- /.xdf-main -->
                 </div>
                 <?php endforeach; ?>
             </div>
@@ -2604,6 +2659,15 @@ if ($application_id != '') {
         </div>
     </div>
 
+    <!-- success popup -->
+    <div class="xdf-success" id="xdfSuccess">
+        <div class="card">
+            <div class="xdf-check"><i class='bx bx-check'></i></div>
+            <h4 id="xdfSuccessText">Document uploaded successfully</h4>
+            <button class="done" id="xdfSuccessDone">Done</button>
+        </div>
+    </div>
+
     <script>
     (function () {
         const ov = document.getElementById('xdfOverlay');
@@ -2615,35 +2679,85 @@ if ($application_id != '') {
         document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
         <?php if ($__xdAttention > 0): ?>setTimeout(open, 600);<?php endif; ?>
 
-        /* dropzone click → file picker; selecting → auto-upload */
-        document.querySelectorAll('.xdf-drop').forEach(drop => {
-            const id = drop.dataset.docid;
-            const inp = drop.querySelector('.js-xd-file');
-            drop.addEventListener('click', e => { if (e.target.tagName !== 'A') inp.click(); });
-            inp.addEventListener('change', () => { if (inp.files.length) uploadDoc(id, inp.files[0], drop); });
-        });
+        /* success popup */
+        const succ = document.getElementById('xdfSuccess');
+        const succTxt = document.getElementById('xdfSuccessText');
+        var reloadAfter = false;
+        function showSuccess(txt){ succTxt.textContent = txt || 'Document uploaded successfully'; succ.classList.add('open'); }
+        document.getElementById('xdfSuccessDone').addEventListener('click', () => { succ.classList.remove('open'); if (reloadAfter) location.reload(); });
 
-        function uploadDoc(id, file, drop) {
-            const msg = document.querySelector('.xdf-msg[data-docid="' + id + '"]');
-            const fn  = drop.querySelector('.xdf-fname');
-            if (file.size > 5 * 1024 * 1024) {
-                msg.style.color = '#b91c1c'; msg.textContent = 'File too large — max 5 MB';
+        function fmtSize(b){ if(b<1024) return b+' B'; if(b<1048576) return (b/1024).toFixed(1)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
+        function icoFor(name){ var e=(name.split('.').pop()||'').toLowerCase();
+            if(['jpg','jpeg','png','webp','gif'].includes(e)) return ['img','bx-image'];
+            if(e==='pdf') return ['pdf','bxs-file-pdf'];
+            if(['doc','docx'].includes(e)) return ['doc','bxs-file-blank'];
+            return ['gen','bxs-file-blank']; }
+
+        function bindItem(item){
+            const id   = item.dataset.docid;
+            const drop = item.querySelector('.js-xd-drop');
+            const row  = item.querySelector('.js-xd-row');
+            const inp  = item.querySelector('.js-xd-file');
+            if (!inp) return;
+            const replaceBtn = item.querySelector('.js-xd-replace');
+
+            function pick(){ inp.click(); }
+            if (drop){
+                drop.addEventListener('click', pick);
+                ['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('dragover'); }));
+                ['dragleave','dragend','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('dragover'); }));
+                drop.addEventListener('drop', e => { if (e.dataTransfer.files.length) uploadDoc(id, e.dataTransfer.files[0], item); });
+            }
+            if (replaceBtn) replaceBtn.addEventListener('click', pick);
+            inp.addEventListener('change', () => { if (inp.files.length) uploadDoc(id, inp.files[0], item); });
+        }
+        document.querySelectorAll('.xdf-item[data-docid]').forEach(bindItem);
+
+        function uploadDoc(id, file, item){
+            const drop = item.querySelector('.js-xd-drop');
+            const row  = item.querySelector('.js-xd-row');
+            const fico = item.querySelector('.js-xd-fico');
+            const fname= item.querySelector('.js-xd-fname');
+            const fsub = item.querySelector('.js-xd-fsub');
+            const prog = item.querySelector('.js-xd-prog');
+            const bar  = prog ? prog.querySelector('i') : null;
+
+            if (file.size > 5 * 1024 * 1024){
+                if (drop) drop.style.display='none'; if (row) row.style.display='flex';
+                if (fname) fname.textContent = file.name;
+                if (fsub){ fsub.className='fsub err'; fsub.textContent='File too large — max 5 MB'; }
                 return;
             }
-            const ico = drop.querySelector('.upico'); const dt = drop.querySelector('.xdf-dt');
-            if (ico) ico.style.display = 'none';
-            if (dt) dt.style.display = 'none';
-            if (fn) { fn.style.display = ''; fn.textContent = file.name; }
-            msg.style.color = '#4338ca'; msg.textContent = 'Uploading…';
+            /* swap to file row, show progress */
+            if (drop) drop.style.display='none';
+            if (row)  row.style.display='flex';
+            if (fico){ const ic=icoFor(file.name); fico.className='fico '+ic[0]+' js-xd-fico'; fico.innerHTML='<i class="bx '+ic[1]+'"></i>'; }
+            if (fname) fname.textContent = file.name;
+            if (fsub){ fsub.className='fsub'; fsub.textContent = 'Uploading… 0% · ' + fmtSize(file.size); }
+            if (prog){ prog.style.display='block'; if(bar) bar.style.width='0%'; }
+
             const fd = new FormData(); fd.append('doc_id', id); fd.append('file', file);
-            fetch('../ajax/extra_doc_upload.php', { method:'POST', body: fd, credentials:'same-origin' })
-                .then(r => r.json()).then(d => {
-                    if (d.status === 'success') {
-                        msg.style.color = '#166534'; msg.textContent = 'Uploaded';
-                        setTimeout(() => location.reload(), 800);
-                    } else { msg.style.color = '#b91c1c'; msg.textContent = d.message || 'Failed'; }
-                })
-                .catch(() => { msg.style.color = '#b91c1c'; msg.textContent = 'Network error'; });
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '../ajax/extra_doc_upload.php', true);
+            xhr.withCredentials = true;
+            if (xhr.upload){
+                xhr.upload.onprogress = e => { if(e.lengthComputable){ const p=Math.round(e.loaded/e.total*100);
+                    if(bar) bar.style.width=p+'%'; if(fsub) fsub.textContent='Uploading… '+p+'% · '+fmtSize(file.size); } };
+            }
+            xhr.onload = () => {
+                let d={}; try{ d=JSON.parse(xhr.responseText); }catch(e){}
+                if (xhr.status===200 && d.status==='success'){
+                    if(bar) bar.style.width='100%';
+                    if(prog) setTimeout(()=>{prog.style.display='none';},400);
+                    if(fsub){ fsub.className='fsub ok'; fsub.textContent='Uploaded · '+fmtSize(file.size); }
+                    reloadAfter = true; showSuccess('Document uploaded successfully');
+                } else {
+                    if(prog) prog.style.display='none';
+                    if(fsub){ fsub.className='fsub err'; fsub.textContent = (d && d.message) || 'Upload failed'; }
+                }
+            };
+            xhr.onerror = () => { if(prog) prog.style.display='none'; if(fsub){ fsub.className='fsub err'; fsub.textContent='Network error'; } };
+            xhr.send(fd);
         }
 
         const sub = document.getElementById('xdfSubmit');
@@ -2652,7 +2766,7 @@ if ($application_id != '') {
             sub.disabled = true; sub.textContent = 'Submitting…';
             fetch('../ajax/extra_doc_submit.php', { method:'POST', credentials:'same-origin' })
                 .then(r => r.json()).then(d => {
-                    if (d.status === 'success') { sub.textContent = 'Submitted'; setTimeout(() => location.reload(), 800); }
+                    if (d.status === 'success') { reloadAfter = true; showSuccess('Documents submitted for review'); }
                     else { sub.disabled = false; sub.textContent = 'Submit documents for review';
                            document.getElementById('xdfHint').textContent = d.message || 'Failed'; }
                 })
@@ -2905,6 +3019,57 @@ if ($application_id != '') {
                 if(d&&d.ok&&d.unread>0){ badge.textContent=d.unread; badge.style.display='grid'; }
             }).catch(()=>{});
         }, 15000);
+    })();
+    </script>
+    <?php endif; ?>
+
+    <!-- ===== Incoming Video-KYC call ===== -->
+    <?php if (!empty($application_id)): ?>
+    <style>
+      #vkOverlay{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;background:rgba(6,10,20,.5);backdrop-filter:blur(12px) saturate(120%);-webkit-backdrop-filter:blur(12px) saturate(120%);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;}
+      #vkOverlay.show{display:flex;}
+      .vk-card{position:relative;width:90%;max-width:308px;padding:30px 26px 24px;text-align:center;border-radius:26px;
+        background:linear-gradient(170deg,rgba(255,255,255,.95),rgba(244,247,252,.9));backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);
+        border:1px solid rgba(255,255,255,.9);box-shadow:0 40px 90px -20px rgba(15,23,42,.5),inset 0 1px 0 rgba(255,255,255,.95);animation:vkPop .36s cubic-bezier(.2,.9,.3,1.3);}
+      @keyframes vkPop{from{opacity:0;transform:scale(.9) translateY(14px)}to{opacity:1;transform:none}}
+      .vk-ring{width:84px;height:84px;border-radius:50%;margin:4px auto 18px;display:grid;place-items:center;position:relative;
+        background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 14px 30px -8px rgba(37,99,235,.6);}
+      .vk-ring i{font-size:38px;color:#fff;position:relative;z-index:2;}
+      .vk-ring::before,.vk-ring::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(59,130,246,.45);animation:vkp 1.8s ease-out infinite;}
+      .vk-ring::after{animation-delay:.9s;}
+      @keyframes vkp{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+      .vk-card h3{margin:0 0 5px;font-size:19px;font-weight:800;letter-spacing:-.3px;color:#0f172a;}
+      .vk-card p{margin:0 0 22px;font-size:13px;color:#64748b;line-height:1.5;}
+      .vk-acts{display:flex;gap:11px;}
+      .vk-btn{flex:1;border:none;border-radius:14px;padding:13px;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s;}
+      .vk-accept{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 10px 24px -8px rgba(34,197,94,.65);} .vk-accept:hover{transform:translateY(-1px);filter:brightness(1.05);}
+      .vk-decline{background:#eef1f6;color:#475569;} .vk-decline:hover{background:#e2e8f0;}
+    </style>
+    <div id="vkOverlay">
+      <div class="vk-card">
+        <div class="vk-ring"><i class='bx bx-video'></i></div>
+        <h3>Incoming Video KYC</h3>
+        <p>Our verification team would like to start a live video KYC call.</p>
+        <div class="vk-acts">
+          <button class="vk-btn vk-decline" id="vkDecline">Decline</button>
+          <button class="vk-btn vk-accept" id="vkAccept"><i class='bx bx-video'></i> Accept</button>
+        </div>
+      </div>
+    </div>
+    <script>
+    (function(){
+      var ov=document.getElementById('vkOverlay'), room=null, audio=null;
+      function poll(){
+        fetch('../vkyc/poll_merchant.php',{credentials:'same-origin'}).then(r=>r.json()).then(function(d){
+          if(d&&d.ok&&d.ringing){ room=d.room; if(!ov.classList.contains('show')){ ov.classList.add('show'); beep(); } }
+          else { ov.classList.remove('show'); room=null; }
+        }).catch(()=>{});
+      }
+      function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(),g=c.createGain(); o.connect(g);g.connect(c.destination);o.frequency.value=620;g.gain.value=0.05;o.start();setTimeout(()=>{o.stop();c.close();},400);}catch(e){} }
+      document.getElementById('vkAccept').onclick=function(){ if(room) window.location.href='../vkyc/merchant.php?room='+encodeURIComponent(room); };
+      document.getElementById('vkDecline').onclick=function(){ if(!room)return; var fd=new FormData(); fd.append('room',room); fd.append('action','decline');
+        fetch('../vkyc/status.php',{method:'POST',body:fd,credentials:'same-origin'}).finally(()=>{ ov.classList.remove('show'); room=null; }); };
+      poll(); setInterval(poll, 5000);
     })();
     </script>
     <?php endif; ?>

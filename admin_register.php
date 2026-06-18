@@ -67,17 +67,29 @@ if ($ar_isAdminCreating) {
         flex-direction: column;
         justify-content: space-between;
         background:
-            radial-gradient(circle at 18% 22%, rgba(59,130,246,0.35) 0%, transparent 45%),
-            radial-gradient(circle at 82% 78%, rgba(168,85,247,0.30) 0%, transparent 50%),
-            radial-gradient(circle at 60% 15%, rgba(34,211,238,0.18) 0%, transparent 40%),
-            linear-gradient(135deg, #0a1929 0%, #1e1b4b 60%, #0f172a 100%);
+            radial-gradient(circle at 12% 16%, rgba(45,212,191,0.42) 0%, transparent 44%),
+            radial-gradient(circle at 90% 26%, rgba(34,211,238,0.36) 0%, transparent 44%),
+            radial-gradient(circle at 82% 90%, rgba(16,185,129,0.32) 0%, transparent 48%),
+            radial-gradient(circle at 20% 88%, rgba(124,58,237,0.46) 0%, transparent 50%),
+            radial-gradient(circle at 58% 44%, rgba(139,92,246,0.34) 0%, transparent 55%),
+            linear-gradient(145deg, #0a1f2e 0%, #0d3b4a 38%, #1e1b4b 78%, #0b1020 100%);
+    }
+    /* peacock4.png on top of the mesh; dark overlay keeps text readable. If the
+       image is missing, this layer is transparent and the mesh below shows. */
+    .ar-brand-side::before {
+        content: '';
+        position: absolute; inset: 0;
+        background:
+            linear-gradient(140deg, rgba(8,20,30,0.46) 0%, rgba(13,59,74,0.28) 45%, rgba(30,27,75,0.42) 100%),
+            url('assets/images/peacock4.png') center / cover no-repeat;
+        z-index: 0; pointer-events: none;
     }
     .ar-brand-side::after {
         content: '';
         position: absolute;
         bottom: -120px; left: -120px;
-        width: 360px; height: 360px;
-        background: radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%);
+        width: 380px; height: 380px;
+        background: radial-gradient(circle, rgba(139,92,246,0.30) 0%, transparent 70%);
         border-radius: 50%;
         z-index: 0;
         pointer-events: none;
