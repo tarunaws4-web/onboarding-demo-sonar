@@ -141,3 +141,6 @@ dec_to_pg.php
 verify_phoneotp.php
 send_test_sms.php
 uploads/
+
+vkyc/captures
+vkyc/recordings
