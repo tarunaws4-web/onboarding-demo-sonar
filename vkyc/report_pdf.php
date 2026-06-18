@@ -39,8 +39,29 @@ if ($c = $mysqli->prepare("SELECT path FROM vkyc_captures WHERE room_id=? ORDER 
     while ($row = $rs->fetch_assoc()) {
         $p = (string)$row['path']; $local = null;
         if (stripos($p, 'http') === 0) {
-            $bin = @file_get_contents($p);
-            if ($bin !== false) { $tmp = sys_get_temp_dir() . '/vk_' . md5($p) . '.png'; @file_put_contents($tmp, $bin); $local = $tmp; }
+            // $bin = @file_get_contents($p);
+            // if ($bin !== false) { $tmp = sys_get_temp_dir() . '/vk_' . md5($p) . '.png'; @file_put_contents($tmp, $bin); $local = $tmp; }
+
+            $ch = curl_init($p);
+
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_FOLLOWLOCATION => true,
+    CURLOPT_SSL_VERIFYPEER => false,
+    CURLOPT_TIMEOUT => 30
+]);
+
+$bin = curl_exec($ch);
+$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+curl_close($ch);
+
+if ($httpCode == 200 && $bin) {
+    $tmp = sys_get_temp_dir() . '/vk_' . md5($p) . '.png';
+    file_put_contents($tmp, $bin);
+    $local = $tmp;
+}
+
         } else {
             $fp = __DIR__ . '/../' . $p; if (is_file($fp)) $local = $fp;
         }
@@ -49,11 +70,6 @@ if ($c = $mysqli->prepare("SELECT path FROM vkyc_captures WHERE room_id=? ORDER 
     $c->close();
 }
 
-echo "<pre>";
-
-print_r($shots);
-
-exit;
 
 
 function dtf($t){ return $t ? date('d M Y, h:i A', strtotime((string)$t)) : '—'; }
