@@ -31,6 +31,9 @@ $db   = $_ENV['DB_BASE'] ?? 'onboarding';
 // connection
 $mysqli = new mysqli($host, $user, $pass, $db);
 
+$mysqli->set_charset('utf8mb4');
+$mysqli->query("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci");
+
 /* F-35: don't echo DB internals to the client. Log + return generic 503. */
 if ($mysqli->connect_error) {
     error_log('[db.php] connect_error: ' . $mysqli->connect_error);

@@ -18,6 +18,7 @@
 
 if (!function_exists('chat_ensure_schema')) {
 
+
     function chat_ensure_schema(mysqli $mysqli): void
     {
         if (!empty($_SESSION['__chat_schema_ok4'])) return;
