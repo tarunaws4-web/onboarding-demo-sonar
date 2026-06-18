@@ -38,8 +38,8 @@ if ($c = $mysqli->prepare("SELECT path FROM vkyc_captures WHERE room_id=? ORDER 
     $c->bind_param('s', $room); $c->execute(); $rs = $c->get_result();
     while ($row = $rs->fetch_assoc()) {
         $p = (string)$row['path']; $local = null;
-        echo "<pre>";
-echo "PATH = ".$p."\n";
+//         echo "<pre>";
+// echo "PATH = ".$p."\n";
         if (stripos($p, 'http') === 0) {
             // $bin = @file_get_contents($p);
             // if ($bin !== false) { $tmp = sys_get_temp_dir() . '/vk_' . md5($p) . '.png'; @file_put_contents($tmp, $bin); $local = $tmp; }
