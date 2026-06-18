@@ -67,6 +67,8 @@ if ($httpCode == 200 && $bin) {
         } else {
             $fp = __DIR__ . '/../' . $p; if (is_file($fp)) $local = $fp;
         }
+        echo "HTTP=".$httpCode."<br>";
+echo "LOCAL=".$local."<br>";
         if ($local) $shots[] = $local;
     }
     $c->close();
