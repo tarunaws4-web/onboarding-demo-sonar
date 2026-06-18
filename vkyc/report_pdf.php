@@ -71,17 +71,17 @@ if ($httpCode == 200 && $bin) {
         } else {
             $fp = __DIR__ . '/../' . $p; if (is_file($fp)) $local = $fp;
         }
-        echo "HTTP=".$httpCode."<br>";
-echo "LOCAL=".$local."<br>";
+//         echo "HTTP=".$httpCode."<br>";
+// echo "LOCAL=".$local."<br>";
         if ($local) $shots[] = $local;
     }
     $c->close();
 }
 
 
-echo "<pre>";
-print_r($shots);
-exit;
+// echo "<pre>";
+// print_r($shots);
+// exit;
 
 
 function dtf($t){ return $t ? date('d M Y, h:i A', strtotime((string)$t)) : '—'; }
