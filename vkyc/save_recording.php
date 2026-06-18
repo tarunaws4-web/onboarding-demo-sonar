@@ -9,7 +9,36 @@ if (!$actor || $actor['type'] !== 'agent') vkyc_deny();
 
 $room = trim((string)($_POST['room'] ?? ''));
 $sess = vkyc_session($mysqli, $room);
-if (!$sess) { echo json_encode(['ok' => false, 'message' => 'room not found']); exit; }
+// if (!$sess) { echo json_encode(['ok' => false, 'message' => 'room not found']); exit; }
+if(!$sess){
+
+    error_log("ROOM NOT FOUND=".$room);
+
+    $q = mysqli_query($mysqli,
+
+        "SELECT room_id,status FROM vkyc_sessions ORDER BY id DESC LIMIT 10"
+
+    );
+
+    while($r = mysqli_fetch_assoc($q)){
+
+        error_log(print_r($r,true));
+
+    }
+
+    echo json_encode([
+
+        'ok'=>false,
+
+        'room'=>$room,
+
+        'message'=>'room not found'
+
+    ]);
+
+    exit;
+
+}
 $appId = (string)$sess['application_id'];
 
 $uerr = ['1'=>'exceeds upload_max_filesize','2'=>'exceeds MAX_FILE_SIZE','3'=>'partial upload','6'=>'no temp dir','7'=>'cannot write to disk','8'=>'stopped by extension'];
