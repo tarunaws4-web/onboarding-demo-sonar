@@ -1280,8 +1280,8 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                             <div class="st-section-head">
                         <div class="ic" style="background:linear-gradient(135deg,#dbeafe,#bfdbfe);color:#1d4ed8;"><i class='bx bx-video'></i></div>
                         <div>
-                            <h2>Chat / Messaging</h2>
-                            <p>Live merchant ⇄ support chat. All messages &amp; attachments are stored encrypted.</p>
+                            <h2>Video KYC</h2>
+                            <p>Live video verification calls with merchants — controls below are DB-driven and apply instantly.</p>
                         </div>
                     </div>
 
