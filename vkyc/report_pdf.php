@@ -71,6 +71,10 @@ if ($httpCode == 200 && $bin) {
 }
 
 
+echo "<pre>";
+print_r($shots);
+exit;
+
 
 function dtf($t){ return $t ? date('d M Y, h:i A', strtotime((string)$t)) : '—'; }
 function durf($s){ if($s===null||$s==='') return '—'; $s=(int)$s; $m=intdiv($s,60); return ($m?$m.'m ':'').($s%60).'s'; }
