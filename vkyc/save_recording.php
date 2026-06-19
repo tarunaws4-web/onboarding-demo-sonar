@@ -29,8 +29,9 @@ if ($enc === null) { echo json_encode(['ok' => false, 'message' => 'Encryption f
 $cipher = $enc['cipher'];
 $meta   = $enc['meta'];
 
-/* deterministic name per session → one file per call (re-upload overwrites) */
-$name  = $appId . '_vkyc_' . $room . '.webm.enc';
+/* deterministic name PER APPLICATION → re-KYC overwrites the same S3 object
+   (no storage bloat from repeated calls; re-upload also overwrites). */
+$name  = $appId . '_vkyc.webm.enc';
 $s3Key = ''; $recLocal = ''; $store = ''; $s3err = '';
 
 try {

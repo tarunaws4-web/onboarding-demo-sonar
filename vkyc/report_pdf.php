@@ -40,12 +40,14 @@ function vk_doc_url(array $docs, string $key): string {
     foreach ($docs as $x) { if (($x['key'] ?? '') === $key) return (string)$x['url']; }
     return '';
 }
-/* display height for a target width keeping the image's real aspect ratio (no stretch) */
-function vk_img_h(string $file, float $w, float $max = 95.0): float {
+/* fit an image inside maxW x maxH keeping its real aspect ratio → [w, h] (no stretch) */
+function vk_img_fit(string $file, float $maxW, float $maxH): array {
     $sz = @getimagesize($file);
-    if (!$sz || empty($sz[0])) return $w;        /* unknown → square fallback */
-    $h = $w * ($sz[1] / $sz[0]);
-    return min($h, $max);                          /* cap very tall images */
+    if (!$sz || empty($sz[0]) || empty($sz[1])) return [$maxW, $maxW];
+    $ar = $sz[0] / $sz[1];
+    $w = $maxW; $h = $w / $ar;
+    if ($h > $maxH) { $h = $maxH; $w = $h * $ar; }
+    return [$w, $h];
 }
 /* Captured VKYC screenshots → decrypted local temp PNGs for embedding.
    New captures are KMS-encrypted (S3 ciphertext); legacy ones are plain URLs. */
@@ -264,17 +266,17 @@ if ($DOC) {
 $caps = $sess ? vk_capture_locals($mysqli, (string)$sess['room_id']) : [];
 if ($caps) {
     $pdf->sectionTitle('Captured screenshots (' . count($caps) . ')');
-    $w = 42; $gap = 5; $perRow = 3;   /* fixed width, height keeps each image's ratio */
+    $colW = 88; $maxH = 82; $gap = 10; $perRow = 2;   /* big & clear, aspect preserved */
     for ($i = 0; $i < count($caps); $i += $perRow) {
         $rowImgs = array_slice($caps, $i, $perRow);
-        $hs = []; foreach ($rowImgs as $f) $hs[] = vk_img_h($f, $w);
-        $rowH = max($hs);
-        if ($pdf->GetY() + $rowH > 284) $pdf->AddPage();
-        $y = $pdf->GetY() + 1; $x = 14;
+        $fits = []; $rowH = 0; foreach ($rowImgs as $f) { $fit = vk_img_fit($f, $colW, $maxH); $fits[] = $fit; $rowH = max($rowH, $fit[1]); }
+        if ($pdf->GetY() + $rowH > 286) $pdf->AddPage();
+        $y = $pdf->GetY() + 1;
         foreach ($rowImgs as $k => $f) {
-            $hh = $hs[$k];
-            @$pdf->Image($f, $x, $y, $w, $hh); $pdf->SetDrawColor(220); $pdf->Rect($x, $y, $w, $hh);
-            $x += $w + $gap;
+            list($iw, $ih) = $fits[$k];
+            $cellX = 14 + $k * ($colW + $gap);
+            $ix = $cellX + ($colW - $iw) / 2;            /* center inside the cell */
+            @$pdf->Image($f, $ix, $y, $iw, $ih); $pdf->SetDrawColor(220); $pdf->Rect($ix, $y, $iw, $ih);
         }
         $pdf->SetY($y + $rowH + $gap);
     }
@@ -293,17 +295,18 @@ foreach ([
 }
 if ($photos) {
     $pdf->sectionTitle('Signatory photos & Aadhaar');
-    $w = 44; $gap = 6; $perRow = 4;   /* fixed width, height keeps each image's ratio */
+    $colW = 58; $maxH = 70; $gap = 10; $perRow = 3;   /* bigger, aspect preserved */
     for ($i = 0; $i < count($photos); $i += $perRow) {
         $rowImgs = array_slice($photos, $i, $perRow);
-        $hs = []; foreach ($rowImgs as $ph) $hs[] = vk_img_h($ph['img'], $w);
-        $rowH = max($hs);
+        $fits = []; $rowH = 0; foreach ($rowImgs as $ph) { $fit = vk_img_fit($ph['img'], $colW, $maxH); $fits[] = $fit; $rowH = max($rowH, $fit[1]); }
         if ($pdf->GetY() + $rowH + 7 > 286) $pdf->AddPage();
         $y = $pdf->GetY() + 1;
         foreach ($rowImgs as $k => $ph) {
-            $hh = $hs[$k]; $x = 14 + $k * ($w + $gap);
-            @$pdf->Image($ph['img'], $x, $y, $w, $hh); $pdf->SetDrawColor(220); $pdf->Rect($x, $y, $w, $hh);
-            $pdf->SetXY($x, $y + $rowH + 1); $pdf->SetFont('Helvetica', '', 7); $pdf->SetTextColor(90, 98, 112); $pdf->Cell($w, 4, $pdf->c($ph['label']), 0, 0, 'C');
+            list($iw, $ih) = $fits[$k];
+            $cellX = 14 + $k * ($colW + $gap);
+            $ix = $cellX + ($colW - $iw) / 2;
+            @$pdf->Image($ph['img'], $ix, $y, $iw, $ih); $pdf->SetDrawColor(220); $pdf->Rect($ix, $y, $iw, $ih);
+            $pdf->SetXY($cellX, $y + $rowH + 1); $pdf->SetFont('Helvetica', '', 7); $pdf->SetTextColor(90, 98, 112); $pdf->Cell($colW, 4, $pdf->c($ph['label']), 0, 0, 'C');
         }
         $pdf->SetY($y + $rowH + 7);
     }

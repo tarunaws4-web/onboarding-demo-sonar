@@ -26,10 +26,11 @@ require_once __DIR__ . '/../lib/settings_helper.php';
 require_once __DIR__ . '/_vlib.php';
 perm_ensure_schema();
 
-/* VKYC enhancement schema (lock / encryption-meta / corrections) — once per session */
-if (empty($_SESSION['__vkyc_schema_v3'])) {
+/* VKYC enhancement schema (lock / encryption-meta / corrections / location / share)
+   — re-runs whenever this version bumps so newly-added columns get created. */
+if (($_SESSION['__vkyc_schema_ver'] ?? 0) < 5) {
     vkyc_ensure_schema($mysqli);
-    $_SESSION['__vkyc_schema_v3'] = 1;
+    $_SESSION['__vkyc_schema_ver'] = 5;
 }
 
 /* VKYC feature toggles (DB-driven via Settings; default ON if unset) */
