@@ -39,12 +39,16 @@ if ($recS3 === '' && $recLocal !== '' && is_file($recLocal)) {
         $key = $folder . basename($recLocal);
         $s3->putObject(['Bucket' => $bucket, 'Key' => $key, 'Body' => $cipher, 'ContentType' => 'application/octet-stream', 'ServerSideEncryption' => 'AES256']);
         $store = $base . $key;
-        if ($u = $mysqli->prepare("UPDATE vkyc_sessions SET recording_path=?, rec_s3_key=?, rec_local=NULL WHERE room_id=? LIMIT 1")) {
+        if ($u = $mysqli->prepare("UPDATE vkyc_sessions SET recording_path=?, rec_s3_key=?, rec_local=NULL, rec_s3_err=NULL WHERE room_id=? LIMIT 1")) {
             $u->bind_param('sss', $store, $key, $room); $u->execute(); $u->close();
         }
         @unlink($recLocal);
         $recDone = true;
-    } catch (\Throwable $e) { $errs[] = 'recording: ' . $e->getMessage(); }
+    } catch (\Throwable $e) {
+        $errs[] = 'recording: ' . $e->getMessage();
+        $em = substr($e->getMessage(), 0, 250);
+        if ($ue = $mysqli->prepare("UPDATE vkyc_sessions SET rec_s3_err=? WHERE room_id=? LIMIT 1")) { $ue->bind_param('ss', $em, $room); $ue->execute(); $ue->close(); }
+    }
 } elseif ($recS3 !== '') {
     $recDone = true; /* already on S3 */
 }

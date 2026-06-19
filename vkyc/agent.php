@@ -320,21 +320,35 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     setStat(recStat,'err',msg+' — click to retry'); recStat.style.cursor='pointer'; recStat.title='Recording kept — click to retry upload';
     recStat.onclick=function(){ if(pendingRecBlob) uploadRec(); };
   }
+  var REC_CHUNK = 512*1024;   /* 512KB chunks → safely under proxy body limits (no 502) */
   function uploadRec(){
     if(!pendingRecBlob) return;
     var blob=pendingRecBlob, mb=(blob.size/1048576).toFixed(1);
+    var total=Math.max(1, Math.ceil(blob.size/REC_CHUNK)), idx=0;
     recStat.onclick=null; recStat.style.cursor='';
-    setStat(recStat,'busy','Uploading recording… ('+mb+' MB)');
-    var fd=new FormData(); fd.append('room',ROOM); fd.append('recording',blob,'rec.webm');
-    var xhr=new XMLHttpRequest(); xhr.open('POST','save_recording.php',true); xhr.withCredentials=true;
-    if(xhr.upload){ xhr.upload.onprogress=function(e){ if(e.lengthComputable){ var p=Math.round(e.loaded/e.total*100); setStat(recStat,'busy','Uploading… '+p+'% ('+mb+' MB)'); } }; }
-    xhr.onload=function(){ var j={}; try{j=JSON.parse(xhr.responseText);}catch(e){}
-      if(j&&j.ok){ pendingRecBlob=null;
-        if(j.storage==='s3'){ setStat(recStat,'ok','Recording saved ✓ (cloud)'); }
-        else { setStat(recStat,'warn','Saved locally — will sync to cloud'); recStat.title=j.s3_error||''; } }
-      else { recFailUI('Upload failed: '+((j&&j.message)||('HTTP '+xhr.status))); } };
-    xhr.onerror=function(){ recFailUI('Upload failed (size/network)'); };
-    xhr.send(fd);
+    setStat(recStat,'busy','Saving recording… 0% ('+mb+' MB)');
+    function finishSync(){
+      /* recording is safe locally; now push to cloud separately (can't 502 the upload) */
+      setStat(recStat,'busy','Saved locally — syncing to cloud…');
+      fetch('reupload.php?room='+encodeURIComponent(ROOM),{credentials:'same-origin'}).then(r=>r.json()).then(function(j){
+        if(j&&j.ok&&j.recording){ setStat(recStat,'ok','Recording saved ✓ (cloud)'); }
+        else { setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); }
+      }).catch(function(){ setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); });
+    }
+    function sendChunk(){
+      var start=idx*REC_CHUNK, end=Math.min(start+REC_CHUNK, blob.size);
+      var fd=new FormData(); fd.append('room',ROOM); fd.append('idx',idx); fd.append('total',total); fd.append('chunk', blob.slice(start,end), 'rec.part');
+      var xhr=new XMLHttpRequest(); xhr.open('POST','save_recording.php',true); xhr.withCredentials=true;
+      xhr.onload=function(){ var j={}; try{j=JSON.parse(xhr.responseText);}catch(e){}
+        if(j&&j.ok){
+          if(j.partial){ idx++; var p=Math.round(idx/total*100); setStat(recStat,'busy','Saving recording… '+p+'% ('+mb+' MB)'); sendChunk(); }
+          else { pendingRecBlob=null; finishSync(); }
+        } else { recFailUI('Upload failed: '+((j&&j.message)||('HTTP '+xhr.status))); }
+      };
+      xhr.onerror=function(){ recFailUI('Upload failed (network) at '+Math.round(idx/total*100)+'%'); };
+      xhr.send(fd);
+    }
+    sendChunk();
   }
   function flashStat(el,cls,tx){ var o=el.className, ot=el.querySelector('.tx').textContent; setStat(el,cls,tx); setTimeout(()=>{ el.className=o; el.querySelector('.tx').textContent=ot; },2000); }
 
