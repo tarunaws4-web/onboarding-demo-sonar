@@ -87,6 +87,11 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   .cap-tile .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;}
   .cap-tile .ov.busy{background:rgba(2,6,23,.55);color:#fff;} .cap-tile .ov.ok{background:rgba(22,163,74,.0);color:#22c55e;top:auto;bottom:4px;right:4px;inset:auto;} .cap-tile .ov.err{background:rgba(220,38,38,.4);color:#fff;}
   .caps-empty{grid-column:1/-1;color:#64748b;font-size:12px;padding:8px 0;}
+  /* merchant join-location card */
+  .vk-loc{display:flex;gap:10px;align-items:flex-start;background:#0a1322;border:1px solid #1f3357;border-radius:12px;padding:11px 12px;margin:4px 0 6px;}
+  .vk-loc-ic{width:32px;height:32px;flex:0 0 auto;border-radius:9px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;display:grid;place-items:center;font-size:17px;}
+  .vk-loc-t{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#7e8aa0;}
+  .vk-loc-v{font-size:12px;margin-top:2px;line-height:1.4;word-break:break-word;}
   /* live correction fields + data rows */
   .vk-cf{margin:9px 0;} .vk-cf label{display:block;font-size:10px;color:#7e8aa0;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;}
   .vk-cf .dbv{font-size:11.5px;color:#cdd6e4;font-weight:600;margin-bottom:5px;word-break:break-word;}
@@ -161,6 +166,8 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
         <div class="stat" id="recStat"><span class="ico"></span><span class="tx">Not recording</span></div>
       </div>
 
+      <div class="vk-loc" id="vkLocCard"><div class="vk-loc-ic"><i class='bx bx-map'></i></div><div class="vk-loc-b"><div class="vk-loc-t">Merchant join location</div><div class="vk-loc-v" id="vkMloc">Waiting for merchant…</div></div></div>
+
       <h3 class="sec"><i class='bx bx-images'></i> Captures <span id="capCount" style="color:#5eead4;font-weight:700;"></span></h3>
       <div class="caps" id="caps"><div class="caps-empty">No screenshots yet — click <b>Capture</b> during the call.</div></div>
 
@@ -206,7 +213,6 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       <div class="kv"><span class="k">Status</span><span class="v"><?= ev($VK['final']['status'] ?: '—') ?></span></div>
       <div class="kv"><span class="k">Documents</span><span class="v"><?= ev($VK['final']['docverify'] ?: '—') ?></span></div>
       <?= vkcf('location','place','Place value',$VK['final']['place'],$VKCOR) ?>
-      <div class="kv"><span class="k">Join location</span><span class="v" id="vkMloc" style="color:#7e8aa0">Waiting…</span></div>
 
       <div class="vk-savemsg" id="vkSaveMsg" style="color:#7e8aa0;font-weight:600;">Edits auto-save · stored separately</div>
 
@@ -299,21 +305,36 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     return false;
   }
   document.getElementById('recBtn').onclick=function(){ if(!recording){ if(!startRec()) flashStat(recStat,'err','Connect the call first'); } else { stopRecording(); } };
+  var pendingRecBlob=null;   /* kept so a failed upload (502/size/network) can be retried without losing it */
   function stopRecording(){
     if(!recording) return; recording=false; clearInterval(recT);
     var b=document.getElementById('recBtn'); b.classList.remove('recording'); b.disabled=true; b.innerHTML="<i class='bx bx-loader-alt bx-spin'></i> Saving";
-    document.getElementById('recPill').classList.remove('on'); setStat(recStat,'busy','Uploading recording…');
+    document.getElementById('recPill').classList.remove('on'); setStat(recStat,'busy','Saving recording…');
     ctrl.stopRecording().then(function(blob){
-      if(!blob){ setStat(recStat,'err','Recording failed'); b.disabled=false; b.innerHTML="<i class='bx bx-circle'></i> Record"; return; }
-      var fd=new FormData(); fd.append('room',ROOM); fd.append('recording',blob,'rec.webm');
-      var mb=(blob.size/1048576).toFixed(1);
-      var xhr=new XMLHttpRequest(); xhr.open('POST','save_recording.php',true); xhr.withCredentials=true;
-      if(xhr.upload){ xhr.upload.onprogress=function(e){ if(e.lengthComputable){ var p=Math.round(e.loaded/e.total*100); setStat(recStat,'busy','Uploading to cloud… '+p+'% ('+mb+' MB)'); } }; }
-      xhr.onload=function(){ b.disabled=false; b.innerHTML="<i class='bx bx-circle'></i> Record"; var j={}; try{j=JSON.parse(xhr.responseText);}catch(e){}
-        if(j&&j.ok){ if(j.storage==='s3'){ setStat(recStat,'ok','Recording saved ✓ (S3)'); } else { setStat(recStat,'warn','Saved local — S3 failed: '+(j.s3_error||'?')); recStat.title=j.s3_error||''; } } else { var m=(j&&j.message)||('HTTP '+xhr.status); setStat(recStat,'err','Upload failed: '+m); recStat.title=m; } };
-      xhr.onerror=function(){ b.disabled=false; b.innerHTML="<i class='bx bx-circle'></i> Record"; setStat(recStat,'err','Upload failed: network error'); };
-      xhr.send(fd);
+      b.disabled=false; b.innerHTML="<i class='bx bx-circle'></i> Record";
+      if(!blob){ setStat(recStat,'err','Recording failed'); return; }
+      pendingRecBlob=blob; uploadRec();
     });
+  }
+  function recFailUI(msg){
+    setStat(recStat,'err',msg+' — click to retry'); recStat.style.cursor='pointer'; recStat.title='Recording kept — click to retry upload';
+    recStat.onclick=function(){ if(pendingRecBlob) uploadRec(); };
+  }
+  function uploadRec(){
+    if(!pendingRecBlob) return;
+    var blob=pendingRecBlob, mb=(blob.size/1048576).toFixed(1);
+    recStat.onclick=null; recStat.style.cursor='';
+    setStat(recStat,'busy','Uploading recording… ('+mb+' MB)');
+    var fd=new FormData(); fd.append('room',ROOM); fd.append('recording',blob,'rec.webm');
+    var xhr=new XMLHttpRequest(); xhr.open('POST','save_recording.php',true); xhr.withCredentials=true;
+    if(xhr.upload){ xhr.upload.onprogress=function(e){ if(e.lengthComputable){ var p=Math.round(e.loaded/e.total*100); setStat(recStat,'busy','Uploading… '+p+'% ('+mb+' MB)'); } }; }
+    xhr.onload=function(){ var j={}; try{j=JSON.parse(xhr.responseText);}catch(e){}
+      if(j&&j.ok){ pendingRecBlob=null;
+        if(j.storage==='s3'){ setStat(recStat,'ok','Recording saved ✓ (cloud)'); }
+        else { setStat(recStat,'warn','Saved locally — will sync to cloud'); recStat.title=j.s3_error||''; } }
+      else { recFailUI('Upload failed: '+((j&&j.message)||('HTTP '+xhr.status))); } };
+    xhr.onerror=function(){ recFailUI('Upload failed (size/network)'); };
+    xhr.send(fd);
   }
   function flashStat(el,cls,tx){ var o=el.className, ot=el.querySelector('.tx').textContent; setStat(el,cls,tx); setTimeout(()=>{ el.className=o; el.querySelector('.tx').textContent=ot; },2000); }
 
@@ -361,9 +382,15 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     }
     /* read-only enforcement */
     ['capBtn','recBtn','approveBtn','rejectBtn'].forEach(function(id){ var el=document.getElementById(id); if(el){ el.disabled=!canEdit; el.style.opacity=canEdit?'':'.45'; } });
-    /* merchant join location */
+    /* merchant join location (+ address) */
     var ml=d.mloc||{}, el=document.getElementById('vkMloc');
-    if(el){ if(ml.lat&&ml.lng){ el.style.color='#e7ecf3'; el.innerHTML=ml.lat+', '+ml.lng+' <a href="https://maps.google.com/?q='+encodeURIComponent(ml.lat+","+ml.lng)+'" target="_blank" rel="noopener" style="color:#5e8bff;text-decoration:none;">· map ↗</a>'; } else { el.style.color='#7e8aa0'; el.textContent='Not shared yet'; } }
+    if(el){
+      if(ml.lat&&ml.lng){
+        var mu='https://maps.google.com/?q='+encodeURIComponent(ml.lat+','+ml.lng);
+        el.innerHTML='<span style="color:#e7ecf3;font-weight:600;">'+(ml.addr?String(ml.addr).replace(/[&<>]/g,''):'Address unavailable')+'</span>'
+          +'<span style="display:block;color:#8b97ab;margin-top:2px;">'+ml.lat+', '+ml.lng+' &middot; <a href="'+mu+'" target="_blank" rel="noopener" style="color:#5e8bff;text-decoration:none;">map ↗</a></span>';
+      } else { el.innerHTML='<span style="color:#7e8aa0;">Not shared yet</span>'; }
+    }
   }
   function refreshLock(){ api('lock.php',{action:'state'}).then(applyLock).catch(function(){}); }
   lockBtn.onclick=function(){

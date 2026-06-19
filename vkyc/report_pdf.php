@@ -221,8 +221,13 @@ $pdf->kv('Submitted', $A['final']['submitted'] ? ('Yes  -  ' . dtf($A['final']['
 $pdf->kv('Status', $A['final']['status']);
 $pdf->kv('Documents', $A['final']['docverify']);
 $pdf->kv('Place value', $A['final']['place'], corrv($COR, 'location', 'place'));
-$__mlat = (string)($sess['merchant_lat'] ?? ''); $__mlng = (string)($sess['merchant_lng'] ?? '');
-$pdf->kv('Join location', ($__mlat !== '' && $__mlng !== '') ? ($__mlat . ', ' . $__mlng . '   (maps.google.com/?q=' . $__mlat . ',' . $__mlng . ')') : 'Not shared');
+$__mlat = (string)($sess['merchant_lat'] ?? ''); $__mlng = (string)($sess['merchant_lng'] ?? ''); $__maddr = (string)($sess['merchant_addr'] ?? '');
+if ($__mlat !== '' && $__mlng !== '') {
+    if ($__maddr !== '') $pdf->kv('Join address', $__maddr);
+    $pdf->kv('Join coordinates', $__mlat . ', ' . $__mlng . '   (maps.google.com/?q=' . $__mlat . ',' . $__mlng . ')');
+} else {
+    $pdf->kv('Join location', 'Not shared');
+}
 
 /* ---- checklist ---- */
 $pdf->sectionTitle('Verification checklist');

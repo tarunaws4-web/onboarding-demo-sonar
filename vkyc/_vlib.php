@@ -122,6 +122,7 @@ if (!defined('VKYC_VLIB')) {
             "ADD COLUMN share_token   VARCHAR(40) NULL",
             "ADD COLUMN merchant_lat  VARCHAR(32) NULL",
             "ADD COLUMN merchant_lng  VARCHAR(32) NULL",
+            "ADD COLUMN merchant_addr TEXT NULL",
             "ADD COLUMN merchant_loc_at DATETIME NULL",
             /* recording: encryption meta + S3 key + retained local path (for re-upload) */
             "ADD COLUMN rec_enc_meta TEXT NULL",

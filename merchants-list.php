@@ -4150,6 +4150,11 @@ document.addEventListener('click', function(e){
   .vkr-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;height:70%;color:#94a3b8;font-size:13px;text-align:center;padding:30px;} .vkr-empty i{font-size:38px;}
   #vkrLb{position:fixed;inset:0;z-index:22000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;backdrop-filter:blur(6px);} #vkrLb.show{display:flex;} #vkrLb img{max-width:94vw;max-height:94vh;border-radius:12px;}
   /* --- VKYC report enhancements --- */
+  .vkr-loc{display:flex;gap:11px;align-items:flex-start;background:linear-gradient(135deg,#eef4ff,#f5f8ff);border:1px solid #dbe6fb;border-radius:14px;padding:12px 14px;margin-bottom:14px;}
+  .vkr-loc-ic{width:34px;height:34px;flex:0 0 auto;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;display:grid;place-items:center;font-size:18px;}
+  .vkr-loc-t{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#64748b;}
+  .vkr-loc-addr{font-size:12.5px;font-weight:700;color:#0f172a;margin-top:2px;line-height:1.35;}
+  .vkr-loc-co{font-size:11px;color:#64748b;margin-top:3px;} .vkr-loc-co a{color:#2563eb;text-decoration:none;font-weight:700;}
   .vkr-recwrap{position:relative;}
   .vkr-reup{position:absolute;left:10px;bottom:10px;z-index:4;display:none;align-items:center;gap:6px;background:rgba(15,23,42,.78);color:#fff;border:none;border-radius:10px;padding:7px 11px;font-size:11.5px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);}
   .vkr-reup.show{display:inline-flex;} .vkr-reup i{font-size:15px;} .vkr-reup.ok{background:rgba(22,163,74,.9);} .vkr-reup.err{background:rgba(220,38,38,.9);}
@@ -4266,6 +4271,16 @@ document.addEventListener('click', function(e){
 
       var lk=d.lock||{locked:false};
 
+      /* merchant join location — shown at the TOP */
+      if(d.has){
+        var ml0=d.mloc||{}, mapU0=(ml0.lat&&ml0.lng)?('https://maps.google.com/?q='+encodeURIComponent(ml0.lat+','+ml0.lng)):'';
+        h+='<div class="vkr-loc"><div class="vkr-loc-ic"><i class="bx bx-map"></i></div><div class="vkr-loc-b"><div class="vkr-loc-t">Merchant join location</div>'
+          +((ml0.lat&&ml0.lng)
+            ? ('<div class="vkr-loc-addr">'+(ml0.addr?esc(ml0.addr):'Address unavailable')+'</div><div class="vkr-loc-co">'+esc(ml0.lat)+', '+esc(ml0.lng)+' &middot; <a href="'+mapU0+'" target="_blank" rel="noopener">View on map ↗</a></div>')
+            : '<div class="vkr-loc-addr" style="color:#94a3b8">Not shared by merchant</div>')
+          +'</div></div>';
+      }
+
       /* recording + reupload */
       if(d.has){
         var liveNow=(d.status==='live'||d.status==='ringing');
@@ -4319,11 +4334,6 @@ document.addEventListener('click', function(e){
       h+=row('Status', esc(F.status));
       h+=row('Documents', esc(F.docverify));
       h+='<div class="vkr-cor">'+cf('location','place','Place value',F.place,COR.location,canEdit)+'</div>';
-      /* where the merchant joined the call from (live geolocation) */
-      var ml=d.mloc||{};
-      if(ml.lat&&ml.lng){ var mapU='https://maps.google.com/?q='+encodeURIComponent(ml.lat+','+ml.lng);
-        h+='<div class="vkr-row"><span class="k">Join location</span><span class="v">'+esc(ml.lat)+', '+esc(ml.lng)+'<a href="'+mapU+'" target="_blank" rel="noopener" style="display:block;font-size:11px;color:#2563eb;text-decoration:none;margin-top:1px;">View on map ↗</a></span></div>'; }
-      else { h+='<div class="vkr-row"><span class="k">Join location</span><span class="v" style="color:#94a3b8">Not shared</span></div>'; }
 
       /* ===== Provided documents ===== */
       h+='<div class="vkr-sec">Provided documents '+(d.documents&&d.documents.length?('('+d.documents.length+')'):'')+'</div>';
