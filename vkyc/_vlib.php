@@ -128,6 +128,7 @@ if (!defined('VKYC_VLIB')) {
             "ADD COLUMN rec_enc_meta TEXT NULL",
             "ADD COLUMN rec_s3_key   TEXT NULL",
             "ADD COLUMN rec_local    TEXT NULL",
+            "ADD COLUMN rec_s3_err   VARCHAR(255) NULL",
         ] as $alt) {
             try { @mysqli_query($mysqli, "ALTER TABLE vkyc_sessions $alt"); } catch (\Throwable $e) {}
         }

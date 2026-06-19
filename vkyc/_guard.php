@@ -28,9 +28,9 @@ perm_ensure_schema();
 
 /* VKYC enhancement schema (lock / encryption-meta / corrections / location / share)
    — re-runs whenever this version bumps so newly-added columns get created. */
-if (($_SESSION['__vkyc_schema_ver'] ?? 0) < 6) {
+if (($_SESSION['__vkyc_schema_ver'] ?? 0) < 7) {
     vkyc_ensure_schema($mysqli);
-    $_SESSION['__vkyc_schema_ver'] = 6;
+    $_SESSION['__vkyc_schema_ver'] = 7;
 }
 
 /* VKYC feature toggles (DB-driven via Settings; default ON if unset) */

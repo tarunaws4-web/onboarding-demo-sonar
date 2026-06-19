@@ -78,6 +78,7 @@ echo json_encode([
     'duration_sec'=> $sess['duration_sec'] ?? null,
     'recording'   => $hasRec ? ('media.php?type=recording&room=' . urlencode($room)) : '',
     'rec_pending' => $recPending,
+    'rec_err'     => (string)($sess['rec_s3_err'] ?? ''),
     'caps_pending'=> $capsPending,
     'pending_uploads' => ($recPending ? 1 : 0) + $capsPending,
     'checklist'   => $checklist,

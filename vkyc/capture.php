@@ -30,7 +30,15 @@ if ($enc === null) { echo json_encode(['ok' => false, 'message' => 'Encryption f
 $cipher = $enc['cipher'];
 $meta   = $enc['meta'];
 
-$name  = $appId . '_vkyc_' . date('Ymd_His') . '_' . random_int(100, 999) . '.png.enc';
+/* sequential name per application → re-KYC overwrites _1,_2,_3 (no S3 bloat).
+   seq = (#captures already in this room) + 1 */
+$seq = 1;
+if ($cq = $mysqli->prepare("SELECT COUNT(*) AS n FROM vkyc_captures WHERE room_id=?")) {
+    $cq->bind_param('s', $room); $cq->execute();
+    $cr = $cq->get_result()->fetch_assoc(); $cq->close();
+    $seq = (int)($cr['n'] ?? 0) + 1;
+}
+$name  = preg_replace('/[^A-Za-z0-9]/', '', $appId) . '_captures_' . $seq . '.png.enc';
 $s3Key = ''; $localPath = ''; $store = ''; $s3err = '';
 
 /* try S3 (object body = ciphertext) */
