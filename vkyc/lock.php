@@ -23,7 +23,8 @@ $lock = vkyc_lock_state($mysqli, $room);
 
 if ($action === 'state') {
     echo json_encode(['ok' => true, 'lock' => $lock, 'me' => $email, 'is_admin' => $isAdmin,
-        'can_edit' => vkyc_actor_can_edit($lock, $email), 'can_unlock' => ($lock['locked'] && ($isAdmin || strtolower($lock['email']) === $email))]);
+        'can_edit' => vkyc_actor_can_edit($lock, $email), 'can_unlock' => ($lock['locked'] && ($isAdmin || strtolower($lock['email']) === $email)),
+        'mloc' => ['lat' => (string)($sess['merchant_lat'] ?? ''), 'lng' => (string)($sess['merchant_lng'] ?? '')]]);
     exit;
 }
 

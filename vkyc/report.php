@@ -90,4 +90,9 @@ echo json_encode([
     'app'         => $appData,
     'documents'   => $documents,
     'corrections' => $corrections,
+    'mloc'        => [
+        'lat' => (string)($sess['merchant_lat'] ?? ''),
+        'lng' => (string)($sess['merchant_lng'] ?? ''),
+        'at'  => (string)($sess['merchant_loc_at'] ?? ''),
+    ],
 ]);

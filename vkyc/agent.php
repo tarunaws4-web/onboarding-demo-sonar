@@ -206,6 +206,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       <div class="kv"><span class="k">Status</span><span class="v"><?= ev($VK['final']['status'] ?: '—') ?></span></div>
       <div class="kv"><span class="k">Documents</span><span class="v"><?= ev($VK['final']['docverify'] ?: '—') ?></span></div>
       <?= vkcf('location','place','Place value',$VK['final']['place'],$VKCOR) ?>
+      <div class="kv"><span class="k">Join location</span><span class="v" id="vkMloc" style="color:#7e8aa0">Waiting…</span></div>
 
       <div class="vk-savemsg" id="vkSaveMsg" style="color:#7e8aa0;font-weight:600;">Edits auto-save · stored separately</div>
 
@@ -360,6 +361,9 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     }
     /* read-only enforcement */
     ['capBtn','recBtn','approveBtn','rejectBtn'].forEach(function(id){ var el=document.getElementById(id); if(el){ el.disabled=!canEdit; el.style.opacity=canEdit?'':'.45'; } });
+    /* merchant join location */
+    var ml=d.mloc||{}, el=document.getElementById('vkMloc');
+    if(el){ if(ml.lat&&ml.lng){ el.style.color='#e7ecf3'; el.innerHTML=ml.lat+', '+ml.lng+' <a href="https://maps.google.com/?q='+encodeURIComponent(ml.lat+","+ml.lng)+'" target="_blank" rel="noopener" style="color:#5e8bff;text-decoration:none;">· map ↗</a>'; } else { el.style.color='#7e8aa0'; el.textContent='Not shared yet'; } }
   }
   function refreshLock(){ api('lock.php',{action:'state'}).then(applyLock).catch(function(){}); }
   lockBtn.onclick=function(){

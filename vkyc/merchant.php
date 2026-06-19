@@ -83,6 +83,15 @@ if (!in_array($__st, ['ringing', 'live'], true)) { header('Location: ../merchant
 <script src="assets/vkyc.js"></script>
 <script>
   var micOn=true, camOn=true, chatOpen=false, unread=0;
+  /* capture where the merchant joined from (best-effort; needs their permission) */
+  (function(){
+    if(!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var fd=new FormData(); fd.append('room', <?= json_encode($room) ?>);
+      fd.append('lat', pos.coords.latitude); fd.append('lng', pos.coords.longitude);
+      fetch('save_location.php',{method:'POST',body:fd,credentials:'same-origin'}).catch(function(){});
+    }, function(){}, {enableHighAccuracy:true, timeout:10000, maximumAge:0});
+  })();
   function addChat(o){ var b=document.getElementById('chatBody'); var d=document.createElement('div'); d.className='m '+(o.mine?'me':'them'); d.textContent=o.text; b.appendChild(d); b.scrollTop=b.scrollHeight;
     if(!o.mine && !chatOpen){ unread++; var bd=document.getElementById('chatBadge'); bd.textContent=unread; bd.style.display='flex'; } }
   var ctrl = startVKYC({

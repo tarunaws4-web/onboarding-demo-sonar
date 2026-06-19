@@ -120,6 +120,9 @@ if (!defined('VKYC_VLIB')) {
             "ADD COLUMN seen_agent    DATETIME NULL",
             "ADD COLUMN seen_merchant DATETIME NULL",
             "ADD COLUMN share_token   VARCHAR(40) NULL",
+            "ADD COLUMN merchant_lat  VARCHAR(32) NULL",
+            "ADD COLUMN merchant_lng  VARCHAR(32) NULL",
+            "ADD COLUMN merchant_loc_at DATETIME NULL",
             /* recording: encryption meta + S3 key + retained local path (for re-upload) */
             "ADD COLUMN rec_enc_meta TEXT NULL",
             "ADD COLUMN rec_s3_key   TEXT NULL",

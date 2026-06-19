@@ -4270,7 +4270,7 @@ document.addEventListener('click', function(e){
       if(d.has){
         var liveNow=(d.status==='live'||d.status==='ringing');
         if(d.recording){
-          h+='<div class="vkr-vwrap vkr-recwrap"><video id="vkrVid" src="vkyc/'+esc(d.recording)+'?t='+Date.now()+'" controls playsinline preload="auto"></video>'
+          h+='<div class="vkr-vwrap vkr-recwrap"><video id="vkrVid" src="vkyc/'+esc(d.recording)+'&t='+Date.now()+'" controls playsinline preload="metadata"></video>'
             +'<button class="vkr-reup'+(d.rec_pending?' show':'')+'" id="vkrReup"><i class="bx bx-cloud-upload"></i> <span>'+(d.rec_pending?'Saved locally · upload to cloud':'On cloud')+'</span></button></div>';
           if(d.rec_pending) h+='<div class="vkr-pendnote"><i class="bx bx-info-circle"></i> Recording is saved <b>locally</b> (S3 upload failed). It plays from the local copy; it will be uploaded &amp; the local copy removed when the cloud is reachable.</div>';
         } else if(liveNow){ h+='<div class="vkr-vwrap"><div class="none"><i class="bx bx-loader-alt bx-spin"></i> Recording in progress — appears after the call ends</div></div>'; }
@@ -4319,6 +4319,11 @@ document.addEventListener('click', function(e){
       h+=row('Status', esc(F.status));
       h+=row('Documents', esc(F.docverify));
       h+='<div class="vkr-cor">'+cf('location','place','Place value',F.place,COR.location,canEdit)+'</div>';
+      /* where the merchant joined the call from (live geolocation) */
+      var ml=d.mloc||{};
+      if(ml.lat&&ml.lng){ var mapU='https://maps.google.com/?q='+encodeURIComponent(ml.lat+','+ml.lng);
+        h+='<div class="vkr-row"><span class="k">Join location</span><span class="v">'+esc(ml.lat)+', '+esc(ml.lng)+'<a href="'+mapU+'" target="_blank" rel="noopener" style="display:block;font-size:11px;color:#2563eb;text-decoration:none;margin-top:1px;">View on map ↗</a></span></div>'; }
+      else { h+='<div class="vkr-row"><span class="k">Join location</span><span class="v" style="color:#94a3b8">Not shared</span></div>'; }
 
       /* ===== Provided documents ===== */
       h+='<div class="vkr-sec">Provided documents '+(d.documents&&d.documents.length?('('+d.documents.length+')'):'')+'</div>';
