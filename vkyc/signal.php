@@ -23,6 +23,12 @@ if ($actor['type'] === 'merchant' && (string)$sess['application_id'] !== (string
 $role   = $actor['type'];   // agent | merchant
 $action = strtolower(trim((string)($_GET['action'] ?? $_POST['action'] ?? 'poll')));
 
+/* presence heartbeat — record that THIS side is alive right now. Lets the peer
+   tell a quick refresh (resumes polling in a few seconds) apart from a closed
+   tab (stops polling for good). */
+$__seenCol = ($role === 'agent') ? 'seen_agent' : 'seen_merchant';
+@$mysqli->query("UPDATE vkyc_sessions SET `$__seenCol` = '" . date('Y-m-d H:i:s') . "' WHERE room_id = '" . $mysqli->real_escape_string($room) . "'");
+
 if ($action === 'send') {
     $type    = strtolower(trim((string)($_POST['type'] ?? '')));
     $payload = (string)($_POST['payload'] ?? '');
@@ -44,4 +50,15 @@ if ($st = $mysqli->prepare("SELECT id, sender, type, payload FROM vkyc_signals W
     while ($r = $res->fetch_assoc()) { $out[] = ['id'=>(int)$r['id'],'type'=>$r['type'],'payload'=>$r['payload']]; }
     $st->close();
 }
-echo json_encode(['ok' => true, 'status' => $sess['status'], 'signals' => $out]);
+
+/* how long since the OTHER peer was last seen (null = never). The client uses
+   this to detect a closed tab (peer_age keeps growing) vs a refresh (resets). */
+$peerCol = ($role === 'agent') ? 'seen_merchant' : 'seen_agent';
+$peerAge = null;
+if ($ps = $mysqli->prepare("SELECT `$peerCol` AS seen FROM vkyc_sessions WHERE room_id = ? LIMIT 1")) {
+    $ps->bind_param('s', $room); $ps->execute();
+    $pr = $ps->get_result()->fetch_assoc(); $ps->close();
+    if ($pr && !empty($pr['seen'])) $peerAge = max(0, time() - strtotime((string)$pr['seen'])); /* IST-consistent */
+}
+
+echo json_encode(['ok' => true, 'status' => $sess['status'], 'signals' => $out, 'peer_age' => $peerAge]);

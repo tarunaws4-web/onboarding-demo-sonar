@@ -25,6 +25,20 @@ if ($st = $mysqli->prepare("SELECT ba.businessname, ba.fullname, ba.pan, ba.gsti
     }
 }
 function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
+
+/* full application data + corrections + documents for the live side panel */
+$VK     = vkyc_fetch_application($mysqli, $appId);
+$VKDOCS = vkyc_fetch_documents($mysqli, $appId);
+$VKCOR  = vkyc_get_corrections($mysqli, $appId);
+/* editable correction field (DB value + input for the correct value) */
+function vkcf($section, $field, $label, $dbVal, $cor) {
+    $pre = isset($cor[$section][$field]['new']) ? (string)$cor[$section][$field]['new'] : '';
+    $h  = '<div class="vk-cf"><label>' . ev($label) . '</label>';
+    $h .= '<div class="dbv">DB: ' . ev($dbVal !== '' ? $dbVal : '—') . '</div>';
+    $h .= '<input type="text" placeholder="Enter correct ' . ev(strtolower($label)) . '" data-section="' . ev($section) . '" data-field="' . ev($field) . '" data-db="' . ev($dbVal) . '" value="' . ev($pre) . '">';
+    $h .= '</div>';
+    return $h;
+}
 ?>
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,7 +52,10 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
   #remote{width:100%;height:100%;object-fit:contain;background:#05080f;}
   #local{position:absolute;right:18px;top:18px;width:172px;height:118px;object-fit:cover;border-radius:14px;border:2px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.55);background:#111;}
   .topbar{position:absolute;top:0;left:0;right:0;padding:16px 20px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent);display:flex;align-items:center;gap:10px;z-index:3;}
-  .topbar .dot{width:9px;height:9px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.18);} .topbar .dot.live{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18);}
+  .topbar .dot{width:9px;height:9px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.18);} .topbar .dot.live{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18);animation:vkPulse 1.8s ease-in-out infinite;}
+  @keyframes vkPulse{0%,100%{box-shadow:0 0 0 3px rgba(34,197,94,.35);}50%{box-shadow:0 0 0 9px rgba(34,197,94,0);}}
+  .lockbar{position:absolute;top:58px;left:20px;right:20px;z-index:5;display:none;align-items:center;gap:9px;background:rgba(220,38,38,.92);color:#fff;font-size:12.5px;font-weight:700;padding:8px 13px;border-radius:11px;box-shadow:0 10px 30px rgba(0,0,0,.4);}
+  .lockbar.show{display:flex;} .cbtn.round.locked{background:#b91c1c;}
   .topbar b{font-size:15px;font-weight:700;} .topbar .s{font-size:12px;color:#aeb9c9;}
   .recpill{margin-left:auto;display:none;align-items:center;gap:7px;background:rgba(220,38,38,.92);padding:5px 13px;border-radius:99px;font-size:12px;font-weight:800;}
   .recpill.on{display:inline-flex;} .recpill .rd{width:9px;height:9px;border-radius:50%;background:#fff;animation:rb 1s infinite;} @keyframes rb{50%{opacity:.25}}
@@ -70,6 +87,17 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
   .cap-tile .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;}
   .cap-tile .ov.busy{background:rgba(2,6,23,.55);color:#fff;} .cap-tile .ov.ok{background:rgba(22,163,74,.0);color:#22c55e;top:auto;bottom:4px;right:4px;inset:auto;} .cap-tile .ov.err{background:rgba(220,38,38,.4);color:#fff;}
   .caps-empty{grid-column:1/-1;color:#64748b;font-size:12px;padding:8px 0;}
+  /* live correction fields + data rows */
+  .vk-cf{margin:9px 0;} .vk-cf label{display:block;font-size:10px;color:#7e8aa0;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;}
+  .vk-cf .dbv{font-size:11.5px;color:#cdd6e4;font-weight:600;margin-bottom:5px;word-break:break-word;}
+  .vk-cf input{width:100%;background:#0a1322;border:1px solid #233351;border-radius:8px;color:#e7ecf3;font-size:12.5px;padding:8px 10px;font-family:inherit;outline:none;}
+  .vk-cf input:focus{border-color:#0ea5e9;box-shadow:0 0 0 3px rgba(14,165,233,.16);}
+  .vk-save{width:100%;border:none;border-radius:9px;padding:10px;font-weight:800;font-size:12.5px;cursor:pointer;background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;margin-top:6px;}
+  .vk-save:disabled{opacity:.5;cursor:not-allowed;} .vk-savemsg{font-size:11px;font-weight:700;margin-top:6px;min-height:13px;} .vk-savemsg.ok{color:#4ade80;} .vk-savemsg.err{color:#fca5a5;}
+  .vk-docs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:4px;}
+  .vk-doc{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;border:1px solid #1a2741;background:#0a1322;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .vk-doc img{width:100%;height:100%;object-fit:cover;} .vk-doc .pic{font-size:22px;color:#ef4444;} .vk-doc .dl{position:absolute;left:0;right:0;bottom:0;background:rgba(2,6,23,.78);color:#cdd6e4;font-size:8px;font-weight:700;padding:2px 3px;line-height:1.2;}
+  .vk-docs-empty{grid-column:1/-1;color:#64748b;font-size:12px;}
   /* checklist */
   .fi{margin:11px 0;} .fi label{display:block;font-size:10.5px;color:#7e8aa0;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;}
   .fi input[type=text],.fi select,.fi textarea{width:100%;background:#0a1322;border:1px solid #233351;border-radius:9px;color:#e7ecf3;font-size:13px;padding:9px 11px;font-family:inherit;outline:none;}
@@ -92,6 +120,17 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
   .vchat .m.me{align-self:flex-end;background:#1d4ed8;color:#fff;} .vchat .m.them{align-self:flex-start;background:#1f2a44;color:#e7ecf3;}
   .vchat .in{display:flex;border-top:1px solid #233351;} .vchat .in input{flex:1;background:transparent;border:none;color:#fff;font-size:13px;padding:10px 12px;outline:none;} .vchat .in button{border:none;background:#1d4ed8;color:#fff;padding:0 15px;cursor:pointer;}
   #lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;} #lb.show{display:flex;} #lb img{max-width:94vw;max-height:94vh;border-radius:10px;}
+  #shareModal{position:fixed;inset:0;background:rgba(2,6,15,.72);backdrop-filter:blur(5px);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;}
+  #shareModal.show{display:flex;}
+  .sm-card{width:480px;max-width:94vw;background:#0c1424;border:1px solid #233351;border-radius:16px;padding:20px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6);}
+  .sm-hd{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;color:#e7ecf3;}
+  .sm-hd i{font-size:20px;color:#0ea5e9;} .sm-x{margin-left:auto;background:rgba(255,255,255,.08);border:none;color:#aeb9c9;width:30px;height:30px;border-radius:50%;font-size:18px;cursor:pointer;}
+  .sm-sub{font-size:12.5px;color:#8b97ab;margin:9px 0 14px;line-height:1.45;}
+  .sm-row{display:flex;gap:8px;}
+  .sm-row input{flex:1;background:#0a1322;border:1px solid #233351;border-radius:10px;color:#e7ecf3;font-size:12.5px;padding:11px 12px;outline:none;}
+  .sm-row button{border:none;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;font-weight:800;font-size:13px;padding:0 18px;cursor:pointer;}
+  .sm-msg{font-size:12px;font-weight:700;color:#4ade80;min-height:15px;margin-top:9px;}
+  .sm-actions{margin-top:6px;} .sm-wa{display:inline-flex;align-items:center;gap:7px;background:#1f3a2a;border:1px solid #25543a;color:#4ade80;text-decoration:none;font-weight:700;font-size:13px;padding:9px 14px;border-radius:10px;} .sm-wa i{font-size:18px;}
   @media(max-width:980px){.wrap{grid-template-columns:1fr;} .side{height:auto;}}
 </style></head><body>
 <div class="wrap">
@@ -100,6 +139,7 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
     <video id="local" autoplay playsinline muted></video>
     <div class="topbar"><span class="dot" id="dot"></span><b>Video KYC</b><span class="s" id="state">Waiting for merchant…</span>
       <span class="recpill" id="recPill"><span class="rd"></span> REC <span id="recTime">0:00</span></span></div>
+    <div class="lockbar" id="lockBar"><i class='bx bxs-lock'></i> <span id="lockTx">Locked</span></div>
     <div class="vchat" id="vchat"><div class="body" id="vchatBody"></div>
       <div class="in"><input id="vchatInput" placeholder="Message merchant…"><button id="vchatSend"><i class='bx bx-send'></i></button></div></div>
     <div class="dock">
@@ -108,6 +148,8 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
       <button class="cbtn round" id="chatBtn" title="Chat"><i class='bx bx-message-rounded'></i></button>
       <button class="cbtn round" id="micBtn" title="Mute"><i class='bx bxs-microphone'></i></button>
       <button class="cbtn round" id="camBtn" title="Camera"><i class='bx bxs-video'></i></button>
+      <button class="cbtn round" id="shareBtn" title="Copy merchant join link"><i class='bx bx-share-alt'></i></button>
+      <button class="cbtn round" id="lockBtn" title="Lock session"><i class='bx bx-lock-open-alt'></i></button>
       <button class="cbtn end" id="endBtn"><i class='bx bx-phone-off'></i> End</button>
     </div>
   </div>
@@ -119,6 +161,9 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
         <div class="stat" id="recStat"><span class="ico"></span><span class="tx">Not recording</span></div>
       </div>
 
+      <h3 class="sec"><i class='bx bx-images'></i> Captures <span id="capCount" style="color:#5eead4;font-weight:700;"></span></h3>
+      <div class="caps" id="caps"><div class="caps-empty">No screenshots yet — click <b>Capture</b> during the call.</div></div>
+
       <h3 class="sec"><i class='bx bx-id-card'></i> Merchant &amp; Application</h3>
       <div class="kv"><span class="k">Application</span><span class="v">#<?= ev($appId) ?></span></div>
       <div class="kv"><span class="k">Business</span><span class="v"><?= ev($info['business'] ?: '—') ?></span></div>
@@ -129,8 +174,50 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
       <div class="kv"><span class="k">GSTIN</span><span class="v"><?= ev($info['gstin'] ?: '—') ?></span></div>
       <div class="kv"><span class="k">KYC</span><span class="v" id="kycVal"><?= ev($info['kyc'] ?: '—') ?></span></div>
 
-      <h3 class="sec"><i class='bx bx-images'></i> Captures <span id="capCount" style="color:#5eead4;font-weight:700;"></span></h3>
-      <div class="caps" id="caps"><div class="caps-empty">No screenshots yet — click <b>Capture</b> during the call.</div></div>
+      <h3 class="sec"><i class='bx bx-buildings'></i> Business info</h3>
+      <div class="kv"><span class="k">Business</span><span class="v"><?= ev($VK['business']['businessname'] ?: '—') ?></span></div>
+      <?= vkcf('business','pan','PAN',$VK['business']['pan'],$VKCOR) ?>
+      <?= vkcf('business','gstin','GSTIN',$VK['business']['gstin'],$VKCOR) ?>
+
+      <h3 class="sec"><i class='bx bx-user'></i> Signatory 1</h3>
+      <?= vkcf('sig1','name','Name',$VK['sig1']['name'],$VKCOR) ?>
+      <?= vkcf('sig1','dob','DOB',$VK['sig1']['dob'],$VKCOR) ?>
+      <?= vkcf('sig1','address','Address',$VK['sig1']['address'],$VKCOR) ?>
+      <?= vkcf('sig1','pan','PAN',$VK['sig1']['pan'],$VKCOR) ?>
+      <?= vkcf('sig1','aadhaar','Aadhaar number',$VK['sig1']['aadhaar'],$VKCOR) ?>
+
+      <h3 class="sec"><i class='bx bx-user-plus'></i> Signatory 2</h3>
+      <?= vkcf('sig2','name','Name',$VK['sig2']['name'],$VKCOR) ?>
+      <?= vkcf('sig2','dob','DOB',$VK['sig2']['dob'],$VKCOR) ?>
+      <?= vkcf('sig2','address','Address',$VK['sig2']['address'],$VKCOR) ?>
+      <?= vkcf('sig2','pan','PAN',$VK['sig2']['pan'],$VKCOR) ?>
+      <?= vkcf('sig2','aadhaar','Aadhaar number',$VK['sig2']['aadhaar'],$VKCOR) ?>
+
+      <h3 class="sec"><i class='bx bx-bank'></i> Bank account</h3>
+      <div class="kv"><span class="k">Account name</span><span class="v"><?= ev($VK['bank']['accountname'] ?: '—') ?></span></div>
+      <div class="kv"><span class="k">Account no.</span><span class="v"><?= ev($VK['bank']['accountnumber'] ?: '—') ?></span></div>
+      <div class="kv"><span class="k">Bank / Branch</span><span class="v"><?= ev(trim(($VK['bank']['bankname'] ?: '—').($VK['bank']['branchname'] ? ' · '.$VK['bank']['branchname'] : ''))) ?></span></div>
+      <div class="kv"><span class="k">IFSC</span><span class="v"><?= ev($VK['bank']['ifsccode'] ?: '—') ?></span></div>
+      <div class="kv"><span class="k">Type</span><span class="v"><?= ev($VK['bank']['accounttype'] ?: '—') ?></span></div>
+      <div class="kv"><span class="k">Bank status</span><span class="v" style="color:#4ade80"><?= ev($VK['bank']['status'] ?: '—') ?></span></div>
+
+      <h3 class="sec"><i class='bx bx-check-shield'></i> Final submission</h3>
+      <div class="kv"><span class="k">Submitted</span><span class="v"><?= $VK['final']['submitted'] ? 'Yes' : 'No' ?></span></div>
+      <div class="kv"><span class="k">Status</span><span class="v"><?= ev($VK['final']['status'] ?: '—') ?></span></div>
+      <div class="kv"><span class="k">Documents</span><span class="v"><?= ev($VK['final']['docverify'] ?: '—') ?></span></div>
+      <?= vkcf('location','place','Place value',$VK['final']['place'],$VKCOR) ?>
+
+      <div class="vk-savemsg" id="vkSaveMsg" style="color:#7e8aa0;font-weight:600;">Edits auto-save · stored separately</div>
+
+      <h3 class="sec"><i class='bx bx-folder'></i> Provided documents <span style="color:#5eead4;font-weight:700;"><?= count($VKDOCS) ? '('.count($VKDOCS).')' : '' ?></span></h3>
+      <div class="vk-docs" id="vkDocs">
+        <?php if ($VKDOCS): foreach ($VKDOCS as $doc): ?>
+          <div class="vk-doc" data-u="<?= ev($doc['url']) ?>" data-t="<?= ev($doc['type']) ?>">
+            <?php if ($doc['type']==='image'): ?><img src="<?= ev($doc['url']) ?>" onerror="this.style.display='none'"><?php elseif ($doc['type']==='pdf'): ?><i class='bx bxs-file-pdf pic'></i><?php else: ?><i class='bx bxs-file pic' style="color:#94a3b8"></i><?php endif; ?>
+            <div class="dl"><?= ev($doc['label']) ?></div>
+          </div>
+        <?php endforeach; else: ?><div class="vk-docs-empty">No documents found.</div><?php endif; ?>
+      </div>
 
       <h3 class="sec"><i class='bx bx-list-check'></i> Verification checklist</h3>
       <div class="fi"><label>ID document shown</label>
@@ -153,6 +240,13 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
   </div>
 </div>
 <div id="lb"><img src="" alt=""></div>
+<div id="shareModal"><div class="sm-card">
+  <div class="sm-hd"><i class='bx bx-share-alt'></i> Share with merchant<button class="sm-x" id="smClose">&times;</button></div>
+  <div class="sm-sub">Send this link to the merchant. They open it and the video starts — no login needed.</div>
+  <div class="sm-row"><input type="text" id="smUrl" readonly><button id="smCopy">Copy</button></div>
+  <div class="sm-msg" id="smMsg"></div>
+  <div class="sm-actions"><a id="smWa" target="_blank" rel="noopener" class="sm-wa"><i class='bx bxl-whatsapp'></i> WhatsApp</a></div>
+</div></div>
 <script src="assets/vkyc.js"></script>
 <script>
   var ROOM = <?= json_encode($room) ?>, micOn=true, camOn=true, recording=false, recT=null, recSec=0, capN=0, ended=false;
@@ -172,7 +266,8 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
         setTimeout(function(){ if(!recording && !ended) startRec(); }, 1000); }   /* auto-record the whole call */
       else if(st==='waiting'){ s.textContent='Waiting for merchant…'; setStat(connStat,'warn','Waiting…'); }
       else if(st==='error'){ s.textContent=msg||'Camera/mic blocked'; setStat(connStat,'err','Camera/mic blocked'); }
-      else if(st==='ended'||st==='dropped'){ onEnded(msg); }
+      else if(st==='reconnecting'){ s.textContent='Reconnecting…'; dot.classList.remove('live'); setStat(connStat,'warn','Reconnecting…'); }
+      else if(st==='ended'){ onEnded(msg); }
     }
   });
 
@@ -224,7 +319,7 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
   document.getElementById('chatBtn').onclick=function(){ document.getElementById('vchat').classList.toggle('show'); };
   document.getElementById('micBtn').onclick=function(){ micOn=!micOn; ctrl.toggleMic(micOn); this.classList.toggle('off',!micOn); this.innerHTML=micOn?"<i class='bx bxs-microphone'></i>":"<i class='bx bxs-microphone-off'></i>"; };
   document.getElementById('camBtn').onclick=function(){ camOn=!camOn; ctrl.toggleCam(camOn); this.classList.toggle('off',!camOn); this.innerHTML=camOn?"<i class='bx bxs-video'></i>":"<i class='bx bxs-video-off'></i>"; };
-  document.getElementById('endBtn').onclick=function(){ if(recording) stopRecording(); ctrl.hangup(); onEnded(); };
+  document.getElementById('endBtn').onclick=function(){ if(recording) stopRecording(); api('status.php',{action:'end'}).catch(function(){}); ctrl.hangup(); onEnded(); };
   function onEnded(reason){ if(ended) return; ended=true; if(recording) stopRecording();
     var txt = (reason==='declined') ? 'Merchant declined the call' : 'Call ended';
     document.getElementById('recPill').classList.remove('on'); document.getElementById('state').textContent=txt;
@@ -250,6 +345,75 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
   }
   document.getElementById('approveBtn').onclick=function(){ decide('approve'); };
   document.getElementById('rejectBtn').onclick=function(){ decide('reject'); };
+
+  /* ---- session lock ---- */
+  var lockBtn=document.getElementById('lockBtn'), lockBar=document.getElementById('lockBar'), lockTx=document.getElementById('lockTx');
+  var lockState={locked:false}, canEdit=true, canUnlock=false, isAdmin=false;
+  function applyLock(d){
+    lockState=d.lock||{locked:false}; canEdit=!!d.can_edit; canUnlock=!!d.can_unlock; isAdmin=!!d.is_admin;
+    if(lockState.locked){
+      lockBtn.classList.add('locked'); lockBtn.innerHTML="<i class='bx bxs-lock'></i>"; lockBtn.title='Locked by '+(lockState.by||'agent');
+      lockBar.classList.toggle('show', !canEdit);
+      if(!canEdit){ lockTx.textContent='Locked by '+(lockState.by||'another agent')+' — read only'; }
+    } else {
+      lockBtn.classList.remove('locked'); lockBtn.innerHTML="<i class='bx bx-lock-open-alt'></i>"; lockBtn.title='Lock session'; lockBar.classList.remove('show');
+    }
+    /* read-only enforcement */
+    ['capBtn','recBtn','approveBtn','rejectBtn'].forEach(function(id){ var el=document.getElementById(id); if(el){ el.disabled=!canEdit; el.style.opacity=canEdit?'':'.45'; } });
+  }
+  function refreshLock(){ api('lock.php',{action:'state'}).then(applyLock).catch(function(){}); }
+  lockBtn.onclick=function(){
+    if(!lockState.locked){ api('lock.php',{action:'lock'}).then(function(j){ if(j.ok) refreshLock(); else alert(j.message||'Lock failed'); }); }
+    else if(canUnlock){ api('lock.php',{action:'unlock'}).then(function(j){ if(j.ok) refreshLock(); else alert(j.message||'Unlock failed'); }); }
+    else { alert('Locked by '+(lockState.by||'another agent')+'. Only an admin can unlock.'); }
+  };
+  refreshLock(); setInterval(refreshLock, 8000);
+
+  /* ---- share join link with the merchant (visible popup + copy) ---- */
+  var shareModal=document.getElementById('shareModal'), smUrl=document.getElementById('smUrl'), smMsg=document.getElementById('smMsg'), smWa=document.getElementById('smWa');
+  document.getElementById('shareBtn').onclick=function(){
+    smMsg.style.color='#8b97ab'; smMsg.textContent='Generating link…'; smUrl.value=''; shareModal.classList.add('show');
+    var fd=new FormData(); fd.append('room',ROOM);
+    fetch('share.php',{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){
+      return r.text().then(function(t){
+        var j=null; try{ j=JSON.parse(t); }catch(e){}
+        if(j&&j.ok&&j.url){
+          smUrl.value=j.url; smMsg.textContent='';
+          smWa.href='https://wa.me/?text='+encodeURIComponent('Please join your Video KYC: '+j.url);
+          try{ smUrl.focus(); smUrl.select(); }catch(e){}
+        } else {
+          smMsg.style.color='#fca5a5';
+          smMsg.textContent=(j&&j.message)?j.message:('Failed (HTTP '+r.status+'). '+(t?t.slice(0,120):''));
+        }
+      });
+    }).catch(function(err){ smMsg.style.color='#fca5a5'; smMsg.textContent='Request failed: '+(err&&err.message||err); });
+  };
+  document.getElementById('smCopy').onclick=function(){
+    if(!smUrl.value) return; smUrl.select();
+    var done=function(){ smMsg.style.color='#4ade80'; smMsg.textContent='Link copied — paste & send to the merchant.'; };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(smUrl.value).then(done, function(){ try{document.execCommand('copy'); done();}catch(e){} }); }
+    else { try{document.execCommand('copy'); done();}catch(e){} }
+  };
+  document.getElementById('smClose').onclick=function(){ shareModal.classList.remove('show'); };
+  shareModal.addEventListener('click',function(e){ if(e.target===shareModal) shareModal.classList.remove('show'); });
+
+  /* ---- auto-save corrected info as the agent types (no button; nothing mandatory) ---- */
+  (function(){
+    function vkAutosave(inp){
+      var payload=[{section:inp.dataset.section,field:inp.dataset.field,db_value:inp.dataset.db||'',value:(inp.value||'').trim()}];
+      inp.style.borderColor='#0ea5e9';
+      api('save_correction.php',{payload:JSON.stringify(payload)}).then(function(j){
+        inp.style.borderColor=(j&&j.ok)?'#22c55e':'#ef4444'; setTimeout(function(){ inp.style.borderColor=''; },1100);
+      }).catch(function(){ inp.style.borderColor='#ef4444'; setTimeout(function(){ inp.style.borderColor=''; },1100); });
+    }
+    document.querySelectorAll('.vk-cf input').forEach(function(inp){ var t=null;
+      inp.addEventListener('input',function(){ clearTimeout(t); t=setTimeout(function(){ vkAutosave(inp); },700); });
+      inp.addEventListener('change',function(){ clearTimeout(t); vkAutosave(inp); });
+    });
+  })();
+
+  /* ---- provided documents: image → lightbox, pdf/file → new tab ---- */
+  document.querySelectorAll('#vkDocs .vk-doc').forEach(function(el){ el.onclick=function(){ var u=this.dataset.u; if(this.dataset.t==='image'){ var L=document.getElementById('lb'); L.querySelector('img').src=u; L.classList.add('show'); } else { window.open(u,'_blank','noopener'); } }; });
   window.addEventListener('beforeunload', function(){ try{ctrl.cleanup();}catch(e){} });
 </script>
 </body></html>

@@ -1,12 +1,27 @@
 <?php
 require_once __DIR__ . '/_guard.php';
+
+$room  = trim((string)($_GET['room'] ?? ''));
+$token = trim((string)($_GET['token'] ?? ''));
+$sess  = $room !== '' ? vkyc_session($mysqli, $room) : null;
+
+/* shared-link join: a valid token grants a guest merchant session for THIS app
+   (no login needed). The merchant just opens the link and the video starts. */
+if ($sess && $token !== '' && !empty($sess['share_token']) && hash_equals((string)$sess['share_token'], $token)) {
+    $_SESSION['vkyc_guest'] = ['application_id' => (string)$sess['application_id'], 'room' => $room];
+}
+
 $actor = vkyc_actor();
 if (!$actor || $actor['type'] !== 'merchant') { header('Location: ../merchants/dashboard.php'); exit; }
 
-$room = trim((string)($_GET['room'] ?? ''));
-$sess = vkyc_session($mysqli, $room);
 if (!$sess || (string)$sess['application_id'] !== (string)$actor['app']) { header('Location: ../merchants/dashboard.php'); exit; }
-@$mysqli->query("UPDATE vkyc_sessions SET status='live', accepted_at=NOW() WHERE room_id='" . $mysqli->real_escape_string($room) . "' AND status='ringing'");
+
+/* call is over (agent ended / declined / decided) → don't re-join, go to dashboard.
+   Only an active 'ringing' or 'live' room may be opened. */
+$__st = strtolower((string)($sess['status'] ?? ''));
+if (!in_array($__st, ['ringing', 'live'], true)) { header('Location: ../merchants/dashboard.php?vkyc=ended'); exit; }
+
+@$mysqli->query("UPDATE vkyc_sessions SET status='live', accepted_at='" . $mysqli->real_escape_string(date('Y-m-d H:i:s')) . "' WHERE room_id='" . $mysqli->real_escape_string($room) . "' AND status='ringing'");
 ?>
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -19,7 +34,8 @@ if (!$sess || (string)$sess['application_id'] !== (string)$actor['app']) { heade
   #self{width:100%;height:100%;object-fit:cover;background:#05080f;}
   #agent{position:absolute;right:14px;top:14px;width:118px;height:166px;object-fit:cover;border-radius:16px;border:2px solid rgba(255,255,255,.22);box-shadow:0 12px 30px rgba(0,0,0,.55);background:#111;z-index:3;}
   .top{position:absolute;top:0;left:0;right:0;padding:16px 18px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);display:flex;align-items:center;gap:9px;z-index:3;}
-  .top .dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2);}
+  .top .dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2);animation:vkPulse 1.8s ease-in-out infinite;}
+  @keyframes vkPulse{0%,100%{box-shadow:0 0 0 3px rgba(34,197,94,.30);}50%{box-shadow:0 0 0 9px rgba(34,197,94,0);}}
   .top b{font-size:15px;font-weight:700;} .top .s{font-size:11.5px;color:#cbd5e1;}
   .selflbl{position:absolute;left:14px;bottom:120px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);padding:5px 12px;border-radius:99px;font-size:11.5px;color:#e2e8f0;z-index:3;}
   .hint{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#94a3b8;font-size:14px;padding:24px;z-index:2;}
@@ -58,6 +74,7 @@ if (!$sess || (string)$sess['application_id'] !== (string)$actor['app']) { heade
     <button class="cbtn" id="chatBtn"><i class='bx bx-message-rounded'></i><span class="badge" id="chatBadge"></span></button>
     <button class="cbtn" id="micBtn"><i class='bx bxs-microphone'></i></button>
     <button class="cbtn" id="camBtn"><i class='bx bxs-video'></i></button>
+    <button class="cbtn" id="flipBtn" title="Switch camera"><i class='bx bx-refresh'></i></button>
     <button class="cbtn end" id="endBtn"><i class='bx bx-phone-off'></i></button>
   </div>
 
@@ -76,7 +93,8 @@ if (!$sess || (string)$sess['application_id'] !== (string)$actor['app']) { heade
       if(st==='connected'){ s.textContent='Connected'; hint.style.display='none'; }
       else if(st==='waiting'){ s.textContent='Waiting for agent…'; }
       else if(st==='error'){ s.textContent='Camera/mic blocked'; hint.textContent=msg||'Please allow camera & microphone access.'; }
-      else if(st==='ended'||st==='dropped'){ endNow(); } }
+      else if(st==='reconnecting'){ s.textContent='Reconnecting…'; hint.style.display='flex'; hint.textContent='Reconnecting… please wait (don\'t close this screen).'; }
+      else if(st==='ended'){ endNow(); } }
   });
   var redirected=false;
   function endNow(){ if(redirected) return; redirected=true; document.getElementById('endedBox').classList.add('show');
@@ -88,7 +106,10 @@ if (!$sess || (string)$sess['application_id'] !== (string)$actor['app']) { heade
   document.getElementById('chatInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ ctrl.sendChat(this.value); this.value=''; } });
   document.getElementById('micBtn').onclick=function(){ micOn=!micOn; ctrl.toggleMic(micOn); this.classList.toggle('off',!micOn); this.innerHTML=micOn?"<i class='bx bxs-microphone'></i>":"<i class='bx bxs-microphone-off'></i>"; };
   document.getElementById('camBtn').onclick=function(){ camOn=!camOn; ctrl.toggleCam(camOn); this.classList.toggle('off',!camOn); this.innerHTML=camOn?"<i class='bx bxs-video'></i>":"<i class='bx bxs-video-off'></i>"; };
-  document.getElementById('endBtn').onclick=function(){ ctrl.hangup(); endNow(); };
-  window.addEventListener('beforeunload', function(){ try{ctrl.hangup();}catch(e){} });
+  document.getElementById('flipBtn').onclick=function(){ var b=this; b.style.opacity=.5; Promise.resolve(ctrl.switchCamera()).then(function(){ b.style.opacity=1; }); };
+  document.getElementById('endBtn').onclick=function(){ try{ var fd=new FormData(); fd.append('room', <?= json_encode($room) ?>); fd.append('action','end'); fetch('status.php',{method:'POST',body:fd,credentials:'same-origin'}).catch(function(){}); }catch(e){} ctrl.hangup(); endNow(); };
+  /* On refresh/close DON'T hang up (that would end the call). Just stop local media;
+     reloading the page re-offers and reconnects to the same room. */
+  window.addEventListener('beforeunload', function(){ try{ctrl.cleanup();}catch(e){} });
 </script>
 </body></html>

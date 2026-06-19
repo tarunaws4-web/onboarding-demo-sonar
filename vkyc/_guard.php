@@ -23,7 +23,14 @@ if (!function_exists('encryptData')) { require_once __DIR__ . '/../auth/kms/kms_
 require_once __DIR__ . '/../lib/permissions_helper.php';
 require_once __DIR__ . '/../audit/audit_helper.php';
 require_once __DIR__ . '/../lib/settings_helper.php';
+require_once __DIR__ . '/_vlib.php';
 perm_ensure_schema();
+
+/* VKYC enhancement schema (lock / encryption-meta / corrections) — once per session */
+if (empty($_SESSION['__vkyc_schema_v3'])) {
+    vkyc_ensure_schema($mysqli);
+    $_SESSION['__vkyc_schema_v3'] = 1;
+}
 
 /* VKYC feature toggles (DB-driven via Settings; default ON if unset) */
 function vkyc_on(string $key): bool {
@@ -93,6 +100,11 @@ function vkyc_actor(): ?array
     if (isset($_SESSION['merchant_info']) && !empty($_SESSION['merchant_info']['application_id'])) {
         return ['type' => 'merchant', 'label' => (string)($_SESSION['merchant_info']['username'] ?? 'Merchant'),
                 'app' => (string)$_SESSION['merchant_info']['application_id']];
+    }
+    /* guest merchant joined via a shared link (token validated in merchant.php). */
+    if (isset($_SESSION['vkyc_guest']) && !empty($_SESSION['vkyc_guest']['application_id'])) {
+        return ['type' => 'merchant', 'label' => 'Merchant (link)',
+                'app' => (string)$_SESSION['vkyc_guest']['application_id']];
     }
     return null;
 }

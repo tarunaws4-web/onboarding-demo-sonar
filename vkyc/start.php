@@ -17,6 +17,19 @@ $chk->bind_param('s', $appId); $chk->execute();
 if (!$chk->get_result()->fetch_assoc()) { $chk->close(); echo json_encode(['ok'=>false,'message'=>'Application not found']); exit; }
 $chk->close();
 
+/* once Video KYC is marked done (latest session locked), only an admin can
+   re-do it. Non-admin staff are blocked from starting a fresh call. */
+$isAdmin = function_exists('is_admin_session') ? is_admin_session() : false;
+if (!$isAdmin) {
+    if ($dchk = $mysqli->prepare("SELECT locked_email FROM vkyc_sessions WHERE application_id=? ORDER BY id DESC LIMIT 1")) {
+        $dchk->bind_param('s', $appId); $dchk->execute();
+        $drow = $dchk->get_result()->fetch_assoc(); $dchk->close();
+        if ($drow && !empty($drow['locked_email'])) {
+            echo json_encode(['ok' => false, 'message' => 'Video KYC already done — only an admin can re-do it.']); exit;
+        }
+    }
+}
+
 $now = date('Y-m-d H:i:s');
 $by  = $actor['email'] ?? 'unknown';
 
@@ -38,6 +51,10 @@ if ($room !== '') {
     $ins->bind_param('ssss', $room, $appId, $by, $now);
     $ins->execute(); $ins->close();
 }
+/* clean slate: drop any stale signals from earlier attempts in this room so the
+   fresh offer/answer isn't confused with old ones (and no stale 'bye' replays). */
+if ($ds = $mysqli->prepare("DELETE FROM vkyc_signals WHERE room_id = ?")) { $ds->bind_param('s', $room); $ds->execute(); $ds->close(); }
+
 if (function_exists('createAuditLog')) createAuditLog($mysqli, $appId, $by, 'VKYC_CALL_STARTED', 'vkyc_sessions', $room, '', 'ringing');
 
 echo json_encode(['ok' => true, 'room' => $room, 'agent_url' => 'agent.php?room=' . urlencode($room)]);

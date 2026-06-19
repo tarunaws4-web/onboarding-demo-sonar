@@ -53,6 +53,11 @@ if ($action === 'end') {
 }
 
 if ($action === 'decide' && $actor['type'] === 'agent') {
+    /* lock guard — only the lock holder (or admin) may record a decision */
+    $lk = vkyc_lock_state($mysqli, $room);
+    if (!vkyc_actor_can_edit($lk, (string)($actor['email'] ?? ''))) {
+        echo json_encode(['ok' => false, 'message' => 'Locked by ' . $lk['by'] . ' — read only.']); exit;
+    }
     $decision = strtolower(trim((string)($_POST['decision'] ?? '')));   // approve | reject
     $note     = trim((string)($_POST['note'] ?? ''));
     $checklistJson = trim((string)($_POST['checklist'] ?? ''));          // JSON from agent panel

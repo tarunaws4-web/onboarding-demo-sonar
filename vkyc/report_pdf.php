@@ -1,5 +1,7 @@
 <?php
-/** Beautiful downloadable Video-KYC report PDF (merchant info + checklist + screenshots). */
+/** iMoneyPay — Video KYC Verification Report (minimal / sleek, logo-branded).
+ *  Shows DB values AND what the agent verified/changed live. Provided-docs list
+ *  + Signatory 1&2 Aadhaar photos at 4:5. Robust single-column flow. */
 require_once __DIR__ . '/_guard.php';
 $actor = vkyc_actor();
 if (!$actor || $actor['type'] !== 'agent') { header('Location: ../merchants-list.php'); exit; }
@@ -7,178 +9,226 @@ if (!$actor || $actor['type'] !== 'agent') { header('Location: ../merchants-list
 $appId = trim((string)($_GET['application_id'] ?? ''));
 if ($appId === '') { http_response_code(400); echo 'application_id required'; exit; }
 
-/* session (latest) */
 $sess = null;
 if ($st = $mysqli->prepare("SELECT * FROM vkyc_sessions WHERE application_id = ? ORDER BY id DESC LIMIT 1")) {
     $st->bind_param('s', $appId); $st->execute(); $sess = $st->get_result()->fetch_assoc(); $st->close();
 }
-if (!$sess) { http_response_code(404); echo 'No VKYC session for ' . htmlspecialchars($appId); exit; }
-$room = $sess['room_id'];
+$A   = vkyc_fetch_application($mysqli, $appId);
+$DOC = vkyc_fetch_documents($mysqli, $appId);
+$COR = vkyc_get_corrections($mysqli, $appId);
+$checklist = ($sess && !empty($sess['checklist'])) ? json_decode(vkyc_decrypt($sess['checklist']), true) : [];
+if (!is_array($checklist)) $checklist = [];
 
-/* merchant info (decrypted) */
-$info = ['business'=>'—','name'=>'—','email'=>'—','phone'=>'—','pan'=>'—','gstin'=>'—','kyc'=>'—'];
-if ($q = $mysqli->prepare("SELECT ba.businessname, ba.fullname, ba.pan, ba.gstin, ba.kycverification, mi.username, mi.email, mi.phone
-                             FROM business_applications ba LEFT JOIN merchant_info mi ON mi.application_id=ba.id WHERE ba.id=? LIMIT 1")) {
-    $q->bind_param('s', $appId); $q->execute(); $r = $q->get_result()->fetch_assoc(); $q->close();
-    if ($r) {
-        $info['business'] = vkyc_decrypt($r['businessname'] ?? '') ?: '—';
-        $info['name']     = (vkyc_decrypt($r['fullname'] ?? '') ?: vkyc_decrypt($r['username'] ?? '')) ?: '—';
-        $info['email']    = vkyc_decrypt($r['email'] ?? '') ?: '—';
-        $info['phone']    = vkyc_decrypt($r['phone'] ?? '') ?: '—';
-        $info['pan']      = vkyc_decrypt($r['pan'] ?? '') ?: '—';
-        $info['gstin']    = vkyc_decrypt($r['gstin'] ?? '') ?: '—';
-        $info['kyc']      = (string)($r['kycverification'] ?? '—');
+function corrv(array $cor, string $sec, string $field): string {
+    return isset($cor[$sec][$field]['new']) ? (string)$cor[$sec][$field]['new'] : '';
+}
+function vk_fetch_img(string $url): ?string {
+    if ($url === '') return null;
+    $ext = strtolower(pathinfo(parse_url($url, PHP_URL_PATH) ?: $url, PATHINFO_EXTENSION));
+    if (!in_array($ext, ['jpg','jpeg','png'])) return null;
+    if (stripos($url, 'http') === 0) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_FOLLOWLOCATION=>true, CURLOPT_SSL_VERIFYPEER=>false, CURLOPT_TIMEOUT=>30, CURLOPT_USERAGENT=>'Mozilla/5.0']);
+        $bin = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+        if ($code == 200 && $bin) { $tmp = sys_get_temp_dir() . '/vk_' . md5($url) . '.' . ($ext === 'png' ? 'png' : 'jpg'); file_put_contents($tmp, $bin); return $tmp; }
+        return null;
     }
+    $fp = __DIR__ . '/../' . ltrim($url, '/');
+    return is_file($fp) ? $fp : null;
 }
-$checklist = (!empty($sess['checklist'])) ? json_decode(vkyc_decrypt($sess['checklist']), true) : [];
-
-/* captures → local temp file paths for embedding */
-$shots = [];
-if ($c = $mysqli->prepare("SELECT path FROM vkyc_captures WHERE room_id=? ORDER BY id ASC")) {
-    $c->bind_param('s', $room); $c->execute(); $rs = $c->get_result();
-    while ($row = $rs->fetch_assoc()) {
-        $p = (string)$row['path']; $local = null;
-//         echo "<pre>";
-// echo "PATH = ".$p."\n";
-        if (stripos($p, 'http') === 0) {
-            // $bin = @file_get_contents($p);
-            // if ($bin !== false) { $tmp = sys_get_temp_dir() . '/vk_' . md5($p) . '.png'; @file_put_contents($tmp, $bin); $local = $tmp; }
-
-            $ch = curl_init($p);
-
-curl_setopt_array($ch, [
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_FOLLOWLOCATION => true,
-    CURLOPT_SSL_VERIFYPEER => false,
-    CURLOPT_TIMEOUT => 30,
-    CURLOPT_USERAGENT => 'Mozilla/5.0',
-    CURLOPT_HTTPHEADER => [
-        'Accept: image/png,image/*,*/*'
-    ]
-]);
-
-$bin = curl_exec($ch);
-$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-curl_close($ch);
-
-if ($httpCode == 200 && $bin) {
-    $tmp = sys_get_temp_dir() . '/vk_' . md5($p) . '.png';
-    file_put_contents($tmp, $bin);
-    $local = $tmp;
+function vk_doc_url(array $docs, string $key): string {
+    foreach ($docs as $x) { if (($x['key'] ?? '') === $key) return (string)$x['url']; }
+    return '';
 }
+function dtf($t){ return $t ? date('d M Y, h:i A', strtotime((string)$t)) : '-'; }
+function durf($s){ if($s===null||$s==='') return '-'; $s=(int)$s; $m=intdiv($s,60); return ($m?$m.'m ':'').($s%60).'s'; }
 
-        } else {
-            $fp = __DIR__ . '/../' . $p; if (is_file($fp)) $local = $fp;
-        }
-//         echo "HTTP=".$httpCode."<br>";
-// echo "LOCAL=".$local."<br>";
-        if ($local) $shots[] = $local;
-    }
-    $c->close();
-}
-
-
-// echo "<pre>";
-// print_r($shots);
-// exit;
-
-
-function dtf($t){ return $t ? date('d M Y, h:i A', strtotime((string)$t)) : '—'; }
-function durf($s){ if($s===null||$s==='') return '—'; $s=(int)$s; $m=intdiv($s,60); return ($m?$m.'m ':'').($s%60).'s'; }
+$GLOBALS['VK_LOGO'] = __DIR__ . '/../assets/images/imoneypaylogo.jpg';
 
 require_once __DIR__ . '/../fpdf/fpdf.php';
 
 class VKPDF extends FPDF {
+    public $ink = [33, 41, 56];      // primary text
+    public $muted = [140, 148, 162]; // labels
+    public $accent = [11, 77, 162];  // brand blue
+    public $green = [22, 128, 61];
+    public $line = [228, 232, 238];
+
     function Header() {
-        $this->SetFillColor(11,18,32); $this->Rect(0,0,210,26,'F');
-        $this->SetXY(12,8); $this->SetTextColor(255); $this->SetFont('Arial','B',15);
-        $this->Cell(0,8,'Merchant Video KYC Report',0,1,'L');
-        $this->SetXY(12,16); $this->SetFont('Arial','',9); $this->SetTextColor(180,190,210);
-        $this->Cell(0,5,'iMoneyPG - Confidential verification record',0,1,'L');
-        $this->Ln(14);
+        $logo = $GLOBALS['VK_LOGO'] ?? '';
+        if ($logo && is_file($logo)) { @$this->Image($logo, 14, 11, 0, 8.5); }
+        $this->SetXY(120, 11); $this->SetFont('Helvetica', 'B', 8); $this->SetTextColor(155, 162, 174);
+        $this->Cell(76, 4.5, 'VIDEO KYC  -  VERIFICATION REPORT', 0, 2, 'R');
+        $this->SetFont('Helvetica', '', 7.5); $this->SetTextColor(168, 175, 186);
+        $this->Cell(76, 4, $this->c('Generated ' . date('d M Y, h:i A')), 0, 0, 'R');
+        $this->SetDrawColor(230, 233, 239); $this->SetLineWidth(0.3); $this->Line(14, 23, 196, 23);
+        $this->SetY(29);
     }
     function Footer() {
-        $this->SetY(-12); $this->SetFont('Arial','',8); $this->SetTextColor(150);
-        $this->Cell(0,8,'Generated '.date('d M Y, h:i A').'  -  Page '.$this->PageNo(),0,0,'C');
+        $this->SetY(-13); $this->SetDrawColor(233, 236, 241); $this->SetLineWidth(0.3); $this->Line(14, $this->GetY(), 196, $this->GetY());
+        $this->SetY(-10.5); $this->SetFont('Helvetica', '', 7.5); $this->SetTextColor(168, 175, 186);
+        $this->Cell(0, 5, $this->c('iMoneyPay  -  Confidential KYC record'), 0, 0, 'L');
+        $this->Cell(0, 5, 'Page ' . $this->PageNo() . ' / {nb}', 0, 0, 'R');
     }
-    function sec($t){ $this->Ln(3); $this->SetFont('Arial','B',10); $this->SetTextColor(37,99,235); $this->Cell(0,7,$t,0,1,'L');
-        $this->SetDrawColor(225,230,240); $this->Line($this->GetX(),$this->GetY(),198,$this->GetY()); $this->Ln(1); }
-    function kv($k,$v){ $this->SetFont('Arial','',10); $this->SetTextColor(110,120,140); $this->Cell(48,7,$k,0,0,'L');
-        $this->SetTextColor(20,28,45); $this->SetFont('Arial','B',10); $this->MultiCell(0,7,$this->c($v),0,'L'); }
-    function chk($label,$ok){
-        $this->SetFont('Arial','B',12); $this->SetTextColor($ok?22:205,$ok?163:170,$ok?74:182);
-        $this->Cell(6,7,chr(149),0,0,'L');
-        $this->SetTextColor(40,50,70); $this->SetFont('Arial','',10); $this->Cell(118,7,$label,0,0,'L');
-        $this->SetFont('Arial','B',10); if($ok){$this->SetTextColor(22,163,74);}else{$this->SetTextColor(150,160,172);}
-        $this->Cell(0,7,$ok?'Yes':'No',0,1,'R'); }
-    function c($s){ return iconv('UTF-8','ISO-8859-1//TRANSLIT',(string)$s); }
+    function _Arc($x1, $y1, $x2, $y2, $x3, $y3) {
+        $h = $this->h;
+        $this->_out(sprintf('%.2F %.2F %.2F %.2F %.2F %.2F c', $x1*$this->k, ($h-$y1)*$this->k, $x2*$this->k, ($h-$y2)*$this->k, $x3*$this->k, ($h-$y3)*$this->k));
+    }
+    function RoundedRect($x, $y, $w, $h, $r, $style = 'F') {
+        $k = $this->k; $hp = $this->h;
+        $op = ($style === 'F') ? 'f' : (($style === 'FD' || $style === 'DF') ? 'B' : 'S');
+        $m = 4/3 * (sqrt(2) - 1);
+        $this->_out(sprintf('%.2F %.2F m', ($x+$r)*$k, ($hp-$y)*$k));
+        $xc = $x+$w-$r; $yc = $y+$r; $this->_out(sprintf('%.2F %.2F l', $xc*$k, ($hp-$y)*$k));
+        $this->_Arc($xc+$r*$m, $yc-$r, $xc+$r, $yc-$r*$m, $xc+$r, $yc);
+        $xc = $x+$w-$r; $yc = $y+$h-$r; $this->_out(sprintf('%.2F %.2F l', ($x+$w)*$k, ($hp-$yc)*$k));
+        $this->_Arc($xc+$r, $yc+$r*$m, $xc+$r*$m, $yc+$r, $xc, $yc+$r);
+        $xc = $x+$r; $yc = $y+$h-$r; $this->_out(sprintf('%.2F %.2F l', $xc*$k, ($hp-($y+$h))*$k));
+        $this->_Arc($xc-$r*$m, $yc+$r, $xc-$r, $yc+$r*$m, $xc-$r, $yc);
+        $xc = $x+$r; $yc = $y+$r; $this->_out(sprintf('%.2F %.2F l', $x*$k, ($hp-$yc)*$k));
+        $this->_Arc($xc-$r, $yc-$r*$m, $xc-$r*$m, $yc-$r, $xc, $yc-$r);
+        $this->_out($op);
+    }
+    function pillRight($y, $text, $bg, $fg) {
+        $this->SetFont('Helvetica', 'B', 9.5); $w = $this->GetStringWidth($text) + 12; $h = 9;
+        $x = 196 - $w;
+        $this->SetFillColor($bg[0], $bg[1], $bg[2]); $this->RoundedRect($x, $y, $w, $h, 2.4, 'F');
+        $this->SetXY($x, $y + 0.4); $this->SetTextColor($fg[0], $fg[1], $fg[2]); $this->Cell($w, $h - 0.6, $text, 0, 0, 'C');
+    }
+    function sectionTitle($t) {
+        if ($this->GetY() > 256) $this->AddPage();
+        $this->Ln(3.5); $this->SetX(14);
+        $this->SetFont('Helvetica', 'B', 9); $this->SetTextColor($this->accent[0], $this->accent[1], $this->accent[2]);
+        $this->Cell(0, 5, $this->c(strtoupper($t)), 0, 1, 'L');
+        $this->SetDrawColor($this->line[0], $this->line[1], $this->line[2]); $this->SetLineWidth(0.3);
+        $this->Line(14, $this->GetY() + 0.4, 196, $this->GetY() + 0.4); $this->Ln(2.6);
+    }
+    /* key / value (+ optional "verified on call" line in green) */
+    function kv($k, $v, $noted = '') {
+        $x = 14; $y = $this->GetY();
+        $this->SetXY($x, $y); $this->SetFont('Helvetica', '', 8.5); $this->SetTextColor($this->muted[0], $this->muted[1], $this->muted[2]);
+        $this->Cell(46, 5, $this->c($k), 0, 0, 'L');
+        $this->SetXY($x + 46, $y); $this->SetFont('Helvetica', 'B', 9); $this->SetTextColor($this->ink[0], $this->ink[1], $this->ink[2]);
+        $this->MultiCell(136, 5, $this->c($v !== '' ? $v : '-'), 0, 'L');
+        if ($noted !== '') {
+            $this->SetX($x + 46); $this->SetFont('Helvetica', 'B', 8.5); $this->SetTextColor($this->green[0], $this->green[1], $this->green[2]);
+            $this->MultiCell(136, 4.6, $this->c('Verified on call:  ' . $noted), 0, 'L');
+        }
+        $this->Ln(1.4);
+    }
+    function checkItem($x, $y, $label, $ok) {
+        if ($ok) { $bg = [220, 252, 231]; $fg = [22, 128, 61]; $t = 'YES'; } else { $bg = [243, 244, 246]; $fg = [148, 156, 168]; $t = 'NO'; }
+        $this->SetFillColor($bg[0], $bg[1], $bg[2]); $this->RoundedRect($x, $y, 11, 5.2, 1.4, 'F');
+        $this->SetXY($x, $y + 0.2); $this->SetFont('Helvetica', 'B', 7); $this->SetTextColor($fg[0], $fg[1], $fg[2]); $this->Cell(11, 4.8, $t, 0, 0, 'C');
+        $this->SetXY($x + 13, $y); $this->SetFont('Helvetica', '', 8.5); $this->SetTextColor(55, 64, 80); $this->Cell(75, 5.2, $this->c($label), 0, 0, 'L');
+    }
+    function c($s) { return iconv('UTF-8', 'ISO-8859-1//TRANSLIT', (string)$s); }
 }
 
-$pdf = new VKPDF(); $pdf->AliasNbPages(); $pdf->SetMargins(12,12,12); $pdf->AddPage();
+$pdf = new VKPDF(); $pdf->AliasNbPages(); $pdf->SetAutoPageBreak(true, 16); $pdf->SetMargins(14, 14, 14); $pdf->AddPage();
 
-/* status banner — one clean filled bar */
+/* ---- title + status pill ---- */
+$pdf->SetXY(14, 33); $pdf->SetFont('Helvetica', 'B', 20); $pdf->SetTextColor(20, 27, 42);
+$pdf->Cell(0, 9, 'Verification Report', 0, 1, 'L');
+$pdf->SetX(14); $pdf->SetFont('Helvetica', '', 9.5); $pdf->SetTextColor(120, 128, 142);
+$pdf->Cell(0, 5.5, $pdf->c('Application #' . $appId . '   |   ' . ($A['business']['businessname'] ?: '-')), 0, 1, 'L');
+
 $dec = strtolower((string)($sess['decision'] ?? ''));
-if ($dec==='approve'){ $pdf->SetFillColor(220,252,231); $pdf->SetTextColor(21,128,61); $bt='APPROVED'; }
-elseif ($dec==='reject'){ $pdf->SetFillColor(254,226,226); $pdf->SetTextColor(185,28,28); $bt='REJECTED'; }
-else { $pdf->SetFillColor(238,242,247); $pdf->SetTextColor(90,104,128); $bt=strtoupper((string)($sess['status']??'-')); }
-$pdf->SetFont('Arial','B',11);
-$pdf->Cell(120,12,'  Application #'.$pdf->c($appId),0,0,'L',true);
-$pdf->Cell(0,12,$bt.'  ',0,1,'R',true);
-$pdf->SetTextColor(0); $pdf->Ln(3);
+if ($dec === 'approve') { $bg = [220,252,231]; $fg = [21,128,61]; $bt = 'APPROVED'; }
+elseif ($dec === 'reject') { $bg = [254,226,226]; $fg = [185,28,28]; $bt = 'REJECTED'; }
+else { $st0 = strtolower((string)($sess['status'] ?? '')); $bg = [254,243,199]; $fg = [146,93,14]; $bt = strtoupper($st0 ?: 'PENDING'); }
+$pdf->pillRight(33, $bt, $bg, $fg);
+$pdf->SetXY(14, 47);
 
-$pdf->sec('Merchant & Application');
-$pdf->kv('Business', $info['business']); $pdf->kv('Name', $info['name']);
-$pdf->kv('Email', $info['email']); $pdf->kv('Phone', $info['phone']);
-$pdf->kv('PAN', $info['pan']); $pdf->kv('GSTIN', $info['gstin']);
-$pdf->kv('Application ID', $appId); $pdf->kv('KYC status', $info['kyc']);
+/* ---- sections ---- */
+$pdf->sectionTitle('Applicant & Business');
+$pdf->kv('Business', $A['business']['businessname']);
+$pdf->kv('Contact name', $A['merchant']['username'] ?: $A['sig1']['name']);
+$pdf->kv('Email', $A['merchant']['email']);
+$pdf->kv('Phone', $A['merchant']['phone']);
+$pdf->kv('Application ID', $appId);
+$pdf->kv('KYC status', $A['business']['kyc']);
 
-$pdf->sec('Session');
-$pdf->kv('Started', dtf($sess['created_at'])); $pdf->kv('Accepted', dtf($sess['accepted_at']));
-$pdf->kv('Ended', dtf($sess['ended_at'])); $pdf->kv('Duration', durf($sess['duration_sec'] ?? null));
+$pdf->sectionTitle('Business identity   (records  /  verified on call)');
+$pdf->kv('Business PAN', $A['business']['pan'], corrv($COR, 'business', 'pan'));
+$pdf->kv('GSTIN', $A['business']['gstin'], corrv($COR, 'business', 'gstin'));
 
-$pdf->sec('Verification checklist');
-if (!is_array($checklist)) $checklist = [];
-/* full panel field set — always shown, even if the agent left it blank */
+foreach (['sig1' => 'Signatory 1', 'sig2' => 'Signatory 2'] as $sk => $slabel) {
+    $S = $A[$sk];
+    $empty = ($S['name'] === '' && $S['pan'] === '' && $S['aadhaar'] === '' && corrv($COR, $sk, 'name') === '');
+    $pdf->sectionTitle($slabel . '   (records  /  verified on call)');
+    if ($empty) { $pdf->SetX(14); $pdf->SetFont('Helvetica', 'I', 8.5); $pdf->SetTextColor(150, 156, 168); $pdf->Cell(0, 5, 'Not provided.', 0, 1); continue; }
+    $pdf->kv('Name', $S['name'], corrv($COR, $sk, 'name'));
+    $pdf->kv('Date of birth', $S['dob'], corrv($COR, $sk, 'dob'));
+    $pdf->kv('Address', $S['address'], corrv($COR, $sk, 'address'));
+    $pdf->kv('PAN', $S['pan'], corrv($COR, $sk, 'pan'));
+    $pdf->kv('Aadhaar', $S['aadhaar'], corrv($COR, $sk, 'aadhaar'));
+}
+
+$pdf->sectionTitle('Bank account');
+$pdf->kv('Account name', $A['bank']['accountname']);
+$pdf->kv('Account number', $A['bank']['accountnumber']);
+$pdf->kv('Bank / Branch', trim(($A['bank']['bankname'] ?: '-') . ($A['bank']['branchname'] ? '  /  ' . $A['bank']['branchname'] : '')));
+$pdf->kv('IFSC', $A['bank']['ifsccode']);
+$pdf->kv('Account type', $A['bank']['accounttype']);
+$pdf->kv('Verification', $A['bank']['status']);
+
+$pdf->sectionTitle('Final submission & location');
+$pdf->kv('Submitted', $A['final']['submitted'] ? ('Yes  -  ' . dtf($A['final']['submitted_at'])) : 'Not submitted');
+$pdf->kv('Status', $A['final']['status']);
+$pdf->kv('Documents', $A['final']['docverify']);
+$pdf->kv('Place value', $A['final']['place'], corrv($COR, 'location', 'place'));
+
+/* ---- checklist ---- */
+$pdf->sectionTitle('Verification checklist');
 $cl = $checklist;
-$pdf->kv('Document shown',          ($cl['doc_type']   ?? '') !== '' ? $cl['doc_type']   : '-- not selected --');
-$pdf->kv('Name on ID (as seen)',    ($cl['doc_name']   ?? '') !== '' ? $cl['doc_name']   : '-- not entered --');
-$pdf->kv('Name in records',         ($cl['db_name']    ?? $info['name']));
-$pdf->kv('ID / number (as seen)',   ($cl['doc_number'] ?? '') !== '' ? $cl['doc_number'] : '-- not entered --');
-$pdf->kv('PAN in records',          ($cl['db_pan']     ?? $info['pan']));
-$pdf->Ln(1);
-$pdf->chk('Face matches the document photo', !empty($cl['face_match']));
-$pdf->chk('Person is live & responsive',     !empty($cl['live_person']));
-$pdf->chk('PAN matches our records',         !empty($cl['pan_match']));
-$pdf->chk('Documents clear & valid',         !empty($cl['docs_clear']));
-$pdf->Ln(1);
-$pdf->kv('Address / extra notes',   ($cl['extra'] ?? '') !== '' ? $cl['extra'] : '-- none --');
-/* any additional/custom checklist keys added later → auto-listed */
-$known = ['doc_type','doc_name','db_name','doc_number','db_pan','db_gstin','face_match','live_person','pan_match','docs_clear','extra'];
-foreach ($checklist as $k => $v) {
-    if (in_array($k, $known, true)) continue;
-    $lbl = ucwords(str_replace('_',' ', $k));
-    if (is_bool($v)) $pdf->chk($lbl, $v); else { $vv = trim((string)$v); $pdf->kv($lbl, $vv !== '' ? $vv : '--'); }
-}
-if (!$checklist) { $pdf->Ln(1); $pdf->SetFont('Arial','I',9); $pdf->SetTextColor(150); $pdf->Cell(0,6,'(No decision was recorded for this session — checklist left blank.)',0,1); $pdf->SetTextColor(0); }
+$pdf->kv('Document shown', ($cl['doc_type'] ?? '') !== '' ? $cl['doc_type'] : 'Not selected');
+$pdf->kv('Name on ID (as seen)', ($cl['doc_name'] ?? '') !== '' ? $cl['doc_name'] : 'Not entered');
+$pdf->kv('ID / number (as seen)', ($cl['doc_number'] ?? '') !== '' ? $cl['doc_number'] : 'Not entered');
+$pdf->Ln(0.5);
+if ($pdf->GetY() > 250) $pdf->AddPage();
+$cy = $pdf->GetY();
+$pdf->checkItem(14, $cy, 'Face matches document photo', !empty($cl['face_match']));
+$pdf->checkItem(108, $cy, 'Person is live & responsive', !empty($cl['live_person']));
+$cy += 7;
+$pdf->checkItem(14, $cy, 'PAN matches our records', !empty($cl['pan_match']));
+$pdf->checkItem(108, $cy, 'Documents clear & valid', !empty($cl['docs_clear']));
+$pdf->SetY($cy + 8);
+$pdf->kv('Address / extra notes', ($cl['extra'] ?? '') !== '' ? $cl['extra'] : 'None');
+if (!empty($sess['decision_note'])) $pdf->kv('Agent note', (string)$sess['decision_note']);
 
-if (!empty($sess['decision_note'])) { $pdf->sec('Agent note'); $pdf->SetFont('Arial','',10); $pdf->SetTextColor(60); $pdf->MultiCell(0,6,$pdf->c($sess['decision_note']),0,'L'); }
+/* ---- session & audit ---- */
+$pdf->sectionTitle('Session & audit');
+$pdf->kv('Started', dtf($sess['created_at'] ?? null));
+$pdf->kv('Accepted', dtf($sess['accepted_at'] ?? null));
+$pdf->kv('Ended', dtf($sess['ended_at'] ?? null));
+$pdf->kv('Duration', durf($sess['duration_sec'] ?? null));
+$pdf->kv('Started by', (string)($sess['started_by'] ?? '-'));
+$pdf->kv('Decided by', (string)($sess['decided_by'] ?? '-'));
 
-$pdf->sec('Audit');
-$pdf->kv('Started by', $sess['started_by'] ?? '—'); $pdf->kv('Decided by', $sess['decided_by'] ?? '—');
-
-/* screenshots */
-if ($shots) {
-    $pdf->sec('Captured screenshots ('.count($shots).')');
-    $x=12; $y=$pdf->GetY()+1; $w=58; $h=44; $gap=4; $col=0;
-    foreach ($shots as $img) {
-        if ($y+$h > 275) { $pdf->AddPage(); $y=$pdf->GetY(); $x=12; $col=0; }
-        @$pdf->Image($img, $x, $y, $w, $h);
-        $pdf->SetDrawColor(220); $pdf->Rect($x,$y,$w,$h);
-        $col++; if ($col>=3){ $col=0; $x=12; $y+=$h+$gap; } else { $x+=$w+$gap; }
+/* ---- provided documents (list only) ---- */
+$pdf->sectionTitle('Provided documents (' . count($DOC) . ')');
+if ($DOC) {
+    foreach ($DOC as $x) {
+        if ($pdf->GetY() > 262) $pdf->AddPage();
+        $pdf->SetX(16); $pdf->SetFont('Helvetica', 'B', 8.5); $pdf->SetTextColor(11, 77, 162); $pdf->Cell(4, 5, chr(149), 0, 0, 'L');
+        $pdf->SetFont('Helvetica', '', 8.7); $pdf->SetTextColor(45, 54, 70);
+        $pdf->Cell(0, 5, $pdf->c($x['label'] . '   ·   ' . strtoupper($x['ext'] ?: $x['type'])), 0, 1, 'L');
     }
+} else { $pdf->SetX(14); $pdf->SetFont('Helvetica', 'I', 8.5); $pdf->SetTextColor(150, 156, 168); $pdf->Cell(0, 5, 'No documents found.', 0, 1); }
+
+/* ---- Aadhaar photos (Signatory 1 & 2) at 4:5 ---- */
+$aad1 = vk_fetch_img(vk_doc_url($DOC, 'aadhaarfile'));
+$aad2 = vk_fetch_img(vk_doc_url($DOC, 'aadhaaradnfile'));
+if ($aad1 || $aad2) {
+    $pdf->sectionTitle('Aadhaar photos  (Signatory 1 & 2)');
+    if ($pdf->GetY() + 70 > 280) $pdf->AddPage();
+    $y = $pdf->GetY() + 1; $w = 48; $h = 60;   /* 4:5 */
+    if ($aad1) { @$pdf->Image($aad1, 14, $y, $w, $h); $pdf->SetDrawColor(220); $pdf->Rect(14, $y, $w, $h); $pdf->SetXY(14, $y + $h + 1); $pdf->SetFont('Helvetica', '', 7.5); $pdf->SetTextColor(120); $pdf->Cell($w, 4, 'Signatory 1 Aadhaar', 0, 0, 'C'); }
+    if ($aad2) { @$pdf->Image($aad2, 70, $y, $w, $h); $pdf->SetDrawColor(220); $pdf->Rect(70, $y, $w, $h); $pdf->SetXY(70, $y + $h + 1); $pdf->SetFont('Helvetica', '', 7.5); $pdf->SetTextColor(120); $pdf->Cell($w, 4, 'Signatory 2 Aadhaar', 0, 0, 'C'); }
+    $pdf->SetY($y + $h + 8);
 }
 
-$fnameBiz = preg_replace('/[^A-Za-z0-9]+/','_', $info['name']!=='—'?$info['name']:$info['business']);
-$fname = 'Merchant_VKYC_Report_'.$appId.($fnameBiz?('_'.$fnameBiz):'').'.pdf';
+$fnameBiz = preg_replace('/[^A-Za-z0-9]+/', '_', ($A['sig1']['name'] !== '' ? $A['sig1']['name'] : $A['business']['businessname']));
+$fname = 'iMoneyPay_VKYC_Report_' . $appId . ($fnameBiz ? ('_' . $fnameBiz) : '') . '.pdf';
 $pdf->Output('D', $fname);
