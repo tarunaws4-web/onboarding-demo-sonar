@@ -40,6 +40,13 @@ function vk_doc_url(array $docs, string $key): string {
     foreach ($docs as $x) { if (($x['key'] ?? '') === $key) return (string)$x['url']; }
     return '';
 }
+/* display height for a target width keeping the image's real aspect ratio (no stretch) */
+function vk_img_h(string $file, float $w, float $max = 95.0): float {
+    $sz = @getimagesize($file);
+    if (!$sz || empty($sz[0])) return $w;        /* unknown → square fallback */
+    $h = $w * ($sz[1] / $sz[0]);
+    return min($h, $max);                          /* cap very tall images */
+}
 /* Captured VKYC screenshots → decrypted local temp PNGs for embedding.
    New captures are KMS-encrypted (S3 ciphertext); legacy ones are plain URLs. */
 function vk_capture_locals(mysqli $mysqli, string $room): array {
@@ -83,7 +90,7 @@ require_once __DIR__ . '/../fpdf/fpdf.php';
 
 class VKPDF extends FPDF {
     public $ink = [33, 41, 56];      // primary text
-    public $muted = [140, 148, 162]; // labels
+    public $muted = [92, 100, 114]; // labels (print-safe darker grey)
     public $accent = [11, 77, 162];  // brand blue
     public $green = [22, 128, 61];
     public $line = [228, 232, 238];
@@ -91,16 +98,16 @@ class VKPDF extends FPDF {
     function Header() {
         $logo = $GLOBALS['VK_LOGO'] ?? '';
         if ($logo && is_file($logo)) { @$this->Image($logo, 14, 11, 0, 8.5); }
-        $this->SetXY(120, 11); $this->SetFont('Helvetica', 'B', 8); $this->SetTextColor(155, 162, 174);
+        $this->SetXY(120, 11); $this->SetFont('Helvetica', 'B', 8); $this->SetTextColor(95, 103, 118);
         $this->Cell(76, 4.5, 'VIDEO KYC  -  VERIFICATION REPORT', 0, 2, 'R');
-        $this->SetFont('Helvetica', '', 7.5); $this->SetTextColor(168, 175, 186);
+        $this->SetFont('Helvetica', '', 7.5); $this->SetTextColor(110, 118, 132);
         $this->Cell(76, 4, $this->c('Generated ' . date('d M Y, h:i A')), 0, 0, 'R');
         $this->SetDrawColor(230, 233, 239); $this->SetLineWidth(0.3); $this->Line(14, 23, 196, 23);
         $this->SetY(29);
     }
     function Footer() {
         $this->SetY(-13); $this->SetDrawColor(233, 236, 241); $this->SetLineWidth(0.3); $this->Line(14, $this->GetY(), 196, $this->GetY());
-        $this->SetY(-10.5); $this->SetFont('Helvetica', '', 7.5); $this->SetTextColor(168, 175, 186);
+        $this->SetY(-10.5); $this->SetFont('Helvetica', '', 7.5); $this->SetTextColor(115, 123, 137);
         $this->Cell(0, 5, $this->c('iMoneyPay  -  Confidential KYC record'), 0, 0, 'L');
         $this->Cell(0, 5, 'Page ' . $this->PageNo() . ' / {nb}', 0, 0, 'R');
     }
@@ -151,7 +158,7 @@ class VKPDF extends FPDF {
         $this->Ln(1.4);
     }
     function checkItem($x, $y, $label, $ok) {
-        if ($ok) { $bg = [220, 252, 231]; $fg = [22, 128, 61]; $t = 'YES'; } else { $bg = [243, 244, 246]; $fg = [148, 156, 168]; $t = 'NO'; }
+        if ($ok) { $bg = [220, 252, 231]; $fg = [21, 115, 54]; $t = 'YES'; } else { $bg = [236, 238, 242]; $fg = [96, 104, 118]; $t = 'NO'; }
         $this->SetFillColor($bg[0], $bg[1], $bg[2]); $this->RoundedRect($x, $y, 11, 5.2, 1.4, 'F');
         $this->SetXY($x, $y + 0.2); $this->SetFont('Helvetica', 'B', 7); $this->SetTextColor($fg[0], $fg[1], $fg[2]); $this->Cell(11, 4.8, $t, 0, 0, 'C');
         $this->SetXY($x + 13, $y); $this->SetFont('Helvetica', '', 8.5); $this->SetTextColor(55, 64, 80); $this->Cell(75, 5.2, $this->c($label), 0, 0, 'L');
@@ -164,7 +171,7 @@ $pdf = new VKPDF(); $pdf->AliasNbPages(); $pdf->SetAutoPageBreak(true, 16); $pdf
 /* ---- title + status pill ---- */
 $pdf->SetXY(14, 33); $pdf->SetFont('Helvetica', 'B', 20); $pdf->SetTextColor(20, 27, 42);
 $pdf->Cell(0, 9, 'Verification Report', 0, 1, 'L');
-$pdf->SetX(14); $pdf->SetFont('Helvetica', '', 9.5); $pdf->SetTextColor(120, 128, 142);
+$pdf->SetX(14); $pdf->SetFont('Helvetica', '', 9.5); $pdf->SetTextColor(85, 93, 108);
 $pdf->Cell(0, 5.5, $pdf->c('Application #' . $appId . '   |   ' . ($A['business']['businessname'] ?: '-')), 0, 1, 'L');
 
 $dec = strtolower((string)($sess['decision'] ?? ''));
@@ -191,7 +198,7 @@ foreach (['sig1' => 'Signatory 1', 'sig2' => 'Signatory 2'] as $sk => $slabel) {
     $S = $A[$sk];
     $empty = ($S['name'] === '' && $S['pan'] === '' && $S['aadhaar'] === '' && corrv($COR, $sk, 'name') === '');
     $pdf->sectionTitle($slabel . '   (records  /  verified on call)');
-    if ($empty) { $pdf->SetX(14); $pdf->SetFont('Helvetica', 'I', 8.5); $pdf->SetTextColor(150, 156, 168); $pdf->Cell(0, 5, 'Not provided.', 0, 1); continue; }
+    if ($empty) { $pdf->SetX(14); $pdf->SetFont('Helvetica', 'I', 8.5); $pdf->SetTextColor(105, 113, 127); $pdf->Cell(0, 5, 'Not provided.', 0, 1); continue; }
     $pdf->kv('Name', $S['name'], corrv($COR, $sk, 'name'));
     $pdf->kv('Date of birth', $S['dob'], corrv($COR, $sk, 'dob'));
     $pdf->kv('Address', $S['address'], corrv($COR, $sk, 'address'));
@@ -249,19 +256,26 @@ if ($DOC) {
         $pdf->SetFont('Helvetica', '', 8.7); $pdf->SetTextColor(45, 54, 70);
         $pdf->Cell(0, 5, $pdf->c($x['label'] . '   ·   ' . strtoupper($x['ext'] ?: $x['type'])), 0, 1, 'L');
     }
-} else { $pdf->SetX(14); $pdf->SetFont('Helvetica', 'I', 8.5); $pdf->SetTextColor(150, 156, 168); $pdf->Cell(0, 5, 'No documents found.', 0, 1); }
+} else { $pdf->SetX(14); $pdf->SetFont('Helvetica', 'I', 8.5); $pdf->SetTextColor(105, 113, 127); $pdf->Cell(0, 5, 'No documents found.', 0, 1); }
 
 /* ---- Captured screenshots (decrypted) ---- */
 $caps = $sess ? vk_capture_locals($mysqli, (string)$sess['room_id']) : [];
 if ($caps) {
     $pdf->sectionTitle('Captured screenshots (' . count($caps) . ')');
-    $w = 56; $h = 42; $gap = 4; $col = 0; $x = 14; $y = $pdf->GetY() + 1;
-    foreach ($caps as $img) {
-        if ($y + $h > 278) { $pdf->AddPage(); $y = $pdf->GetY(); $x = 14; $col = 0; }
-        @$pdf->Image($img, $x, $y, $w, $h); $pdf->SetDrawColor(220); $pdf->Rect($x, $y, $w, $h);
-        $col++; if ($col >= 3) { $col = 0; $x = 14; $y += $h + $gap; } else { $x += $w + $gap; }
+    $w = 42; $gap = 5; $perRow = 3;   /* fixed width, height keeps each image's ratio */
+    for ($i = 0; $i < count($caps); $i += $perRow) {
+        $rowImgs = array_slice($caps, $i, $perRow);
+        $hs = []; foreach ($rowImgs as $f) $hs[] = vk_img_h($f, $w);
+        $rowH = max($hs);
+        if ($pdf->GetY() + $rowH > 284) $pdf->AddPage();
+        $y = $pdf->GetY() + 1; $x = 14;
+        foreach ($rowImgs as $k => $f) {
+            $hh = $hs[$k];
+            @$pdf->Image($f, $x, $y, $w, $hh); $pdf->SetDrawColor(220); $pdf->Rect($x, $y, $w, $hh);
+            $x += $w + $gap;
+        }
+        $pdf->SetY($y + $rowH + $gap);
     }
-    $pdf->SetY($col === 0 ? $y : $y + $h + $gap);
 }
 
 /* ---- Signatory 1 & 2 — photo + Aadhaar (4:5, images only; PDFs can't embed) ---- */
@@ -277,15 +291,20 @@ foreach ([
 }
 if ($photos) {
     $pdf->sectionTitle('Signatory photos & Aadhaar');
-    $w = 40; $h = 50; $gap = 6; $col = 0; $y = $pdf->GetY() + 1;   /* 4:5 */
-    foreach ($photos as $ph) {
-        if ($y + $h + 6 > 285) { $pdf->AddPage(); $y = $pdf->GetY(); $col = 0; }
-        $x = 14 + $col * ($w + $gap);
-        @$pdf->Image($ph['img'], $x, $y, $w, $h); $pdf->SetDrawColor(220); $pdf->Rect($x, $y, $w, $h);
-        $pdf->SetXY($x, $y + $h + 1); $pdf->SetFont('Helvetica', '', 7); $pdf->SetTextColor(120); $pdf->Cell($w, 4, $pdf->c($ph['label']), 0, 0, 'C');
-        $col++; if ($col >= 4) { $col = 0; $y += $h + 8; }
+    $w = 44; $gap = 6; $perRow = 4;   /* fixed width, height keeps each image's ratio */
+    for ($i = 0; $i < count($photos); $i += $perRow) {
+        $rowImgs = array_slice($photos, $i, $perRow);
+        $hs = []; foreach ($rowImgs as $ph) $hs[] = vk_img_h($ph['img'], $w);
+        $rowH = max($hs);
+        if ($pdf->GetY() + $rowH + 7 > 286) $pdf->AddPage();
+        $y = $pdf->GetY() + 1;
+        foreach ($rowImgs as $k => $ph) {
+            $hh = $hs[$k]; $x = 14 + $k * ($w + $gap);
+            @$pdf->Image($ph['img'], $x, $y, $w, $hh); $pdf->SetDrawColor(220); $pdf->Rect($x, $y, $w, $hh);
+            $pdf->SetXY($x, $y + $rowH + 1); $pdf->SetFont('Helvetica', '', 7); $pdf->SetTextColor(90, 98, 112); $pdf->Cell($w, 4, $pdf->c($ph['label']), 0, 0, 'C');
+        }
+        $pdf->SetY($y + $rowH + 7);
     }
-    $pdf->SetY($y + ($col ? $h + 8 : 0));
 }
 
 $fnameBiz = preg_replace('/[^A-Za-z0-9]+/', '_', ($A['sig1']['name'] !== '' ? $A['sig1']['name'] : $A['business']['businessname']));
