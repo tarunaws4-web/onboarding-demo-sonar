@@ -40,6 +40,40 @@ function vk_doc_url(array $docs, string $key): string {
     foreach ($docs as $x) { if (($x['key'] ?? '') === $key) return (string)$x['url']; }
     return '';
 }
+/* Captured VKYC screenshots → decrypted local temp PNGs for embedding.
+   New captures are KMS-encrypted (S3 ciphertext); legacy ones are plain URLs. */
+function vk_capture_locals(mysqli $mysqli, string $room): array {
+    $out = [];
+    if ($room === '') return $out;
+    $s3 = null; $bucket = null;
+    try { require __DIR__ . '/../auth/aws_config.php'; } catch (\Throwable $e) {}
+    if ($st = $mysqli->prepare("SELECT id, path, enc_meta, s3_key, local_path FROM vkyc_captures WHERE room_id=? ORDER BY id ASC")) {
+        $st->bind_param('s', $room); $st->execute(); $rs = $st->get_result();
+        while ($r = $rs->fetch_assoc()) {
+            $meta = (string)($r['enc_meta'] ?? ''); $bin = null;
+            if ($meta !== '') {
+                $cipher = null; $key = (string)($r['s3_key'] ?? '');
+                if ($key !== '' && isset($s3, $bucket)) {
+                    try { $res = $s3->getObject(['Bucket' => $bucket, 'Key' => $key]); $cipher = (string)$res['Body']; } catch (\Throwable $e) {}
+                }
+                if ($cipher === null && !empty($r['local_path']) && is_file($r['local_path'])) { $cipher = (string)@file_get_contents($r['local_path']); }
+                if ($cipher !== null && $cipher !== '') { $bin = vkyc_blob_decrypt($cipher, $meta); }
+            } else {
+                $p = (string)($r['path'] ?? '');
+                if (stripos($p, 'http') === 0) {
+                    $ch = curl_init($p); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_FOLLOWLOCATION=>true, CURLOPT_SSL_VERIFYPEER=>false, CURLOPT_TIMEOUT=>30, CURLOPT_USERAGENT=>'Mozilla/5.0']);
+                    $b = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); if ($code == 200 && $b) $bin = $b;
+                } elseif ($p !== '') { $fp = __DIR__ . '/../' . ltrim($p, '/'); if (is_file($fp)) $bin = @file_get_contents($fp); }
+            }
+            if ($bin !== null && strlen($bin) > 100) {
+                $tmp = sys_get_temp_dir() . '/vkcap_' . (int)$r['id'] . '.png';
+                file_put_contents($tmp, $bin); $out[] = $tmp;
+            }
+        }
+        $st->close();
+    }
+    return $out;
+}
 function dtf($t){ return $t ? date('d M Y, h:i A', strtotime((string)$t)) : '-'; }
 function durf($s){ if($s===null||$s==='') return '-'; $s=(int)$s; $m=intdiv($s,60); return ($m?$m.'m ':'').($s%60).'s'; }
 
@@ -217,16 +251,41 @@ if ($DOC) {
     }
 } else { $pdf->SetX(14); $pdf->SetFont('Helvetica', 'I', 8.5); $pdf->SetTextColor(150, 156, 168); $pdf->Cell(0, 5, 'No documents found.', 0, 1); }
 
-/* ---- Aadhaar photos (Signatory 1 & 2) at 4:5 ---- */
-$aad1 = vk_fetch_img(vk_doc_url($DOC, 'aadhaarfile'));
-$aad2 = vk_fetch_img(vk_doc_url($DOC, 'aadhaaradnfile'));
-if ($aad1 || $aad2) {
-    $pdf->sectionTitle('Aadhaar photos  (Signatory 1 & 2)');
-    if ($pdf->GetY() + 70 > 280) $pdf->AddPage();
-    $y = $pdf->GetY() + 1; $w = 48; $h = 60;   /* 4:5 */
-    if ($aad1) { @$pdf->Image($aad1, 14, $y, $w, $h); $pdf->SetDrawColor(220); $pdf->Rect(14, $y, $w, $h); $pdf->SetXY(14, $y + $h + 1); $pdf->SetFont('Helvetica', '', 7.5); $pdf->SetTextColor(120); $pdf->Cell($w, 4, 'Signatory 1 Aadhaar', 0, 0, 'C'); }
-    if ($aad2) { @$pdf->Image($aad2, 70, $y, $w, $h); $pdf->SetDrawColor(220); $pdf->Rect(70, $y, $w, $h); $pdf->SetXY(70, $y + $h + 1); $pdf->SetFont('Helvetica', '', 7.5); $pdf->SetTextColor(120); $pdf->Cell($w, 4, 'Signatory 2 Aadhaar', 0, 0, 'C'); }
-    $pdf->SetY($y + $h + 8);
+/* ---- Captured screenshots (decrypted) ---- */
+$caps = $sess ? vk_capture_locals($mysqli, (string)$sess['room_id']) : [];
+if ($caps) {
+    $pdf->sectionTitle('Captured screenshots (' . count($caps) . ')');
+    $w = 56; $h = 42; $gap = 4; $col = 0; $x = 14; $y = $pdf->GetY() + 1;
+    foreach ($caps as $img) {
+        if ($y + $h > 278) { $pdf->AddPage(); $y = $pdf->GetY(); $x = 14; $col = 0; }
+        @$pdf->Image($img, $x, $y, $w, $h); $pdf->SetDrawColor(220); $pdf->Rect($x, $y, $w, $h);
+        $col++; if ($col >= 3) { $col = 0; $x = 14; $y += $h + $gap; } else { $x += $w + $gap; }
+    }
+    $pdf->SetY($col === 0 ? $y : $y + $h + $gap);
+}
+
+/* ---- Signatory 1 & 2 — photo + Aadhaar (4:5, images only; PDFs can't embed) ---- */
+$photos = [];
+foreach ([
+    'photograph'            => 'Signatory 1 photo',
+    'aadhaarfile'           => 'Signatory 1 Aadhaar',
+    'signatoryphotoadnfile' => 'Signatory 2 photo',
+    'aadhaaradnfile'        => 'Signatory 2 Aadhaar',
+] as $key => $lbl) {
+    $img = vk_fetch_img(vk_doc_url($DOC, $key));
+    if ($img) $photos[] = ['img' => $img, 'label' => $lbl];
+}
+if ($photos) {
+    $pdf->sectionTitle('Signatory photos & Aadhaar');
+    $w = 40; $h = 50; $gap = 6; $col = 0; $y = $pdf->GetY() + 1;   /* 4:5 */
+    foreach ($photos as $ph) {
+        if ($y + $h + 6 > 285) { $pdf->AddPage(); $y = $pdf->GetY(); $col = 0; }
+        $x = 14 + $col * ($w + $gap);
+        @$pdf->Image($ph['img'], $x, $y, $w, $h); $pdf->SetDrawColor(220); $pdf->Rect($x, $y, $w, $h);
+        $pdf->SetXY($x, $y + $h + 1); $pdf->SetFont('Helvetica', '', 7); $pdf->SetTextColor(120); $pdf->Cell($w, 4, $pdf->c($ph['label']), 0, 0, 'C');
+        $col++; if ($col >= 4) { $col = 0; $y += $h + 8; }
+    }
+    $pdf->SetY($y + ($col ? $h + 8 : 0));
 }
 
 $fnameBiz = preg_replace('/[^A-Za-z0-9]+/', '_', ($A['sig1']['name'] !== '' ? $A['sig1']['name'] : $A['business']['businessname']));

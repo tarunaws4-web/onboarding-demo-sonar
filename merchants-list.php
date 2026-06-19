@@ -1388,6 +1388,10 @@ if (isset($_SESSION['user'])) {
 			           $__verifWhereBa
 			      ORDER BY ba.created_at DESC, ba.id DESC
 			         LIMIT $limit OFFSET $offset";
+			/* VKYC done map: latest locked session per application -> who marked it done. */
+			$vkycDoneMap = [];
+			$__vkq = @mysqli_query($mysqli, "SELECT t.application_id AS aid, t.locked_email AS em FROM vkyc_sessions t JOIN (SELECT application_id, MAX(id) mid FROM vkyc_sessions GROUP BY application_id) m ON m.application_id = t.application_id AND m.mid = t.id WHERE t.locked_email IS NOT NULL AND t.locked_email <> ''");
+			if ($__vkq) { while ($__vr = mysqli_fetch_assoc($__vkq)) { $vkycDoneMap[(string)$__vr['aid']] = (string)$__vr['em']; } mysqli_free_result($__vkq); }
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
 				die("Data Query Failed: " . mysqli_error($mysqli));
@@ -1431,14 +1435,7 @@ if (isset($_SESSION['user'])) {
 								</tr>
 							</thead>
 							<tbody id="merchantTable blr">
-								<?php
-								/* VKYC "done" map: latest locked session per application -> who marked it done.
-								   (Guarded: locked_email column is created by the VKYC migration.) */
-								$vkycDoneMap = [];
-								$__vkq = @mysqli_query($mysqli, "SELECT t.application_id AS aid, t.locked_email AS em FROM vkyc_sessions t JOIN (SELECT application_id, MAX(id) mid FROM vkyc_sessions GROUP BY application_id) m ON m.application_id = t.application_id AND m.mid = t.id WHERE t.locked_email IS NOT NULL AND t.locked_email <> ''");
-								if ($__vkq) { while ($__vr = mysqli_fetch_assoc($__vkq)) { $vkycDoneMap[(string)$__vr['aid']] = (string)$__vr['em']; } mysqli_free_result($__vkq); }
-								?>
-								<?php while ($row = mysqli_fetch_assoc($result)) {
+																<?php while ($row = mysqli_fetch_assoc($result)) {
 
 									$row = autoDecryptRow($row);
 
