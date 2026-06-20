@@ -200,8 +200,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   .vke-bar{height:8px;border-radius:99px;background:#16233b;overflow:hidden;margin:6px 0 10px;}
   .vke-bar-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#0ea5e9,#22c55e);transition:width .4s ease;}
   .vke-status{font-size:12px;color:#9fb0c7;min-height:16px;}
-  .vke-btn{display:none;margin-top:16px;background:#1d4ed8;color:#fff;font-weight:800;font-size:14px;padding:11px 18px;border-radius:12px;text-decoration:none;}
-  .vke-btn.show{display:inline-block;}
+  .vke-note{margin-top:14px;font-size:11.5px;color:#7e8aa0;font-weight:600;}
   #shareModal{position:fixed;inset:0;background:rgba(2,6,15,.72);backdrop-filter:blur(5px);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;}
   #shareModal.show{display:flex;}
   .sm-card{width:480px;max-width:94vw;background:#0c1424;border:1px solid #233351;border-radius:16px;padding:20px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6);}
@@ -355,7 +354,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   </div>
   <div class="vke-bar"><div class="vke-bar-fill" id="vkeBar"></div></div>
   <div class="vke-status" id="vkeStatus">Preparing recording…</div>
-  <a class="vke-btn" id="vkeBtn" href="../merchants-list.php">Go to merchants list</a>
+  <div class="vke-note" id="vkeNote">Please wait — do not close this window.</div>
 </div></div>
 <script src="assets/vkyc.js"></script>
 <script>
@@ -475,7 +474,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     _e('vkeStepLocal').className='vke-step done';
     if(ok){ _e('vkeStepCloud').className='vke-step done'; _e('vkeBar').style.width='100%'; _e('vkeIc').className='vke-ic'; _e('vkeIcon').className='bx bx-check'; _e('vkeStatus').style.color='#4ade80'; _e('vkeStatus').textContent=msg||'Recording saved to cloud ✓'; }
     else { _e('vkeStepCloud').className='vke-step'; _e('vkeBar').style.width='100%'; _e('vkeIc').className='vke-ic err'; _e('vkeIcon').className='bx bx-error'; _e('vkeStatus').style.color='#fca5a5'; _e('vkeStatus').textContent=msg||'Cloud upload failed — saved locally (will sync later)'; }
-    _e('vkeBtn').classList.add('show');
+    var n=_e('vkeNote'); if(n) n.textContent='Returning to merchants list…';
     if(!vkeRedir){ vkeRedir=true; setTimeout(function(){ window.location.href='../merchants-list.php'; }, ok?2200:5000); }
   }
 
@@ -641,17 +640,31 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
         else { setFace('no','✗ No match ('+p+'%)'); if(imgsEl) imgsEl.style.display='none'; saveFace('none',p); }
       }).catch(function(){});
     }
-    var saveT=null, lastKey='', saveEl=document.getElementById('vkFaceSave');
-    function snapRemote(){ var rv=document.getElementById('remote'); if(!rv||!rv.videoWidth) return ''; var w=Math.min(480,rv.videoWidth), h=Math.round(rv.videoHeight*(w/rv.videoWidth)); var c=document.createElement('canvas'); c.width=w; c.height=h; try{ c.getContext('2d').drawImage(rv,0,0,w,h); return c.toDataURL('image/png'); }catch(e){ return ''; } }
+    var saveT=null, lastKey='', saveEl=document.getElementById('vkFaceSave'), goodImgSaved=false;
+    function snapRemote(){
+      var rv=document.getElementById('remote'); if(!rv||!rv.videoWidth||rv.readyState<2) return '';
+      var w=Math.min(480,rv.videoWidth), h=Math.round(rv.videoHeight*(w/rv.videoWidth));
+      var c=document.createElement('canvas'); c.width=w; c.height=h; var x=c.getContext('2d');
+      try{ x.drawImage(rv,0,0,w,h);
+        /* reject a black/blank frame (video not painted yet) */
+        var d=x.getImageData(0,0,Math.min(w,96),Math.min(h,96)).data, sum=0;
+        for(var i=0;i<d.length;i+=4){ sum+=d[i]+d[i+1]+d[i+2]; }
+        if(sum/((d.length/4)*3) < 14) return '';
+        return c.toDataURL('image/png');
+      }catch(e){ return ''; }
+    }
     function saveFace(sig,score){
-      var key=sig+':'+score; if(key===lastKey) return; clearTimeout(saveT);
+      var img=(sig==='sig1'||sig==='sig2')?snapRemote():'';   /* '' if black/not-ready */
+      var key=sig+'|'+(img?'i':'-');                          /* re-save once a good frame appears */
+      if(key===lastKey && (goodImgSaved || !img)) return;
+      clearTimeout(saveT);
       saveT=setTimeout(function(){
-        lastKey=key; var data={sig:sig,score:score}, hasImg=false;
-        if(sig==='sig1'||sig==='sig2'){ var img=snapRemote(); if(img){ data.live_img=img; hasImg=true; } }
-        if(saveEl){ saveEl.style.display='block'; saveEl.style.color='#7e8aa0'; saveEl.textContent=hasImg?'Saving snapshot…':'Saving result…'; }
+        lastKey=key; var data={sig:sig,score:score}, hasImg=!!img; if(img){ data.live_img=img; }
+        if(saveEl){ saveEl.style.display='block'; saveEl.style.color='#7e8aa0'; saveEl.textContent=hasImg?'Saving snapshot…':'Saving result… (waiting for a clear face frame)'; }
         api('save_facematch.php',data).then(function(j){
+          if(j&&j.ok && hasImg) goodImgSaved=true;
           if(!saveEl) return;
-          if(j&&j.ok){ saveEl.style.color='#4ade80'; saveEl.textContent=hasImg?'✓ Snapshot saved to records':'✓ Saved (no clear face frame to snapshot)'; }
+          if(j&&j.ok){ saveEl.style.color='#4ade80'; saveEl.textContent=hasImg?'✓ Snapshot saved to records':'Saved — waiting for a clear face frame to snapshot…'; }
           else { saveEl.style.color='#fca5a5'; saveEl.textContent='✗ Not saved'; }
         }).catch(function(){ if(saveEl){ saveEl.style.color='#fca5a5'; saveEl.textContent='✗ Not saved (network)'; } });
       },900);
