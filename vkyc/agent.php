@@ -51,6 +51,9 @@ function vk_face_datauri(string $url): string {
 }
 $faceRef1 = vk_face_datauri(vk_docurl_by($VKDOCS, 'photograph')); if ($faceRef1 === '') $faceRef1 = vk_face_datauri(vk_docurl_by($VKDOCS, 'aadhaarfile'));
 $faceRef2 = vk_face_datauri(vk_docurl_by($VKDOCS, 'signatoryphotoadnfile')); if ($faceRef2 === '') $faceRef2 = vk_face_datauri(vk_docurl_by($VKDOCS, 'aadhaaradnfile'));
+
+/* recording auto-stop limit (minutes) from Settings — default 10 */
+$VK_REC_LIMIT_MIN = function_exists('setting') ? max(1, (int)setting('vkyc_rec_limit_min', '10')) : 10;
 /* editable correction field (DB value + input for the correct value) */
 function vkcf($section, $field, $label, $dbVal, $cor) {
     $pre = isset($cor[$section][$field]['new']) ? (string)$cor[$section][$field]['new'] : '';
@@ -359,6 +362,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
 <script src="assets/vkyc.js"></script>
 <script>
   var ROOM = <?= json_encode($room) ?>, micOn=true, camOn=true, recording=false, recT=null, recSec=0, capN=0, ended=false;
+  var REC_LIMIT_SEC = <?= (int)$VK_REC_LIMIT_MIN ?> * 60;   /* auto-stop & save recording at this limit */
   function api(url,data){ var fd=new FormData(); fd.append('room',ROOM); Object.keys(data||{}).forEach(k=>fd.append(k,data[k])); return fetch(url,{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()); }
   function setStat(el,cls,tx){ el.className='stat '+cls; el.querySelector('.tx').textContent=tx; }
   var connStat=document.getElementById('connStat'), recStat=document.getElementById('recStat');
@@ -403,7 +407,9 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     var b=document.getElementById('recBtn');
     if(ctrl.startRecording()){ recording=true; recSec=0; b.classList.add('recording'); b.innerHTML="<i class='bx bx-stop'></i> Stop";
       document.getElementById('recPill').classList.add('on'); setStat(recStat,'err','● Recording 0:00');
-      recT=setInterval(function(){ recSec++; document.getElementById('recTime').textContent=fmtT(recSec); recStat.querySelector('.tx').textContent='● Recording '+fmtT(recSec); },1000);
+      recT=setInterval(function(){ recSec++; document.getElementById('recTime').textContent=fmtT(recSec); recStat.querySelector('.tx').textContent='● Recording '+fmtT(recSec);
+        if(REC_LIMIT_SEC && recSec>=REC_LIMIT_SEC){ flashStat(recStat,'warn','Recording limit reached — saving'); stopRecording(); }
+      },1000);
       return true;
     }
     return false;
@@ -416,18 +422,21 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     document.getElementById('recPill').classList.remove('on'); setStat(recStat,'busy','Saving recording…');
     ctrl.stopRecording().then(function(blob){
       b.disabled=false; b.innerHTML="<i class='bx bx-circle'></i> Record";
-      if(!blob){ setStat(recStat,'err','Recording failed'); return; }
+      if(!blob){ setStat(recStat,'err','Recording failed'); if(ended) vkEndDone(false,'No recording was captured'); return; }
       pendingRecBlob=blob; uploadRec();
     });
   }
   function recFailUI(msg){
-    window.vkRecBusy=false;
+    window.vkRecBusy=false; recInFlight=false;
     setStat(recStat,'err',msg+' — click to retry'); recStat.style.cursor='pointer'; recStat.title='Recording kept — click to retry upload';
     recStat.onclick=function(){ if(pendingRecBlob) uploadRec(); };
   }
   var REC_CHUNK = 512*1024;   /* 512KB chunks → safely under proxy body limits (no 502) */
+  var recInFlight=false;      /* hard guard: never run two uploads of the same recording at once */
   function uploadRec(){
     if(!pendingRecBlob) return;
+    if(recInFlight) return;    /* an upload is already running — ignore the duplicate trigger */
+    recInFlight=true;
     window.vkRecBusy=true;
     var blob=pendingRecBlob, mb=(blob.size/1048576).toFixed(1);
     var total=Math.max(1, Math.ceil(blob.size/REC_CHUNK)), idx=0;
@@ -438,9 +447,10 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       setStat(recStat,'busy','Saved locally — syncing to cloud…');
       if(ended) vkEndProg(82,'Uploading to cloud…','localdone');
       fetch('reupload.php?room='+encodeURIComponent(ROOM),{credentials:'same-origin'}).then(r=>r.json()).then(function(j){
+        recInFlight=false;
         if(j&&j.ok&&j.recording){ setStat(recStat,'ok','Recording saved ✓ (cloud) — returning…'); if(ended) vkEndDone(true,'Recording saved to cloud ✓'); }
         else { setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); if(ended) vkEndDone(false,'Saved locally ✓ — cloud upload failed (will sync later)'); }
-      }).catch(function(){ setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); if(ended) vkEndDone(false,'Saved locally ✓ — cloud upload failed (will sync later)'); });
+      }).catch(function(){ recInFlight=false; setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); if(ended) vkEndDone(false,'Saved locally ✓ — cloud upload failed (will sync later)'); });
     }
     function sendChunk(){
       var start=idx*REC_CHUNK, end=Math.min(start+REC_CHUNK, blob.size);
@@ -462,7 +472,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   document.getElementById('chatBtn').onclick=function(){ document.getElementById('vchat').classList.toggle('show'); };
   document.getElementById('micBtn').onclick=function(){ micOn=!micOn; ctrl.toggleMic(micOn); this.classList.toggle('off',!micOn); this.innerHTML=micOn?"<i class='bx bxs-microphone'></i>":"<i class='bx bxs-microphone-off'></i>"; };
   document.getElementById('camBtn').onclick=function(){ camOn=!camOn; ctrl.toggleCam(camOn); this.classList.toggle('off',!camOn); this.innerHTML=camOn?"<i class='bx bxs-video'></i>":"<i class='bx bxs-video-off'></i>"; };
-  document.getElementById('endBtn').onclick=function(){ if(recording) stopRecording(); api('status.php',{action:'end'}).catch(function(){}); ctrl.hangup(); onEnded(); };
+  document.getElementById('endBtn').onclick=function(){ api('status.php',{action:'end'}).catch(function(){}); onEnded(); };
   /* ---- end-of-call modal (progress: local → cloud) ---- */
   function _e(id){ return document.getElementById(id); }
   var vkeRedir=false;
@@ -483,7 +493,8 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
 
   function onEnded(reason){ if(ended) return; ended=true; window.vkLive=false;
     var wasRec = recording;
-    if(recording) stopRecording();
+    if(recording) stopRecording();   /* capture the blob BEFORE tearing down the call */
+    try{ ctrl.hangup(); }catch(e){}  /* now safe to close the peer/media (recorder already stopping) */
     var txt = (reason==='declined') ? 'Merchant declined the call' : 'Call ended';
     document.getElementById('recPill').classList.remove('on'); document.getElementById('state').textContent=txt;
     document.getElementById('dot').classList.remove('live'); setStat(connStat,'err',txt);
@@ -508,7 +519,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     api('status.php',{action:'decide',decision:d,note:note,checklist:JSON.stringify(buildChecklist())}).then(function(j){
       if(j.ok){ m.className='decMsg ok'; m.textContent='KYC '+j.kyc+' — Video KYC locked.'; document.getElementById('kycVal').textContent=j.kyc; if(typeof refreshLock==='function') refreshLock();
         window.vkVerdict=j.kyc;
-        if(!ended){ if(recording) stopRecording(); try{ctrl.hangup();}catch(e){} onEnded('decided'); } }
+        if(!ended){ onEnded('decided'); } }
       else { m.className='decMsg err'; m.textContent=j.message||'Failed'; }
     });
   }

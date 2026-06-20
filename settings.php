@@ -86,6 +86,7 @@ $DEFAULTS = [
     'vkyc_recording_enabled' => 'on',   // allow recording the call
     'vkyc_capture_enabled'   => 'on',   // allow screenshot capture
     'vkyc_pdf_enabled'       => 'on',   // allow downloading the PDF report
+    'vkyc_rec_limit_min'     => '10',   // auto-stop & save recording after N minutes
 
     // Channel partner — sub-merchant view controls (merchants/dashboard.php panel)
     'cp_view_submerchants' => 'on',   // master: show "View Sub-merchants" button
@@ -1298,6 +1299,13 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                                     <div class="hint">When ON, the agent can record the call (video + audio) and it is uploaded to secure storage. OFF hides the Record button and blocks recording uploads.</div>
                                 </div>
                                 <label class="st-switch"><input type="checkbox" name="vkyc_recording_enabled" <?= isOn($current['vkyc_recording_enabled']) ? 'checked' : '' ?>><span class="slider"></span></label>
+                            </div>
+                            <div class="st-row">
+                                <div>
+                                    <div class="lbl">Recording Time Limit</div>
+                                    <div class="hint">Recording auto-stops &amp; saves after this many minutes (keeps file size in check). Default 10.</div>
+                                </div>
+                                <input type="number" min="1" max="60" class="st-input small" name="vkyc_rec_limit_min" value="<?= htmlspecialchars($current['vkyc_rec_limit_min'] ?? '10') ?>"> <span style="font-size:11.5px;color:#64748b;margin-left:6px;">mins</span>
                             </div>
                             <div class="st-row">
                                 <div>

@@ -166,13 +166,20 @@
     }
     function stopRecording() {
       return new Promise(resolve => {
-        if (!recorder) return resolve(null);
-        recorder.onstop = () => {
+        if (!recorder) {
+          /* recorder already torn down (e.g. cleanup) — salvage whatever was buffered */
+          if (recChunks && recChunks.length) { const b = new Blob(recChunks, { type: 'video/webm' }); return resolve(b); }
+          return resolve(null);
+        }
+        var done = false;
+        var finish = () => { if (done) return; done = true;
           const blob = new Blob(recChunks, { type: 'video/webm' });
-          recorder = null; if (audioCtx) { audioCtx.close(); audioCtx = null; }
+          recorder = null; if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
           resolve(blob);
         };
-        recorder.stop();
+        recorder.onstop = finish;
+        if (recorder.state === 'inactive') { finish(); return; }   /* already stopped → build now */
+        try { recorder.stop(); } catch (e) { finish(); }            /* never reject — always return a blob */
       });
     }
 
