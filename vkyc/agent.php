@@ -30,6 +30,27 @@ function ev($v){ return htmlspecialchars((string)$v, ENT_QUOTES); }
 $VK     = vkyc_fetch_application($mysqli, $appId);
 $VKDOCS = vkyc_fetch_documents($mysqli, $appId);
 $VKCOR  = vkyc_get_corrections($mysqli, $appId);
+
+/* reference photos for auto face-match → embedded as data URIs (same-origin, no CORS).
+   sig1 = photograph (fallback Aadhaar), sig2 = signatory-2 photo (fallback Aadhaar). */
+function vk_docurl_by(array $docs, string $key) { foreach ($docs as $d) { if (($d['key'] ?? '') === $key) return (string)$d['url']; } return ''; }
+function vk_face_datauri(string $url): string {
+    if ($url === '') return '';
+    $ext = strtolower(pathinfo(parse_url($url, PHP_URL_PATH) ?: $url, PATHINFO_EXTENSION));
+    if (!in_array($ext, ['jpg','jpeg','png'])) return '';   /* face-api needs an image, not PDF */
+    $bin = false;
+    if (stripos($url, 'http') === 0) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_FOLLOWLOCATION=>true, CURLOPT_SSL_VERIFYPEER=>false, CURLOPT_TIMEOUT=>15, CURLOPT_USERAGENT=>'Mozilla/5.0']);
+        $r = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+        if ($code == 200 && $r) $bin = $r;
+    } else { $fp = __DIR__ . '/../' . ltrim($url, '/'); if (is_file($fp)) $bin = @file_get_contents($fp); }
+    if ($bin === false || $bin === '') return '';
+    $mime = ($ext === 'png') ? 'image/png' : 'image/jpeg';
+    return 'data:' . $mime . ';base64,' . base64_encode($bin);
+}
+$faceRef1 = vk_face_datauri(vk_docurl_by($VKDOCS, 'photograph')); if ($faceRef1 === '') $faceRef1 = vk_face_datauri(vk_docurl_by($VKDOCS, 'aadhaarfile'));
+$faceRef2 = vk_face_datauri(vk_docurl_by($VKDOCS, 'signatoryphotoadnfile')); if ($faceRef2 === '') $faceRef2 = vk_face_datauri(vk_docurl_by($VKDOCS, 'aadhaaradnfile'));
 /* editable correction field (DB value + input for the correct value) */
 function vkcf($section, $field, $label, $dbVal, $cor) {
     $pre = isset($cor[$section][$field]['new']) ? (string)$cor[$section][$field]['new'] : '';
@@ -44,6 +65,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video KYC — Agent</title>
 <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;background:#070c16;color:#e7ecf3;height:100vh;overflow:hidden;}
   .wrap{display:grid;grid-template-columns:1fr 372px;height:100vh;}
@@ -87,6 +109,17 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   .cap-tile .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;}
   .cap-tile .ov.busy{background:rgba(2,6,23,.55);color:#fff;} .cap-tile .ov.ok{background:rgba(22,163,74,.0);color:#22c55e;top:auto;bottom:4px;right:4px;inset:auto;} .cap-tile .ov.err{background:rgba(220,38,38,.4);color:#fff;}
   .caps-empty{grid-column:1/-1;color:#64748b;font-size:12px;padding:8px 0;}
+  /* face-match card */
+  .vk-face{background:#0a1322;border:1px solid #1f3357;border-radius:12px;padding:11px 12px;margin:6px 0;}
+  .vk-face-top{display:flex;gap:10px;align-items:center;}
+  .vk-face-ic{width:34px;height:34px;flex:0 0 auto;border-radius:9px;background:#1e293b;color:#94a3b8;display:grid;place-items:center;font-size:19px;}
+  .vk-face.ok .vk-face-ic{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;} .vk-face.no .vk-face-ic{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;} .vk-face.busy .vk-face-ic{background:#1e3a5f;color:#5eead4;}
+  .vk-face-t{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#7e8aa0;}
+  .vk-face-v{font-size:12.5px;font-weight:700;margin-top:2px;color:#e7ecf3;}
+  .vk-face.ok .vk-face-v{color:#4ade80;} .vk-face.no .vk-face-v{color:#fca5a5;}
+  .vk-face-imgs{display:flex;gap:8px;margin-top:10px;}
+  .vk-fi{flex:1;text-align:center;} .vk-fi img{width:100%;height:84px;object-fit:cover;border-radius:8px;border:1px solid #233351;background:#111;}
+  .vk-fi span{display:block;font-size:9.5px;color:#7e8aa0;font-weight:700;margin-top:3px;}
   /* merchant join-location card */
   .vk-loc{display:flex;gap:10px;align-items:flex-start;background:#0a1322;border:1px solid #1f3357;border-radius:12px;padding:11px 12px;margin:4px 0 6px;}
   .vk-loc-ic{width:32px;height:32px;flex:0 0 auto;border-radius:9px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;display:grid;place-items:center;font-size:17px;}
@@ -170,6 +203,8 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
 
       <h3 class="sec"><i class='bx bx-images'></i> Captures <span id="capCount" style="color:#5eead4;font-weight:700;"></span></h3>
       <div class="caps" id="caps"><div class="caps-empty">No screenshots yet — click <b>Capture</b> during the call.</div></div>
+
+      <div class="vk-face" id="vkFaceCard"><div class="vk-face-top"><div class="vk-face-ic" id="vkFaceIc"><i class='bx bx-face'></i></div><div class="vk-face-b"><div class="vk-face-t">Face match</div><div class="vk-face-v" id="vkFaceV">Loading face model…</div></div></div><div class="vk-face-imgs" id="vkFaceImgs" style="display:none;"></div></div>
 
       <h3 class="sec"><i class='bx bx-id-card'></i> Merchant &amp; Application</h3>
       <div class="kv"><span class="k">Application</span><span class="v">#<?= ev($appId) ?></span></div>
@@ -375,7 +410,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     if(d==='reject' && !note){ m.className='decMsg err'; m.textContent='Add a reason to reject.'; return; }
     if(d==='approve' && !gv('ckDocName')){ m.className='decMsg err'; m.textContent='Fill the name shown on the ID first.'; return; }
     api('status.php',{action:'decide',decision:d,note:note,checklist:JSON.stringify(buildChecklist())}).then(function(j){
-      if(j.ok){ m.className='decMsg ok'; m.textContent='KYC '+j.kyc+'. Saved + audit-logged.'; document.getElementById('kycVal').textContent=j.kyc; }
+      if(j.ok){ m.className='decMsg ok'; m.textContent='KYC '+j.kyc+' — Video KYC locked.'; document.getElementById('kycVal').textContent=j.kyc; if(typeof refreshLock==='function') refreshLock(); }
       else { m.className='decMsg err'; m.textContent=j.message||'Failed'; }
     });
   }
@@ -459,6 +494,62 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
 
   /* ---- provided documents: image → lightbox, pdf/file → new tab ---- */
   document.querySelectorAll('#vkDocs .vk-doc').forEach(function(el){ el.onclick=function(){ var u=this.dataset.u; if(this.dataset.t==='image'){ var L=document.getElementById('lb'); L.querySelector('img').src=u; L.classList.add('show'); } else { window.open(u,'_blank','noopener'); } }; });
+  /* ---- auto face match (face-api.js, browser, free): live merchant face vs signatory photos ---- */
+  (function(){
+    var FR1=<?= json_encode($faceRef1) ?>, FR2=<?= json_encode($faceRef2) ?>;
+    var card=document.getElementById('vkFaceCard'), v=document.getElementById('vkFaceV');
+    function setFace(cls,txt){ if(card) card.className='vk-face'+(cls?(' '+cls):''); if(v) v.textContent=txt; }
+    if(typeof faceapi==='undefined'){ setFace('','Face model unavailable'); return; }
+    if(!FR1 && !FR2){ setFace('','No signatory photo to match'); return; }
+    var MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
+    var ref1=null, ref2=null, ready=false, timer=null;
+    function descFromURI(uri){ return new Promise(function(res){
+      if(!uri) return res(null);
+      var img=new Image();
+      img.onload=function(){ faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor().then(function(d){ res(d?d.descriptor:null); }).catch(function(){ res(null); }); };
+      img.onerror=function(){ res(null); };
+      img.src=uri;
+    }); }
+    setFace('busy','Loading face model…');
+    Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(MODEL),
+      faceapi.nets.faceLandmark68Net.loadFromUri(MODEL),
+      faceapi.nets.faceRecognitionNet.loadFromUri(MODEL)
+    ]).then(function(){ return Promise.all([descFromURI(FR1), descFromURI(FR2)]); })
+      .then(function(refs){
+        ref1=refs[0]; ref2=refs[1];
+        if(!ref1 && !ref2){ setFace('','No face found in signatory photo'); return; }
+        ready=true; setFace('busy','Waiting for live face…');
+        timer=setInterval(runMatch, 3500);
+      }).catch(function(){ setFace('','Face model load failed'); });
+
+    function pctOf(dist){ var p=Math.round((1-dist/0.6)*100); return Math.max(0,Math.min(100,p)); }
+    var imgsEl=document.getElementById('vkFaceImgs');
+    function showImgs(who){
+      if(!imgsEl) return; var live=snapRemote(), ref=(who==='sig1'?FR1:FR2);
+      if(!live && !ref){ imgsEl.style.display='none'; return; }
+      var html=''; if(live) html+='<div class="vk-fi"><img src="'+live+'"><span>Live face</span></div>';
+      if(ref) html+='<div class="vk-fi"><img src="'+ref+'"><span>'+(who==='sig1'?'Signatory 1':'Signatory 2')+'</span></div>';
+      imgsEl.innerHTML=html; imgsEl.style.display='flex';
+    }
+    function runMatch(){
+      if(!ready || ended) return;
+      var rv=document.getElementById('remote'); if(!rv || !rv.videoWidth) return;
+      faceapi.detectSingleFace(rv,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor().then(function(d){
+        if(!d){ setFace('busy','No face detected on camera'); return; }
+        var bestDist=99, who='';
+        if(ref1){ var d1=faceapi.euclideanDistance(d.descriptor,ref1); if(d1<bestDist){ bestDist=d1; who='sig1'; } }
+        if(ref2){ var d2=faceapi.euclideanDistance(d.descriptor,ref2); if(d2<bestDist){ bestDist=d2; who='sig2'; } }
+        var p=pctOf(bestDist);
+        if(bestDist<=0.55){ setFace('ok','✓ Matched — '+(who==='sig1'?'Signatory 1':'Signatory 2')+' ('+p+'%)'); showImgs(who); saveFace(who,p); }
+        else { setFace('no','✗ No match ('+p+'%)'); if(imgsEl) imgsEl.style.display='none'; saveFace('none',p); }
+      }).catch(function(){});
+    }
+    var saveT=null, lastKey='';
+    function snapRemote(){ var rv=document.getElementById('remote'); if(!rv||!rv.videoWidth) return ''; var w=Math.min(480,rv.videoWidth), h=Math.round(rv.videoHeight*(w/rv.videoWidth)); var c=document.createElement('canvas'); c.width=w; c.height=h; try{ c.getContext('2d').drawImage(rv,0,0,w,h); return c.toDataURL('image/png'); }catch(e){ return ''; } }
+    function saveFace(sig,score){ var key=sig+':'+score; if(key===lastKey) return; clearTimeout(saveT); saveT=setTimeout(function(){ lastKey=key; var data={sig:sig,score:score}; if(sig==='sig1'||sig==='sig2'){ var img=snapRemote(); if(img) data.live_img=img; } api('save_facematch.php',data).catch(function(){}); },900); }
+  })();
+
   window.addEventListener('beforeunload', function(){ try{ctrl.cleanup();}catch(e){} });
 </script>
 </body></html>

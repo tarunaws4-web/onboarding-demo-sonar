@@ -52,6 +52,18 @@ if ($type === 'capture') {
         if ($encMeta === '') $legacyUrl = (string)($r['recording_path'] ?? '');
         $ctype = 'video/webm'; $fname = 'recording_' . preg_replace('/[^A-Za-z0-9]+/', '', $room) . '.webm';
     }
+} elseif ($type === 'face') {
+    $room = trim((string)($_GET['room'] ?? ''));
+    if ($room === '') { http_response_code(400); exit('bad room'); }
+    if ($st = $mysqli->prepare("SELECT face_live_meta, face_live_key, face_live_local FROM vkyc_sessions WHERE room_id=? LIMIT 1")) {
+        $st->bind_param('s', $room); $st->execute();
+        $r = $st->get_result()->fetch_assoc(); $st->close();
+        if (!$r) { http_response_code(404); exit('not found'); }
+        $encMeta = (string)($r['face_live_meta'] ?? '');
+        $cipherKey = (string)($r['face_live_key'] ?? '');
+        $local = (string)($r['face_live_local'] ?? '');
+        $ctype = 'image/png'; $fname = 'facematch.png';
+    }
 } else {
     http_response_code(400); exit('bad type');
 }

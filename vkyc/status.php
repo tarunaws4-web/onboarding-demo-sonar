@@ -80,8 +80,17 @@ if ($action === 'decide' && $actor['type'] === 'agent') {
     $k = $mysqli->prepare("UPDATE business_applications SET kycverification=? WHERE id=? LIMIT 1");
     $k->bind_param('ss', $kyc, $appId); $k->execute(); $k->close();
 
+    /* a decision = Video KYC done → LOCK the session to the deciding agent
+       (only an admin can reopen / re-do afterwards) */
+    if (!$lk['locked']) {
+        $lblA = (string)($actor['label'] ?? $by); $emA = strtolower((string)$by);
+        if ($ll = $mysqli->prepare("UPDATE vkyc_sessions SET locked_by=?, locked_email=?, locked_at=? WHERE room_id=? LIMIT 1")) {
+            $ll->bind_param('ssss', $lblA, $emA, $now, $room); $ll->execute(); $ll->close();
+        }
+    }
+
     if (function_exists('createAuditLog')) createAuditLog($mysqli, $appId, $by, 'VKYC_DECISION', 'business_applications', 'kycverification', '', $kyc . ($note !== '' ? ' — ' . $note : ''));
-    echo json_encode(['ok' => true, 'status' => 'ended', 'decision' => $decision, 'kyc' => $kyc]); exit;
+    echo json_encode(['ok' => true, 'status' => 'ended', 'decision' => $decision, 'kyc' => $kyc, 'locked' => true]); exit;
 }
 
 echo json_encode(['ok' => false, 'message' => 'unknown action']);

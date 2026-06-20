@@ -4150,6 +4150,12 @@ document.addEventListener('click', function(e){
   .vkr-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;height:70%;color:#94a3b8;font-size:13px;text-align:center;padding:30px;} .vkr-empty i{font-size:38px;}
   #vkrLb{position:fixed;inset:0;z-index:22000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;backdrop-filter:blur(6px);} #vkrLb.show{display:flex;} #vkrLb img{max-width:94vw;max-height:94vh;border-radius:12px;}
   /* --- VKYC report enhancements --- */
+  .vkr-face{border:1px solid #eef2f7;border-radius:13px;padding:11px;margin:4px 0 2px;background:#fff;}
+  .vkr-face.ok{border-color:#bbf7d0;background:#f0fdf6;} .vkr-face.no{border-color:#fecaca;background:#fef5f5;}
+  .vkr-face-imgs{display:flex;gap:10px;}
+  .vkr-face-i{flex:1;text-align:center;} .vkr-face-i img{width:100%;height:120px;object-fit:cover;border-radius:10px;border:1px solid #e2e8f0;cursor:zoom-in;background:#f1f5f9;}
+  .vkr-face-i span{display:block;font-size:10.5px;color:#64748b;font-weight:700;margin-top:4px;}
+  .vkr-face-r{margin-top:9px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px;} .vkr-face.ok .vkr-face-r{color:#15803d;} .vkr-face.no .vkr-face-r{color:#b91c1c;} .vkr-face-r i{font-size:17px;}
   .vkr-loc{display:flex;gap:11px;align-items:flex-start;background:linear-gradient(135deg,#eef4ff,#f5f8ff);border:1px solid #dbe6fb;border-radius:14px;padding:12px 14px;margin-bottom:14px;}
   .vkr-loc-ic{width:34px;height:34px;flex:0 0 auto;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;display:grid;place-items:center;font-size:18px;}
   .vkr-loc-t{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#64748b;}
@@ -4281,6 +4287,28 @@ document.addEventListener('click', function(e){
           +'</div></div>';
       }
 
+      /* ===== Auto face match (top, always visible for a session) ===== */
+      if(d.has){
+        var fc=d.face||{};
+        var fSig=fc.sig||'';
+        var fmOk=(fSig==='sig1'||fSig==='sig2');
+        var sigName=(fSig==='sig1'?'Signatory 1':(fSig==='sig2'?'Signatory 2':''));
+        h+='<div class="vkr-sec">Auto face match</div>';
+        if(!fSig){
+          h+='<div class="vkr-face"><div class="vkr-face-r" style="color:#94a3b8"><i class="bx bx-info-circle"></i> Not recorded — face-match didn\'t run (no signatory photo, model unavailable, or no face captured).</div></div>';
+        } else {
+          var fLbl=fmOk?('Matched — '+sigName+(fc.score?(' · '+fc.score+'%'):'')):('No match'+(fc.score?(' · '+fc.score+'%'):''));
+          h+='<div class="vkr-face '+(fmOk?'ok':'no')+'">';
+          if(fc.live_url||fc.ref_url){
+            h+='<div class="vkr-face-imgs">';
+            if(fc.live_url) h+='<div class="vkr-face-i"><img src="vkyc/'+esc(fc.live_url)+'" data-u="vkyc/'+esc(fc.live_url)+'" onerror="this.closest(\'.vkr-face-i\').style.display=\'none\'"><span>Live face</span></div>';
+            if(fc.ref_url) h+='<div class="vkr-face-i"><img src="'+esc(fc.ref_url)+'" data-u="'+esc(fc.ref_url)+'" onerror="this.closest(\'.vkr-face-i\').style.display=\'none\'"><span>'+esc(sigName||'Signatory')+' photo</span></div>';
+            h+='</div>';
+          }
+          h+='<div class="vkr-face-r">'+(fmOk?'<i class="bx bxs-check-circle"></i> ':'<i class="bx bxs-x-circle"></i> ')+esc(fLbl)+'</div></div>';
+        }
+      }
+
       /* recording + reupload */
       if(d.has){
         var liveNow=(d.status==='live'||d.status==='ringing');
@@ -4375,6 +4403,7 @@ document.addEventListener('click', function(e){
       body.querySelectorAll('.vkr-shots .s').forEach(function(s){ s.onclick=function(){ lb.querySelector('img').src=this.dataset.u; lb.classList.add('show'); }; });
       /* documents → image lightbox or open in new tab */
       body.querySelectorAll('.vkr-doc').forEach(function(el){ el.onclick=function(){ var u=this.dataset.u; if(this.dataset.t==='image'){ lb.querySelector('img').src=u; lb.classList.add('show'); } else { window.open(u,'_blank','noopener'); } }; });
+      body.querySelectorAll('.vkr-face-i img').forEach(function(im){ im.onclick=function(){ lb.querySelector('img').src=this.dataset.u; lb.classList.add('show'); }; });
       /* conversation */
       var cb=document.getElementById('vkrChatBtn'); if(cb) cb.onclick=function(){ openChat(d.room); };
 

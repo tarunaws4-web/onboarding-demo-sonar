@@ -124,6 +124,12 @@ if (!defined('VKYC_VLIB')) {
             "ADD COLUMN merchant_lng  VARCHAR(32) NULL",
             "ADD COLUMN merchant_addr TEXT NULL",
             "ADD COLUMN merchant_loc_at DATETIME NULL",
+            "ADD COLUMN face_sig   VARCHAR(10) NULL",
+            "ADD COLUMN face_score VARCHAR(10) NULL",
+            "ADD COLUMN face_at    DATETIME NULL",
+            "ADD COLUMN face_live_meta  TEXT NULL",
+            "ADD COLUMN face_live_key   TEXT NULL",
+            "ADD COLUMN face_live_local TEXT NULL",
             /* recording: encryption meta + S3 key + retained local path (for re-upload) */
             "ADD COLUMN rec_enc_meta TEXT NULL",
             "ADD COLUMN rec_s3_key   TEXT NULL",

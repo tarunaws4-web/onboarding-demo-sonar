@@ -91,6 +91,19 @@ echo json_encode([
     'app'         => $appData,
     'documents'   => $documents,
     'corrections' => $corrections,
+    'face'        => (function () use ($sess, $documents, $room) {
+        $fs = (string)($sess['face_sig'] ?? '');
+        $refUrl = '';
+        $order = $fs === 'sig1' ? ['photograph','aadhaarfile'] : ($fs === 'sig2' ? ['signatoryphotoadnfile','aadhaaradnfile'] : []);
+        foreach ($order as $k) { foreach ($documents as $dd) { if (($dd['key'] ?? '') === $k) { $refUrl = (string)$dd['url']; break 2; } } }
+        return [
+            'sig'      => $fs,
+            'score'    => (string)($sess['face_score'] ?? ''),
+            'at'       => (string)($sess['face_at'] ?? ''),
+            'ref_url'  => $refUrl,
+            'live_url' => !empty($sess['face_live_meta']) ? ('media.php?type=face&room=' . urlencode($room)) : '',
+        ];
+    })(),
     'mloc'        => [
         'lat'  => (string)($sess['merchant_lat'] ?? ''),
         'lng'  => (string)($sess['merchant_lng'] ?? ''),

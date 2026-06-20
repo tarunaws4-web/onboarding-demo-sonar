@@ -231,6 +231,13 @@ if ($__mlat !== '' && $__mlng !== '') {
 
 /* ---- checklist ---- */
 $pdf->sectionTitle('Verification checklist');
+$__fsig = (string)($sess['face_sig'] ?? ''); $__fsc = (string)($sess['face_score'] ?? '');
+if ($__fsig !== '') {
+    $fv = ($__fsig === 'sig1' || $__fsig === 'sig2')
+        ? ('Matched - ' . ($__fsig === 'sig1' ? 'Signatory 1' : 'Signatory 2') . ($__fsc !== '' ? ' (' . $__fsc . '%)' : ''))
+        : ('No match' . ($__fsc !== '' ? ' (' . $__fsc . '%)' : ''));
+    $pdf->kv('Auto face match', $fv);
+}
 $cl = $checklist;
 $pdf->kv('Document shown', ($cl['doc_type'] ?? '') !== '' ? $cl['doc_type'] : 'Not selected');
 $pdf->kv('Name on ID (as seen)', ($cl['doc_name'] ?? '') !== '' ? $cl['doc_name'] : 'Not entered');
