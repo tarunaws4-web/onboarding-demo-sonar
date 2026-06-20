@@ -611,20 +611,44 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     if(typeof faceapi==='undefined'){ setFace('','Face model unavailable'); return; }
     if(!FR1 && !FR2){ setFace('','No signatory photo to match'); return; }
     var MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
-    var ref1=null, ref2=null, ready=false, timer=null;
+    var ref1=null, ref2=null, ready=false, timer=null, hasSsd=false;
+    /* robust detector: SSD-MobileNet first (great recall on ID/passport photos),
+       then TinyFaceDetector at several sizes/low threshold; finally pick the LARGEST face. */
+    function detectDesc(input){ return new Promise(function(res){
+      var tries=[];
+      if(hasSsd) tries.push(function(){ return faceapi.detectSingleFace(input,new faceapi.SsdMobilenetv1Options({minConfidence:0.2})); });
+      tries.push(function(){ return faceapi.detectSingleFace(input,new faceapi.TinyFaceDetectorOptions({inputSize:512,scoreThreshold:0.2})); });
+      tries.push(function(){ return faceapi.detectSingleFace(input,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.15})); });
+      (function step(i){
+        if(i>=tries.length){
+          /* last resort: all faces (any detector we have) → biggest box */
+          var opt=hasSsd?new faceapi.SsdMobilenetv1Options({minConfidence:0.15}):new faceapi.TinyFaceDetectorOptions({inputSize:608,scoreThreshold:0.1});
+          faceapi.detectAllFaces(input,opt).withFaceLandmarks().withFaceDescriptors().then(function(arr){
+            if(!arr||!arr.length) return res(null);
+            arr.sort(function(a,b){ return (b.detection.box.area)-(a.detection.box.area); });
+            res(arr[0].descriptor);
+          }).catch(function(){ res(null); });
+          return;
+        }
+        tries[i]().withFaceLandmarks().withFaceDescriptor().then(function(d){ if(d) return res(d.descriptor); step(i+1); }).catch(function(){ step(i+1); });
+      })(0);
+    }); }
     function descFromURI(uri){ return new Promise(function(res){
       if(!uri) return res(null);
       var img=new Image();
-      img.onload=function(){ faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor().then(function(d){ res(d?d.descriptor:null); }).catch(function(){ res(null); }); };
+      img.onload=function(){ detectDesc(img).then(res); };
       img.onerror=function(){ res(null); };
       img.src=uri;
     }); }
     setFace('busy','Loading face model…');
+    /* tiny detector + landmarks + recognition are required; SSD is best-effort (bigger download) */
     Promise.all([
       faceapi.nets.tinyFaceDetector.loadFromUri(MODEL),
       faceapi.nets.faceLandmark68Net.loadFromUri(MODEL),
       faceapi.nets.faceRecognitionNet.loadFromUri(MODEL)
-    ]).then(function(){ return Promise.all([descFromURI(FR1), descFromURI(FR2)]); })
+    ]).then(function(){
+      return faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL).then(function(){ hasSsd=true; }).catch(function(){ hasSsd=false; });
+    }).then(function(){ return Promise.all([descFromURI(FR1), descFromURI(FR2)]); })
       .then(function(refs){
         ref1=refs[0]; ref2=refs[1];
         if(!ref1 && !ref2){ setFace('','No face found in signatory photo'); return; }
@@ -644,11 +668,11 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     function runMatch(){
       if(!ready || ended) return;
       var rv=document.getElementById('remote'); if(!rv || !rv.videoWidth) return;
-      faceapi.detectSingleFace(rv,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor().then(function(d){
-        if(!d){ setFace('busy','No face detected on camera'); return; }
+      detectDesc(rv).then(function(desc){
+        if(!desc){ setFace('busy','No face detected on camera'); return; }
         var bestDist=99, who='';
-        if(ref1){ var d1=faceapi.euclideanDistance(d.descriptor,ref1); if(d1<bestDist){ bestDist=d1; who='sig1'; } }
-        if(ref2){ var d2=faceapi.euclideanDistance(d.descriptor,ref2); if(d2<bestDist){ bestDist=d2; who='sig2'; } }
+        if(ref1){ var d1=faceapi.euclideanDistance(desc,ref1); if(d1<bestDist){ bestDist=d1; who='sig1'; } }
+        if(ref2){ var d2=faceapi.euclideanDistance(desc,ref2); if(d2<bestDist){ bestDist=d2; who='sig2'; } }
         var p=pctOf(bestDist);
         if(bestDist<=0.55){ setFace('ok','✓ Matched — '+(who==='sig1'?'Signatory 1':'Signatory 2')+' ('+p+'%)'); showImgs(who); saveFace(who,p); }
         else { setFace('no','✗ No match ('+p+'%)'); if(imgsEl) imgsEl.style.display='none'; saveFace('none',p); }
@@ -749,13 +773,30 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     document.querySelectorAll('.vk-ocr-btns button').forEach(function(b){ b.onclick=function(){ runOcr(this.dataset.ocr); }; });
   })();
 
+  /* fire-once end signal: marks the session 'ended' + tells the merchant to hang up (bye).
+     Uses sendBeacon so it still goes out as the tab is closing. */
+  var vkEndBeaconSent=false;
+  function vkSendEndBeacon(){
+    if(vkEndBeaconSent) return; vkEndBeaconSent=true;
+    try{
+      var fd=new FormData(); fd.append('room',ROOM); fd.append('action','end');
+      if(navigator.sendBeacon){ navigator.sendBeacon('status.php', fd); }
+      else { fetch('status.php',{method:'POST',body:fd,credentials:'same-origin',keepalive:true}).catch(function(){}); }
+    }catch(e){}
+  }
+
+  /* Step 1 — warn before leaving while a VKYC is in progress (waiting OR live OR uploading). */
   window.addEventListener('beforeunload', function(e){
-    if(!window.vkAllowLeave && (window.vkLive || recording || window.vkRecBusy || pendingRecBlob)){
+    if(!window.vkAllowLeave && !ended){
       e.preventDefault();
       e.returnValue = (window.vkRecBusy||pendingRecBlob) ? 'Recording is still uploading. If you leave now the video may be lost.'
-                                                         : 'Video KYC call is live. Leaving will disconnect the call.';
+                                                         : 'Video KYC is in progress. Leaving will end the call.';
       return e.returnValue;
     }
+  });
+  /* Step 2 — if the agent actually leaves (confirmed), end the VKYC: status=ended + bye to merchant. */
+  window.addEventListener('pagehide', function(){
+    if(!window.vkAllowLeave && !ended){ vkSendEndBeacon(); }
     try{ctrl.cleanup();}catch(e2){}
   });
 </script>
