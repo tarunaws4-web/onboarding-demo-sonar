@@ -83,6 +83,21 @@ function vk_capture_locals(mysqli $mysqli, string $room): array {
     }
     return $out;
 }
+/* decrypt the saved live face-match snapshot → local temp PNG */
+function vk_facelive_local(mysqli $mysqli, array $sess): ?string {
+    $meta = (string)($sess['face_live_meta'] ?? '');
+    if ($meta === '') return null;
+    $s3 = null; $bucket = null;
+    try { require __DIR__ . '/../auth/aws_config.php'; } catch (\Throwable $e) {}
+    $cipher = null; $key = (string)($sess['face_live_key'] ?? ''); $local = (string)($sess['face_live_local'] ?? '');
+    if ($key !== '' && isset($s3, $bucket)) { try { $r = $s3->getObject(['Bucket' => $bucket, 'Key' => $key]); $cipher = (string)$r['Body']; } catch (\Throwable $e) {} }
+    if ($cipher === null && $local !== '' && is_file($local)) { $cipher = (string)@file_get_contents($local); }
+    if ($cipher === null || $cipher === '') return null;
+    $bin = vkyc_blob_decrypt($cipher, $meta);
+    if ($bin === null || strlen($bin) < 100) return null;
+    $tmp = sys_get_temp_dir() . '/vkface_' . md5($key . $local) . '.png';
+    file_put_contents($tmp, $bin); return $tmp;
+}
 function dtf($t){ return $t ? date('d M Y, h:i A', strtotime((string)$t)) : '-'; }
 function durf($s){ if($s===null||$s==='') return '-'; $s=(int)$s; $m=intdiv($s,60); return ($m?$m.'m ':'').($s%60).'s'; }
 
@@ -230,14 +245,38 @@ if ($__mlat !== '' && $__mlng !== '') {
 }
 
 /* ---- checklist ---- */
-$pdf->sectionTitle('Verification checklist');
+/* ---- Auto face match (result + live face vs matched signatory photo) ---- */
 $__fsig = (string)($sess['face_sig'] ?? ''); $__fsc = (string)($sess['face_score'] ?? '');
 if ($__fsig !== '') {
+    $pdf->sectionTitle('Auto face match');
     $fv = ($__fsig === 'sig1' || $__fsig === 'sig2')
-        ? ('Matched - ' . ($__fsig === 'sig1' ? 'Signatory 1' : 'Signatory 2') . ($__fsc !== '' ? ' (' . $__fsc . '%)' : ''))
-        : ('No match' . ($__fsc !== '' ? ' (' . $__fsc . '%)' : ''));
-    $pdf->kv('Auto face match', $fv);
+        ? ('MATCHED  -  ' . ($__fsig === 'sig1' ? 'Signatory 1' : 'Signatory 2') . ($__fsc !== '' ? '   (' . $__fsc . '%)' : ''))
+        : ('NO MATCH' . ($__fsc !== '' ? '   (' . $__fsc . '%)' : ''));
+    $pdf->SetX(14); $pdf->SetFont('Helvetica', 'B', 10);
+    if ($__fsig === 'sig1' || $__fsig === 'sig2') $pdf->SetTextColor(21,128,61); else $pdf->SetTextColor(185,28,28);
+    $pdf->Cell(0, 6, $pdf->c($fv), 0, 1, 'L'); $pdf->SetTextColor(0); $pdf->Ln(1.5);
+
+    $liveImg = vk_facelive_local($mysqli, $sess);
+    $refKeys = ($__fsig === 'sig1') ? ['photograph','aadhaarfile'] : (($__fsig === 'sig2') ? ['signatoryphotoadnfile','aadhaaradnfile'] : []);
+    $refImg = null; foreach ($refKeys as $rk) { $ri = vk_fetch_img(vk_doc_url($DOC, $rk)); if ($ri) { $refImg = $ri; break; } }
+
+    $pairs = [];
+    if ($liveImg) $pairs[] = ['img' => $liveImg, 'label' => 'Live face (on call)'];
+    if ($refImg)  $pairs[] = ['img' => $refImg, 'label' => ($__fsig === 'sig1' ? 'Signatory 1 photo' : 'Signatory 2 photo')];
+    if ($pairs) {
+        $colW = 50; $maxH = 62; $gap = 10; $y = $pdf->GetY() + 1;
+        if ($y + $maxH + 7 > 286) { $pdf->AddPage(); $y = $pdf->GetY(); }
+        foreach ($pairs as $k => $ph) {
+            list($iw, $ih) = vk_img_fit($ph['img'], $colW, $maxH);
+            $cellX = 14 + $k * ($colW + $gap); $ix = $cellX + ($colW - $iw) / 2;
+            @$pdf->Image($ph['img'], $ix, $y, $iw, $ih); $pdf->SetDrawColor(210); $pdf->Rect($ix, $y, $iw, $ih);
+            $pdf->SetXY($cellX, $y + $maxH + 1); $pdf->SetFont('Helvetica', '', 7); $pdf->SetTextColor(90, 98, 112); $pdf->Cell($colW, 4, $pdf->c($ph['label']), 0, 0, 'C');
+        }
+        $pdf->SetY($y + $maxH + 7);
+    }
 }
+
+$pdf->sectionTitle('Verification checklist');
 $cl = $checklist;
 $pdf->kv('Document shown', ($cl['doc_type'] ?? '') !== '' ? $cl['doc_type'] : 'Not selected');
 $pdf->kv('Name on ID (as seen)', ($cl['doc_name'] ?? '') !== '' ? $cl['doc_name'] : 'Not entered');
