@@ -175,32 +175,32 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   .vchat .m.me{align-self:flex-end;background:#1d4ed8;color:#fff;} .vchat .m.them{align-self:flex-start;background:#1f2a44;color:#e7ecf3;}
   .vchat .in{display:flex;border-top:1px solid #233351;} .vchat .in input{flex:1;background:transparent;border:none;color:#fff;font-size:13px;padding:10px 12px;outline:none;} .vchat .in button{border:none;background:#1d4ed8;color:#fff;padding:0 15px;cursor:pointer;}
   #lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;} #lb.show{display:flex;} #lb img{max-width:94vw;max-height:94vh;border-radius:10px;}
-  /* end-of-call modal */
-  #vkEnd{position:fixed;inset:0;background:rgba(2,6,15,.78);backdrop-filter:blur(8px);z-index:12000;display:none;align-items:center;justify-content:center;padding:20px;}
+  /* end-of-call modal — light / glassy */
+  #vkEnd{position:fixed;inset:0;background:rgba(15,23,42,.28);backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);z-index:12000;display:none;align-items:center;justify-content:center;padding:20px;}
   #vkEnd.show{display:flex;animation:vkeFade .3s ease;}
   @keyframes vkeFade{from{opacity:0}to{opacity:1}}
-  .vke-card{width:420px;max-width:94vw;background:linear-gradient(170deg,#0f1830,#0b1322);border:1px solid #233351;border-radius:22px;padding:30px 26px 24px;text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.6);animation:vkePop .42s cubic-bezier(.2,.8,.25,1);}
-  @keyframes vkePop{0%{transform:scale(.9) translateY(12px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
-  .vke-ic{position:relative;width:78px;height:78px;margin:0 auto 16px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#15803d);display:grid;place-items:center;color:#fff;font-size:42px;box-shadow:0 12px 34px rgba(22,163,74,.4);}
-  .vke-ic.busy{background:linear-gradient(135deg,#0ea5e9,#2563eb);} .vke-ic.err{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 12px 34px rgba(239,68,68,.4);}
+  .vke-card{width:420px;max-width:94vw;background:#ffffff;border:1px solid rgba(15,23,42,.06);border-radius:24px;padding:32px 26px 24px;text-align:center;box-shadow:0 30px 90px rgba(15,23,42,.28);animation:vkePop .42s cubic-bezier(.2,.8,.25,1);}
+  @keyframes vkePop{0%{transform:scale(.92) translateY(12px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+  .vke-ic{position:relative;width:80px;height:80px;margin:0 auto 16px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);display:grid;place-items:center;color:#fff;font-size:44px;box-shadow:0 14px 34px rgba(22,163,74,.35);}
+  .vke-ic.busy{background:linear-gradient(135deg,#38bdf8,#2563eb);box-shadow:0 14px 34px rgba(37,99,235,.32);} .vke-ic.err{background:linear-gradient(135deg,#f87171,#dc2626);box-shadow:0 14px 34px rgba(220,38,38,.32);}
   .vke-ic i{position:relative;z-index:2;animation:vkePopIn .5s .12s both cubic-bezier(.2,.8,.25,1);}
   @keyframes vkePopIn{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
-  .vke-ring{position:absolute;inset:-6px;border-radius:50%;border:3px solid rgba(255,255,255,.5);opacity:0;animation:vkeRing 1.6s ease-out infinite;}
-  @keyframes vkeRing{0%{transform:scale(.8);opacity:.6}100%{transform:scale(1.5);opacity:0}}
-  .vke-ic.busy .vke-ring{animation:vkeSpin 1s linear infinite;border-top-color:#fff;border-right-color:transparent;border-bottom-color:transparent;border-left-color:transparent;opacity:1;}
+  .vke-ring{position:absolute;inset:-7px;border-radius:50%;border:3px solid rgba(37,99,235,.25);opacity:0;animation:vkeRing 1.7s ease-out infinite;}
+  @keyframes vkeRing{0%{transform:scale(.82);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+  .vke-ic.busy .vke-ring{animation:vkeSpin 1s linear infinite;border-color:rgba(37,99,235,.25);border-top-color:#2563eb;opacity:1;}
   @keyframes vkeSpin{to{transform:rotate(360deg)}}
-  .vke-title{font-size:19px;font-weight:800;color:#eef3fb;}
-  .vke-sub{font-size:13px;color:#9fb0c7;margin-top:5px;}
-  .vke-steps{display:flex;gap:10px;justify-content:center;margin:18px 0 12px;}
-  .vke-step{font-size:11.5px;font-weight:700;color:#7e8aa0;display:flex;align-items:center;gap:6px;}
-  .vke-step .vke-dot{width:9px;height:9px;border-radius:50%;background:#33415a;}
-  .vke-step.done{color:#4ade80;} .vke-step.done .vke-dot{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2);}
-  .vke-step.busy{color:#5eb6ff;} .vke-step.busy .vke-dot{background:#2563eb;animation:vkeBlink 1s infinite;}
+  .vke-title{font-size:20px;font-weight:800;color:#0f172a;letter-spacing:-.3px;}
+  .vke-sub{font-size:13px;color:#64748b;margin-top:5px;}
+  .vke-steps{display:flex;gap:14px;justify-content:center;margin:20px 0 12px;}
+  .vke-step{font-size:11.5px;font-weight:700;color:#94a3b8;display:flex;align-items:center;gap:6px;}
+  .vke-step .vke-dot{width:9px;height:9px;border-radius:50%;background:#dbe1ea;}
+  .vke-step.done{color:#15803d;} .vke-step.done .vke-dot{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);}
+  .vke-step.busy{color:#2563eb;} .vke-step.busy .vke-dot{background:#2563eb;animation:vkeBlink 1s infinite;}
   @keyframes vkeBlink{50%{opacity:.3}}
-  .vke-bar{height:8px;border-radius:99px;background:#16233b;overflow:hidden;margin:6px 0 10px;}
-  .vke-bar-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#0ea5e9,#22c55e);transition:width .4s ease;}
-  .vke-status{font-size:12px;color:#9fb0c7;min-height:16px;}
-  .vke-note{margin-top:14px;font-size:11.5px;color:#7e8aa0;font-weight:600;}
+  .vke-bar{height:9px;border-radius:99px;background:#eef1f6;overflow:hidden;margin:6px 0 12px;}
+  .vke-bar-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:width .4s ease;}
+  .vke-status{font-size:12.5px;color:#475569;min-height:16px;font-weight:600;}
+  .vke-note{margin-top:14px;font-size:11.5px;color:#94a3b8;font-weight:600;}
   #shareModal{position:fixed;inset:0;background:rgba(2,6,15,.72);backdrop-filter:blur(5px);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;}
   #shareModal.show{display:flex;}
   .sm-card{width:480px;max-width:94vw;background:#0c1424;border:1px solid #233351;border-radius:16px;padding:20px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6);}
@@ -475,7 +475,10 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     if(ok){ _e('vkeStepCloud').className='vke-step done'; _e('vkeBar').style.width='100%'; _e('vkeIc').className='vke-ic'; _e('vkeIcon').className='bx bx-check'; _e('vkeStatus').style.color='#4ade80'; _e('vkeStatus').textContent=msg||'Recording saved to cloud ✓'; }
     else { _e('vkeStepCloud').className='vke-step'; _e('vkeBar').style.width='100%'; _e('vkeIc').className='vke-ic err'; _e('vkeIcon').className='bx bx-error'; _e('vkeStatus').style.color='#fca5a5'; _e('vkeStatus').textContent=msg||'Cloud upload failed — saved locally (will sync later)'; }
     var n=_e('vkeNote'); if(n) n.textContent='Returning to merchants list…';
-    if(!vkeRedir){ vkeRedir=true; setTimeout(function(){ window.location.href='../merchants-list.php'; }, ok?2200:5000); }
+    if(!vkeRedir){ vkeRedir=true;
+      window.vkAllowLeave=true; window.vkLive=false; window.vkRecBusy=false; try{ pendingRecBlob=null; }catch(e){}   /* let the auto-redirect pass the unload guard */
+      setTimeout(function(){ window.location.href='../merchants-list.php'; }, ok?2200:5000);
+    }
   }
 
   function onEnded(reason){ if(ended) return; ended=true; window.vkLive=false;
@@ -700,7 +703,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       disableBtns(true); out.innerHTML='<div class="vk-ocr-msg">Reading… 0%</div>';
       Tesseract.recognize(input,'eng',{ logger:function(m){ if(m.status==='recognizing text') out.innerHTML='<div class="vk-ocr-msg">Reading… '+Math.round((m.progress||0)*100)+'%</div>'; } })
         .then(function(r){ disableBtns(false); render(type,(r&&r.data&&r.data.text)||''); })
-        .catch(function(){ disableBtns(false); out.innerHTML='<div class="vk-ocr-msg err">OCR failed — try again or switch source.</div>'; });
+        .catch(function(){ disableBtns(false); out.innerHTML='<div class="vk-ocr-msg err">'+(src==='uploaded'?'Couldn\'t read the uploaded document (it may not be uploaded, or is a PDF). Try <b>Live cam</b>.':'OCR failed — hold the ID steadier/closer and try again.')+'</div>'; });
     }
     function render(type,text){
       var T=(text||'').toUpperCase(), res={src:src,raw:(text||'').replace(/\n+/g,' ').slice(0,400)}, rows='';
@@ -736,7 +739,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   })();
 
   window.addEventListener('beforeunload', function(e){
-    if(window.vkLive || recording || window.vkRecBusy || pendingRecBlob){
+    if(!window.vkAllowLeave && (window.vkLive || recording || window.vkRecBusy || pendingRecBlob)){
       e.preventDefault();
       e.returnValue = (window.vkRecBusy||pendingRecBlob) ? 'Recording is still uploading. If you leave now the video may be lost.'
                                                          : 'Video KYC call is live. Leaving will disconnect the call.';
