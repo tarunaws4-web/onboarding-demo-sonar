@@ -121,6 +121,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   .vk-face-imgs{display:flex;gap:8px;margin-top:10px;}
   .vk-fi{flex:1;text-align:center;} .vk-fi img{width:100%;height:84px;object-fit:cover;border-radius:8px;border:1px solid #233351;background:#111;}
   .vk-fi span{display:block;font-size:9.5px;color:#7e8aa0;font-weight:700;margin-top:3px;}
+  .vk-face-save{font-size:10.5px;font-weight:700;margin-top:7px;}
   /* OCR card */
   .vk-ocr{background:#0a1322;border:1px solid #1f3357;border-radius:12px;padding:11px 12px;margin:6px 0;}
   .vk-ocr-t{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#7e8aa0;display:flex;align-items:center;gap:6px;}
@@ -220,7 +221,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       <h3 class="sec"><i class='bx bx-images'></i> Captures <span id="capCount" style="color:#5eead4;font-weight:700;"></span></h3>
       <div class="caps" id="caps"><div class="caps-empty">No screenshots yet — click <b>Capture</b> during the call.</div></div>
 
-      <div class="vk-face" id="vkFaceCard"><div class="vk-face-top"><div class="vk-face-ic" id="vkFaceIc"><i class='bx bx-face'></i></div><div class="vk-face-b"><div class="vk-face-t">Face match</div><div class="vk-face-v" id="vkFaceV">Loading face model…</div></div></div><div class="vk-face-imgs" id="vkFaceImgs" style="display:none;"></div></div>
+      <div class="vk-face" id="vkFaceCard"><div class="vk-face-top"><div class="vk-face-ic" id="vkFaceIc"><i class='bx bx-face'></i></div><div class="vk-face-b"><div class="vk-face-t">Face match</div><div class="vk-face-v" id="vkFaceV">Loading face model…</div></div></div><div class="vk-face-imgs" id="vkFaceImgs" style="display:none;"></div><div class="vk-face-save" id="vkFaceSave" style="display:none;"></div></div>
 
       <div class="vk-ocr">
         <div class="vk-ocr-t"><i class='bx bx-scan'></i> ID OCR &amp; cross-check</div>
@@ -341,7 +342,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   });
 
   /* ---- capture ---- */
-  document.getElementById('capBtn').onclick=function(){
+  function doCapture(){
     var img=ctrl.capture(); if(!img){ flashStat(recStat,'err','No video frame yet'); return; }
     var caps=document.getElementById('caps'); var e=caps.querySelector('.caps-empty'); if(e) e.remove();
     var tile=document.createElement('div'); tile.className='cap-tile';
@@ -352,7 +353,9 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
         if(j.storage!=='s3'){ tile.title='Saved locally — S3 failed: '+(j.s3_error||'unknown'); flashStat(recStat,'warn','Capture saved local — S3: '+(j.s3_error||'?')); } }
       else { var msg=(j&&j.message)||'Save failed'; ov.className='ov err'; ov.innerHTML='<i class="bx bx-error-circle"></i>'; tile.title=msg; flashStat(recStat,'err','Capture failed: '+msg); }
     }).catch(function(){ var ov=tile.querySelector('.ov'); ov.className='ov err'; ov.innerHTML='<i class="bx bx-error-circle"></i>'; tile.title='Network error'; flashStat(recStat,'err','Capture: network error'); });
-  };
+  }
+  window.vkDoCapture=doCapture;   /* also triggered by OCR scans */
+  document.getElementById('capBtn').onclick=doCapture;
 
   /* ---- record ---- */
   function fmtT(s){ var m=Math.floor(s/60); return m+':'+('0'+(s%60)).slice(-2); }
@@ -379,12 +382,14 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     });
   }
   function recFailUI(msg){
+    window.vkRecBusy=false;
     setStat(recStat,'err',msg+' — click to retry'); recStat.style.cursor='pointer'; recStat.title='Recording kept — click to retry upload';
     recStat.onclick=function(){ if(pendingRecBlob) uploadRec(); };
   }
   var REC_CHUNK = 512*1024;   /* 512KB chunks → safely under proxy body limits (no 502) */
   function uploadRec(){
     if(!pendingRecBlob) return;
+    window.vkRecBusy=true;
     var blob=pendingRecBlob, mb=(blob.size/1048576).toFixed(1);
     var total=Math.max(1, Math.ceil(blob.size/REC_CHUNK)), idx=0;
     recStat.onclick=null; recStat.style.cursor='';
@@ -404,7 +409,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       xhr.onload=function(){ var j={}; try{j=JSON.parse(xhr.responseText);}catch(e){}
         if(j&&j.ok){
           if(j.partial){ idx++; var p=Math.round(idx/total*100); setStat(recStat,'busy','Saving recording… '+p+'% ('+mb+' MB)'); sendChunk(); }
-          else { pendingRecBlob=null; finishSync(); }
+          else { pendingRecBlob=null; window.vkRecBusy=false; finishSync(); }
         } else { recFailUI('Upload failed: '+((j&&j.message)||('HTTP '+xhr.status))); }
       };
       xhr.onerror=function(){ recFailUI('Upload failed (network) at '+Math.round(idx/total*100)+'%'); };
@@ -572,9 +577,21 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
         else { setFace('no','✗ No match ('+p+'%)'); if(imgsEl) imgsEl.style.display='none'; saveFace('none',p); }
       }).catch(function(){});
     }
-    var saveT=null, lastKey='';
+    var saveT=null, lastKey='', saveEl=document.getElementById('vkFaceSave');
     function snapRemote(){ var rv=document.getElementById('remote'); if(!rv||!rv.videoWidth) return ''; var w=Math.min(480,rv.videoWidth), h=Math.round(rv.videoHeight*(w/rv.videoWidth)); var c=document.createElement('canvas'); c.width=w; c.height=h; try{ c.getContext('2d').drawImage(rv,0,0,w,h); return c.toDataURL('image/png'); }catch(e){ return ''; } }
-    function saveFace(sig,score){ var key=sig+':'+score; if(key===lastKey) return; clearTimeout(saveT); saveT=setTimeout(function(){ lastKey=key; var data={sig:sig,score:score}; if(sig==='sig1'||sig==='sig2'){ var img=snapRemote(); if(img) data.live_img=img; } api('save_facematch.php',data).catch(function(){}); },900); }
+    function saveFace(sig,score){
+      var key=sig+':'+score; if(key===lastKey) return; clearTimeout(saveT);
+      saveT=setTimeout(function(){
+        lastKey=key; var data={sig:sig,score:score}, hasImg=false;
+        if(sig==='sig1'||sig==='sig2'){ var img=snapRemote(); if(img){ data.live_img=img; hasImg=true; } }
+        if(saveEl){ saveEl.style.display='block'; saveEl.style.color='#7e8aa0'; saveEl.textContent=hasImg?'Saving snapshot…':'Saving result…'; }
+        api('save_facematch.php',data).then(function(j){
+          if(!saveEl) return;
+          if(j&&j.ok){ saveEl.style.color='#4ade80'; saveEl.textContent=hasImg?'✓ Snapshot saved to records':'✓ Saved (no clear face frame to snapshot)'; }
+          else { saveEl.style.color='#fca5a5'; saveEl.textContent='✗ Not saved'; }
+        }).catch(function(){ if(saveEl){ saveEl.style.color='#fca5a5'; saveEl.textContent='✗ Not saved (network)'; } });
+      },900);
+    }
   })();
 
   /* ---- ID OCR (Tesseract.js, free, browser) + DB cross-check ---- */
@@ -602,6 +619,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
          No custom contrast/grayscale — Tesseract's own binarization reads colored ID cards better. */
       var input = (src==='live') ? snap() : ('docimg.php?app='+encodeURIComponent(APP)+'&key='+DOCKEY[type]);
       if(src==='live' && !input){ out.innerHTML='<div class="vk-ocr-msg err">No live camera frame yet.</div>'; return; }
+      try{ if(window.vkDoCapture) window.vkDoCapture(); }catch(e){}   /* also save a screenshot at scan time */
       disableBtns(true); out.innerHTML='<div class="vk-ocr-msg">Reading… 0%</div>';
       Tesseract.recognize(input,'eng',{ logger:function(m){ if(m.status==='recognizing text') out.innerHTML='<div class="vk-ocr-msg">Reading… '+Math.round((m.progress||0)*100)+'%</div>'; } })
         .then(function(r){ disableBtns(false); render(type,(r&&r.data&&r.data.text)||''); })
@@ -640,6 +658,12 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     document.querySelectorAll('.vk-ocr-btns button').forEach(function(b){ b.onclick=function(){ runOcr(this.dataset.ocr); }; });
   })();
 
-  window.addEventListener('beforeunload', function(){ try{ctrl.cleanup();}catch(e){} });
+  window.addEventListener('beforeunload', function(e){
+    if(recording || window.vkRecBusy || pendingRecBlob){
+      e.preventDefault(); e.returnValue='Recording is still uploading. If you leave now the video may be lost.';
+      return e.returnValue;
+    }
+    try{ctrl.cleanup();}catch(e2){}
+  });
 </script>
 </body></html>
