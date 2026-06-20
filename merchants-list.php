@@ -4185,6 +4185,11 @@ document.addEventListener('click', function(e){
   .vkyc-row{display:inline-flex;align-items:center;gap:2px;}
   .vkyc-doneby{font-size:10px;font-weight:700;color:#16a34a;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;max-width:160px;overflow:hidden;text-overflow:ellipsis;padding-left:4px;}
   .vkyc-doneby i{font-size:12px;}
+  .vkyc-live{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap;margin-left:4px;}
+  .vkyc-live .d{width:7px;height:7px;border-radius:50%;}
+  .vkyc-live.lv{background:#dcfce7;color:#15803d;} .vkyc-live.lv .d{background:#16a34a;animation:vkycPulse 1.4s ease-in-out infinite;}
+  .vkyc-live.rg{background:#fef3c7;color:#92600e;} .vkyc-live.rg .d{background:#f59e0b;animation:vkycPulse 1s ease-in-out infinite;}
+  @keyframes vkycPulse{0%,100%{box-shadow:0 0 0 0 currentColor;opacity:1}50%{box-shadow:0 0 0 4px transparent;opacity:.4}}
   .vkr-donewrap{margin:18px 0 4px;}
   .vkr-done{width:100%;border:none;border-radius:13px;padding:14px;font-weight:800;font-size:14px;cursor:pointer;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 26px rgba(22,163,74,.28);}
   .vkr-done:hover{filter:brightness(1.05);} .vkr-done:disabled{opacity:.6;cursor:not-allowed;}
@@ -4475,5 +4480,25 @@ document.addEventListener('click', function(e){
     try{ fetch('vkyc/reupload.php?application_id='+encodeURIComponent(app),{credentials:'same-origin'}).catch(function(){}); }catch(_){}
     open(app);
   } });
+
+  /* live VKYC status badge on each row (ringing / live) — polled */
+  (function(){
+    function applyLive(){
+      var cells=document.querySelectorAll('.vkyc-cell'); if(!cells.length) return;
+      fetch('vkyc/active_status.php',{credentials:'same-origin'}).then(r=>r.json()).then(function(d){
+        if(!d||!d.ok) return; var a=d.active||{};
+        cells.forEach(function(cell){
+          var app=cell.getAttribute('data-app-id'), st=a[app];
+          var row=cell.querySelector('.vkyc-row')||cell;
+          var b=cell.querySelector('.vkyc-live');
+          if(st==='live'||st==='ringing'){
+            if(!b){ b=document.createElement('span'); b.className='vkyc-live'; row.appendChild(b); }
+            b.className='vkyc-live '+(st==='live'?'lv':'rg'); b.innerHTML='<span class="d"></span> '+(st==='live'?'Live':'Ringing');
+          } else if(b){ b.remove(); }
+        });
+      }).catch(function(){});
+    }
+    applyLive(); setInterval(applyLive, 5000);
+  })();
 })();
 </script>

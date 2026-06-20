@@ -99,14 +99,14 @@ if (!in_array($__st, ['ringing', 'live'], true)) { header('Location: ../merchant
     localVideo:document.getElementById('self'), remoteVideo:document.getElementById('agent'),
     onChat:addChat,
     onState:function(st,msg){ var s=document.getElementById('state'), hint=document.getElementById('hint');
-      if(st==='connected'){ s.textContent='Connected'; hint.style.display='none'; }
+      if(st==='connected'){ s.textContent='Connected'; hint.style.display='none'; window.vkLive=true; }
       else if(st==='waiting'){ s.textContent='Waiting for agent…'; }
       else if(st==='error'){ s.textContent='Camera/mic blocked'; hint.textContent=msg||'Please allow camera & microphone access.'; }
       else if(st==='reconnecting'){ s.textContent='Reconnecting…'; hint.style.display='flex'; hint.textContent='Reconnecting… please wait (don\'t close this screen).'; }
       else if(st==='ended'){ endNow(); } }
   });
   var redirected=false;
-  function endNow(){ if(redirected) return; redirected=true; document.getElementById('endedBox').classList.add('show');
+  function endNow(){ if(redirected) return; redirected=true; window.vkLive=false; document.getElementById('endedBox').classList.add('show');
     setTimeout(function(){ window.location.href='../merchants/dashboard.php'; }, 3000); }
   function openChat(o){ chatOpen=o; document.getElementById('chat').classList.toggle('show',o); if(o){ unread=0; document.getElementById('chatBadge').style.display='none'; setTimeout(()=>document.getElementById('chatInput').focus(),120); } }
   document.getElementById('chatBtn').onclick=function(){ openChat(!chatOpen); };
@@ -117,8 +117,11 @@ if (!in_array($__st, ['ringing', 'live'], true)) { header('Location: ../merchant
   document.getElementById('camBtn').onclick=function(){ camOn=!camOn; ctrl.toggleCam(camOn); this.classList.toggle('off',!camOn); this.innerHTML=camOn?"<i class='bx bxs-video'></i>":"<i class='bx bxs-video-off'></i>"; };
   document.getElementById('flipBtn').onclick=function(){ var b=this; b.style.opacity=.5; Promise.resolve(ctrl.switchCamera()).then(function(){ b.style.opacity=1; }); };
   document.getElementById('endBtn').onclick=function(){ try{ var fd=new FormData(); fd.append('room', <?= json_encode($room) ?>); fd.append('action','end'); fetch('status.php',{method:'POST',body:fd,credentials:'same-origin'}).catch(function(){}); }catch(e){} ctrl.hangup(); endNow(); };
-  /* On refresh/close DON'T hang up (that would end the call). Just stop local media;
-     reloading the page re-offers and reconnects to the same room. */
-  window.addEventListener('beforeunload', function(){ try{ctrl.cleanup();}catch(e){} });
+  /* Warn while the call is live; on refresh/close DON'T hang up (that would end the call) —
+     just stop local media; reloading re-offers & reconnects to the same room. */
+  window.addEventListener('beforeunload', function(e){
+    if(window.vkLive){ e.preventDefault(); e.returnValue='Your Video KYC is in progress. Don\'t close this screen.'; return e.returnValue; }
+    try{ctrl.cleanup();}catch(e2){}
+  });
 </script>
 </body></html>

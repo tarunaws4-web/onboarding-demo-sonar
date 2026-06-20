@@ -175,6 +175,33 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   .vchat .m.me{align-self:flex-end;background:#1d4ed8;color:#fff;} .vchat .m.them{align-self:flex-start;background:#1f2a44;color:#e7ecf3;}
   .vchat .in{display:flex;border-top:1px solid #233351;} .vchat .in input{flex:1;background:transparent;border:none;color:#fff;font-size:13px;padding:10px 12px;outline:none;} .vchat .in button{border:none;background:#1d4ed8;color:#fff;padding:0 15px;cursor:pointer;}
   #lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;} #lb.show{display:flex;} #lb img{max-width:94vw;max-height:94vh;border-radius:10px;}
+  /* end-of-call modal */
+  #vkEnd{position:fixed;inset:0;background:rgba(2,6,15,.78);backdrop-filter:blur(8px);z-index:12000;display:none;align-items:center;justify-content:center;padding:20px;}
+  #vkEnd.show{display:flex;animation:vkeFade .3s ease;}
+  @keyframes vkeFade{from{opacity:0}to{opacity:1}}
+  .vke-card{width:420px;max-width:94vw;background:linear-gradient(170deg,#0f1830,#0b1322);border:1px solid #233351;border-radius:22px;padding:30px 26px 24px;text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.6);animation:vkePop .42s cubic-bezier(.2,.8,.25,1);}
+  @keyframes vkePop{0%{transform:scale(.9) translateY(12px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+  .vke-ic{position:relative;width:78px;height:78px;margin:0 auto 16px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#15803d);display:grid;place-items:center;color:#fff;font-size:42px;box-shadow:0 12px 34px rgba(22,163,74,.4);}
+  .vke-ic.busy{background:linear-gradient(135deg,#0ea5e9,#2563eb);} .vke-ic.err{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 12px 34px rgba(239,68,68,.4);}
+  .vke-ic i{position:relative;z-index:2;animation:vkePopIn .5s .12s both cubic-bezier(.2,.8,.25,1);}
+  @keyframes vkePopIn{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+  .vke-ring{position:absolute;inset:-6px;border-radius:50%;border:3px solid rgba(255,255,255,.5);opacity:0;animation:vkeRing 1.6s ease-out infinite;}
+  @keyframes vkeRing{0%{transform:scale(.8);opacity:.6}100%{transform:scale(1.5);opacity:0}}
+  .vke-ic.busy .vke-ring{animation:vkeSpin 1s linear infinite;border-top-color:#fff;border-right-color:transparent;border-bottom-color:transparent;border-left-color:transparent;opacity:1;}
+  @keyframes vkeSpin{to{transform:rotate(360deg)}}
+  .vke-title{font-size:19px;font-weight:800;color:#eef3fb;}
+  .vke-sub{font-size:13px;color:#9fb0c7;margin-top:5px;}
+  .vke-steps{display:flex;gap:10px;justify-content:center;margin:18px 0 12px;}
+  .vke-step{font-size:11.5px;font-weight:700;color:#7e8aa0;display:flex;align-items:center;gap:6px;}
+  .vke-step .vke-dot{width:9px;height:9px;border-radius:50%;background:#33415a;}
+  .vke-step.done{color:#4ade80;} .vke-step.done .vke-dot{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2);}
+  .vke-step.busy{color:#5eb6ff;} .vke-step.busy .vke-dot{background:#2563eb;animation:vkeBlink 1s infinite;}
+  @keyframes vkeBlink{50%{opacity:.3}}
+  .vke-bar{height:8px;border-radius:99px;background:#16233b;overflow:hidden;margin:6px 0 10px;}
+  .vke-bar-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#0ea5e9,#22c55e);transition:width .4s ease;}
+  .vke-status{font-size:12px;color:#9fb0c7;min-height:16px;}
+  .vke-btn{display:none;margin-top:16px;background:#1d4ed8;color:#fff;font-weight:800;font-size:14px;padding:11px 18px;border-radius:12px;text-decoration:none;}
+  .vke-btn.show{display:inline-block;}
   #shareModal{position:fixed;inset:0;background:rgba(2,6,15,.72);backdrop-filter:blur(5px);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;}
   #shareModal.show{display:flex;}
   .sm-card{width:480px;max-width:94vw;background:#0c1424;border:1px solid #233351;border-radius:16px;padding:20px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6);}
@@ -317,6 +344,19 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   <div class="sm-msg" id="smMsg"></div>
   <div class="sm-actions"><a id="smWa" target="_blank" rel="noopener" class="sm-wa"><i class='bx bxl-whatsapp'></i> WhatsApp</a></div>
 </div></div>
+
+<div id="vkEnd"><div class="vke-card">
+  <div class="vke-ic" id="vkeIc"><div class="vke-ring"></div><i class='bx bx-check' id="vkeIcon"></i></div>
+  <div class="vke-title" id="vkeTitle">Video KYC completed</div>
+  <div class="vke-sub" id="vkeSub">Finalizing the session…</div>
+  <div class="vke-steps">
+    <div class="vke-step" id="vkeStepLocal"><span class="vke-dot"></span> Saved on server</div>
+    <div class="vke-step" id="vkeStepCloud"><span class="vke-dot"></span> Uploaded to cloud</div>
+  </div>
+  <div class="vke-bar"><div class="vke-bar-fill" id="vkeBar"></div></div>
+  <div class="vke-status" id="vkeStatus">Preparing recording…</div>
+  <a class="vke-btn" id="vkeBtn" href="../merchants-list.php">Go to merchants list</a>
+</div></div>
 <script src="assets/vkyc.js"></script>
 <script>
   var ROOM = <?= json_encode($room) ?>, micOn=true, camOn=true, recording=false, recT=null, recSec=0, capN=0, ended=false;
@@ -332,7 +372,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     onChat:addChat,
     onState:function(st,msg){
       var s=document.getElementById('state'), dot=document.getElementById('dot');
-      if(st==='connected'){ s.textContent='Live — connected'; dot.classList.add('live'); setStat(connStat,'ok','Connected');
+      if(st==='connected'){ s.textContent='Live — connected'; dot.classList.add('live'); setStat(connStat,'ok','Connected'); window.vkLive=true;
         setTimeout(function(){ if(!recording && !ended) startRec(); }, 1000); }   /* auto-record the whole call */
       else if(st==='waiting'){ s.textContent='Waiting for merchant…'; setStat(connStat,'warn','Waiting…'); }
       else if(st==='error'){ s.textContent=msg||'Camera/mic blocked'; setStat(connStat,'err','Camera/mic blocked'); }
@@ -397,10 +437,11 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     function finishSync(){
       /* recording is safe locally; now push to cloud separately (can't 502 the upload) */
       setStat(recStat,'busy','Saved locally — syncing to cloud…');
+      if(ended) vkEndProg(82,'Uploading to cloud…','localdone');
       fetch('reupload.php?room='+encodeURIComponent(ROOM),{credentials:'same-origin'}).then(r=>r.json()).then(function(j){
-        if(j&&j.ok&&j.recording){ setStat(recStat,'ok','Recording saved ✓ (cloud)'); }
-        else { setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); }
-      }).catch(function(){ setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); });
+        if(j&&j.ok&&j.recording){ setStat(recStat,'ok','Recording saved ✓ (cloud) — returning…'); if(ended) vkEndDone(true,'Recording saved to cloud ✓'); }
+        else { setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); if(ended) vkEndDone(false,'Saved locally ✓ — cloud upload failed (will sync later)'); }
+      }).catch(function(){ setStat(recStat,'warn','Saved locally ✓ — cloud sync pending'); if(ended) vkEndDone(false,'Saved locally ✓ — cloud upload failed (will sync later)'); });
     }
     function sendChunk(){
       var start=idx*REC_CHUNK, end=Math.min(start+REC_CHUNK, blob.size);
@@ -408,9 +449,9 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       var xhr=new XMLHttpRequest(); xhr.open('POST','save_recording.php',true); xhr.withCredentials=true;
       xhr.onload=function(){ var j={}; try{j=JSON.parse(xhr.responseText);}catch(e){}
         if(j&&j.ok){
-          if(j.partial){ idx++; var p=Math.round(idx/total*100); setStat(recStat,'busy','Saving recording… '+p+'% ('+mb+' MB)'); sendChunk(); }
-          else { pendingRecBlob=null; window.vkRecBusy=false; finishSync(); }
-        } else { recFailUI('Upload failed: '+((j&&j.message)||('HTTP '+xhr.status))); }
+          if(j.partial){ idx++; var p=Math.round(idx/total*100); setStat(recStat,'busy','Saving recording… '+p+'% ('+mb+' MB)'); if(ended) vkEndProg(Math.round(p*0.7),'Saving recording on server… '+p+'% ('+mb+' MB)','local'); sendChunk(); }
+          else { pendingRecBlob=null; window.vkRecBusy=false; if(ended) vkEndProg(72,'Saved on server — uploading to cloud…','localdone'); finishSync(); }
+        } else { recFailUI('Upload failed: '+((j&&j.message)||('HTTP '+xhr.status))); if(ended) vkEndDone(false,'Upload failed: '+((j&&j.message)||('HTTP '+xhr.status))); }
       };
       xhr.onerror=function(){ recFailUI('Upload failed (network) at '+Math.round(idx/total*100)+'%'); };
       xhr.send(fd);
@@ -423,12 +464,33 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   document.getElementById('micBtn').onclick=function(){ micOn=!micOn; ctrl.toggleMic(micOn); this.classList.toggle('off',!micOn); this.innerHTML=micOn?"<i class='bx bxs-microphone'></i>":"<i class='bx bxs-microphone-off'></i>"; };
   document.getElementById('camBtn').onclick=function(){ camOn=!camOn; ctrl.toggleCam(camOn); this.classList.toggle('off',!camOn); this.innerHTML=camOn?"<i class='bx bxs-video'></i>":"<i class='bx bxs-video-off'></i>"; };
   document.getElementById('endBtn').onclick=function(){ if(recording) stopRecording(); api('status.php',{action:'end'}).catch(function(){}); ctrl.hangup(); onEnded(); };
-  function onEnded(reason){ if(ended) return; ended=true; if(recording) stopRecording();
+  /* ---- end-of-call modal (progress: local → cloud) ---- */
+  function _e(id){ return document.getElementById(id); }
+  var vkeRedir=false;
+  function vkEndShow(title,sub){ var m=_e('vkEnd'); if(!m) return; _e('vkeTitle').textContent=title; _e('vkeSub').textContent=sub||''; _e('vkeIc').className='vke-ic busy'; _e('vkeIcon').className='bx bx-loader-alt bx-spin'; _e('vkeBar').style.width='6%'; _e('vkeStatus').style.color='#9fb0c7'; _e('vkeStatus').textContent='Preparing recording…'; m.classList.add('show'); }
+  function vkEndProg(pct,label,step){ if(pct!=null) _e('vkeBar').style.width=Math.max(0,Math.min(100,pct))+'%'; if(label) _e('vkeStatus').textContent=label;
+    if(step==='local') _e('vkeStepLocal').className='vke-step busy';
+    if(step==='localdone'){ _e('vkeStepLocal').className='vke-step done'; _e('vkeStepCloud').className='vke-step busy'; } }
+  function vkEndDone(ok,msg){
+    _e('vkeStepLocal').className='vke-step done';
+    if(ok){ _e('vkeStepCloud').className='vke-step done'; _e('vkeBar').style.width='100%'; _e('vkeIc').className='vke-ic'; _e('vkeIcon').className='bx bx-check'; _e('vkeStatus').style.color='#4ade80'; _e('vkeStatus').textContent=msg||'Recording saved to cloud ✓'; }
+    else { _e('vkeStepCloud').className='vke-step'; _e('vkeBar').style.width='100%'; _e('vkeIc').className='vke-ic err'; _e('vkeIcon').className='bx bx-error'; _e('vkeStatus').style.color='#fca5a5'; _e('vkeStatus').textContent=msg||'Cloud upload failed — saved locally (will sync later)'; }
+    _e('vkeBtn').classList.add('show');
+    if(!vkeRedir){ vkeRedir=true; setTimeout(function(){ window.location.href='../merchants-list.php'; }, ok?2200:5000); }
+  }
+
+  function onEnded(reason){ if(ended) return; ended=true; window.vkLive=false;
+    var wasRec = recording;
+    if(recording) stopRecording();
     var txt = (reason==='declined') ? 'Merchant declined the call' : 'Call ended';
     document.getElementById('recPill').classList.remove('on'); document.getElementById('state').textContent=txt;
     document.getElementById('dot').classList.remove('live'); setStat(connStat,'err',txt);
-    /* disable in-call controls once the call is over (capture/record/chat make no sense) */
-    ['capBtn','recBtn','micBtn','camBtn','chatBtn','vchatSend','vchatInput'].forEach(function(id){ var el=document.getElementById(id); if(el){ el.disabled=true; el.style.opacity=.45; el.style.pointerEvents='none'; } });
+    /* call is over → lock the WHOLE screen, nothing editable */
+    ['capBtn','recBtn','micBtn','camBtn','chatBtn','vchatSend','vchatInput','shareBtn','lockBtn','endBtn','approveBtn','rejectBtn'].forEach(function(id){ var el=document.getElementById(id); if(el){ el.disabled=true; el.style.opacity=.45; el.style.pointerEvents='none'; } });
+    document.querySelectorAll('.vk-ocr-btns button, .vk-ocr-src button, .vk-cf input, #note, #ckDocType, #ckDocName, #ckDocNo, #ckExtra, .checks input').forEach(function(el){ if(el){ el.disabled=true; el.style.opacity=.5; el.style.pointerEvents='none'; } });
+    /* beautiful end modal with upload progress */
+    vkEndShow(window.vkVerdict ? ('Video KYC — ' + window.vkVerdict) : (reason==='declined'?'Call declined':'Call ended'), 'Securing the recording…');
+    if(!wasRec && !pendingRecBlob && !window.vkRecBusy){ _e('vkeStatus').textContent='No recording for this call.'; vkEndDone(true,'Done — nothing to upload'); }
   }
 
   document.getElementById('vchatSend').onclick=function(){ var i=document.getElementById('vchatInput'); ctrl.sendChat(i.value); i.value=''; };
@@ -442,7 +504,9 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     if(d==='reject' && !note){ m.className='decMsg err'; m.textContent='Add a reason to reject.'; return; }
     if(d==='approve' && !gv('ckDocName')){ m.className='decMsg err'; m.textContent='Fill the name shown on the ID first.'; return; }
     api('status.php',{action:'decide',decision:d,note:note,checklist:JSON.stringify(buildChecklist())}).then(function(j){
-      if(j.ok){ m.className='decMsg ok'; m.textContent='KYC '+j.kyc+' — Video KYC locked.'; document.getElementById('kycVal').textContent=j.kyc; if(typeof refreshLock==='function') refreshLock(); }
+      if(j.ok){ m.className='decMsg ok'; m.textContent='KYC '+j.kyc+' — Video KYC locked.'; document.getElementById('kycVal').textContent=j.kyc; if(typeof refreshLock==='function') refreshLock();
+        window.vkVerdict=j.kyc;
+        if(!ended){ if(recording) stopRecording(); try{ctrl.hangup();}catch(e){} onEnded('decided'); } }
       else { m.className='decMsg err'; m.textContent=j.message||'Failed'; }
     });
   }
@@ -659,8 +723,10 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   })();
 
   window.addEventListener('beforeunload', function(e){
-    if(recording || window.vkRecBusy || pendingRecBlob){
-      e.preventDefault(); e.returnValue='Recording is still uploading. If you leave now the video may be lost.';
+    if(window.vkLive || recording || window.vkRecBusy || pendingRecBlob){
+      e.preventDefault();
+      e.returnValue = (window.vkRecBusy||pendingRecBlob) ? 'Recording is still uploading. If you leave now the video may be lost.'
+                                                         : 'Video KYC call is live. Leaving will disconnect the call.';
       return e.returnValue;
     }
     try{ctrl.cleanup();}catch(e2){}
