@@ -104,6 +104,11 @@ echo json_encode([
             'live_url' => !empty($sess['face_live_meta']) ? ('media.php?type=face&room=' . urlencode($room)) : '',
         ];
     })(),
+    'ocr'         => (function () use ($sess) {
+        if (empty($sess['ocr_data'])) return null;
+        $d = json_decode(vkyc_decrypt((string)$sess['ocr_data']), true);
+        return is_array($d) ? $d : null;
+    })(),
     'mloc'        => [
         'lat'  => (string)($sess['merchant_lat'] ?? ''),
         'lng'  => (string)($sess['merchant_lng'] ?? ''),

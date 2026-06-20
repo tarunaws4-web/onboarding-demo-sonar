@@ -264,16 +264,28 @@ if ($__fsig !== '') {
     if ($liveImg) $pairs[] = ['img' => $liveImg, 'label' => 'Live face (on call)'];
     if ($refImg)  $pairs[] = ['img' => $refImg, 'label' => ($__fsig === 'sig1' ? 'Signatory 1 photo' : 'Signatory 2 photo')];
     if ($pairs) {
-        $colW = 50; $maxH = 62; $gap = 10; $y = $pdf->GetY() + 1;
+        $colW = 72; $maxH = 58; $gap = 12; $y = $pdf->GetY() + 1;
         if ($y + $maxH + 7 > 286) { $pdf->AddPage(); $y = $pdf->GetY(); }
+        /* row height = tallest fitted image, so labels sit at one baseline */
+        $fits = []; $rowH = 0; foreach ($pairs as $ph) { $f = vk_img_fit($ph['img'], $colW, $maxH); $fits[] = $f; $rowH = max($rowH, $f[1]); }
         foreach ($pairs as $k => $ph) {
-            list($iw, $ih) = vk_img_fit($ph['img'], $colW, $maxH);
+            list($iw, $ih) = $fits[$k];
             $cellX = 14 + $k * ($colW + $gap); $ix = $cellX + ($colW - $iw) / 2;
             @$pdf->Image($ph['img'], $ix, $y, $iw, $ih); $pdf->SetDrawColor(210); $pdf->Rect($ix, $y, $iw, $ih);
-            $pdf->SetXY($cellX, $y + $maxH + 1); $pdf->SetFont('Helvetica', '', 7); $pdf->SetTextColor(90, 98, 112); $pdf->Cell($colW, 4, $pdf->c($ph['label']), 0, 0, 'C');
+            $pdf->SetXY($cellX, $y + $rowH + 1.5); $pdf->SetFont('Helvetica', '', 7.5); $pdf->SetTextColor(90, 98, 112); $pdf->Cell($colW, 4, $pdf->c($ph['label']), 0, 0, 'C');
         }
-        $pdf->SetY($y + $maxH + 7);
+        $pdf->SetY($y + $rowH + 8);
     }
+}
+
+/* ---- ID OCR cross-check ---- */
+$__ocr = (!empty($sess['ocr_data'])) ? json_decode(vkyc_decrypt((string)$sess['ocr_data']), true) : null;
+if (is_array($__ocr) && (!empty($__ocr['pan']) || !empty($__ocr['bpan']) || !empty($__ocr['aadhaar']))) {
+    $pdf->sectionTitle('ID OCR & cross-check');
+    $mk = function ($val, $matched) { if ($val === '' || $val === null) return ''; return $matched ? '   [MATCH]' : '   [MISMATCH]'; };
+    if (!empty($__ocr['pan'])) { $p = $__ocr['pan']; $pdf->kv('PAN (OCR)', (($p['pan'] ?? '') !== '' ? $p['pan'] : '-') . $mk($p['pan'] ?? '', !empty($p['pan_match']))); }
+    if (!empty($__ocr['bpan'])) { $p = $__ocr['bpan']; $pdf->kv('Business PAN (OCR)', (($p['pan'] ?? '') !== '' ? $p['pan'] : '-') . $mk($p['pan'] ?? '', !empty($p['pan_match']))); }
+    if (!empty($__ocr['aadhaar'])) { $a = $__ocr['aadhaar']; $av = (($a['aadhaar4'] ?? '') !== '') ? ('xxxx' . $a['aadhaar4']) : '-'; $pdf->kv('Aadhaar last-4 (OCR)', $av . $mk($a['aadhaar4'] ?? '', !empty($a['aadhaar_match']))); }
 }
 
 $pdf->sectionTitle('Verification checklist');

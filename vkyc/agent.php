@@ -66,6 +66,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
 <title>Video KYC — Agent</title>
 <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;background:#070c16;color:#e7ecf3;height:100vh;overflow:hidden;}
   .wrap{display:grid;grid-template-columns:1fr 372px;height:100vh;}
@@ -120,6 +121,21 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   .vk-face-imgs{display:flex;gap:8px;margin-top:10px;}
   .vk-fi{flex:1;text-align:center;} .vk-fi img{width:100%;height:84px;object-fit:cover;border-radius:8px;border:1px solid #233351;background:#111;}
   .vk-fi span{display:block;font-size:9.5px;color:#7e8aa0;font-weight:700;margin-top:3px;}
+  /* OCR card */
+  .vk-ocr{background:#0a1322;border:1px solid #1f3357;border-radius:12px;padding:11px 12px;margin:6px 0;}
+  .vk-ocr-t{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#7e8aa0;display:flex;align-items:center;gap:6px;}
+  .vk-ocr-src{font-size:11px;color:#7e8aa0;margin-top:8px;display:flex;align-items:center;gap:6px;}
+  .vk-ocr-src button{background:#0e1b30;border:1px solid #233351;color:#cdd6e4;border-radius:7px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;}
+  .vk-ocr-src button.on{background:#0ea5e9;border-color:#0ea5e9;color:#fff;}
+  .vk-ocr-btns{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;}
+  .vk-ocr-btns button{flex:1;min-width:74px;background:linear-gradient(135deg,#1d4ed8,#1e40af);border:none;color:#fff;border-radius:8px;padding:8px 6px;font-size:11.5px;font-weight:700;cursor:pointer;}
+  .vk-ocr-btns button:disabled{opacity:.5;cursor:not-allowed;}
+  .vk-ocr-out{margin-top:10px;}
+  .vk-ocr-msg{font-size:11.5px;color:#8b97ab;} .vk-ocr-msg.err{color:#fca5a5;}
+  .vk-ocr-row{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 0;border-bottom:1px solid #14203a;flex-wrap:wrap;}
+  .vk-ocr-row span{color:#7e8aa0;min-width:78px;} .vk-ocr-row b{color:#e7ecf3;font-weight:800;} .vk-ocr-row i{font-style:normal;font-size:10.5px;font-weight:700;color:#94a3b8;}
+  .vk-ocr-row i.mok{color:#4ade80;} .vk-ocr-row i.mno{color:#fca5a5;}
+  .vk-ocr-raw{margin-top:7px;} .vk-ocr-raw summary{font-size:10.5px;color:#7e8aa0;cursor:pointer;} .vk-ocr-raw pre{white-space:pre-wrap;font-size:10px;color:#9fb0c7;background:#0e1b30;border-radius:7px;padding:7px;margin-top:5px;max-height:90px;overflow:auto;}
   /* merchant join-location card */
   .vk-loc{display:flex;gap:10px;align-items:flex-start;background:#0a1322;border:1px solid #1f3357;border-radius:12px;padding:11px 12px;margin:4px 0 6px;}
   .vk-loc-ic{width:32px;height:32px;flex:0 0 auto;border-radius:9px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;display:grid;place-items:center;font-size:17px;}
@@ -205,6 +221,17 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       <div class="caps" id="caps"><div class="caps-empty">No screenshots yet — click <b>Capture</b> during the call.</div></div>
 
       <div class="vk-face" id="vkFaceCard"><div class="vk-face-top"><div class="vk-face-ic" id="vkFaceIc"><i class='bx bx-face'></i></div><div class="vk-face-b"><div class="vk-face-t">Face match</div><div class="vk-face-v" id="vkFaceV">Loading face model…</div></div></div><div class="vk-face-imgs" id="vkFaceImgs" style="display:none;"></div></div>
+
+      <div class="vk-ocr">
+        <div class="vk-ocr-t"><i class='bx bx-scan'></i> ID OCR &amp; cross-check</div>
+        <div class="vk-ocr-src">Source: <button type="button" data-src="uploaded" class="on">Uploaded</button><button type="button" data-src="live">Live cam</button></div>
+        <div class="vk-ocr-btns">
+          <button type="button" data-ocr="pan">PAN</button>
+          <button type="button" data-ocr="bpan">Business PAN</button>
+          <button type="button" data-ocr="aadhaar">Aadhaar</button>
+        </div>
+        <div class="vk-ocr-out" id="vkOcrOut"><div class="vk-ocr-msg">Pick a source &amp; tap a document to scan.</div></div>
+      </div>
 
       <h3 class="sec"><i class='bx bx-id-card'></i> Merchant &amp; Application</h3>
       <div class="kv"><span class="k">Application</span><span class="v">#<?= ev($appId) ?></span></div>
@@ -548,6 +575,69 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     var saveT=null, lastKey='';
     function snapRemote(){ var rv=document.getElementById('remote'); if(!rv||!rv.videoWidth) return ''; var w=Math.min(480,rv.videoWidth), h=Math.round(rv.videoHeight*(w/rv.videoWidth)); var c=document.createElement('canvas'); c.width=w; c.height=h; try{ c.getContext('2d').drawImage(rv,0,0,w,h); return c.toDataURL('image/png'); }catch(e){ return ''; } }
     function saveFace(sig,score){ var key=sig+':'+score; if(key===lastKey) return; clearTimeout(saveT); saveT=setTimeout(function(){ lastKey=key; var data={sig:sig,score:score}; if(sig==='sig1'||sig==='sig2'){ var img=snapRemote(); if(img) data.live_img=img; } api('save_facematch.php',data).catch(function(){}); },900); }
+  })();
+
+  /* ---- ID OCR (Tesseract.js, free, browser) + DB cross-check ---- */
+  (function(){
+    var DB={ pan:<?= json_encode($VK['sig1']['pan']) ?>, dob:<?= json_encode($VK['sig1']['dob']) ?>, aadhaar:<?= json_encode($VK['sig1']['aadhaar']) ?>, bpan:<?= json_encode($VK['business']['pan']) ?>, name:<?= json_encode($VK['sig1']['name']) ?>, bname:<?= json_encode($VK['business']['businessname']) ?> };
+    function vkNorm(s){ return (s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2').replace(/G/g,'6').replace(/Q/g,'0'); }
+    function vkFuzzy(hay,needle){ var H=vkNorm(hay),N=vkNorm(needle); if(N.length<4) return 0; if(H.indexOf(N)>=0) return 1; var best=0; for(var i=0;i+N.length<=H.length;i++){ var m=0; for(var k=0;k<N.length;k++){ if(H[i+k]===N[k]) m++; } var r=m/N.length; if(r>best) best=r; } return best; }
+    function vkNameFuzzy(text,name){ if(!name) return 0; var T=(text||'').toUpperCase().replace(/[^A-Z ]/g,' '); var toks=name.toUpperCase().split(/\s+/).filter(function(w){return w.length>2;}); if(!toks.length) return 0; var hit=0; toks.forEach(function(w){ if(T.indexOf(w)>=0) hit++; else { /* allow 1-char off */ for(var i=0;i+w.length<=T.length;i++){ var s=T.substr(i,w.length),m=0; for(var k=0;k<w.length;k++) if(s[k]===w[k]) m++; if(m/w.length>=0.8){ hit++; break; } } } }); return hit/toks.length; }
+    var APP=<?= json_encode($appId) ?>;
+    var DOCKEY={ pan:'personalpanfile', bpan:'businesspanfile', aadhaar:'aadhaarfile' };
+    var src='uploaded', out=document.getElementById('vkOcrOut');
+    if(!out) return;
+    if(typeof Tesseract==='undefined'){ out.innerHTML='<div class="vk-ocr-msg err">OCR engine unavailable (offline?)</div>'; return; }
+    document.querySelectorAll('.vk-ocr-src button').forEach(function(b){ b.onclick=function(){ src=this.dataset.src; document.querySelectorAll('.vk-ocr-src button').forEach(function(x){ x.classList.toggle('on',x===b); }); }; });
+    function snap(){ var rv=document.getElementById('remote'); if(!rv||!rv.videoWidth) return null;
+      /* center-crop (where a held-up card usually is) + 2x upscale → OCR reads the card,
+         not the whole noisy frame. */
+      var vw=rv.videoWidth, vh=rv.videoHeight, cw=Math.round(vw*0.86), ch=Math.round(vh*0.72), cx=Math.round((vw-cw)/2), cy=Math.round((vh-ch)/2), sc=2;
+      var c=document.createElement('canvas'); c.width=cw*sc; c.height=ch*sc;
+      c.getContext('2d').drawImage(rv, cx,cy,cw,ch, 0,0, c.width,c.height); return c; }
+    function up(s){ return (s||'').toUpperCase().replace(/\s+/g,''); }
+    function disableBtns(d){ document.querySelectorAll('.vk-ocr-btns button').forEach(function(b){ b.disabled=d; }); }
+    function runOcr(type){
+      /* live → cropped+upscaled frame; uploaded → same-origin doc URL.
+         No custom contrast/grayscale — Tesseract's own binarization reads colored ID cards better. */
+      var input = (src==='live') ? snap() : ('docimg.php?app='+encodeURIComponent(APP)+'&key='+DOCKEY[type]);
+      if(src==='live' && !input){ out.innerHTML='<div class="vk-ocr-msg err">No live camera frame yet.</div>'; return; }
+      disableBtns(true); out.innerHTML='<div class="vk-ocr-msg">Reading… 0%</div>';
+      Tesseract.recognize(input,'eng',{ logger:function(m){ if(m.status==='recognizing text') out.innerHTML='<div class="vk-ocr-msg">Reading… '+Math.round((m.progress||0)*100)+'%</div>'; } })
+        .then(function(r){ disableBtns(false); render(type,(r&&r.data&&r.data.text)||''); })
+        .catch(function(){ disableBtns(false); out.innerHTML='<div class="vk-ocr-msg err">OCR failed — try again or switch source.</div>'; });
+    }
+    function render(type,text){
+      var T=(text||'').toUpperCase(), res={src:src,raw:(text||'').replace(/\n+/g,' ').slice(0,400)}, rows='';
+      function row(lbl,ov,dv,ok){ rows+='<div class="vk-ocr-row"><span>'+lbl+'</span><b>'+(ov||'—')+'</b><i class="'+(ok===null?'':(ok?'mok':'mno'))+'">'+(ok===null?'':(ok?'✓ match':'✗ no match'))+(dv?(' · DB '+dv):'')+'</i></div>'; }
+      if(type==='pan'||type==='bpan'){
+        var dbRaw=(type==='bpan'?DB.bpan:DB.pan)||'';
+        var clean=(T.match(/[A-Z]{5}[0-9]{4}[A-Z]/)||[])[0]||'';
+        var fr=dbRaw?vkFuzzy(text,dbRaw):0;                 /* fuzzy-verify against known DB PAN */
+        var matched = dbRaw ? ((clean && vkNorm(clean)===vkNorm(dbRaw)) || fr>=0.8) : null;
+        res.pan=(clean ? clean : (matched ? dbRaw : '')); res.db_pan=dbRaw; res.pan_match=(matched===true);
+        var shown = clean ? clean : (matched? (dbRaw+'  (read on card)') : '');
+        row('PAN', shown, dbRaw, dbRaw?(matched===true):null);
+        var nm=(type==='bpan'?DB.bname:DB.name)||''; if(nm){ var nf=vkNameFuzzy(text,nm); res.name=nm; row('Name', nm, '', nf>=0.5); }
+        var dm=(text||'').match(/(\d{2}[\/\-.\s]\d{2}[\/\-.\s]\d{4})/); if(dm){ res.dob=dm[1]; row('DOB', dm[1], DB.dob||'', (DB.dob? (dm[1].replace(/\D/g,'')===String(DB.dob).replace(/\D/g,'')) : null)); }
+      } else {
+        var digits=(text||'').replace(/\D/g,'');
+        var db4=((DB.aadhaar||'')+'').replace(/\D/g,'').slice(-4);
+        /* prefer the real Aadhaar 4-4-4 grouped format first, then a plain 12-digit run */
+        var a12='';
+        var g=(text||'').match(/\d{4}\D{0,4}\d{4}\D{0,4}\d{4}/); if(g) a12=g[0].replace(/\D/g,'');
+        if(!a12){ a12=(digits.match(/\d{12}/)||[])[0]||''; }
+        var a4=a12?a12.slice(-4):'';
+        var ok=(a4&&db4)?(a4===db4):null;     /* match ONLY if the read last-4 equals DB last-4 */
+        res.aadhaar4=a4; res.db_aadhaar4=db4; res.aadhaar_match=(ok===true);
+        row('Aadhaar (last 4)', a4?('xxxxxxxx'+a4):'', db4?('xxxx'+db4):'', ok);
+        var nm2=DB.name||''; if(nm2){ var nf2=vkNameFuzzy(text,nm2); res.name=nm2; row('Name', nm2, '', nf2>=0.5); }
+        var dm2=(text||'').match(/(\d{2}[\/\-.\s]\d{2}[\/\-.\s]\d{4})/); if(dm2){ res.dob=dm2[1]; row('DOB', dm2[1], DB.dob||'', (DB.dob? (dm2[1].replace(/\D/g,'')===String(DB.dob).replace(/\D/g,'')) : null)); }
+      }
+      out.innerHTML='<div class="vk-ocr-res">'+(rows||'<div class="vk-ocr-msg err">Could not read — try Uploaded source or a clearer/closer image.</div>')+'<details class="vk-ocr-raw"><summary>Raw text</summary><pre>'+(text||'').replace(/[<>&]/g,' ')+'</pre></details></div>';
+      api('save_ocr.php',{type:type,payload:JSON.stringify(res)}).catch(function(){});
+    }
+    document.querySelectorAll('.vk-ocr-btns button').forEach(function(b){ b.onclick=function(){ runOcr(this.dataset.ocr); }; });
   })();
 
   window.addEventListener('beforeunload', function(){ try{ctrl.cleanup();}catch(e){} });

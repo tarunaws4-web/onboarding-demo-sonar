@@ -4372,6 +4372,16 @@ document.addEventListener('click', function(e){
         }).join('')+'</div>';
       } else h+='<div style="font-size:12.5px;color:#94a3b8">No documents found.</div>';
 
+      /* ===== ID OCR cross-check ===== */
+      var ocr=d.ocr||null;
+      if(ocr && (ocr.pan||ocr.bpan||ocr.aadhaar)){
+        function ocrRow(lbl,val,mt){ var mk=(mt===true)?' <span style="color:#16a34a;font-weight:800">✓ match</span>':((mt===false)?' <span style="color:#dc2626;font-weight:800">✗ mismatch</span>':''); return '<div class="vkr-row"><span class="k">'+lbl+'</span><span class="v">'+esc(val||'—')+mk+'</span></div>'; }
+        h+='<div class="vkr-sec">ID OCR &amp; cross-check</div>';
+        if(ocr.pan) h+=ocrRow('PAN (OCR)', ocr.pan.pan, ocr.pan.pan?(ocr.pan.pan_match===true):null);
+        if(ocr.bpan) h+=ocrRow('Business PAN (OCR)', ocr.bpan.pan, ocr.bpan.pan?(ocr.bpan.pan_match===true):null);
+        if(ocr.aadhaar) h+=ocrRow('Aadhaar ·last4 (OCR)', ocr.aadhaar.aadhaar4?('xxxx'+ocr.aadhaar.aadhaar4):'', ocr.aadhaar.aadhaar4?(ocr.aadhaar.aadhaar_match===true):null);
+      }
+
       /* ===== Checklist ===== */
       h+='<div class="vkr-sec">Verification checklist</div>';
       if(c&&Object.keys(c).length){

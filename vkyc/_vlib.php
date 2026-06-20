@@ -130,6 +130,7 @@ if (!defined('VKYC_VLIB')) {
             "ADD COLUMN face_live_meta  TEXT NULL",
             "ADD COLUMN face_live_key   TEXT NULL",
             "ADD COLUMN face_live_local TEXT NULL",
+            "ADD COLUMN ocr_data TEXT NULL",
             /* recording: encryption meta + S3 key + retained local path (for re-upload) */
             "ADD COLUMN rec_enc_meta TEXT NULL",
             "ADD COLUMN rec_s3_key   TEXT NULL",
