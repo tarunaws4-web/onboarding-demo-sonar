@@ -1427,7 +1427,7 @@ tr.is-blocked .mi-avatar {
         <div class="mi-toolbar p-3">
             <div class="mi-search">
                 <i class="bx bx-search mi-search-icon"></i>
-                <input type="text" id="searchInput" placeholder="Search by name, email, phone, application ID…">
+                <input type="search" id="searchInput" name="mi_search_q" placeholder="Search by name, email, phone, application ID…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore>
             </div>
             <div class="mi-chips">
                 <button class="mi-chip active" data-filter="all">All <span class="mi-chip-count"><?= $stat_total ?></span></button>
