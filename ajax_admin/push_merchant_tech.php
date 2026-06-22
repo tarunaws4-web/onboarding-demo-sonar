@@ -33,14 +33,18 @@ header('Content-Type: application/json');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
 require_once __DIR__ . '/../db.php';
+/* PHP 8.1+ mysqli throws by default; keep this endpoint in silent mode so a
+   harmless duplicate-column ALTER never turns into a non-JSON 500 response. */
+if (function_exists('mysqli_report')) { @mysqli_report(MYSQLI_REPORT_OFF); }
 require_once __DIR__ . '/../auth/kms/kms_config.php';
 require_once __DIR__ . '/../auth/kms/kms_helper.php';
 require_once __DIR__ . '/../audit/audit_helper.php';
 require_once __DIR__ . '/../lib/pg_push_helper.php';
 pg_ensure_response_columns($mysqli);
 
-/* prepaid/postpaid flag (1 = prepaid → is_prepaid:true, 0 = postpaid → false) */
-@mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN is_prepaid TINYINT(1) NOT NULL DEFAULT 0");
+/* prepaid/postpaid flag (1 = prepaid → is_prepaid:true, 0 = postpaid → false).
+   PHP 8.1+ mysqli throws on duplicate-column (@ doesn't suppress exceptions) → guard it. */
+try { @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN is_prepaid TINYINT(1) NOT NULL DEFAULT 0"); } catch (\Throwable $e) { /* already exists */ }
 
 /* 🔐 must be logged-in staff with push permission */
 if (!isset($_SESSION['user'])) {
@@ -145,8 +149,8 @@ function encryptFullPayloadTechPush($payload)
    + channel partner linkage (so PG knows this merchant rolls up to a channel) ============ */
 $stmt = $mysqli->prepare("
     SELECT
-        ba.businessname, ba.gstin, ba.fullname, ba.is_prepaid,
-        mi.email, mi.phone, mi.password,
+        ba.businessname, ba.gstin, ba.fullname, ba.fullnameadn, ba.is_prepaid,
+        mi.email, mi.phone, mi.password, mi.username,
         mi.parent_channel_id, mi.parent_channel_code,
         p.channel_code AS parent_channel_code_authoritative,
         p.channel_display_name AS parent_channel_name,
@@ -169,7 +173,10 @@ if (empty($rowMer)) {
 
 $tech_business = trim((string) safe_techpush($rowMer['businessname'] ?? ''));
 $tech_gst      = trim((string) safe_techpush($rowMer['gstin']        ?? ''));
-$tech_fullname = trim((string) safe_techpush($rowMer['fullname']     ?? ''));
+/* Signatory-1 name → if blank, Signatory-2 name → if blank, merchant_info username */
+$tech_fullname = trim((string) safe_techpush($rowMer['fullname'] ?? ''));
+if ($tech_fullname === '') $tech_fullname = trim((string) safe_techpush($rowMer['fullnameadn'] ?? ''));
+if ($tech_fullname === '') $tech_fullname = trim((string) safe_techpush($rowMer['username'] ?? ''));
 $tech_email    = strtolower(trim((string) safe_techpush($rowMer['email'] ?? '')));   /* 🔡 lowercase email */
 $tech_phone    = trim((string) safe_techpush($rowMer['phone']        ?? ''));
 $tech_password = (string) safe_techpush($rowMer['password']           ?? ''); 
