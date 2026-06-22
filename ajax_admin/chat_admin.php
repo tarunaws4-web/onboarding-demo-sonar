@@ -20,6 +20,9 @@ register_shutdown_function(function () {
 });
 
 require_once '../db.php';
+/* PHP 8.1+ mysqli throws by default; keep silent so a stray warning never turns
+   a query into an exception (which would empty the inbox / drop a message). */
+if (function_exists('mysqli_report')) { @mysqli_report(MYSQLI_REPORT_OFF); }
 require_once '../auth/kms/kms_config.php';
 require_once '../auth/kms/kms_helper.php';
 require_once '../lib/settings_helper.php';
