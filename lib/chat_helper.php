@@ -21,7 +21,7 @@ if (!function_exists('chat_ensure_schema')) {
 
     function chat_ensure_schema(mysqli $mysqli): void
     {
-        if (!empty($_SESSION['__chat_schema_ok4'])) return;
+        if (!empty($_SESSION['__chat_schema_ok5'])) return;
         @mysqli_query($mysqli, "
             CREATE TABLE IF NOT EXISTS chat_threads (
                 id              INT AUTO_INCREMENT PRIMARY KEY,
@@ -58,8 +58,18 @@ if (!function_exists('chat_ensure_schema')) {
                 INDEX idx_msg_app (application_id, id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
-        /* additive columns for existing installs (silently ignored if present) */
+        /* additive columns for existing installs (silently ignored if present).
+           CORE columns first — older production tables were missing these, which
+           made chat_touch_thread's INSERT fail (so no thread row → empty inbox). */
         foreach ([
+            "ADD COLUMN merchant_id VARCHAR(64) NULL",
+            "ADD COLUMN business_name TEXT NULL",
+            "ADD COLUMN last_message_at DATETIME NULL",
+            "ADD COLUMN last_sender VARCHAR(20) NULL",
+            "ADD COLUMN staff_unread INT NOT NULL DEFAULT 0",
+            "ADD COLUMN merchant_unread INT NOT NULL DEFAULT 0",
+            "ADD UNIQUE KEY uniq_chat_app (application_id)",
+            "ADD INDEX idx_chat_last (last_message_at)",
             "ADD COLUMN merchant_last_seen DATETIME NULL",
             "ADD COLUMN merchant_seen_msg_id INT NOT NULL DEFAULT 0",
             "ADD COLUMN staff_seen_msg_id INT NOT NULL DEFAULT 0",
@@ -74,7 +84,20 @@ if (!function_exists('chat_ensure_schema')) {
             try { @mysqli_query($mysqli, "ALTER TABLE chat_threads $alt"); }
             catch (\Throwable $e) { /* column already exists / already correct — ignore */ }
         }
-        $_SESSION['__chat_schema_ok4'] = 1;
+        /* BACKFILL — create a thread row for any conversation that has messages but
+           no thread (older installs where chat_touch_thread's INSERT used to fail).
+           Makes existing conversations appear in the inbox without sending again. */
+        try {
+            @mysqli_query($mysqli, "
+                INSERT INTO chat_threads (application_id, last_message_at, last_sender, staff_unread, merchant_unread, status, created_at)
+                SELECT m.application_id, MAX(m.created_at), 'staff', 0, 0, 'open', MIN(m.created_at)
+                  FROM chat_messages m
+                  LEFT JOIN chat_threads t ON t.application_id = m.application_id
+                 WHERE t.id IS NULL
+                 GROUP BY m.application_id
+            ");
+        } catch (\Throwable $e) { /* ignore */ }
+        $_SESSION['__chat_schema_ok5'] = 1;
     }
 
     /* latest message id in a thread (for seen markers / clearing) */
