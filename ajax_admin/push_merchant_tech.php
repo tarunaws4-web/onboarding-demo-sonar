@@ -173,6 +173,7 @@ if (empty($rowMer)) {
 
 $tech_business = trim((string) safe_techpush($rowMer['businessname'] ?? ''));
 $tech_gst      = trim((string) safe_techpush($rowMer['gstin']        ?? ''));
+if ($tech_gst === '') $tech_gst = '07AAAAA0000A1Z5';   /* TEMP: dummy valid-format GSTIN when none on file (testing PG push) */
 /* Signatory-1 name → if blank, Signatory-2 name → if blank, merchant_info username */
 $tech_fullname = trim((string) safe_techpush($rowMer['fullname'] ?? ''));
 if ($tech_fullname === '') $tech_fullname = trim((string) safe_techpush($rowMer['fullnameadn'] ?? ''));
