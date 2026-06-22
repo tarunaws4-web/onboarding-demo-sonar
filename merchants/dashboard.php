@@ -334,7 +334,7 @@ if ($application_id != '') {
             z-index: 2;
             max-width: 1300px;
             margin: 0 auto;
-            padding: 14px 22px 18px;
+            padding: 12px 22px 14px;
         }
 
         /* TOP ROW (logo + nav + profile) */
@@ -369,7 +369,7 @@ if ($application_id != '') {
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            padding: 14px 0 12px;
+            padding: 10px 0 6px;
         }
         .welcome-left { min-width: 0; }
         .welcome-eyebrow {
@@ -381,7 +381,7 @@ if ($application_id != '') {
             margin: 0 0 4px;
         }
         .welcome-title {
-            font-size: 22px;
+            font-size: 19px;
             font-weight: 700;
             line-height: 1.2;
             margin: 0;
@@ -420,16 +420,16 @@ if ($application_id != '') {
         .stat-row {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            margin-top: 6px;
+            gap: 9px;
+            margin-top: 4px;
         }
         .stat-card {
             background: rgba(255,255,255,0.96);
-            border-radius: 12px;
-            padding: 10px 12px;
+            border-radius: 11px;
+            padding: 8px 11px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
             transition: .2s ease;
             border: 1px solid rgba(255,255,255,0.4);
         }
@@ -438,12 +438,12 @@ if ($application_id != '') {
             background: #fff;
         }
         .stat-card .ic {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
             display: grid;
             place-items: center;
-            font-size: 17px;
+            font-size: 15px;
             flex-shrink: 0;
         }
         .stat-card.blue   .ic { background: #eff6ff; color: #2563eb; }
@@ -604,12 +604,12 @@ if ($application_id != '') {
         =============================== */
         .welcome-sub {
             color: #94a3b8;
-            font-size: 12px;
-            margin: 6px 0 0;
+            font-size: 11.5px;
+            margin: 4px 0 0;
             max-width: 480px;
             line-height: 1.4;
         }
-        .progress-mini { margin-top: 12px; max-width: 520px; }
+        .progress-mini { margin-top: 9px; max-width: 520px; }
         .progress-mini-bar {
             height: 5px;
             background: rgba(255,255,255,0.08);
@@ -1935,30 +1935,28 @@ if ($application_id != '') {
                         $__inviteUrl = 'https://onboarding.imoneypg.com/merchants/merchant_register.php?channel_partner=' . rawurlencode($__ownChCode);
                     ?>
                     <?php if ($__ownCh && $__ownChCode !== ''): ?>
-                        <div style="margin-top:16px;padding:16px 18px;background:linear-gradient(135deg,rgba(245,158,11,.16),rgba(217,119,6,.08));border:1px solid rgba(252,211,77,.45);border-radius:14px;">
-                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                                <i class='bx bx-broadcast' style="color:#fbbf24;font-size:18px"></i>
-                                <span style="font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fcd34d">You are a Channel Partner</span>
+                        <div style="margin-top:12px;padding:11px 14px;background:linear-gradient(135deg,rgba(245,158,11,.13),rgba(217,119,6,.06));border:1px solid rgba(252,211,77,.38);border-radius:12px;">
+                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <i class='bx bx-broadcast' style="color:#fbbf24;font-size:16px"></i>
+                                <span style="font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fcd34d">Channel Partner</span>
+                                <code style="font-family:ui-monospace,monospace;font-size:10.5px;background:rgba(245,158,11,.22);color:#fde68a;padding:2px 8px;border-radius:6px"><?= htmlspecialchars($__ownChCode) ?></code>
                                 <?php if ($__ownChSusp): ?>
                                     <span style="font-size:10px;font-weight:800;background:rgba(239,68,68,.25);color:#fca5a5;padding:2px 8px;border-radius:99px">SUSPENDED</span>
                                 <?php endif; ?>
+                                <span style="font-size:11px;color:#94a3b8;margin-left:auto;">Share your invite link to onboard sub-merchants</span>
                             </div>
-                            <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
-                                Share this link — anyone who registers through it gets locked under your channel
-                                <code style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;background:rgba(245,158,11,.25);color:#fde68a;padding:1px 7px;border-radius:5px;margin-left:2px"><?= htmlspecialchars($__ownChCode) ?></code>
-                            </div>
-                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;">
                                 <input type="text" readonly id="chInviteUrl" value="<?= htmlspecialchars($__inviteUrl, ENT_QUOTES) ?>"
                                        onclick="this.select()"
-                                       style="flex:1;min-width:220px;background:rgba(15,23,42,.5);border:1px solid rgba(148,163,184,.3);color:#e2e8f0;font-size:11.5px;font-family:ui-monospace,monospace;padding:9px 12px;border-radius:9px;outline:none">
+                                       style="flex:1;min-width:220px;background:rgba(15,23,42,.45);border:1px solid rgba(148,163,184,.28);color:#e2e8f0;font-size:11px;font-family:ui-monospace,monospace;padding:8px 11px;border-radius:8px;outline:none">
                                 <button type="button" id="chInviteCopy" onclick="copyChannelInvite()"
-                                        style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease">
-                                    <i class='bx bx-link'></i> Copy invite link
+                                        style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:8px 14px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;transition:transform .15s ease">
+                                    <i class='bx bx-link'></i> Copy link
                                 </button>
                                 <?php if ($cpViewOn): ?>
                                 <button type="button" onclick="openSubMerchants()"
-                                        style="display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,.55);color:#fde68a;border:1px solid rgba(252,211,77,.45);padding:9px 16px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease">
-                                    <i class='bx bx-group'></i> View Sub-merchants
+                                        style="display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,.5);color:#fde68a;border:1px solid rgba(252,211,77,.4);padding:8px 14px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;transition:transform .15s ease">
+                                    <i class='bx bx-group'></i> Sub-merchants
                                 </button>
                                 <?php endif; ?>
                             </div>
@@ -1996,9 +1994,9 @@ if ($application_id != '') {
                     <style>
                       .cw-ov{position:fixed;inset:0;background:rgba(11,18,32,.42);backdrop-filter:blur(2px);z-index:2147483590;opacity:0;visibility:hidden;transition:.25s}
                       .cw-ov.open{opacity:1;visibility:visible}
-                      .cw-ws{position:fixed;top:0;right:0;height:100vh;width:72vw;min-width:420px;max-width:1180px;background:#fbfbfd;z-index:2147483600;display:flex;flex-direction:column;font-family:'Inter',system-ui,sans-serif;color:#0f172a;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-24px 0 70px rgba(0,0,0,.22)}
+                      .cw-ws{position:fixed;top:0;right:0;height:100vh;width:600px;min-width:0;max-width:94vw;background:#fbfbfd;z-index:2147483600;display:flex;flex-direction:column;font-family:'Inter',system-ui,sans-serif;color:#0f172a;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-24px 0 70px rgba(0,0,0,.22)}
                       .cw-ws.open{transform:translateX(0)}
-                      @media(max-width:900px){.cw-ws{width:100vw;min-width:0}}
+                      @media(max-width:640px){.cw-ws{width:100vw;max-width:100vw}}
                       .cw-top{display:flex;align-items:center;gap:14px;padding:15px 26px;border-bottom:1px solid #ececf1;background:#fff;flex:0 0 auto}
                       .cw-back,.cw-x{width:34px;height:34px;border-radius:10px;border:1px solid #ececf1;background:#fff;color:#475569;cursor:pointer;display:grid;place-items:center;font-size:18px;transition:.12s}
                       .cw-back:hover,.cw-x:hover{background:#f4f4f7;color:#0f172a}
@@ -2442,6 +2440,8 @@ if ($application_id != '') {
         $__xdAttention  = $__xdNeedUpload + $__xdUploaded;            /* needs merchant action */
         $__xdCanSubmit  = ($__xdNeedUpload === 0 && $__xdUploaded > 0);
         $__xdAllLocked  = ($__xdAttention === 0);                      /* everything submitted/accepted */
+        /* hide the whole doc widget once every requested doc is ACCEPTED by admin */
+        $__xdNotAccepted = count(array_filter($extraDocs, fn($d) => strtolower((string)$d['status']) !== 'accepted'));
     ?>
     <!-- 📁 Additional documents — floating pill + premium popup -->
     <style>
@@ -2463,70 +2463,122 @@ if ($application_id != '') {
     .xdf-overlay { position:fixed; inset:0; background:rgba(15,23,42,.5); backdrop-filter:blur(6px);
                    -webkit-backdrop-filter:blur(6px); z-index:1500; display:none; align-items:center; justify-content:center; padding:18px; }
     .xdf-overlay.open { display:flex; }
-    .xdf-modal { width:560px; max-width:96vw; max-height:90vh; display:flex; flex-direction:column;
-                 background:#fff; border-radius:22px; overflow:hidden; box-shadow:0 30px 80px rgba(2,6,23,.4);
-                 animation:xdfRise .4s cubic-bezier(.2,.9,.3,1.25) both; }
-    @keyframes xdfRise { from { opacity:0; transform:translateY(22px) scale(.97);} to { opacity:1; transform:none;} }
-    .xdf-head { flex:0 0 auto; padding:24px 26px 18px; position:relative; border-bottom:1px solid #eef2f7; }
-    .xdf-head h3 { margin:0 0 4px; font-size:19px; font-weight:800; color:#0f172a; letter-spacing:-.3px; }
-    .xdf-head p { margin:0; font-size:13px; color:#64748b; }
-    .xdf-x { position:absolute; top:20px; right:20px; width:34px; height:34px; border:none; border-radius:10px;
-             background:#f1f5f9; color:#475569; font-size:17px; cursor:pointer; }
-    .xdf-x:hover { background:#e2e8f0; }
-    .xdf-body { flex:1 1 auto; overflow-y:auto; padding:18px 24px; }
-    .xdf-item { padding:18px 0; border-bottom:1px solid #f1f5f9; }
-    .xdf-item:last-child { border-bottom:none; }
-    .xdf-irow { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
-    .xdf-t { font-size:15px; font-weight:700; color:#0f172a; }
-    .xdf-n { font-size:12.5px; color:#64748b; margin-top:3px; line-height:1.5; }
-    .xdf-pill { font-size:10px; font-weight:800; padding:3px 11px; border-radius:99px; white-space:nowrap; letter-spacing:.4px; }
-    /* dashed dropzone — onboarding style */
-    .xdf-drop { margin-top:12px; border:1.5px dashed #d7e0ec; border-radius:14px; padding:26px 18px; text-align:center;
-                background:#fbfcff; cursor:pointer; transition:.18s; }
-    .xdf-drop:hover { border-color:#a5b4fc; background:#f6f7ff; }
-    .xdf-drop .upico { font-size:30px; color:#a5b4fc; line-height:1; margin-bottom:8px; display:block; }
-    .xdf-drop.has { border-style:solid; border-color:#c7d2fe; background:#f8f9ff; text-align:left;
-                    display:flex; align-items:center; gap:14px; padding:14px 16px; }
-    .xdf-dt { font-size:13.5px; color:#475569; }
-    .xdf-dt b { color:#4f46e5; font-weight:700; }
-    .xdf-dt .sm { display:block; font-size:11px; color:#94a3b8; margin-top:3px; }
-    .xdf-fileico { font-size:30px; color:#4f46e5; line-height:1; }
-    .xdf-fname { font-size:12.5px; font-weight:600; color:#0f172a; flex:1; word-break:break-all; }
-    .xdf-go { border:none; border-radius:9px; padding:9px 18px; background:#4338ca; color:#fff;
-              font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
-    .xdf-go:disabled { opacity:.5; cursor:not-allowed; }
-    .xdf-msg { font-size:11.5px; font-weight:700; margin-top:7px; }
-    .xdf-view { font-size:11.5px; color:#1d4ed8; text-decoration:none; }
+    .xdf-modal { width:500px; max-width:96vw; max-height:90vh; display:flex; flex-direction:column;
+                 background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 24px 70px rgba(2,6,23,.34);
+                 animation:xdfRise .35s cubic-bezier(.2,.9,.3,1.25) both; }
+    @keyframes xdfRise { from { opacity:0; transform:translateY(20px) scale(.97);} to { opacity:1; transform:none;} }
+    /* dark premium header */
+    .xdf-head { flex:0 0 auto; padding:20px 22px 18px; position:relative; background:linear-gradient(135deg,#0b1220 0%,#1e2a4a 100%); color:#fff; }
+    .xdf-head h3 { margin:0 0 3px; font-size:17px; font-weight:800; color:#fff; letter-spacing:-.3px; }
+    .xdf-head p { margin:0; font-size:12px; color:#a9b6cf; }
+    .xdf-x { position:absolute; top:16px; right:16px; width:32px; height:32px; border:none; border-radius:9px;
+             background:rgba(255,255,255,.14); color:#fff; font-size:16px; cursor:pointer; }
+    .xdf-x:hover { background:rgba(255,255,255,.26); }
+    .xdf-prgwrap { margin-top:14px; }
+    .xdf-prgwrap .lbl { display:flex; justify-content:space-between; font-size:11px; color:#cbd5e1; margin-bottom:6px; font-weight:600; }
+    .xdf-prgwrap .track { height:6px; border-radius:99px; background:rgba(255,255,255,.16); overflow:hidden; }
+    .xdf-prgwrap .track > i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#34d399,#22c55e); transition:width .4s; }
+    .xdf-body { flex:1 1 auto; overflow-y:auto; padding:14px 16px; background:#f6f8fc; }
+    /* compact checklist card per doc */
+    .xdf-item { display:flex; gap:11px; background:#fff; border:1px solid #eef0f5; border-radius:13px; padding:12px 13px; margin-bottom:10px; position:relative; overflow:hidden; }
+    .xdf-item:last-child { margin-bottom:0; }
+    .xdf-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:#cbd5e1; }
+    .xdf-item.is-pending::before, .xdf-item.is-rejected::before { background:#f59e0b; }
+    .xdf-item.is-rejected::before { background:#ef4444; }
+    .xdf-item.is-uploaded::before, .xdf-item.is-accepted::before { background:#22c55e; }
+    .xdf-item.is-submitted::before { background:#3b82f6; }
+    .xdf-step { width:26px; height:26px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center; font-size:12px; font-weight:800; background:#eef2f7; color:#64748b; margin-top:1px; }
+    .xdf-step.done { background:#dcfce7; color:#16a34a; }
+    .xdf-main { flex:1; min-width:0; }
+    .xdf-irow { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .xdf-t { font-size:13.5px; font-weight:700; color:#0f172a; }
+    .xdf-n { font-size:11.5px; color:#94a3b8; margin-top:2px; line-height:1.5; }
+    .xdf-pill { font-size:9px; font-weight:800; padding:3px 9px; border-radius:99px; white-space:nowrap; letter-spacing:.4px; }
+    /* compact inline dropzone */
+    .xdf-drop { margin-top:10px; border:1.4px dashed #d7e0ec; border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:9px;
+                font-size:12px; color:#64748b; cursor:pointer; background:#fcfdff; transition:.15s; }
+    .xdf-drop:hover, .xdf-drop.dragover { border-color:#a5b4fc; background:#f6f7ff; }
+    .xdf-drop .di { font-size:18px; color:#6366f1; flex:0 0 auto; }
+    .xdf-drop .dt { font-weight:600; color:#475569; } .xdf-drop .dt b { color:#4f46e5; }
+    .xdf-drop .sm { margin-left:auto; font-size:10px; color:#aab4c4; white-space:nowrap; }
+    /* uploaded / uploading file row */
+    .xdf-file { margin-top:10px; display:flex; align-items:center; gap:11px; border:1px solid #eceff5; border-radius:10px; padding:9px 11px; background:#fff; }
+    .xdf-file .fico { width:38px; height:38px; border-radius:9px; display:grid; place-items:center; font-size:18px; flex:0 0 auto; color:#fff; }
+    .xdf-file .fico.pdf{background:#ef4444;} .xdf-file .fico.img{background:#7c3aed;} .xdf-file .fico.doc{background:#2563eb;} .xdf-file .fico.gen{background:#64748b;}
+    .xdf-file .fmid { flex:1; min-width:0; }
+    .xdf-file .fname { font-size:12.5px; font-weight:600; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .xdf-file .fsub { font-size:11px; color:#94a3b8; margin-top:2px; }
+    .xdf-file .fsub.err { color:#dc2626; } .xdf-file .fsub.ok { color:#16a34a; }
+    .xdf-prog { height:6px; border-radius:99px; background:#eef2f7; margin-top:7px; overflow:hidden; display:none; }
+    .xdf-prog > i { display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#6366f1,#4338ca); transition:width .2s; }
+    .xdf-facts { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+    .xdf-iconbtn { width:30px; height:30px; border:none; border-radius:8px; background:#f1f5f9; color:#64748b; cursor:pointer; display:grid; place-items:center; font-size:16px; text-decoration:none; }
+    .xdf-iconbtn:hover { background:#e2e8f0; color:#0f172a; }
+    .xdf-iconbtn.del:hover { background:#fee2e2; color:#dc2626; }
     .xdf-foot { flex:0 0 auto; padding:16px 24px; border-top:1px solid #eef2f7; background:#fff; }
-    .xdf-submit { width:100%; border:none; outline:none; border-radius:12px; padding:13px; font-size:14px; font-weight:800;
-                  background:#16a34a; color:#fff; cursor:pointer; transition:transform .15s, box-shadow .15s; }
-    .xdf-submit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 24px -8px rgba(22,163,74,.6); }
-    .xdf-submit:focus { outline:none; box-shadow:0 0 0 4px rgba(22,163,74,.2); }
+    .xdf-submit { width:100%; border:none; outline:none; border-radius:11px; padding:13px; font-size:14px; font-weight:800;
+                  background:#4f46e5; color:#fff; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+    .xdf-submit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 12px 26px -8px rgba(79,70,229,.55); }
     .xdf-submit:disabled { background:#cbd5e1; color:#fff; cursor:not-allowed; }
     .xdf-hint { font-size:11.5px; color:#94a3b8; text-align:center; margin-top:8px; }
     .xdf-done-banner { background:#dcfce7; border:1px solid #86efac; color:#166534; border-radius:12px;
-                       padding:12px 14px; font-size:13px; font-weight:600; text-align:center; }
+                       padding:12px 14px; font-size:13px; font-weight:600; text-align:center; margin-top:8px; }
+    /* success popup */
+    .xdf-success { position:fixed; inset:0; z-index:1600; display:none; align-items:center; justify-content:center; background:rgba(15,23,42,.45); backdrop-filter:blur(3px); padding:18px; }
+    .xdf-success.open { display:flex; }
+    .xdf-success .card { background:#fff; border-radius:18px; padding:30px 34px; text-align:center; box-shadow:0 24px 60px rgba(2,6,23,.3); animation:xdfRise .3s cubic-bezier(.2,.9,.3,1.25) both; max-width:300px; }
+    .xdf-check { width:74px; height:74px; margin:0 auto 16px; border-radius:50%; background:#eef2ff; display:grid; place-items:center; position:relative; }
+    .xdf-check::before { content:''; position:absolute; inset:-8px; border-radius:50%; border:2px solid #c7d2fe; opacity:.6; animation:xdfPing 1.6s ease-out infinite; }
+    @keyframes xdfPing { 0%{transform:scale(.85);opacity:.6;} 100%{transform:scale(1.25);opacity:0;} }
+    .xdf-check i { font-size:38px; color:#16a34a; }
+    .xdf-success h4 { margin:0 0 18px; font-size:15.5px; font-weight:700; color:#0f172a; }
+    .xdf-success .done { border:none; border-radius:10px; background:#4f46e5; color:#fff; font-size:13.5px; font-weight:800; padding:10px 30px; cursor:pointer; }
+    .xdf-success .done:hover { background:#4338ca; }
     </style>
 
-    <button class="xdf-fab <?= $__xdAllLocked ? 'done' : '' ?>" id="xdfFab">
+    <?php if ($__xdNotAccepted > 0): ?>
+    <!-- compact doc-request icon — sits in the bottom-right cluster, above the chat bubble -->
+    <style>
+    .xdf-fab { position:fixed; right:24px; bottom:84px; z-index:1400; width:44px; height:44px; padding:0;
+               border-radius:50%; gap:0; justify-content:center; background:#fff; color:#4338ca;
+               border:1px solid #e6eaf2; box-shadow:0 8px 22px -8px rgba(67,56,202,.4); }
+    .xdf-fab:hover { transform:translateY(-2px); background:#f6f7ff; }
+    .xdf-fab > span:not(.ic):not(.badge) { display:none; }   /* hide the text label, keep it an icon */
+    .xdf-fab .ic { font-size:19px; }
+    .xdf-fab .badge { position:absolute; top:-4px; right:-4px; background:#ef4444; color:#fff; }
+    .xdf-ring { display:none; }   /* keep the cluster clean — badge alone signals attention */
+    </style>
+    <button class="xdf-fab" id="xdfFab" title="<?= $__xdNeedUpload > 0 ? 'Documents requested' : 'Documents under review' ?>">
         <span class="ic"><i class='bx bx-folder'></i></span>
-        <span><?= $__xdAllLocked ? 'Documents submitted' : 'Documents requested' ?></span>
-        <?php if ($__xdAttention > 0): ?><span class="badge"><?= $__xdAttention ?></span><?php endif; ?>
+        <span>Documents</span>
+        <?php if ($__xdNeedUpload > 0): ?><span class="badge"><?= $__xdNeedUpload ?></span><?php endif; ?>
     </button>
-    <?php if ($__xdAttention > 0): ?><span class="xdf-ring"></span><?php endif; ?>
+    <?php if ($__xdNeedUpload > 0): ?><span class="xdf-ring"></span><?php endif; ?>
+    <?php endif; ?>
 
     <div class="xdf-overlay" id="xdfOverlay">
         <div class="xdf-modal">
+            <?php
+                $__xdTotal = count($extraDocs);
+                $__xdDone  = count(array_filter($extraDocs, fn($x) => !empty($x['file_url'])));
+                $__xdPct   = $__xdTotal ? round($__xdDone / $__xdTotal * 100) : 0;
+                $__xdIdx   = 0;
+            ?>
             <div class="xdf-head">
                 <button class="xdf-x" id="xdfClose">✕</button>
                 <h3>Additional documents</h3>
                 <p>Requested by our verification team. Upload each, then submit.</p>
+                <div class="xdf-prgwrap">
+                    <div class="lbl"><span><?= $__xdDone ?> of <?= $__xdTotal ?> uploaded</span><span><?= $__xdPct ?>%</span></div>
+                    <div class="track"><i style="width:<?= $__xdPct ?>%"></i></div>
+                </div>
             </div>
             <div class="xdf-body">
                 <?php if ($__xdAllLocked): ?>
                     <div class="xdf-done-banner">All documents submitted. Our team is reviewing them — no further action needed.</div>
                 <?php endif; ?>
                 <?php foreach ($extraDocs as $d):
+                    $__xdIdx++;
                     $st = strtolower((string)$d['status']);
                     $pc = [
                         'pending'  => ['#fef9c3','#854d0e','PENDING'],
@@ -2538,7 +2590,15 @@ if ($application_id != '') {
                     $canUp   = in_array($st, ['pending','rejected','uploaded'], true);
                     $hasFile = !empty($d['file_url']);
                 ?>
-                <div class="xdf-item">
+                <?php
+                    $fext = $hasFile ? strtolower((string)pathinfo((string)parse_url((string)$d['file_url'], PHP_URL_PATH), PATHINFO_EXTENSION)) : '';
+                    $ficoCls = in_array($fext,['jpg','jpeg','png','webp','gif'],true) ? 'img' : ($fext==='pdf' ? 'pdf' : (in_array($fext,['doc','docx'],true) ? 'doc' : 'gen'));
+                    $ficoGlyph = $ficoCls==='img' ? 'bx-image' : ($ficoCls==='pdf' ? 'bxs-file-pdf' : 'bxs-file-blank');
+                ?>
+                <?php $stepDone = ($hasFile || in_array($st,['uploaded','submitted','accepted'],true)); ?>
+                <div class="xdf-item is-<?= $st ?>" data-docid="<?= (int)$d['id'] ?>">
+                    <div class="xdf-step <?= $stepDone ? 'done' : '' ?>"><?php if ($stepDone): ?><i class='bx bx-check'></i><?php else: ?><?= $__xdIdx ?><?php endif; ?></div>
+                    <div class="xdf-main">
                     <div class="xdf-irow">
                         <div>
                             <div class="xdf-t"><?= htmlspecialchars($d['title']) ?></div>
@@ -2549,30 +2609,38 @@ if ($application_id != '') {
                     </div>
 
                     <?php if ($canUp): ?>
-                    <div class="xdf-drop<?= $hasFile ? ' has' : '' ?>" data-docid="<?= (int)$d['id'] ?>">
-                        <?php if ($hasFile): ?>
-                            <span class="xdf-fileico"><i class='bx bxs-file-blank' style="color:#4f46e5"></i></span>
-                            <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>">Uploaded — choose again to replace</span>
-                            <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a>
-                            <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
-                        <?php else: ?>
-                            <i class='bx bx-cloud-upload upico'></i>
-                            <div class="xdf-dt"><b>Click to upload</b> or drag &amp; drop<span class="sm">PDF, JPG or PNG · max 5 MB</span></div>
-                            <span class="xdf-fname" data-docid="<?= (int)$d['id'] ?>" style="display:none"></span>
-                            <button class="xdf-go js-xd-up" data-docid="<?= (int)$d['id'] ?>" style="display:none">Upload</button>
-                        <?php endif; ?>
-                        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" data-docid="<?= (int)$d['id'] ?>" class="js-xd-file" hidden>
+                    <div class="xdf-drop js-xd-drop" data-docid="<?= (int)$d['id'] ?>" style="<?= $hasFile ? 'display:none' : '' ?>">
+                        <i class='bx bx-cloud-upload di'></i>
+                        <span class="dt"><b>Browse</b> or drag &amp; drop</span>
+                        <span class="sm">PDF/JPG/PNG · 5 MB</span>
                     </div>
-                    <div class="xdf-msg js-xd-msg" data-docid="<?= (int)$d['id'] ?>"></div>
+                    <div class="xdf-file js-xd-row" data-docid="<?= (int)$d['id'] ?>" style="<?= $hasFile ? '' : 'display:none' ?>">
+                        <div class="fico <?= $ficoCls ?> js-xd-fico"><i class='bx <?= $ficoGlyph ?>'></i></div>
+                        <div class="fmid">
+                            <div class="fname js-xd-fname"><?= $hasFile ? 'Uploaded document' : '' ?></div>
+                            <div class="fsub js-xd-fsub<?= $hasFile ? ' ok' : '' ?>"><?= $hasFile ? 'Uploaded' : '' ?></div>
+                            <div class="xdf-prog js-xd-prog"><i></i></div>
+                        </div>
+                        <div class="xdf-facts">
+                            <?php if ($hasFile): ?><a class="xdf-iconbtn js-xd-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank" title="View"><i class='bx bx-show'></i></a><?php endif; ?>
+                            <button type="button" class="xdf-iconbtn del js-xd-replace" data-docid="<?= (int)$d['id'] ?>" title="Replace file"><i class='bx bx-revision'></i></button>
+                        </div>
+                    </div>
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" data-docid="<?= (int)$d['id'] ?>" class="js-xd-file" hidden>
                     <?php elseif ($st === 'accepted'): ?>
-                        <div class="xdf-n" style="color:#166534;margin-top:8px">Accepted by our team
-                            <?php if ($hasFile): ?> · <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a><?php endif; ?>
+                        <div class="xdf-file">
+                            <div class="fico <?= $ficoCls ?>"><i class='bx <?= $ficoGlyph ?>'></i></div>
+                            <div class="fmid"><div class="fname">Accepted by our team</div><div class="fsub ok">Verified</div></div>
+                            <?php if ($hasFile): ?><div class="xdf-facts"><a class="xdf-iconbtn" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank" title="View"><i class='bx bx-show'></i></a></div><?php endif; ?>
                         </div>
                     <?php elseif ($st === 'submitted'): ?>
-                        <div class="xdf-n" style="margin-top:8px">Submitted — locked for review
-                            <?php if ($hasFile): ?> · <a class="xdf-view" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank">view</a><?php endif; ?>
+                        <div class="xdf-file">
+                            <div class="fico <?= $ficoCls ?>"><i class='bx <?= $ficoGlyph ?>'></i></div>
+                            <div class="fmid"><div class="fname">Submitted — locked for review</div><div class="fsub">Under review</div></div>
+                            <?php if ($hasFile): ?><div class="xdf-facts"><a class="xdf-iconbtn" href="<?= htmlspecialchars($d['file_url']) ?>" target="_blank" title="View"><i class='bx bx-show'></i></a></div><?php endif; ?>
                         </div>
                     <?php endif; ?>
+                    </div><!-- /.xdf-main -->
                 </div>
                 <?php endforeach; ?>
             </div>
@@ -2591,6 +2659,15 @@ if ($application_id != '') {
         </div>
     </div>
 
+    <!-- success popup -->
+    <div class="xdf-success" id="xdfSuccess">
+        <div class="card">
+            <div class="xdf-check"><i class='bx bx-check'></i></div>
+            <h4 id="xdfSuccessText">Document uploaded successfully</h4>
+            <button class="done" id="xdfSuccessDone">Done</button>
+        </div>
+    </div>
+
     <script>
     (function () {
         const ov = document.getElementById('xdfOverlay');
@@ -2602,35 +2679,85 @@ if ($application_id != '') {
         document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
         <?php if ($__xdAttention > 0): ?>setTimeout(open, 600);<?php endif; ?>
 
-        /* dropzone click → file picker; selecting → auto-upload */
-        document.querySelectorAll('.xdf-drop').forEach(drop => {
-            const id = drop.dataset.docid;
-            const inp = drop.querySelector('.js-xd-file');
-            drop.addEventListener('click', e => { if (e.target.tagName !== 'A') inp.click(); });
-            inp.addEventListener('change', () => { if (inp.files.length) uploadDoc(id, inp.files[0], drop); });
-        });
+        /* success popup */
+        const succ = document.getElementById('xdfSuccess');
+        const succTxt = document.getElementById('xdfSuccessText');
+        var reloadAfter = false;
+        function showSuccess(txt){ succTxt.textContent = txt || 'Document uploaded successfully'; succ.classList.add('open'); }
+        document.getElementById('xdfSuccessDone').addEventListener('click', () => { succ.classList.remove('open'); if (reloadAfter) location.reload(); });
 
-        function uploadDoc(id, file, drop) {
-            const msg = document.querySelector('.xdf-msg[data-docid="' + id + '"]');
-            const fn  = drop.querySelector('.xdf-fname');
-            if (file.size > 5 * 1024 * 1024) {
-                msg.style.color = '#b91c1c'; msg.textContent = 'File too large — max 5 MB';
+        function fmtSize(b){ if(b<1024) return b+' B'; if(b<1048576) return (b/1024).toFixed(1)+' KB'; return (b/1048576).toFixed(2)+' MB'; }
+        function icoFor(name){ var e=(name.split('.').pop()||'').toLowerCase();
+            if(['jpg','jpeg','png','webp','gif'].includes(e)) return ['img','bx-image'];
+            if(e==='pdf') return ['pdf','bxs-file-pdf'];
+            if(['doc','docx'].includes(e)) return ['doc','bxs-file-blank'];
+            return ['gen','bxs-file-blank']; }
+
+        function bindItem(item){
+            const id   = item.dataset.docid;
+            const drop = item.querySelector('.js-xd-drop');
+            const row  = item.querySelector('.js-xd-row');
+            const inp  = item.querySelector('.js-xd-file');
+            if (!inp) return;
+            const replaceBtn = item.querySelector('.js-xd-replace');
+
+            function pick(){ inp.click(); }
+            if (drop){
+                drop.addEventListener('click', pick);
+                ['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('dragover'); }));
+                ['dragleave','dragend','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('dragover'); }));
+                drop.addEventListener('drop', e => { if (e.dataTransfer.files.length) uploadDoc(id, e.dataTransfer.files[0], item); });
+            }
+            if (replaceBtn) replaceBtn.addEventListener('click', pick);
+            inp.addEventListener('change', () => { if (inp.files.length) uploadDoc(id, inp.files[0], item); });
+        }
+        document.querySelectorAll('.xdf-item[data-docid]').forEach(bindItem);
+
+        function uploadDoc(id, file, item){
+            const drop = item.querySelector('.js-xd-drop');
+            const row  = item.querySelector('.js-xd-row');
+            const fico = item.querySelector('.js-xd-fico');
+            const fname= item.querySelector('.js-xd-fname');
+            const fsub = item.querySelector('.js-xd-fsub');
+            const prog = item.querySelector('.js-xd-prog');
+            const bar  = prog ? prog.querySelector('i') : null;
+
+            if (file.size > 5 * 1024 * 1024){
+                if (drop) drop.style.display='none'; if (row) row.style.display='flex';
+                if (fname) fname.textContent = file.name;
+                if (fsub){ fsub.className='fsub err'; fsub.textContent='File too large — max 5 MB'; }
                 return;
             }
-            const ico = drop.querySelector('.upico'); const dt = drop.querySelector('.xdf-dt');
-            if (ico) ico.style.display = 'none';
-            if (dt) dt.style.display = 'none';
-            if (fn) { fn.style.display = ''; fn.textContent = file.name; }
-            msg.style.color = '#4338ca'; msg.textContent = 'Uploading…';
+            /* swap to file row, show progress */
+            if (drop) drop.style.display='none';
+            if (row)  row.style.display='flex';
+            if (fico){ const ic=icoFor(file.name); fico.className='fico '+ic[0]+' js-xd-fico'; fico.innerHTML='<i class="bx '+ic[1]+'"></i>'; }
+            if (fname) fname.textContent = file.name;
+            if (fsub){ fsub.className='fsub'; fsub.textContent = 'Uploading… 0% · ' + fmtSize(file.size); }
+            if (prog){ prog.style.display='block'; if(bar) bar.style.width='0%'; }
+
             const fd = new FormData(); fd.append('doc_id', id); fd.append('file', file);
-            fetch('../ajax/extra_doc_upload.php', { method:'POST', body: fd, credentials:'same-origin' })
-                .then(r => r.json()).then(d => {
-                    if (d.status === 'success') {
-                        msg.style.color = '#166534'; msg.textContent = 'Uploaded';
-                        setTimeout(() => location.reload(), 800);
-                    } else { msg.style.color = '#b91c1c'; msg.textContent = d.message || 'Failed'; }
-                })
-                .catch(() => { msg.style.color = '#b91c1c'; msg.textContent = 'Network error'; });
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '../ajax/extra_doc_upload.php', true);
+            xhr.withCredentials = true;
+            if (xhr.upload){
+                xhr.upload.onprogress = e => { if(e.lengthComputable){ const p=Math.round(e.loaded/e.total*100);
+                    if(bar) bar.style.width=p+'%'; if(fsub) fsub.textContent='Uploading… '+p+'% · '+fmtSize(file.size); } };
+            }
+            xhr.onload = () => {
+                let d={}; try{ d=JSON.parse(xhr.responseText); }catch(e){}
+                if (xhr.status===200 && d.status==='success'){
+                    if(bar) bar.style.width='100%';
+                    if(prog) setTimeout(()=>{prog.style.display='none';},400);
+                    if(fsub){ fsub.className='fsub ok'; fsub.textContent='Uploaded · '+fmtSize(file.size); }
+                    reloadAfter = true; showSuccess('Document uploaded successfully');
+                } else {
+                    if(prog) prog.style.display='none';
+                    if(fsub){ fsub.className='fsub err'; fsub.textContent = (d && d.message) || 'Upload failed'; }
+                }
+            };
+            xhr.onerror = () => { if(prog) prog.style.display='none'; if(fsub){ fsub.className='fsub err'; fsub.textContent='Network error'; } };
+            xhr.send(fd);
         }
 
         const sub = document.getElementById('xdfSubmit');
@@ -2639,7 +2766,7 @@ if ($application_id != '') {
             sub.disabled = true; sub.textContent = 'Submitting…';
             fetch('../ajax/extra_doc_submit.php', { method:'POST', credentials:'same-origin' })
                 .then(r => r.json()).then(d => {
-                    if (d.status === 'success') { sub.textContent = 'Submitted'; setTimeout(() => location.reload(), 800); }
+                    if (d.status === 'success') { reloadAfter = true; showSuccess('Documents submitted for review'); }
                     else { sub.disabled = false; sub.textContent = 'Submit documents for review';
                            document.getElementById('xdfHint').textContent = d.message || 'Failed'; }
                 })
@@ -2685,6 +2812,264 @@ if ($application_id != '') {
 
         setTimeout(cleanup, 120000);   /* hard cleanup after 2 min */
         document.body.appendChild(ifr);
+    })();
+    </script>
+    <?php endif; ?>
+
+    <?php
+    /* ===================== 💬 SUPPORT CHAT WIDGET ===================== */
+    require_once __DIR__ . '/../lib/settings_helper.php';
+    require_once __DIR__ . '/../lib/chat_helper.php';
+    if (chat_enabled() && $application_id !== ''):
+        $__chatUnread = chat_merchant_unread($mysqli, (string)$application_id);
+        $__chatAccept = [];
+        if (chat_allow_image())    $__chatAccept[] = 'image/*';
+        if (chat_allow_document()) foreach (chat_allowed_exts() as $e) { if (!in_array($e,['jpg','jpeg','png','webp','gif'],true)) $__chatAccept[] = '.' . $e; }
+        $__chatAcceptStr = implode(',', $__chatAccept);
+        $__chatCanAttach = chat_allow_image() || chat_allow_document();
+    ?>
+    <style>
+    .ch-bubble{position:fixed;right:24px;bottom:24px;z-index:1450;width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;
+        background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;display:grid;place-items:center;
+        box-shadow:0 10px 26px -8px rgba(29,78,216,.65);transition:transform .15s,box-shadow .15s;}
+    .ch-bubble:hover{transform:translateY(-2px);box-shadow:0 14px 32px -8px rgba(29,78,216,.75);}
+    .ch-bubble i{font-size:23px;}
+    .ch-bubble .ch-badge{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:#fff;
+        font-size:10px;font-weight:900;display:grid;place-items:center;padding:0 5px;border:2px solid #fff;}
+    .ch-panel{position:fixed;right:24px;bottom:82px;z-index:1450;width:338px;max-width:92vw;height:460px;max-height:72vh;
+        background:#fff;border:1px solid #eaedf3;border-radius:16px;box-shadow:0 18px 48px rgba(2,6,23,.18);
+        display:none;flex-direction:column;overflow:hidden;}
+    .ch-panel.open{display:flex;animation:chRise .26s cubic-bezier(.2,.9,.3,1.2) both;}
+    @keyframes chRise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+    .ch-head{flex:0 0 auto;padding:12px 14px;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;display:flex;align-items:center;gap:10px;}
+    .ch-head .av{width:31px;height:31px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:16px;}
+    .ch-head .t{font-weight:700;font-size:13px;line-height:1.2;}
+    .ch-head .s{font-size:10px;opacity:.82;margin-top:1px;}
+    .ch-head .x{margin-left:auto;background:rgba(255,255,255,.16);border:none;color:#fff;width:26px;height:26px;border-radius:7px;cursor:pointer;font-size:15px;line-height:1;}
+    .ch-body{flex:1 1 auto;overflow-y:auto;padding:13px;background:#f7f9fc;display:flex;flex-direction:column;gap:7px;}
+    .ch-empty{margin:auto;text-align:center;color:#9aa6b8;font-size:12px;padding:18px;line-height:1.5;}
+    .ch-msg{max-width:82%;padding:7px 11px;border-radius:13px;font-size:12.5px;line-height:1.4;word-wrap:break-word;}
+    .ch-msg.me{align-self:flex-end;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border-bottom-right-radius:5px;}
+    .ch-msg.them{align-self:flex-start;background:#fff;color:#0f172a;border:1px solid #e6eaf2;border-bottom-left-radius:5px;}
+    .ch-msg .mt{display:block;font-size:9.5px;opacity:.7;margin-top:4px;text-align:right;}
+    .ch-msg .who{display:block;font-size:9.5px;font-weight:800;opacity:.8;margin-bottom:2px;}
+    .ch-msg img{max-width:100%;border-radius:9px;margin-top:5px;display:block;}
+    .ch-msg a.doc{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;font-weight:700;color:inherit;text-decoration:underline;}
+    .ch-foot{flex:0 0 auto;border-top:1px solid #eef2f7;padding:9px;background:#fff;}
+    .ch-file-chip{display:none;align-items:center;gap:8px;background:#eff4ff;border:1px solid #dbe7ff;border-radius:9px;padding:6px 10px;margin-bottom:8px;font-size:12px;color:#1d4ed8;font-weight:600;}
+    .ch-file-chip .rm{margin-left:auto;cursor:pointer;color:#94a3b8;}
+    .ch-inrow{display:flex;align-items:flex-end;gap:8px;}
+    .ch-inrow textarea{flex:1;border:1px solid #e4e8ef;border-radius:10px;padding:8px 11px;font-size:12.5px;resize:none;max-height:84px;outline:none;font-family:inherit;}
+    .ch-inrow textarea:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.1);}
+    .ch-attach,.ch-send{flex:0 0 auto;width:37px;height:37px;border-radius:10px;border:none;cursor:pointer;display:grid;place-items:center;font-size:18px;}
+    .ch-attach{background:#f1f5f9;color:#475569;} .ch-attach:hover{background:#e2e8f0;}
+    .ch-send{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;}
+    .ch-send:disabled{opacity:.5;cursor:not-allowed;}
+    .ch-msg .ck{font-size:12px;margin-left:4px;vertical-align:middle;letter-spacing:-4px;padding-right:3px;}
+    .ch-msg .ck.sent{color:rgba(255,255,255,.6);} .ch-msg .ck.seen{color:#7dd3fc;}
+    .ch-loading{margin:auto;display:inline-flex;align-items:center;gap:6px;}
+    .ch-loading span{width:9px;height:9px;border-radius:50%;background:#bcd0ff;display:inline-block;animation:chBlink 1.2s infinite ease-in-out both;}
+    .ch-loading span:nth-child(2){animation-delay:.18s;background:#7ea6ff;} .ch-loading span:nth-child(3){animation-delay:.36s;background:#3b82f6;}
+    .ch-typing{align-self:flex-end;display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);padding:10px 13px;border-radius:14px;border-bottom-right-radius:5px;}
+    .ch-typing span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.9);display:inline-block;animation:chBlink 1.2s infinite ease-in-out both;}
+    .ch-typing span:nth-child(2){animation-delay:.18s;} .ch-typing span:nth-child(3){animation-delay:.36s;}
+    @keyframes chBlink{0%,80%,100%{transform:scale(.5);opacity:.4;}40%{transform:scale(1);opacity:1;}}
+    .ch-typing.peer{align-self:flex-start;background:#fff;border:1px solid #e6eaf2;}
+    .ch-typing.peer span{background:#94a3b8;}
+    .ch-msg img{cursor:zoom-in;}
+    #chMerchLb{position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:14000;display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;}
+    #chMerchLb.open{display:flex;} #chMerchLb img{max-width:92vw;max-height:92vh;border-radius:10px;}
+    </style>
+    <div id="chMerchLb"><img id="chMerchLbImg" src="" alt=""></div>
+
+    <button class="ch-bubble" id="chBubble" title="Chat with support">
+        <i class='bx bx-message-rounded-dots'></i>
+        <span class="ch-badge" id="chBadge" style="<?= $__chatUnread>0?'':'display:none' ?>"><?= $__chatUnread ?: '' ?></span>
+    </button>
+
+    <div class="ch-panel" id="chPanel">
+        <div class="ch-head">
+            <div class="av"><i class='bx bx-headphone'></i></div>
+            <div><div class="t">Support</div><div class="s">We typically reply within a few hours</div></div>
+            <button class="x" id="chClose">&times;</button>
+        </div>
+        <div class="ch-body" id="chBody"><div class="ch-empty" id="chEmpty">Send us your query — our team will get back to you here.</div></div>
+        <div class="ch-foot">
+            <div class="ch-file-chip" id="chFileChip"><i class='bx bx-paperclip'></i><span id="chFileName"></span><span class="rm" id="chFileRm">&times;</span></div>
+            <div class="ch-inrow">
+                <?php if ($__chatCanAttach): ?>
+                <button class="ch-attach" id="chAttach" title="Attach"><i class='bx bx-paperclip'></i></button>
+                <input type="file" id="chFile" accept="<?= htmlspecialchars($__chatAcceptStr) ?>" style="display:none">
+                <?php endif; ?>
+                <textarea id="chText" rows="1" placeholder="Type a message…"></textarea>
+                <button class="ch-send" id="chSend"><i class='bx bx-send'></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function(){
+        var ENDPOINT='../ajax/chat_merchant.php';
+        var bubble=document.getElementById('chBubble'), panel=document.getElementById('chPanel'),
+            body=document.getElementById('chBody'), empty=document.getElementById('chEmpty'),
+            txt=document.getElementById('chText'), send=document.getElementById('chSend'),
+            badge=document.getElementById('chBadge'), closeB=document.getElementById('chClose'),
+            fileInp=document.getElementById('chFile'), attach=document.getElementById('chAttach'),
+            chip=document.getElementById('chFileChip'), chipName=document.getElementById('chFileName'), chipRm=document.getElementById('chFileRm');
+        var lastId=0, open=false, pollT=null, pendingFile=null, seenUpto=0;
+        var lb=document.getElementById('chMerchLb'), lbImg=document.getElementById('chMerchLbImg');
+        function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+        function fmt(t){try{var d=new Date(String(t).replace(' ','T'));return isNaN(d)?'':d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return''}}
+        function applyTicks(){
+            body.querySelectorAll('.ch-msg.me[data-id]').forEach(function(el){
+                var id=parseInt(el.getAttribute('data-id'),10), tk=el.querySelector('.ck'); if(!tk)return;
+                if(id<=seenUpto){ tk.className='ck seen'; tk.innerHTML='&#10003;&#10003;'; }
+                else { tk.className='ck sent'; tk.innerHTML='&#10003;'; }
+            });
+        }
+        function render(list){
+            if(!list||!list.length){ applyTicks(); return; }
+            if(empty) empty.style.display='none';
+            list.forEach(function(m){
+                if(m.id<=lastId) return; lastId=m.id;
+                var mine=(m.sender==='merchant');
+                var div=document.createElement('div'); div.className='ch-msg '+(mine?'me':'them'); div.setAttribute('data-id',m.id);
+                var html='';
+                if(!mine && m.label) html+='<span class="who">'+esc(m.label)+'</span>';
+                if(m.body) html+=esc(m.body).replace(/\n/g,'<br>');
+                if(m.attach_url){
+                    if(m.attach_type==='image'){ html+='<img class="ch-img" src="'+esc(m.attach_url)+'" alt="">'; }
+                    else { html+='<a class="doc" href="'+esc(m.attach_url)+'" target="_blank" rel="noopener"><i class="bx bxs-file"></i> '+esc(m.attach_name||'Document')+'</a>'; }
+                }
+                html+='<span class="mt">'+fmt(m.at)+(mine?'<span class="ck sent">&#10003;</span>':'')+'</span>';
+                div.innerHTML=html; body.appendChild(div);
+            });
+            applyTicks();
+            body.scrollTop=body.scrollHeight;
+        }
+        var chState='open';
+        function setClosedNote(){
+            body.querySelectorAll('.ch-msg').forEach(function(e){e.remove();});
+            if(empty) empty.style.display='none';
+            var n=document.getElementById('chClosedNote');
+            if(!n){
+                n=document.createElement('div'); n.id='chClosedNote';
+                n.style.cssText='text-align:center;margin:12px 8px;';
+                n.innerHTML='<span style="display:inline-block;background:#eef2f7;color:#64748b;font-size:12px;line-height:1.5;padding:7px 13px;border-radius:12px;">This chat was closed by Support. Send a message to start a new conversation.</span>';
+                body.appendChild(n);
+            }
+            body.scrollTop=body.scrollHeight;
+        }
+        function clearClosedNote(){ var n=document.getElementById('chClosedNote'); if(n) n.remove(); }
+        function load(){
+            fetch(ENDPOINT+'?action=fetch&after='+lastId,{credentials:'same-origin'})
+                .then(r=>r.json()).then(d=>{ if(d&&d.ok){
+                    var l=document.getElementById('chLoading'); if(l) l.remove();
+                    if(typeof d.seen_upto!=='undefined') seenUpto=d.seen_upto;
+                    if(d.status==='closed' && chState!=='closed'){ chState='closed'; lastId=0; setClosedNote(); }
+                    else if(d.status && d.status!=='closed' && chState==='closed'){ chState='open'; clearClosedNote(); }
+                    render(d.messages);
+                    setPeerTyping(!!d.peer_typing);
+                } }).catch(()=>{});
+        }
+        body.addEventListener('click',function(e){ var im=e.target.closest('img.ch-img'); if(im&&lb){ lbImg.src=im.src; lb.classList.add('open'); } });
+        if(lb) lb.addEventListener('click',function(){ lb.classList.remove('open'); lbImg.src=''; });
+        function startPoll(){ stopPoll(); pollT=setInterval(load,4000); }
+        function stopPoll(){ if(pollT){clearInterval(pollT);pollT=null;} }
+        function openPanel(){ open=true; panel.classList.add('open'); badge.style.display='none';
+            if(empty) empty.style.display='none';
+            if(!document.getElementById('chLoading')){ var l=document.createElement('div'); l.id='chLoading'; l.className='ch-loading'; l.innerHTML='<span></span><span></span><span></span>'; body.appendChild(l); }
+            load(); startPoll(); setTimeout(()=>txt.focus(),200); }
+        function closePanel(){ open=false; panel.classList.remove('open'); stopPoll(); }
+        bubble.addEventListener('click',()=> open?closePanel():openPanel());
+        closeB.addEventListener('click',closePanel);
+
+        if(attach){ attach.addEventListener('click',()=>fileInp.click());
+            fileInp.addEventListener('change',function(){ pendingFile=fileInp.files[0]||null;
+                if(pendingFile){ chipName.textContent=pendingFile.name; chip.style.display='flex'; } });
+            chipRm.addEventListener('click',function(){ pendingFile=null; fileInp.value=''; chip.style.display='none'; });
+        }
+        function showTyping(){ var t=document.getElementById('chTyping'); if(!t){ t=document.createElement('div'); t.id='chTyping'; t.className='ch-typing'; t.innerHTML='<span></span><span></span><span></span>'; body.appendChild(t); body.scrollTop=body.scrollHeight; } }
+        function hideTyping(){ var t=document.getElementById('chTyping'); if(t) t.remove(); }
+        function setPeerTyping(on){ var t=document.getElementById('chPeerTyping');
+            if(on){ if(!t){ t=document.createElement('div'); t.id='chPeerTyping'; t.className='ch-typing peer'; t.innerHTML='<span></span><span></span><span></span>'; } body.appendChild(t); body.scrollTop=body.scrollHeight; }
+            else if(t){ t.remove(); } }
+        var typingPingAt=0;
+        function pingTyping(){ var now=Date.now(); if(now-typingPingAt<2500)return; typingPingAt=now;
+            var fd=new FormData(); fd.append('action','typing'); fetch(ENDPOINT,{method:'POST',body:fd,credentials:'same-origin'}).catch(()=>{}); }
+        function doSend(){
+            var b=txt.value.trim();
+            if(!b && !pendingFile) return;
+            send.disabled=true; showTyping();
+            var fd=new FormData(); fd.append('action','send'); fd.append('body',b);
+            if(pendingFile) fd.append('file',pendingFile);
+            fetch(ENDPOINT,{method:'POST',body:fd,credentials:'same-origin'})
+                .then(r=>r.json()).then(d=>{ send.disabled=false; hideTyping();
+                    if(d&&d.ok){ txt.value=''; pendingFile=null; if(fileInp)fileInp.value=''; chip.style.display='none'; load(); }
+                    else { alert((d&&d.message)||'Could not send'); } })
+                .catch(()=>{ send.disabled=false; hideTyping(); alert('Network error'); });
+        }
+        send.addEventListener('click',doSend);
+        txt.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); doSend(); } });
+        txt.addEventListener('input',function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,90)+'px'; pingTyping(); });
+
+        /* background unread poll (panel closed) so the badge lights up */
+        setInterval(function(){ if(open) return;
+            fetch(ENDPOINT+'?action=unread',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{
+                if(d&&d.ok&&d.unread>0){ badge.textContent=d.unread; badge.style.display='grid'; }
+            }).catch(()=>{});
+        }, 15000);
+    })();
+    </script>
+    <?php endif; ?>
+
+    <!-- ===== Incoming Video-KYC call ===== -->
+    <?php if (!empty($application_id)): ?>
+    <style>
+      #vkOverlay{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;background:rgba(6,10,20,.5);backdrop-filter:blur(12px) saturate(120%);-webkit-backdrop-filter:blur(12px) saturate(120%);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;}
+      #vkOverlay.show{display:flex;}
+      .vk-card{position:relative;width:90%;max-width:308px;padding:30px 26px 24px;text-align:center;border-radius:26px;
+        background:linear-gradient(170deg,rgba(255,255,255,.95),rgba(244,247,252,.9));backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);
+        border:1px solid rgba(255,255,255,.9);box-shadow:0 40px 90px -20px rgba(15,23,42,.5),inset 0 1px 0 rgba(255,255,255,.95);animation:vkPop .36s cubic-bezier(.2,.9,.3,1.3);}
+      @keyframes vkPop{from{opacity:0;transform:scale(.9) translateY(14px)}to{opacity:1;transform:none}}
+      .vk-ring{width:84px;height:84px;border-radius:50%;margin:4px auto 18px;display:grid;place-items:center;position:relative;
+        background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 14px 30px -8px rgba(37,99,235,.6);}
+      .vk-ring i{font-size:38px;color:#fff;position:relative;z-index:2;}
+      .vk-ring::before,.vk-ring::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(59,130,246,.45);animation:vkp 1.8s ease-out infinite;}
+      .vk-ring::after{animation-delay:.9s;}
+      @keyframes vkp{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+      .vk-card h3{margin:0 0 5px;font-size:19px;font-weight:800;letter-spacing:-.3px;color:#0f172a;}
+      .vk-card p{margin:0 0 22px;font-size:13px;color:#64748b;line-height:1.5;}
+      .vk-acts{display:flex;gap:11px;}
+      .vk-btn{flex:1;border:none;border-radius:14px;padding:13px;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s;}
+      .vk-accept{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 10px 24px -8px rgba(34,197,94,.65);} .vk-accept:hover{transform:translateY(-1px);filter:brightness(1.05);}
+      .vk-decline{background:#eef1f6;color:#475569;} .vk-decline:hover{background:#e2e8f0;}
+    </style>
+    <div id="vkOverlay">
+      <div class="vk-card">
+        <div class="vk-ring"><i class='bx bx-video'></i></div>
+        <h3>Incoming Video KYC</h3>
+        <p>Our verification team would like to start a live video KYC call.</p>
+        <div class="vk-acts">
+          <button class="vk-btn vk-decline" id="vkDecline">Decline</button>
+          <button class="vk-btn vk-accept" id="vkAccept"><i class='bx bx-video'></i> Accept</button>
+        </div>
+      </div>
+    </div>
+    <script>
+    (function(){
+      var ov=document.getElementById('vkOverlay'), room=null, audio=null;
+      function poll(){
+        fetch('../vkyc/poll_merchant.php',{credentials:'same-origin'}).then(r=>r.json()).then(function(d){
+          if(d&&d.ok&&d.ringing){ room=d.room; if(!ov.classList.contains('show')){ ov.classList.add('show'); beep(); } }
+          else { ov.classList.remove('show'); room=null; }
+        }).catch(()=>{});
+      }
+      function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(),g=c.createGain(); o.connect(g);g.connect(c.destination);o.frequency.value=620;g.gain.value=0.05;o.start();setTimeout(()=>{o.stop();c.close();},400);}catch(e){} }
+      document.getElementById('vkAccept').onclick=function(){ if(room) window.location.href='../vkyc/merchant.php?room='+encodeURIComponent(room); };
+      document.getElementById('vkDecline').onclick=function(){ if(!room)return; var fd=new FormData(); fd.append('room',room); fd.append('action','decline');
+        fetch('../vkyc/status.php',{method:'POST',body:fd,credentials:'same-origin'}).finally(()=>{ ov.classList.remove('show'); room=null; }); };
+      poll(); setInterval(poll, 5000);
     })();
     </script>
     <?php endif; ?>

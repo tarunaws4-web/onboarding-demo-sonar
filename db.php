@@ -28,8 +28,15 @@ $db   = $_ENV['DB_BASE'] ?? 'onboarding';
 // exit;
 
 
+// PHP 8.1+ makes mysqli THROW exceptions by default; this app is written in the
+// older "@mysqli_query() + check false" style, so restore silent error mode.
+mysqli_report(MYSQLI_REPORT_OFF);
+
 // connection
 $mysqli = new mysqli($host, $user, $pass, $db);
+
+$mysqli->set_charset('utf8mb4');
+$mysqli->query("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci");
 
 /* F-35: don't echo DB internals to the client. Log + return generic 503. */
 if ($mysqli->connect_error) {

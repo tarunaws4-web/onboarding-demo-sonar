@@ -1705,6 +1705,13 @@ tr.is-blocked .mi-avatar {
                                     data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>">
                                 <i class="bx bx-show"></i>
                             </button>
+                            <button type="button"
+                                    class="mi-info-btn js-sesslog-btn"
+                                    title="View login / logout history"
+                                    data-merchant-id="<?= htmlspecialchars($row['merchant_id'] ?? '', ENT_QUOTES) ?>"
+                                    data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>">
+                                <i class="bx bx-history"></i>
+                            </button>
                             <?php endif; ?>
                             <?php if ($canForceLogout): ?>
                             <button type="button"
@@ -1932,6 +1939,77 @@ tr.is-blocked .mi-avatar {
         </div>
     </div>
 </div>
+
+<!-- ============ LOGIN / LOGOUT HISTORY SIDE PANEL ============ -->
+<div id="sessLogOv" style="position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);display:none;z-index:6000;">
+  <aside id="sessLogPanel" style="position:absolute;top:0;right:0;height:100%;width:440px;max-width:92vw;background:#fff;box-shadow:-18px 0 50px rgba(0,0,0,.22);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);">
+    <div style="padding:18px 20px;border-bottom:1px solid #eef2f7;display:flex;align-items:flex-start;gap:12px;">
+      <div style="width:40px;height:40px;border-radius:11px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center;font-size:22px;flex:none;"><i class="bx bx-history"></i></div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:15px;font-weight:700;color:#0f172a;">Login &amp; Logout History</div>
+        <div id="slpName" style="font-size:12.5px;color:#64748b;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</div>
+      </div>
+      <button type="button" id="slpClose" aria-label="Close" style="border:none;background:#f1f5f9;color:#475569;width:32px;height:32px;border-radius:9px;font-size:20px;cursor:pointer;display:grid;place-items:center;flex:none;"><i class="bx bx-x"></i></button>
+    </div>
+    <div id="slpStats" style="display:flex;gap:10px;padding:14px 20px;border-bottom:1px solid #f1f5f9;"></div>
+    <div id="slpBody" style="flex:1;overflow-y:auto;padding:8px 14px 18px;"></div>
+  </aside>
+</div>
+<script>
+(function(){
+  var ov=document.getElementById('sessLogOv'), panel=document.getElementById('sessLogPanel');
+  var nameEl=document.getElementById('slpName'), statsEl=document.getElementById('slpStats'), bodyEl=document.getElementById('slpBody');
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function fmt(t){ if(!t) return '—'; var d=new Date(String(t).replace(' ','T')); if(isNaN(d)) return esc(t);
+    return d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  function open(){ ov.style.display='block'; requestAnimationFrame(function(){ panel.style.transform='translateX(0)'; }); }
+  function close(){ panel.style.transform='translateX(100%)'; setTimeout(function(){ ov.style.display='none'; }, 280); }
+  document.getElementById('slpClose').onclick=close;
+  ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && ov.style.display==='block') close(); });
+
+  function pill(n,label,color){ return '<div style="flex:1;background:'+color+'1a;border:1px solid '+color+'33;border-radius:11px;padding:10px;text-align:center;">'+
+      '<div style="font-size:20px;font-weight:800;color:'+color+';line-height:1;">'+n+'</div>'+
+      '<div style="font-size:11px;color:#64748b;margin-top:4px;">'+label+'</div></div>'; }
+
+  function row(r){
+    var on = r.status==='active';
+    var dot = on ? '#16a34a' : '#94a3b8';
+    var badge = on ? '<span style="font-size:10.5px;font-weight:700;color:#16a34a;background:#dcfce7;padding:2px 8px;border-radius:99px;">ACTIVE</span>'
+                   : '<span style="font-size:10.5px;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:99px;">LOGGED OUT</span>';
+    var meta=[]; if(r.device) meta.push(esc(r.device)); if(r.browser) meta.push(esc(r.browser)); if(r.ip) meta.push(esc(r.ip)); if(r.location) meta.push(esc(r.location));
+    return '<div style="display:flex;gap:11px;padding:12px 6px;border-bottom:1px solid #f1f5f9;">'+
+        '<div style="width:9px;height:9px;border-radius:50%;background:'+dot+';margin-top:5px;flex:none;'+(on?'box-shadow:0 0 0 3px #16a34a22;':'')+'"></div>'+
+        '<div style="flex:1;min-width:0;">'+
+          '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;">'+
+            '<span style="font-size:13px;font-weight:600;color:#0f172a;"><i class="bx bx-log-in-circle" style="color:#4f46e5;"></i> '+fmt(r.login_time||r.last_activity)+'</span>'+badge+'</div>'+
+          (meta.length?'<div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">'+meta.join(' · ')+'</div>':'')+
+          '<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Last activity: '+fmt(r.last_activity)+'</div>'+
+        '</div></div>';
+  }
+
+  function load(mid,name){
+    nameEl.textContent=name||('Merchant #'+mid);
+    statsEl.innerHTML=''; bodyEl.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8;"><i class="bx bx-loader-alt bx-spin" style="font-size:26px;"></i><div style="margin-top:8px;font-size:13px;">Loading history…</div></div>';
+    open();
+    var fd=new FormData(); fd.append('merchant_id',mid);
+    fetch('ajax_admin/merchant_sessions.php',{method:'POST',body:fd,credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(!j||j.status!=='success'){ bodyEl.innerHTML='<div style="text-align:center;padding:40px;color:#ef4444;font-size:13px;">'+esc((j&&j.message)||'Failed to load')+'</div>'; return; }
+        var s=j.summary||{total:0,active:0,logged_out:0};
+        statsEl.innerHTML=pill(s.total,'Total logins','#4f46e5')+pill(s.active,'Active now','#16a34a')+pill(s.logged_out,'Logged out','#64748b');
+        if(!j.rows||!j.rows.length){ bodyEl.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8;font-size:13px;">No login activity recorded yet.</div>'; return; }
+        bodyEl.innerHTML=j.rows.map(row).join('');
+      })
+      .catch(function(){ bodyEl.innerHTML='<div style="text-align:center;padding:40px;color:#ef4444;font-size:13px;">Network error</div>'; });
+  }
+
+  document.querySelectorAll('.js-sesslog-btn').forEach(function(b){
+    b.addEventListener('click',function(){ load(this.getAttribute('data-merchant-id'), this.getAttribute('data-name')); });
+  });
+})();
+</script>
 
 <div class="mi-toast" id="miToast"></div>
 

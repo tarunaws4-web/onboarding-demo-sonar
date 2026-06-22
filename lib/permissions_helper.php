@@ -38,6 +38,9 @@ if (!function_exists('perm_views_catalog')) {
             'view_channels'          => 'Channel partners list & sub-merchant drill-down',
             'view_verification'      => 'Verification tab — checker-passed applications (MAKER)',
             'view_sla_aging'         => 'SLA / Aging — pending applications by age',
+            'view_messages'          => 'Messages — merchant chat inbox & replies',
+            'view_developer'         => 'Developer tools & testing (no-OTP create, PG push tester, delete)',
+            'view_vkyc'              => 'Video KYC — start live video calls & verify merchants',
         ];
     }
 
@@ -147,9 +150,31 @@ if (!function_exists('perm_views_catalog')) {
     function current_permissions() {
         if (is_admin_session()) return ['*'];
 
+        /* Re-read the user's permissions from the DB once per request so that
+           changes an admin makes take effect on the user's NEXT page load —
+           no logout/login needed. Cached for the request to avoid extra queries. */
+        static $cache = null;
+        if ($cache !== null) return $cache;
+
+        global $mysqli;
+        $uid = (int) ($_SESSION['user']['id'] ?? 0);
+        if ($uid > 0 && isset($mysqli) && $mysqli instanceof mysqli) {
+            if ($st = @$mysqli->prepare("SELECT permissions FROM users WHERE id = ? LIMIT 1")) {
+                $st->bind_param('i', $uid);
+                if ($st->execute()) {
+                    $st->bind_result($json); $st->fetch(); $st->close();
+                    $cache = perm_decode($json ?? '');
+                    $_SESSION['user']['permissions'] = $cache;   // keep session in sync
+                    return $cache;
+                }
+                $st->close();
+            }
+        }
+
+        /* fallback: whatever was loaded into the session at login */
         $p = $_SESSION['user']['permissions'] ?? null;
-        if (is_array($p)) return $p;
-        return [];
+        $cache = is_array($p) ? $p : [];
+        return $cache;
     }
 
     /** Decode persisted JSON → clean array of allowed keys (whitelisted). */

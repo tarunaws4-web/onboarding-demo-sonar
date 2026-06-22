@@ -49,42 +49,56 @@ $existingPerms = perm_decode($permsJsonExisting ?? '');
         --uu-brand: #3b82f6;
     }
     body { font-family: 'Inter', -apple-system, sans-serif; background: #f4f6fb; margin: 0; }
-    .uu-shell { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; background: #fff; }
+    .uu-shell { height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; background: #fff; overflow: hidden; }
 
+    /* RIGHT — gradient-mesh brand panel (violet / fuchsia / cyan) */
     .uu-brand-side {
+        order: 1;
         position: relative; overflow: hidden;
-        background: linear-gradient(135deg, #0b1220 0%, #15203a 50%, #1e2a4a 100%);
         color: #fff;
         display: flex; flex-direction: column; justify-content: space-between;
         padding: 50px 60px;
+        background:
+            radial-gradient(circle at 12% 16%, rgba(45,212,191,0.42) 0%, transparent 44%),
+            radial-gradient(circle at 90% 26%, rgba(34,211,238,0.36) 0%, transparent 44%),
+            radial-gradient(circle at 82% 90%, rgba(16,185,129,0.32) 0%, transparent 48%),
+            radial-gradient(circle at 20% 88%, rgba(124,58,237,0.46) 0%, transparent 50%),
+            radial-gradient(circle at 58% 44%, rgba(139,92,246,0.34) 0%, transparent 55%),
+            linear-gradient(145deg, #0a1f2e 0%, #0d3b4a 38%, #1e1b4b 78%, #0b1020 100%);
     }
+    /* peacock4.png on top of the mesh; dark overlay keeps text readable. If the
+       image is missing, this layer is transparent and the mesh below shows. */
     .uu-brand-side::before {
         content: ''; position: absolute; inset: 0;
-        background-image: url('./assets/images/loginpage.jpg');
-        background-size: cover; background-position: center;
-        opacity: 0.16;
+        background:
+            linear-gradient(140deg, rgba(8,20,30,0.46) 0%, rgba(13,59,74,0.28) 45%, rgba(30,27,75,0.42) 100%),
+            url('assets/images/peacock4.png') center / cover no-repeat;
+        z-index: 0; pointer-events: none;
     }
     .uu-brand-side::after {
-        content: ''; position: absolute; inset: 0;
-        background: linear-gradient(135deg, rgba(11,18,32,0.85), rgba(30,42,74,0.7));
+        content: ''; position: absolute;
+        bottom: -130px; left: -130px; width: 400px; height: 400px;
+        background: radial-gradient(circle, rgba(139,92,246,0.30) 0%, transparent 70%);
+        border-radius: 50%; z-index: 0; pointer-events: none;
     }
     .uu-brand-side > * { position: relative; z-index: 2; }
     .uu-logo img { height: 30px; filter: brightness(0) invert(1); }
 
     .uu-hero { margin-top: auto; }
-    .uu-eyebrow { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #f6d3a9; font-weight: 700; margin-bottom: 12px; }
-    .uu-title { font-size: 38px; font-weight: 800; line-height: 1.1; margin: 0 0 14px; letter-spacing: -0.5px; }
-    .uu-title .accent { color: #f6d3a9; }
+    .uu-eyebrow { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #5eead4; font-weight: 700; margin-bottom: 12px; }
+    .uu-title { font-size: 38px; font-weight: 800; line-height: 1.1; margin: 0 0 14px; letter-spacing: -0.5px; color: #fff; }
+    .uu-title .accent { background: linear-gradient(135deg,#2dd4bf 0%,#22d3ee 45%,#a78bfa 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .uu-sub { font-size: 14.5px; color: #cbd5e1; line-height: 1.6; max-width: 460px; margin: 0 0 26px; }
     .uu-feat-list { display: grid; gap: 10px; max-width: 440px; margin-bottom: 30px; }
-    .uu-feat { display: flex; align-items: center; gap: 12px; padding: 11px 16px; background: rgba(255,255,255,0.06); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; font-size: 13px; }
-    .uu-feat-ic { width: 32px; height: 32px; border-radius: 9px; background: rgba(246,211,169,0.18); color: #f6d3a9; display: grid; place-items: center; font-size: 17px; flex-shrink: 0; }
+    .uu-feat { display: flex; align-items: center; gap: 12px; padding: 11px 16px; background: rgba(255,255,255,0.07); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; font-size: 13px; }
+    .uu-feat-ic { width: 32px; height: 32px; border-radius: 9px; background: rgba(45,212,191,0.20); color: #99f6e4; display: grid; place-items: center; font-size: 17px; flex-shrink: 0; }
     .uu-feat-text b { display: block; font-weight: 700; color: #fff; font-size: 13px; }
-    .uu-feat-text span { font-size: 11.5px; color: #94a3b8; }
-    .uu-bottom { font-size: 11.5px; color: #64748b; }
+    .uu-feat-text span { font-size: 11.5px; color: #99e6dd; }
+    .uu-bottom { font-size: 11.5px; color: #7dd3c8; }
 
-    .uu-form-side { display: flex; align-items: center; justify-content: center; padding: 40px 50px; }
-    .uu-form-wrap { width: 100%; max-width: 540px; }
+    /* LEFT — form panel (scrollable) */
+    .uu-form-side { order: 2; display: flex; align-items: flex-start; justify-content: center; padding: 40px 50px; height: 100vh; overflow-y: auto; }
+    .uu-form-wrap { width: 100%; max-width: 540px; margin: auto 0; }
     .uu-form-head { text-align: center; margin-bottom: 24px; }
     .uu-form-head .badge-edit {
         display: inline-flex; align-items: center; gap: 6px;

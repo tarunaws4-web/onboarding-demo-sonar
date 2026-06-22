@@ -19,6 +19,14 @@
 session_start();
 date_default_timezone_set('Asia/Kolkata');   /* IST — so approved_at matches real local time */
 header('Content-Type: application/json');
+register_shutdown_function(function () {
+    $e = error_get_last();
+    if ($e && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        @file_put_contents(__DIR__ . '/qs_err.log', date('c') . ' ' . $e['message'] . ' @ ' . $e['file'] . ':' . $e['line'] . "\n", FILE_APPEND);
+        if (!headers_sent()) { http_response_code(500); header('Content-Type: application/json'); }
+        echo json_encode(['status' => 'error', 'message' => 'FATAL: ' . $e['message']]);
+    }
+});
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
 require_once __DIR__ . '/../db.php';
@@ -202,8 +210,37 @@ if (isset($_POST['billing_type'])) {
         echo json_encode(['status' => 'error', 'message' => 'Select Prepaid or Postpaid.']);
         exit;
     }
-    @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN is_prepaid TINYINT(1) NOT NULL DEFAULT 0");
+    try { @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN is_prepaid TINYINT(1) NOT NULL DEFAULT 0"); }
+    catch (\Throwable $e) { /* column already exists — ignore */ }
     $payload['is_prepaid'] = ($bt === 'prepaid') ? 1 : 0;
+}
+
+/* ⏱ Delayed-decision reason — REQUIRED when deciding an application that is
+   more than 3 days old (approve / verify / reject / cancel). Stored on the
+   application + captured in the audit log (who + time + reason). */
+$__decStatuses = ['verified', 'approved', 'rejected', 'cancelled'];
+if (isset($payload['status']) && in_array(strtolower($payload['status']), $__decStatuses, true)) {
+    $__ageDays = 0;
+    if ($__cst = $mysqli->prepare("SELECT created_at FROM business_applications WHERE id = ? LIMIT 1")) {
+        $__cst->bind_param('s', $application_id); $__cst->execute();
+        $__cr = $__cst->get_result()->fetch_assoc(); $__cst->close();
+        if ($__cr && !empty($__cr['created_at'])) {
+            $__ageDays = (int) floor((time() - strtotime((string)$__cr['created_at'])) / 86400);
+        }
+    }
+    if ($__ageDays > 3) {
+        $__delay = trim((string)($_POST['delay_reason'] ?? ''));
+        if ($__delay === '') {
+            echo json_encode(['status' => 'error', 'message' => 'This application is ' . $__ageDays . ' days old — please add a reason for the delayed decision.']);
+            exit;
+        }
+        $__drc = @mysqli_query($mysqli, "SHOW COLUMNS FROM business_applications LIKE 'delay_reason'");
+        if ($__drc) {
+            if (mysqli_num_rows($__drc) === 0) @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `delay_reason` TEXT NULL");
+            mysqli_free_result($__drc);
+        }
+        $payload['delay_reason'] = mb_substr($__delay, 0, 1000);
+    }
 }
 
 if (empty($payload)) {

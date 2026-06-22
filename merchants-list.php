@@ -1,7 +1,4 @@
 <?php
-
-
-
 include 'db.php';
 
 // ini_set('display_errors', 1);
@@ -1277,8 +1274,8 @@ if (isset($_SESSION['user'])) {
 					</button>
 					<?php endif; ?>
 					<div class="btn-group">
-						<button type="button" class="btn btn-primary"><a href="#" style="color:white"
-								target="">Add New Merchant</a></button>
+						<!-- <button type="button" class="btn btn-primary"><a href="#" style="color:white"
+								target="">Add New Merchant</a></button> -->
 					</div>
 				</div>
 			</div>
@@ -1388,6 +1385,15 @@ if (isset($_SESSION['user'])) {
 			           $__verifWhereBa
 			      ORDER BY ba.created_at DESC, ba.id DESC
 			         LIMIT $limit OFFSET $offset";
+			/* VKYC done map: latest locked session per application -> who marked it done. */
+			$vkycDoneMap = [];
+			$__vkq = @mysqli_query($mysqli, "SELECT t.application_id AS aid, t.locked_email AS em FROM vkyc_sessions t JOIN (SELECT application_id, MAX(id) mid FROM vkyc_sessions GROUP BY application_id) m ON m.application_id = t.application_id AND m.mid = t.id WHERE t.locked_email IS NOT NULL AND t.locked_email <> ''");
+			if ($__vkq) { while ($__vr = mysqli_fetch_assoc($__vkq)) { $vkycDoneMap[(string)$__vr['aid']] = (string)$__vr['em']; } mysqli_free_result($__vkq); }
+			/* VKYC allow map: applications an admin has explicitly unlocked so a normal
+			   user can perform Video KYC even though the application is already Verified. */
+			$vkycAllowMap = [];
+			@mysqli_query($mysqli, "CREATE TABLE IF NOT EXISTS vkyc_allow (application_id VARCHAR(64) NOT NULL PRIMARY KEY, allowed_by VARCHAR(190) NULL, allowed_at DATETIME NULL)");
+			if ($__vaq = @mysqli_query($mysqli, "SELECT application_id FROM vkyc_allow")) { while ($__va = mysqli_fetch_assoc($__vaq)) { $vkycAllowMap[(string)$__va['application_id']] = true; } mysqli_free_result($__vaq); }
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
 				die("Data Query Failed: " . mysqli_error($mysqli));
@@ -1421,7 +1427,7 @@ if (isset($_SESSION['user'])) {
 									<th>Signatory</th>
 									<th>Status</th>
 									<th>Approved By</th>
-									<th>PG Create</th>
+									<?php if (function_exists('is_admin_session') && is_admin_session()): ?><th>PG Create</th><?php endif; ?>
 									<th>Merchant on PG</th>
 									<th>Flag</th>
 									<th>Politically Exposed</th>
@@ -1431,7 +1437,7 @@ if (isset($_SESSION['user'])) {
 								</tr>
 							</thead>
 							<tbody id="merchantTable blr">
-								<?php while ($row = mysqli_fetch_assoc($result)) {
+																<?php while ($row = mysqli_fetch_assoc($result)) {
 
 									$row = autoDecryptRow($row);
 
@@ -1598,6 +1604,7 @@ if (isset($_SESSION['user'])) {
 											<?php endif; ?>
 										</td>
 
+										<?php if ($isAdmin): /* PG Create column - admin only */ ?>
 										<td>
 											<?php
 												$appPgStatusRaw = strtolower(trim((string)($row['application_create_pg'] ?? '')));
@@ -1655,6 +1662,7 @@ if (isset($_SESSION['user'])) {
 												</button>
 											</div>
 										</td>
+										<?php endif; /* /PG Create */ ?>
 
 										<td>
 											<?php
@@ -1802,7 +1810,7 @@ if (isset($_SESSION['user'])) {
 													<span class="label-txt">Logs</span>
 												</a>
 
-												<?php if ($canEditMerchant || $canDeleteMerchant || $canQuickStatus || $canSecondaryBank) { ?>
+												<?php if ($canEditMerchant || $canDeleteMerchant || $canQuickStatus || $canSecondaryBank || has_perm('view_vkyc')) { ?>
 													<a href="update_application.php?id=<?= $id ?>"
 														target="_blank" class="act-btn act-amber" title="Edit" data-perm="act_edit_merchant" style="<?= $canEditMerchant ? '' : 'display:none' ?>">
 															<i class="bx bxs-edit"></i>
@@ -1825,6 +1833,8 @@ if (isset($_SESSION['user'])) {
 																data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 																data-biz="<?= htmlspecialchars($businessname, ENT_QUOTES) ?>"
 																data-status="<?= htmlspecialchars((string)($row['status'] ?? ''), ENT_QUOTES) ?>"
+																data-age-days="<?= !empty($row['created_at']) ? (int)floor((time() - strtotime((string)$row['created_at'])) / 86400) : 0 ?>"
+																data-delay="<?= htmlspecialchars((string)($row['delay_reason'] ?? ''), ENT_QUOTES) ?>"
 																data-kyc="<?= htmlspecialchars((string)($row['kycverification'] ?? ''), ENT_QUOTES) ?>"
 																data-docs="<?= htmlspecialchars((string)($row['documentsverification'] ?? ''), ENT_QUOTES) ?>"
 																data-bank="<?= htmlspecialchars((string)($row['bankverification'] ?? ''), ENT_QUOTES) ?>"
@@ -1840,7 +1850,24 @@ if (isset($_SESSION['user'])) {
 															<span class="label-txt">Status</span>
 														</button><?php endif; ?>
 
-														<a href="javascript:;" class="act-btn act-amber" title="placeholder" data-perm="act_edit_merchant" style="display:none">
+														<?php if (has_perm('view_vkyc')):
+															$__vkDoneBy = $vkycDoneMap[(string)$id] ?? '';
+															$__vkDone   = ($__vkDoneBy !== ''); $__vkAllowed = isset($vkycAllowMap[(string)$id]); $__vkGated = ($__vkDone || $__isVerified); $__vkLocked = (!$isAdmin && $__vkGated && !$__vkAllowed);
+														?>
+															<span class="vkyc-cell" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>">
+																<span class="vkyc-row">
+																<?php if ($__vkLocked): ?>
+																<button type="button" class="act-btn" disabled title="<?= $__vkDone ? 'Video KYC already done - ask an admin to Allow re-KYC' : 'Application is Verified - ask an admin to Allow Video KYC' ?>" style="background:#f1f5f9;color:#94a3b8;cursor:not-allowed;"><i class="bx bx-lock-alt"></i><span class="label-txt">Video KYC</span></button>
+																<?php else: ?>
+																<button type="button" class="act-btn js-vkyc-start" title="<?= $__vkDone ? 'Re-do Video KYC (admin)' : 'Start Video KYC call' ?>" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#0ea5e9;"><i class="bx bx-video"></i><span class="label-txt"><?= $__vkDone ? 'Re-KYC' : 'Video KYC' ?></span></button>
+																<?php endif; ?>
+																<?php if ($isAdmin && $__vkGated): ?><button type="button" class="act-btn js-vkyc-allow" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-allowed="<?= $__vkAllowed ? '1' : '0' ?>" title="<?= $__vkAllowed ? 'Allowed - a user can perform Video KYC now (click to revoke)' : 'Allow a user to perform Video KYC on this Verified application' ?>" style="background:transparent;color:<?= $__vkAllowed ? '#16a34a' : '#d97706' ?>;padding:0 9px;"><i class="bx <?= $__vkAllowed ? 'bx-check-shield' : 'bx-lock-open-alt' ?>"></i><span class="label-txt"><?= $__vkAllowed ? 'Allowed' : 'Allow' ?></span></button><?php endif; ?><button type="button" class="act-btn js-vkyc-report" title="View Video KYC report" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#6366f1;padding:0 9px;"><i class="bx bx-show"></i></button>
+																</span>
+																<span class="vkyc-done-line"><?php if ($__vkDone): ?><span class="vkyc-doneby" title="Video KYC done by <?= htmlspecialchars($__vkDoneBy, ENT_QUOTES) ?>"><i class="bx bx-check-shield"></i> done · <?= htmlspecialchars($__vkDoneBy, ENT_QUOTES) ?></span><?php endif; ?></span>
+															</span>
+															<?php endif; ?>
+
+															<a href="javascript:;" class="act-btn act-amber" title="placeholder" data-perm="act_edit_merchant" style="display:none">
 														<i class="bx bxs-edit"></i>
 														<span class="label-txt">Edit</span>
 													</a>
@@ -2223,7 +2250,7 @@ if (isset($_SESSION['user'])) {
 
 				<div class="qs-grid">
 					<div class="qs-pair">
-						<label>Application Status</label>
+						<label><i class='bx bx-list-check ic-app'></i> Application Status</label>
 						<select name="status" id="qsStatus" class="qs-input">
 							<option value="">-- no change --</option>
 							<option>Not Completed</option><option>In Review</option><option>Verified</option>
@@ -2234,7 +2261,7 @@ if (isset($_SESSION['user'])) {
 					</div>
 
 					<div class="qs-pair">
-						<label>KYC Status</label>
+						<label><i class='bx bx-user-check ic-kyc'></i> KYC Status</label>
 						<select name="kycverification" id="qsKyc" class="qs-input">
 							<option value="">-- no change --</option>
 							<option>Not Completed</option><option>In Review</option><option>Verified</option>
@@ -2244,7 +2271,7 @@ if (isset($_SESSION['user'])) {
 					</div>
 
 					<div class="qs-pair">
-						<label>Documents Status</label>
+						<label><i class='bx bx-folder ic-doc'></i> Documents Status</label>
 						<select name="documentsverification" id="qsDocs" class="qs-input">
 							<option value="">-- no change --</option>
 							<option>Not Completed</option><option>In Review</option><option>Verified</option>
@@ -2254,7 +2281,7 @@ if (isset($_SESSION['user'])) {
 					</div>
 
 					<div class="qs-pair">
-						<label>Bank Status</label>
+						<label><i class='bx bx-credit-card ic-bank'></i> Bank Status</label>
 						<select name="bankverification" id="qsBank" class="qs-input">
 							<option value="">-- no change --</option>
 							<option>Not Completed</option><option>In Review</option><option>Verified</option>
@@ -2262,14 +2289,21 @@ if (isset($_SESSION['user'])) {
 						</select>
 						<input type="text" name="bankcomment" id="qsBankCmt" class="qs-input qs-cmt" placeholder="Bank comment (optional)">
 					</div>
-					<div class="qs-pair">
-						<label>Billing Type <span style="color:#dc2626">*</span></label>
+					<div class="qs-pair" style="grid-column:1 / -1;">
+						<label><i class='bx bx-wallet ic-bill'></i> Billing Type <span style="color:#dc2626">*</span></label>
 						<select name="billing_type" id="qsBilling" class="qs-input" required>
 							<option value="">-- select --</option>
 							<option value="prepaid">Prepaid (is_prepaid: true)</option>
 							<option value="postpaid">Postpaid (is_prepaid: false)</option>
 						</select>
 						<span class="qs-cmt" style="font-size:11px;color:#94a3b8;">Sent to PG on push as is_prepaid.</span>
+					</div>
+
+					<!-- ⏱ Delayed decision reason — shown only when app is >3 days old and a decision is chosen -->
+					<div class="qs-pair" id="qsDelayWrap" style="display:none;grid-column:1 / -1;padding:9px 12px;gap:4px;">
+						<label><i class='bx bx-time-five ic-delay'></i> Reason for delayed decision <span style="color:#dc2626">*</span></label>
+						<textarea name="delay_reason" id="qsDelay" class="qs-input" rows="2" style="resize:vertical;font-family:inherit;min-height:42px;height:42px;line-height:1.4;padding:8px 11px;width:100%;box-sizing:border-box;" placeholder="Why was this decision delayed?"></textarea>
+						<span class="qs-cmt" style="font-size:10.5px;color:#b45309;" id="qsDelayHint">Required for applications older than 3 days. Saved to the audit log.</span>
 					</div>
 				</div>
 
@@ -2322,28 +2356,40 @@ if (isset($_SESSION['user'])) {
 	</div>
 
 	<style>
-	.qs-overlay { position:fixed; inset:0; background:rgba(11,18,32,0.55); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:9999; padding:20px; }
+	.qs-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.32); backdrop-filter:blur(16px) saturate(120%); -webkit-backdrop-filter:blur(16px) saturate(120%); display:none; align-items:center; justify-content:center; z-index:9999; padding:22px;
+		font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif; }
 	.qs-overlay.show { display:flex; }
-	.qs-modal { background:#fff; border-radius:18px; width:100%; max-width:680px; max-height:92vh; overflow-y:auto; box-shadow:0 30px 80px rgba(0,0,0,0.25); animation:qsPop 0.25s ease; }
-	@keyframes qsPop { from { transform:scale(0.92); opacity:0 } to { transform:scale(1); opacity:1 } }
-	.qs-head { padding:22px 24px 14px; border-bottom:1px solid #e6eaf2; position:relative; }
-	.qs-close { position:absolute; top:14px; right:14px; width:32px; height:32px; border-radius:8px; background:#f1f5f9; color:#475569; border:none; cursor:pointer; font-size:18px; display:grid; place-items:center; }
-	.qs-close:hover { background:#e2e8f0; color:#0e1726; }
-	.qs-icon { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; display:grid; place-items:center; font-size:22px; margin-bottom:10px; box-shadow:0 6px 16px rgba(168,85,247,0.30); }
-	.qs-title { margin:0 0 4px; font-size:20px; font-weight:800; color:#0e1726; letter-spacing:-0.3px; font-family:'Inter',sans-serif; }
-	.qs-sub   { margin:0; font-size:13px; color:#64748b; font-family:'Inter',sans-serif; }
-	.qs-body  { padding:18px 24px 22px; font-family:'Inter',sans-serif; }
-	.qs-grid  { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+	.qs-modal { position:relative; width:100%; max-width:640px; max-height:90vh; overflow-y:auto; border-radius:26px; animation:qsPop 0.32s cubic-bezier(.2,.9,.3,1.2);
+		background:linear-gradient(165deg, rgba(255,255,255,0.72) 0%, rgba(243,240,255,0.66) 55%, rgba(235,243,255,0.66) 100%);
+		backdrop-filter:blur(44px) saturate(200%); -webkit-backdrop-filter:blur(44px) saturate(200%);
+		border:1px solid rgba(255,255,255,0.85); box-shadow:0 44px 100px -24px rgba(76,29,149,0.40), inset 0 1px 0 rgba(255,255,255,0.85); }
+	@keyframes qsPop { from { transform:scale(0.94) translateY(10px); opacity:0 } to { transform:none; opacity:1 } }
+	.qs-head { padding:18px 22px 12px; position:sticky; top:0; z-index:2; backdrop-filter:blur(24px) saturate(180%); -webkit-backdrop-filter:blur(24px) saturate(180%);
+		background:linear-gradient(180deg,rgba(255,255,255,0.6),rgba(255,255,255,0.25)); border-bottom:1px solid rgba(15,23,42,0.05); }
+	.qs-close { position:absolute; top:14px; right:14px; width:30px; height:30px; border-radius:50%; background:rgba(120,130,150,0.14); color:#475569; border:none; cursor:pointer; font-size:16px; display:grid; place-items:center; transition:.15s; }
+	.qs-close:hover { background:rgba(120,130,150,0.26); color:#0e1726; }
+	.qs-icon { width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; display:grid; place-items:center; font-size:19px; margin-bottom:9px; box-shadow:0 8px 20px rgba(168,85,247,0.4); }
+	.qs-title { margin:0 0 2px; font-size:19px; font-weight:700; color:#0e1726; letter-spacing:-0.4px; }
+	.qs-sub   { margin:0; font-size:12.5px; color:#64748b; }
+	.qs-body  { padding:16px 22px 18px; }
+	.qs-grid  { display:grid; grid-template-columns:1fr 1fr; gap:11px 12px; }
 	@media (max-width: 640px) { .qs-grid { grid-template-columns:1fr; } }
-	.qs-pair { display:flex; flex-direction:column; gap:6px; background:#f8fafc; border:1px solid #e6eaf2; border-radius:12px; padding:12px 14px; }
-	.qs-pair label { font-size:11px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:#64748b; }
-	.qs-input { width:100%; height:38px; padding:0 12px; border:1px solid #e6eaf2; border-radius:8px; font-size:13px; background:#fff; color:#0e1726; font-family:inherit; transition:0.18s; }
-	.qs-input:focus { outline:none; border-color:#a855f7; box-shadow:0 0 0 4px rgba(168,85,247,0.12); }
+	.qs-pair { display:flex; flex-direction:column; gap:7px; background:rgba(255,255,255,0.92); border:1px solid rgba(255,255,255,0.9); box-shadow:0 4px 16px -6px rgba(15,23,42,0.12); border-radius:16px; padding:12px 14px; }
+	.qs-pair label { display:flex; align-items:center; gap:7px; font-size:10.5px; font-weight:700; letter-spacing:0.7px; text-transform:uppercase; color:#64748b; }
+	.qs-pair label i { width:22px; height:22px; border-radius:7px; display:grid; place-items:center; font-size:13px; }
+	.qs-pair label .ic-app  { background:#eff6ff; color:#2563eb; }
+	.qs-pair label .ic-kyc  { background:#f0fdf4; color:#16a34a; }
+	.qs-pair label .ic-doc  { background:#fffbeb; color:#d97706; }
+	.qs-pair label .ic-bank { background:#f5f3ff; color:#7c3aed; }
+	.qs-pair label .ic-bill { background:#fdf2f8; color:#db2777; }
+	.qs-pair label .ic-delay{ background:#fff7ed; color:#ea580c; }
+	.qs-input { width:100%; height:36px; padding:0 12px; border:1px solid rgba(15,23,42,0.10); border-radius:10px; font-size:13px; background:rgba(255,255,255,0.85); color:#0e1726; font-family:inherit; transition:0.18s; }
+	.qs-input:focus { outline:none; border-color:#a855f7; background:#fff; box-shadow:0 0 0 4px rgba(168,85,247,0.14); }
 	.qs-input.qs-cmt { font-size:12.5px; }
 	select.qs-input { appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='%2364748b' width='14' height='14' viewBox='0 0 24 24'><path d='M7 10l5 5 5-5z'/></svg>"); background-repeat:no-repeat; background-position:right 10px center; padding-right:30px; }
-	.qs-reonboard { margin-top:16px; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:14px 16px; }
-	.qs-reonboard-head { display:flex; align-items:center; gap:12px; }
-	.qs-reonboard-ic { width:36px; height:36px; border-radius:10px; background:#fecaca; color:#b91c1c; display:grid; place-items:center; font-size:18px; flex-shrink:0; }
+	.qs-reonboard { margin-top:11px; background:rgba(254,242,242,0.7); border:1px solid rgba(252,165,165,0.6); border-radius:14px; padding:11px 14px; }
+	.qs-reonboard-head { display:flex; align-items:center; gap:11px; }
+	.qs-reonboard-ic { width:32px; height:32px; border-radius:9px; background:#fecaca; color:#b91c1c; display:grid; place-items:center; font-size:16px; flex-shrink:0; }
 	.qs-reonboard-text { flex:1; min-width:0; }
 	.qs-reonboard-title { font-size:13px; font-weight:800; color:#b91c1c; }
 	.qs-reonboard-sub   { font-size:11.5px; color:#7f1d1d; line-height:1.45; margin-top:2px; }
@@ -2356,12 +2402,12 @@ if (isset($_SESSION['user'])) {
 	.qs-reonboard-switch input:checked + .qs-reonboard-slider::before { transform:translateX(20px); }
 	.qs-alert { display:none; padding:10px 14px; border-radius:10px; margin-top:14px; font-size:13px; font-weight:600; }
 	.qs-alert.show { display:block; }
-	.qs-rekyc { margin-top:14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:14px 16px; }
-	.qs-rekyc-head { display:flex; align-items:center; gap:12px; }
-	.qs-rekyc-ic { width:36px; height:36px; border-radius:10px; background:#dbeafe; color:#1d4ed8; display:grid; place-items:center; font-size:18px; flex-shrink:0; }
+	.qs-rekyc { margin-top:11px; background:rgba(239,246,255,0.7); border:1px solid rgba(191,219,254,0.7); border-radius:14px; padding:11px 14px; }
+	.qs-rekyc-head { display:flex; align-items:center; gap:11px; }
+	.qs-rekyc-ic { width:32px; height:32px; border-radius:9px; background:#dbeafe; color:#1d4ed8; display:grid; place-items:center; font-size:16px; flex-shrink:0; }
 	.qs-rekyc-title { font-size:13px; font-weight:800; color:#1d4ed8; }
 	.qs-rekyc-sub { font-size:11.5px; color:#1e3a8a; line-height:1.45; margin-top:2px; }
-	.qs-rekyc-btns { display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; }
+	.qs-rekyc-btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:9px; }
 	.qs-rekyc-item { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
 	.qs-kyc-state { font-size:11px; font-weight:800; padding:2px 9px; border-radius:99px; letter-spacing:0.3px; }
 	.qs-kyc-state.kv-verified { background:#dcfce7; color:#15803d; }
@@ -2373,11 +2419,11 @@ if (isset($_SESSION['user'])) {
 	.qs-rekyc-btn:disabled { opacity:0.6; cursor:not-allowed; }
 	.qs-alert.ok  { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
 	.qs-alert.err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
-	.qs-foot { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; padding-top:14px; border-top:1px dashed #e6eaf2; }
-	.qs-btn { height:42px; padding:0 18px; border-radius:10px; font-weight:600; font-size:13.5px; border:1px solid transparent; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:0.18s; }
-	.qs-btn-cancel { background:#f1f5f9; color:#475569; border-color:#e2e8f0; }
-	.qs-btn-cancel:hover { background:#e2e8f0; }
-	.qs-btn-save { background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; box-shadow:0 6px 16px rgba(168,85,247,0.30); }
+	.qs-foot { display:flex; gap:10px; justify-content:flex-end; margin-top:12px; padding-top:11px; border-top:1px dashed #e6eaf2; }
+	.qs-btn { height:38px; padding:0 18px; border-radius:10px; font-weight:600; font-size:13.5px; border:1px solid transparent; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:0.18s; }
+	.qs-btn-cancel { background:rgba(120,130,150,0.12); color:#475569; border-color:transparent; }
+	.qs-btn-cancel:hover { background:rgba(120,130,150,0.2); }
+	.qs-btn-save { background:linear-gradient(135deg,#a855f7,#6d28d9); color:#fff; box-shadow:0 8px 20px rgba(168,85,247,0.4); }
 	.qs-btn-save:hover { transform:translateY(-1px); box-shadow:0 10px 22px rgba(168,85,247,0.42); }
 	.qs-btn-save:disabled { opacity:0.7; cursor:not-allowed; transform:none; }
 	.act-btn.act-purple { background:#faf5ff !important; color:#7c3aed !important; border:1px solid #ddd6fe !important; }
@@ -2408,6 +2454,16 @@ if (isset($_SESSION['user'])) {
 		const subEl     = document.getElementById('qsSub');
 		const kycState1 = document.getElementById('qsKycState1');
 		const kycState2 = document.getElementById('qsKycState2');
+		const delayWrap = document.getElementById('qsDelayWrap');
+		const delayEl   = document.getElementById('qsDelay');
+		let   qsAgeDays = 0;
+		const DECISION_STATUSES = ['verified','approved','rejected','cancelled'];
+		function toggleDelay(){
+			const dec  = DECISION_STATUSES.includes((statusEl.value || '').toLowerCase());
+			const need = qsAgeDays > 3 && dec;
+			if (delayWrap) delayWrap.style.display = need ? '' : 'none';
+			return need;
+		}
 
 		/* paint a KYC status badge from a raw status value */
 		function renderKycState(el, val) {
@@ -2452,6 +2508,9 @@ if (isset($_SESSION['user'])) {
 					billingEl.value = (pp === '1') ? 'prepaid' : (pp === '0' ? 'postpaid' : '');
 				}
 				if (reonboardEl) reonboardEl.checked = false;     /* reset on every open */
+				qsAgeDays = parseInt(btn.dataset.ageDays || '0', 10) || 0;
+				if (delayEl) delayEl.value = btn.dataset.delay || '';
+				toggleDelay();
 				renderKycState(kycState1, btn.dataset.kyc1);
 				renderKycState(kycState2, btn.dataset.kyc2);
 				subEl.textContent = 'Application #' + (btn.dataset.appId || '') + ' · ' + (btn.dataset.biz || '');
@@ -2459,6 +2518,9 @@ if (isset($_SESSION['user'])) {
 				openModal();
 			});
 		});
+
+		/* show/hide the delayed-reason box when the chosen status changes */
+		if (statusEl) statusEl.addEventListener('change', toggleDelay);
 
 		/* 🔁 Re-KYC signatory buttons — reset that signatory's KYC to not-verified. */
 		document.querySelectorAll('.js-rekyc').forEach(btn => {
@@ -2524,6 +2586,13 @@ if (isset($_SESSION['user'])) {
 			if (billingEl && !billingEl.value) {
 				showAlert('Please select Billing Type (Prepaid / Postpaid).', false);
 				billingEl.focus();
+				return;
+			}
+
+			/* Delayed-decision reason required when app > 3 days old and a decision is chosen */
+			if (toggleDelay() && delayEl && delayEl.value.trim() === '') {
+				showAlert('This application is ' + qsAgeDays + ' days old — please add a reason for the delayed decision.', false);
+				delayEl.focus();
 				return;
 			}
 
@@ -4031,3 +4100,365 @@ if (isset($_SESSION['user'])) {
 <?php endif; ?>
 
 </div>
+<script>
+/* Start Video KYC — creates a room then opens the agent video page in a new tab */
+document.addEventListener('click', function(e){
+    var b = e.target.closest('.js-vkyc-start');
+    if(!b) return;
+    e.preventDefault();
+    var app = b.getAttribute('data-app-id'); if(!app) return;
+    var orig = b.innerHTML; b.disabled = true; b.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i><span class='label-txt'>Calling…</span>";
+    var fd = new FormData(); fd.append('application_id', app);
+    fetch('vkyc/start.php', { method:'POST', body: fd, credentials:'same-origin' })
+        .then(r=>r.json()).then(function(d){
+            b.disabled=false; b.innerHTML=orig;
+            if(d && d.ok){ window.open('vkyc/'+d.agent_url, '_blank'); }
+            else { alert((d&&d.message)||'Could not start Video KYC'); }
+        }).catch(function(){ b.disabled=false; b.innerHTML=orig; alert('Network error'); });
+});
+
+/* Admin: Allow / revoke a user to perform Video KYC on a Verified application */
+document.addEventListener('click', function(e){
+    var b = e.target.closest('.js-vkyc-allow'); if(!b) return; e.preventDefault();
+    var app = b.getAttribute('data-app-id'); if(!app) return;
+    var allowed = b.getAttribute('data-allowed') === '1';
+    var orig = b.innerHTML; b.disabled = true; b.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i><span class='label-txt'>...</span>";
+    var fd = new FormData(); fd.append('application_id', app); fd.append('action', allowed ? 'revoke' : 'grant');
+    fetch('vkyc/allow.php', { method:'POST', body: fd, credentials:'same-origin' })
+        .then(r=>r.json()).then(function(d){
+            b.disabled=false;
+            if(d && d.ok){
+                var now = !!d.allowed;
+                b.setAttribute('data-allowed', now ? '1' : '0');
+                b.style.color = now ? '#16a34a' : '#d97706';
+                b.title = now ? 'Allowed - a user can perform Video KYC now (click to revoke)' : 'Allow a user to perform Video KYC on this Verified application';
+                b.innerHTML = "<i class='bx "+(now?'bx-check-shield':'bx-lock-open-alt')+"'></i><span class='label-txt'>"+(now?'Allowed':'Allow')+"</span>";
+            } else { b.innerHTML=orig; alert((d&&d.message)||'Failed'); }
+        }).catch(function(){ b.disabled=false; b.innerHTML=orig; alert('Network error'); });
+});
+</script>
+
+
+<!-- ===== Video KYC Report (right slide-over drawer) ===== -->
+<style>
+  #vkrOv{position:fixed;inset:0;z-index:21000;display:none;background:rgba(10,14,26,.42);backdrop-filter:blur(4px);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;}
+  #vkrOv.show{display:block;}
+  .vkr-panel{position:fixed;top:0;right:0;height:100vh;width:430px;max-width:94vw;display:flex;flex-direction:column;
+    background:linear-gradient(170deg,rgba(255,255,255,.96),rgba(244,247,252,.94));backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);
+    border-left:1px solid rgba(255,255,255,.9);box-shadow:-30px 0 80px rgba(15,23,42,.4);transform:translateX(100%);transition:transform .34s cubic-bezier(.4,0,.2,1);}
+  #vkrOv.show .vkr-panel{transform:translateX(0);}
+  .vkr-hd{flex:0 0 auto;display:flex;align-items:center;gap:11px;padding:18px 20px 14px;border-bottom:1px solid rgba(15,23,42,.06);}
+  .vkr-hd .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:18px;}
+  .vkr-hd h3{margin:0;font-size:16px;font-weight:800;color:#0f172a;letter-spacing:-.3px;}
+  .vkr-hd .sub{font-size:11.5px;color:#94a3b8;margin-top:1px;}
+  .vkr-x{margin-left:auto;width:30px;height:30px;border-radius:50%;border:none;background:rgba(15,23,42,.07);color:#475569;cursor:pointer;font-size:16px;}
+  .vkr-x:hover{background:rgba(15,23,42,.14);}
+  .vkr-body{flex:1;overflow-y:auto;padding:16px 20px 28px;}
+  .vkr-vwrap{position:relative;width:100%;aspect-ratio:16/10;background:#0b1220;border-radius:16px;overflow:hidden;box-shadow:0 12px 30px rgba(15,23,42,.18);}
+  .vkr-vwrap video{width:100%;height:100%;object-fit:contain;background:#000;}
+  .vkr-vwrap .none{position:absolute;inset:0;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;color:#7e8aa3;font-size:12px;} .vkr-vwrap .none i{font-size:28px;}
+  .vkr-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:3px 11px;border-radius:99px;}
+  .vkr-badge.approve{background:#dcfce7;color:#15803d;} .vkr-badge.reject{background:#fee2e2;color:#b91c1c;} .vkr-badge.none{background:#eef2f7;color:#64748b;}
+  .vkr-shots{display:flex;gap:7px;overflow-x:auto;margin-top:11px;padding-bottom:3px;}
+  .vkr-shots .s{flex:0 0 auto;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1.5px solid #e2e8f0;cursor:pointer;transition:.15s;} .vkr-shots .s:hover{transform:scale(1.06);border-color:#60a5fa;} .vkr-shots .s img{width:100%;height:100%;object-fit:cover;} .vkr-shots .lbl{align-self:center;font-size:11px;color:#94a3b8;white-space:nowrap;}
+  .vkr-time{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 4px;}
+  .vkr-t{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #eef2f7;border-radius:13px;padding:9px 11px;}
+  .vkr-t .tic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:16px;flex:0 0 auto;background:#eef4ff;color:#2563eb;}
+  .vkr-t .k{font-size:9.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;font-weight:700;} .vkr-t .v{font-size:12.5px;color:#0f172a;font-weight:700;margin-top:1px;}
+  .vkr-sec{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#94a3b8;margin:18px 0 9px;}
+  .vkr-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(15,23,42,.06);font-size:13px;}
+  .vkr-row .k{color:#64748b;} .vkr-row .v{font-weight:700;color:#0f172a;text-align:right;} .vkr-row .v .db{display:block;font-size:10.5px;color:#94a3b8;font-weight:500;margin-top:1px;}
+  .vkr-checks{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:11px 0 4px;}
+  .vkr-chk{display:flex;align-items:center;gap:8px;font-size:12.5px;background:#fff;border:1px solid #eef2f7;border-radius:10px;padding:8px 10px;color:#334155;} .vkr-chk i{font-size:17px;} .vkr-chk .yes{color:#16a34a;} .vkr-chk .no{color:#cbd5e1;}
+  .vkr-note{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:11px 13px;font-size:12.5px;color:#854d0e;margin-top:12px;}
+  .vkr-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;height:70%;color:#94a3b8;font-size:13px;text-align:center;padding:30px;} .vkr-empty i{font-size:38px;}
+  #vkrLb{position:fixed;inset:0;z-index:22000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;backdrop-filter:blur(6px);} #vkrLb.show{display:flex;} #vkrLb img{max-width:94vw;max-height:94vh;border-radius:12px;}
+  /* --- VKYC report enhancements --- */
+  .vkr-loc{display:flex;gap:11px;align-items:flex-start;background:linear-gradient(135deg,#eef4ff,#f5f8ff);border:1px solid #dbe6fb;border-radius:14px;padding:12px 14px;margin-bottom:14px;}
+  .vkr-loc-ic{width:34px;height:34px;flex:0 0 auto;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;display:grid;place-items:center;font-size:18px;}
+  .vkr-loc-t{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#64748b;}
+  .vkr-loc-addr{font-size:12.5px;font-weight:700;color:#0f172a;margin-top:2px;line-height:1.35;}
+  .vkr-loc-co{font-size:11px;color:#64748b;margin-top:3px;} .vkr-loc-co a{color:#2563eb;text-decoration:none;font-weight:700;}
+  .vkr-recwrap{position:relative;}
+  .vkr-reup{position:absolute;left:10px;bottom:10px;z-index:4;display:none;align-items:center;gap:6px;background:rgba(15,23,42,.78);color:#fff;border:none;border-radius:10px;padding:7px 11px;font-size:11.5px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);}
+  .vkr-reup.show{display:inline-flex;} .vkr-reup i{font-size:15px;} .vkr-reup.ok{background:rgba(22,163,74,.9);} .vkr-reup.err{background:rgba(220,38,38,.9);}
+  .vkr-pendnote{display:flex;gap:7px;align-items:flex-start;background:#fffbeb;border:1px solid #fde68a;border-radius:11px;padding:9px 11px;font-size:11.5px;color:#854d0e;margin-top:9px;line-height:1.4;} .vkr-pendnote i{font-size:15px;margin-top:1px;}
+  .vkr-shots .s.pend{border-color:#f59e0b;} .vkr-shots .s{position:relative;} .vkr-shots .pbadge{position:absolute;right:2px;bottom:2px;background:rgba(245,158,11,.95);color:#fff;border-radius:6px;font-size:9px;padding:1px 3px;display:flex;}
+  .vkr-syncbtn{width:100%;margin-top:10px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:11px;padding:10px;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;}
+  .vkr-syncbtn:disabled{opacity:.7;cursor:default;}
+  .vkr-livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:5px;animation:vkrPulse 1.7s ease-in-out infinite;}
+  @keyframes vkrPulse{0%,100%{box-shadow:0 0 0 2px rgba(34,197,94,.35);}50%{box-shadow:0 0 0 7px rgba(34,197,94,0);}}
+  .vkr-lock{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;padding:6px 11px;border-radius:9px;border:none;cursor:pointer;background:#eef2f7;color:#475569;}
+  .vkr-lock.on{background:#fee2e2;color:#b91c1c;} .vkr-lock:disabled{opacity:.5;cursor:not-allowed;}
+  .vkr-cor{display:grid;grid-template-columns:1fr;gap:9px;margin:8px 0 4px;}
+  .vkr-cf{background:#fff;border:1px solid #eef2f7;border-radius:11px;padding:9px 11px;}
+  .vkr-cf .cl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;}
+  .vkr-cf .db{font-size:12.5px;color:#0f172a;font-weight:700;margin:2px 0 0;word-break:break-word;}
+  .vkr-cf .noted{font-size:12px;font-weight:700;margin-top:5px;color:#15803d;display:flex;align-items:center;gap:5px;word-break:break-word;}
+  .vkr-cf .noted i{font-size:14px;} .vkr-cf .nonote{color:#94a3b8;font-weight:600;font-style:italic;}
+  /* fixed footer with the single Video KYC Done action */
+  .vkr-foot{flex:0 0 auto;border-top:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.92);backdrop-filter:blur(20px);padding:14px 20px;}
+  /* merchants-list action cell: Video KYC button with the "done · email" line below it */
+  .vkyc-cell{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;vertical-align:middle;}
+  .vkyc-row{display:inline-flex;align-items:center;gap:2px;}
+  .vkyc-doneby{font-size:10px;font-weight:700;color:#16a34a;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;max-width:160px;overflow:hidden;text-overflow:ellipsis;padding-left:4px;}
+  .vkyc-doneby i{font-size:12px;}
+  .vkr-donewrap{margin:18px 0 4px;}
+  .vkr-done{width:100%;border:none;border-radius:13px;padding:14px;font-weight:800;font-size:14px;cursor:pointer;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 26px rgba(22,163,74,.28);}
+  .vkr-done:hover{filter:brightness(1.05);} .vkr-done:disabled{opacity:.6;cursor:not-allowed;}
+  .vkr-donebadge{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:#15803d;background:#dcfce7;border:1px solid #bbf7d0;border-radius:12px;padding:13px 15px;}
+  .vkr-doneby{font-size:12px;color:#64748b;font-weight:600;margin-top:7px;}
+  .vkr-donenote{font-size:11.5px;color:#94a3b8;margin-top:7px;}
+  .vkr-reopen{margin-top:9px;width:100%;border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:10px;padding:9px;font-size:12px;font-weight:700;cursor:pointer;}
+  .vkr-savebar{display:flex;gap:8px;margin:10px 0 2px;}
+  .vkr-save{flex:1;border:none;border-radius:10px;padding:10px;font-weight:800;font-size:12.5px;cursor:pointer;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;}
+  .vkr-save:disabled{opacity:.5;cursor:not-allowed;} .vkr-savemsg{font-size:11.5px;font-weight:700;margin-top:6px;min-height:14px;} .vkr-savemsg.ok{color:#16a34a;} .vkr-savemsg.err{color:#dc2626;}
+  .vkr-docs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 2px;}
+  .vkr-doc{position:relative;aspect-ratio:1;border-radius:11px;overflow:hidden;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+  .vkr-doc img{width:100%;height:100%;object-fit:cover;} .vkr-doc .pdfic{font-size:26px;color:#dc2626;} .vkr-doc .dl{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.72);color:#fff;font-size:8.5px;font-weight:700;padding:3px 4px;line-height:1.2;}
+  .vkr-chatbtn{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #e2e8f0;background:#fff;border-radius:11px;padding:11px 13px;font-size:12.5px;font-weight:700;color:#1d4ed8;cursor:pointer;margin-top:6px;}
+  .vkr-chatbtn:hover{background:#f5f8ff;} .vkr-chatbtn .cnt{margin-left:auto;background:#eef4ff;color:#1d4ed8;border-radius:99px;padding:2px 9px;font-size:11px;}
+  #vkcOv{position:fixed;inset:0;z-index:23000;display:none;background:rgba(10,14,26,.42);backdrop-filter:blur(4px);}
+  #vkcOv.show{display:block;}
+  .vkc-panel{position:fixed;top:0;right:0;height:100vh;width:380px;max-width:92vw;display:flex;flex-direction:column;background:linear-gradient(170deg,#fff,#f4f7fc);box-shadow:-30px 0 80px rgba(15,23,42,.4);transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);}
+  #vkcOv.show .vkc-panel{transform:translateX(0);}
+  .vkc-hd{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid rgba(15,23,42,.07);font-weight:800;color:#0f172a;}
+  .vkc-hd .vkr-x{margin-left:auto;}
+  .vkc-body{flex:1;overflow-y:auto;padding:16px 16px 28px;display:flex;flex-direction:column;gap:9px;background:#f1f5f9;}
+  .vkc-m{max-width:82%;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.4;}
+  .vkc-m .who{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;opacity:.7;margin-bottom:2px;}
+  .vkc-m.agent{align-self:flex-end;background:#1d4ed8;color:#fff;border-bottom-right-radius:5px;}
+  .vkc-m.merchant{align-self:flex-start;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-bottom-left-radius:5px;}
+  .vkc-m .tm{font-size:9.5px;opacity:.6;margin-top:3px;}
+  .vkc-empty{margin:auto;color:#94a3b8;font-size:13px;text-align:center;}
+</style>
+<div id="vkrOv">
+  <div class="vkr-panel">
+    <div class="vkr-hd"><div class="ic"><i class='bx bx-video'></i></div><div><h3>Video KYC Report</h3><div class="sub" id="vkrSub">—</div></div>
+      <a id="vkrPdf" href="#" target="_blank" rel="noopener" title="Download PDF report" style="display:none;margin-left:auto;background:#eef4ff;color:#1d4ed8;font-weight:800;font-size:12px;padding:7px 12px;border-radius:9px;text-decoration:none;display:none;align-items:center;gap:6px;"><i class='bx bxs-file-pdf'></i> PDF</a>
+      <button class="vkr-x" id="vkrClose" style="margin-left:10px;">&times;</button></div>
+    <div class="vkr-body" id="vkrBody"></div>
+    <div class="vkr-foot" id="vkrFoot" style="display:none;"></div>
+  </div>
+</div>
+<div id="vkrLb"><img src="" alt=""></div>
+<div id="vkcOv"><div class="vkc-panel">
+  <div class="vkc-hd"><i class='bx bx-message-rounded-dots'></i> <span>Call conversation</span><button class="vkr-x" id="vkcClose">&times;</button></div>
+  <div class="vkc-body" id="vkcBody"></div>
+</div></div>
+<script>
+(function(){
+  var ov=document.getElementById('vkrOv'),body=document.getElementById('vkrBody'),sub=document.getElementById('vkrSub'),lb=document.getElementById('vkrLb');
+  var cov=document.getElementById('vkcOv'),cbody=document.getElementById('vkcBody');
+  var pdfBtn=document.getElementById('vkrPdf');
+  var CUR={app:'',room:'',canEdit:false};
+  var VK_IS_ADMIN = <?= is_admin_session() ? 'true' : 'false' ?>;
+  function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  /* live-update the merchants-list action cell after Done / Reopen (no page reload) */
+  function vkStartBtn(app,done){
+    if(done && !VK_IS_ADMIN) return '<button type="button" class="act-btn" disabled title="Video KYC already done - only an admin can re-do" style="background:#f1f5f9;color:#94a3b8;cursor:not-allowed;"><i class="bx bx-video"></i><span class="label-txt">Video KYC</span></button>';
+    return '<button type="button" class="act-btn js-vkyc-start" title="'+(done?'Re-do Video KYC (admin)':'Start Video KYC call')+'" data-app-id="'+esc(app)+'" style="background:transparent;color:#0ea5e9;"><i class="bx bx-video"></i><span class="label-txt">'+(done?'Re-KYC':'Video KYC')+'</span></button>';
+  }
+  function vkRowUpdate(app,done,email){
+    var cell=document.querySelector('.vkyc-cell[data-app-id="'+String(app).replace(/["\\]/g,'')+'"]'); if(!cell) return;
+    var rowEl=cell.querySelector('.vkyc-row'), lineEl=cell.querySelector('.vkyc-done-line');
+    var eye='<button type="button" class="act-btn js-vkyc-report" title="View Video KYC report" data-app-id="'+esc(app)+'" style="background:transparent;color:#6366f1;padding:0 9px;"><i class="bx bx-show"></i></button>';
+    if(rowEl) rowEl.innerHTML=vkStartBtn(app,done)+eye;
+    if(lineEl) lineEl.innerHTML=(done&&email)?('<span class="vkyc-doneby" title="Video KYC done by '+esc(email)+'"><i class="bx bx-check-shield"></i> done · '+esc(email)+'</span>'):'';
+  }
+  function fmt(t){ if(!t) return '—'; try{var d=new Date(String(t).replace(' ','T'));return isNaN(d)?t:d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return t;} }
+  function dur(s){ if(s==null) return '—'; s=parseInt(s,10); var m=Math.floor(s/60),x=s%60; return (m?m+'m ':'')+x+'s'; }
+  function chk(ok,l){ return '<div class="vkr-chk">'+(ok?'<i class="bx bxs-check-circle yes"></i>':'<i class="bx bx-circle no"></i>')+esc(l)+'</div>'; }
+  function row(k,v){ return '<div class="vkr-row"><span class="k">'+esc(k)+'</span><span class="v">'+(v||'—')+'</span></div>'; }
+  function close(){ ov.classList.remove('show'); }
+  /* READ-ONLY field: shows what's in DB + what the agent noted on the live VKYC.
+     (No editing here — corrections are entered only on the live VKYC screen.) */
+  function cf(section,field,label,dbVal,corr){
+    var noted=(corr&&corr[field]&&corr[field]['new'])?corr[field]['new']:'';
+    return '<div class="vkr-cf"><div class="cl">'+esc(label)+'</div><div class="db">DB: '+esc(dbVal||'—')+'</div>'
+      +'<div class="noted">'+(noted!==''?('<i class="bx bx-edit-alt"></i> VKYC: '+esc(noted)):'<span class="nonote">No note in VKYC</span>')+'</div></div>';
+  }
+
+  function open(app){
+    CUR={app:app,room:'',canEdit:false};
+    ov.classList.add('show'); sub.textContent='#'+app; pdfBtn.style.display='none';
+    body.innerHTML='<div class="vkr-empty"><i class="bx bx-loader-alt bx-spin"></i> Loading report…</div>';
+    fetch('vkyc/report.php?application_id='+encodeURIComponent(app),{credentials:'same-origin'}).then(r=>r.json()).then(function(d){
+      if(!d||!d.ok){ body.innerHTML='<div class="vkr-empty"><i class="bx bx-error-circle"></i> Could not load report.</div>'; return; }
+      var A=d.app||{}, B=A.business||{}, S1=A.sig1||{}, S2=A.sig2||{}, BK=A.bank||{}, F=A.final||{}, COR=d.corrections||{};
+      var canEdit=!!d.can_edit; CUR.room=d.room||''; CUR.canEdit=canEdit;
+      pdfBtn.href='vkyc/report_pdf.php?application_id='+encodeURIComponent(app); pdfBtn.style.display='inline-flex';
+      var badge=d.decision==='approve'?'<span class="vkr-badge approve"><i class="bx bx-check"></i> Approved</span>':d.decision==='reject'?'<span class="vkr-badge reject"><i class="bx bx-x"></i> Rejected</span>':'<span class="vkr-badge none">'+esc(d.has?(d.status||'—'):'No session')+'</span>';
+      sub.innerHTML='#'+esc(app)+' &nbsp; '+badge+(d.has&&d.status==='live'?' <span class="vkr-livedot"></span>':'');
+      var c=d.checklist||{};
+      var h='';
+
+      var lk=d.lock||{locked:false};
+
+      /* merchant join location — shown at the TOP */
+      if(d.has){
+        var ml0=d.mloc||{}, mapU0=(ml0.lat&&ml0.lng)?('https://maps.google.com/?q='+encodeURIComponent(ml0.lat+','+ml0.lng)):'';
+        h+='<div class="vkr-loc"><div class="vkr-loc-ic"><i class="bx bx-map"></i></div><div class="vkr-loc-b"><div class="vkr-loc-t">Merchant join location</div>'
+          +((ml0.lat&&ml0.lng)
+            ? ('<div class="vkr-loc-addr">'+(ml0.addr?esc(ml0.addr):'Address unavailable')+'</div><div class="vkr-loc-co">'+esc(ml0.lat)+', '+esc(ml0.lng)+' &middot; <a href="'+mapU0+'" target="_blank" rel="noopener">View on map ↗</a></div>')
+            : '<div class="vkr-loc-addr" style="color:#94a3b8">Not shared by merchant</div>')
+          +'</div></div>';
+      }
+
+      /* recording + reupload */
+      if(d.has){
+        var liveNow=(d.status==='live'||d.status==='ringing');
+        if(d.recording){
+          h+='<div class="vkr-vwrap vkr-recwrap"><video id="vkrVid" src="vkyc/'+esc(d.recording)+'&t='+Date.now()+'" controls playsinline preload="metadata"></video>'
+            +'<button class="vkr-reup'+(d.rec_pending?' show':'')+'" id="vkrReup"><i class="bx bx-cloud-upload"></i> <span>'+(d.rec_pending?'Saved locally · upload to cloud':'On cloud')+'</span></button></div>';
+          if(d.rec_pending) h+='<div class="vkr-pendnote"><i class="bx bx-info-circle"></i> Recording is saved <b>locally</b> &amp; plays from the local copy. Cloud upload pending'+(d.rec_err?(' — reason: '+esc(d.rec_err)):'')+'. It auto-retries on open; use the button to retry.</div>';
+        } else if(liveNow){ h+='<div class="vkr-vwrap"><div class="none"><i class="bx bx-loader-alt bx-spin"></i> Recording in progress — appears after the call ends</div></div>'; }
+        else { h+='<div class="vkr-vwrap"><div class="none"><i class="bx bx-video-off"></i> No recording saved</div></div>'; }
+        if(d.captures&&d.captures.length){ h+='<div class="vkr-shots"><span class="lbl">'+d.captures.length+' shots'+(d.caps_pending?(' · '+d.caps_pending+' local'):'')+'</span>'+d.captures.map(function(x){return '<div class="s'+(x.pending?' pend':'')+'" data-u="vkyc/'+esc(x.url)+'"><img src="vkyc/'+esc(x.url)+'" onerror="this.closest(\'.s\').style.display=\'none\'">'+(x.pending?'<span class="pbadge" title="Saved locally - pending cloud upload"><i class=\'bx bx-cloud\'></i></span>':'')+'</div>';}).join('')+'</div>'; }
+        else h+='<div class="vkr-shots"><span class="lbl">No screenshots captured</span></div>';
+        if(d.pending_uploads>0) h+='<button class="vkr-syncbtn" id="vkrSync"><i class="bx bx-cloud-upload"></i> Sync '+d.pending_uploads+' local file(s) to cloud</button>';
+        /* conversation */
+        h+='<button class="vkr-chatbtn" id="vkrChatBtn"><i class="bx bx-message-rounded-dots"></i> See conversation <span class="cnt">'+(d.chat_count||0)+'</span></button>';
+        /* timeline (correct IST timestamps) */
+        h+='<div class="vkr-time">'
+          +'<div class="vkr-t"><div class="tic"><i class="bx bx-play-circle"></i></div><div><div class="k">Started</div><div class="v">'+fmt(d.created_at)+'</div></div></div>'
+          +'<div class="vkr-t"><div class="tic" style="background:#f0fdf4;color:#16a34a"><i class="bx bx-check-circle"></i></div><div><div class="k">Accepted</div><div class="v">'+fmt(d.accepted_at)+'</div></div></div>'
+          +'<div class="vkr-t"><div class="tic" style="background:#fef2f2;color:#dc2626"><i class="bx bx-stop-circle"></i></div><div><div class="k">Ended</div><div class="v">'+fmt(d.ended_at)+'</div></div></div>'
+          +'<div class="vkr-t"><div class="tic" style="background:#f5f3ff;color:#7c3aed"><i class="bx bx-time-five"></i></div><div><div class="k">Duration</div><div class="v">'+dur(d.duration_sec)+'</div></div></div>'
+          +'</div>';
+      }
+
+      /* ===== Business info (with correction inputs) ===== */
+      h+='<div class="vkr-sec">Business info</div>';
+      h+=row('Business name', esc(B.businessname));
+      h+='<div class="vkr-cor">'+cf('business','pan','PAN',B.pan,COR.business,canEdit)+cf('business','gstin','GSTIN',B.gstin,COR.business,canEdit)+'</div>';
+
+      /* ===== Signatory 1 ===== */
+      h+='<div class="vkr-sec">Signatory 1</div>';
+      h+='<div class="vkr-cor">'+cf('sig1','name','Name',S1.name,COR.sig1,canEdit)+cf('sig1','dob','DOB',S1.dob,COR.sig1,canEdit)
+        +cf('sig1','address','Address',S1.address,COR.sig1,canEdit)+cf('sig1','pan','PAN',S1.pan,COR.sig1,canEdit)+cf('sig1','aadhaar','Aadhaar number',S1.aadhaar,COR.sig1,canEdit)+'</div>';
+
+      /* ===== Signatory 2 ===== */
+      h+='<div class="vkr-sec">Signatory 2</div>';
+      h+='<div class="vkr-cor">'+cf('sig2','name','Name',S2.name,COR.sig2,canEdit)+cf('sig2','dob','DOB',S2.dob,COR.sig2,canEdit)
+        +cf('sig2','address','Address',S2.address,COR.sig2,canEdit)+cf('sig2','pan','PAN',S2.pan,COR.sig2,canEdit)+cf('sig2','aadhaar','Aadhaar number',S2.aadhaar,COR.sig2,canEdit)+'</div>';
+
+      /* ===== Bank account ===== */
+      h+='<div class="vkr-sec">Bank account</div>';
+      h+=row('Account name', esc(BK.accountname));
+      h+=row('Account number', esc(BK.accountnumber));
+      h+=row('Bank / Branch', esc((BK.bankname||'—')+(BK.branchname?(' · '+BK.branchname):'')));
+      h+=row('IFSC', esc(BK.ifsccode));
+      h+=row('Type', esc(BK.accounttype));
+      h+=row('Verification status', BK.status?'<span style="color:#16a34a">'+esc(BK.status)+'</span>':'—');
+
+      /* ===== Final submit + location ===== */
+      h+='<div class="vkr-sec">Final submission</div>';
+      h+=row('Submitted', F.submitted?('<span style="color:#16a34a">Yes</span> · '+fmt(F.submitted_at)):'<span style="color:#dc2626">Not submitted</span>');
+      h+=row('Status', esc(F.status));
+      h+=row('Documents', esc(F.docverify));
+      h+='<div class="vkr-cor">'+cf('location','place','Place value',F.place,COR.location,canEdit)+'</div>';
+
+      /* ===== Provided documents ===== */
+      h+='<div class="vkr-sec">Provided documents '+(d.documents&&d.documents.length?('('+d.documents.length+')'):'')+'</div>';
+      if(d.documents&&d.documents.length){
+        h+='<div class="vkr-docs">'+d.documents.map(function(x){
+          var inner = x.type==='image' ? '<img src="'+esc(x.url)+'" onerror="this.style.display=\'none\'">' : (x.type==='pdf'?'<i class="bx bxs-file-pdf pdfic"></i>':'<i class="bx bxs-file pdfic" style="color:#64748b"></i>');
+          return '<div class="vkr-doc" data-u="'+esc(x.url)+'" data-t="'+esc(x.type)+'">'+inner+'<div class="dl">'+esc(x.label)+'</div></div>';
+        }).join('')+'</div>';
+      } else h+='<div style="font-size:12.5px;color:#94a3b8">No documents found.</div>';
+
+      /* ===== Checklist ===== */
+      h+='<div class="vkr-sec">Verification checklist</div>';
+      if(c&&Object.keys(c).length){
+        h+=row('Document shown', esc(c.doc_type||'—'));
+        h+='<div class="vkr-row"><span class="k">Name on ID</span><span class="v">'+esc(c.doc_name||'—')+'<span class="db">records: '+esc(c.db_name||'—')+'</span></span></div>';
+        h+='<div class="vkr-row"><span class="k">ID / number</span><span class="v">'+esc(c.doc_number||'—')+'<span class="db">PAN records: '+esc(c.db_pan||'—')+'</span></span></div>';
+        h+='<div class="vkr-checks">'+chk(c.face_match,'Face match')+chk(c.live_person,'Live person')+chk(c.pan_match,'PAN match')+chk(c.docs_clear,'Docs valid')+'</div>';
+        if(c.extra) h+=row('Notes', esc(c.extra));
+      } else h+='<div style="font-size:12.5px;color:#94a3b8">No checklist recorded.</div>';
+      if(d.note) h+='<div class="vkr-note"><b>Agent note:</b> '+esc(d.note)+'</div>';
+      if(d.has) h+='<div class="vkr-sec">Audit</div>'+row('Started by',esc(d.started_by||'—'))+row('Decided by',esc(d.decided_by||'—'));
+
+      body.innerHTML=h;
+
+      /* ===== fixed footer — single Video KYC Done action (locks the session) ===== */
+      var foot=document.getElementById('vkrFoot');
+      if(d.has){
+        if(lk.locked){
+          foot.innerHTML='<div class="vkr-donebadge"><i class="bx bxs-check-circle"></i> Video KYC done</div>'
+            +'<div class="vkr-doneby">by '+esc(lk.email||lk.by||'agent')+(lk.at?(' · '+fmt(lk.at)):'')+'</div>'
+            +(d.can_unlock?'<button class="vkr-reopen" id="vkrReopen"><i class="bx bx-lock-open-alt"></i> Reopen for re-KYC</button>':'<div class="vkr-donenote">Locked — only an admin can reopen.</div>');
+        } else {
+          foot.innerHTML='<button class="vkr-done" id="vkrDoneBtn"><i class="bx bx-check-double"></i> Video KYC Done</button><div class="vkr-savemsg" id="vkrDoneMsg"></div>';
+        }
+        foot.style.display='block';
+      } else { foot.innerHTML=''; foot.style.display='none'; }
+
+      /* shots → lightbox */
+      body.querySelectorAll('.vkr-shots .s').forEach(function(s){ s.onclick=function(){ lb.querySelector('img').src=this.dataset.u; lb.classList.add('show'); }; });
+      /* documents → image lightbox or open in new tab */
+      body.querySelectorAll('.vkr-doc').forEach(function(el){ el.onclick=function(){ var u=this.dataset.u; if(this.dataset.t==='image'){ lb.querySelector('img').src=u; lb.classList.add('show'); } else { window.open(u,'_blank','noopener'); } }; });
+      /* conversation */
+      var cb=document.getElementById('vkrChatBtn'); if(cb) cb.onclick=function(){ openChat(d.room); };
+
+      /* Video KYC Done = lock the session */
+      var doneBtn=document.getElementById('vkrDoneBtn');
+      if(doneBtn) doneBtn.onclick=function(){
+        var msg=document.getElementById('vkrDoneMsg'); doneBtn.disabled=true; if(msg){ msg.className='vkr-savemsg'; msg.textContent='Finalizing…'; }
+        var fd=new FormData(); fd.append('room',d.room); fd.append('action','lock');
+        fetch('vkyc/lock.php',{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()).then(function(j){
+          if(j.ok){ vkRowUpdate(app,true,(j.lock&&j.lock.email)||''); open(app); } else { doneBtn.disabled=false; if(msg){ msg.className='vkr-savemsg err'; msg.textContent=j.message||'Failed'; } }
+        }).catch(function(){ doneBtn.disabled=false; if(msg){ msg.className='vkr-savemsg err'; msg.textContent='Network error'; } });
+      };
+      var reopenBtn=document.getElementById('vkrReopen');
+      if(reopenBtn) reopenBtn.onclick=function(){
+        var fd=new FormData(); fd.append('room',d.room); fd.append('action','unlock');
+        fetch('vkyc/lock.php',{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()).then(function(j){ if(j.ok){ vkRowUpdate(app,false,''); open(app); } else { alert(j.message||'Failed'); } });
+      };
+      /* re-upload local-retained recording + captures to S3; on success the
+         server deletes the local copy, then we refresh the panel to show cloud state. */
+      var reup=document.getElementById('vkrReup'), syncBtn=document.getElementById('vkrSync');
+      var syncing=false;
+      function doSync(manual){
+        if(syncing) return; syncing=true;
+        if(reup){ reup.className='vkr-reup show'; reup.innerHTML='<i class="bx bx-loader-alt bx-spin"></i> <span>Uploading…</span>'; }
+        if(syncBtn){ syncBtn.disabled=true; syncBtn.innerHTML='<i class="bx bx-loader-alt bx-spin"></i> Syncing to cloud…'; }
+        fetch('vkyc/reupload.php?room='+encodeURIComponent(d.room),{credentials:'same-origin'}).then(r=>r.json()).then(function(j){
+          syncing=false;
+          var moved=(j&&j.ok&&((j.recording&&d.rec_pending)||(j.captures>0)));
+          if(j&&j.ok&&moved){ if(reup){ reup.className='vkr-reup show ok'; reup.innerHTML='<i class="bx bx-check"></i> <span>On cloud</span>'; } CUR.synced=true; open(app); }
+          else { if(reup){ reup.className='vkr-reup show err'; reup.innerHTML='<i class="bx bx-error"></i> <span>Retry upload</span>'; } if(syncBtn){ syncBtn.disabled=false; syncBtn.innerHTML='<i class="bx bx-error"></i> Cloud unreachable — retry'; } }
+        }).catch(function(){ syncing=false; if(reup){ reup.className='vkr-reup show err'; reup.innerHTML='<i class="bx bx-error"></i> <span>Retry upload</span>'; } if(syncBtn){ syncBtn.disabled=false; syncBtn.innerHTML='<i class="bx bx-error"></i> Retry'; } });
+      }
+      if(reup) reup.onclick=function(){ doSync(true); };
+      if(syncBtn) syncBtn.onclick=function(){ doSync(true); };
+      /* auto-attempt once when anything is pending (but not if a sync just ran this open) */
+      if(d.pending_uploads>0 && !CUR.synced) doSync(false);
+      CUR.synced=false;
+    }).catch(function(){ body.innerHTML='<div class="vkr-empty"><i class="bx bx-error-circle"></i> Network error.</div>'; });
+  }
+
+  /* conversation side-panel */
+  function openChat(room){
+    cov.classList.add('show'); cbody.innerHTML='<div class="vkc-empty"><i class="bx bx-loader-alt bx-spin"></i> Loading…</div>';
+    fetch('vkyc/chat_log.php?room='+encodeURIComponent(room||''),{credentials:'same-origin'}).then(r=>r.json()).then(function(j){
+      if(!j.ok||!j.chat||!j.chat.length){ cbody.innerHTML='<div class="vkc-empty"><i class="bx bx-message-x" style="font-size:30px"></i><br>No messages in this call.</div>'; return; }
+      cbody.innerHTML=j.chat.map(function(m){ var who=m.sender==='agent'?'agent':'merchant'; return '<div class="vkc-m '+who+'"><div class="who">'+(who==='agent'?'Agent':'Merchant')+'</div>'+esc(m.text)+'<div class="tm">'+fmt(m.at)+'</div></div>'; }).join('');
+      cbody.scrollTop=cbody.scrollHeight;
+    }).catch(function(){ cbody.innerHTML='<div class="vkc-empty">Network error.</div>'; });
+  }
+  document.getElementById('vkcClose').onclick=function(){ cov.classList.remove('show'); };
+  cov.addEventListener('click',function(e){ if(e.target===cov) cov.classList.remove('show'); });
+
+  document.getElementById('vkrClose').onclick=close;
+  ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+  lb.addEventListener('click',function(){ lb.classList.remove('show'); lb.querySelector('img').src=''; });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(cov.classList.contains('show')) cov.classList.remove('show'); else if(ov.classList.contains('show')) close(); } });
+  document.addEventListener('click',function(e){ var b=e.target.closest('.js-vkyc-report'); if(b){ e.preventDefault(); var app=b.getAttribute('data-app-id');
+    /* eye click → immediately kick off any pending S3 upload (don't wait for the panel to render) */
+    try{ fetch('vkyc/reupload.php?application_id='+encodeURIComponent(app),{credentials:'same-origin'}).catch(function(){}); }catch(_){}
+    open(app);
+  } });
+})();
+</script>
