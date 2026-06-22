@@ -29,20 +29,24 @@ register_shutdown_function(function () {
 
 try {
     require_once '../db.php';
+    if (function_exists('mysqli_report')) { @mysqli_report(MYSQLI_REPORT_OFF); }   // PHP 8.1+ silent mode
     require_once '../auth/kms/kms_config.php';
     require_once '../auth/kms/kms_helper.php';
     require_once '../audit/audit_helper.php';
     require_once '../lib/permissions_helper.php';
     perm_ensure_schema();
 
-    /* one-time schema add for the lock/stamp columns */
+    /* one-time schema add for the lock/stamp columns.
+       PHP 8.1+ mysqli throws on duplicate-column; @ does NOT suppress exceptions,
+       so each ALTER is wrapped in try/catch (column may already exist — that's fine). */
     if (empty($_SESSION['__desig_schema_ok'])) {
-        foreach (['designation_by','designationadn_by'] as $c) {
-            @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `$c` VARCHAR(190) NULL");
-        }
-        foreach (['designation_at','designationadn_at'] as $c) {
-            @mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN `$c` DATETIME NULL");
-        }
+        $__desigAlters = [
+            "ALTER TABLE business_applications ADD COLUMN `designation_by` VARCHAR(190) NULL",
+            "ALTER TABLE business_applications ADD COLUMN `designationadn_by` VARCHAR(190) NULL",
+            "ALTER TABLE business_applications ADD COLUMN `designation_at` DATETIME NULL",
+            "ALTER TABLE business_applications ADD COLUMN `designationadn_at` DATETIME NULL",
+        ];
+        foreach ($__desigAlters as $__q) { try { @mysqli_query($mysqli, $__q); } catch (\Throwable $e) { /* already exists */ } }
         $_SESSION['__desig_schema_ok'] = 1;
     }
 
