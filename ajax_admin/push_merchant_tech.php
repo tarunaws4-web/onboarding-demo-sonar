@@ -267,7 +267,6 @@ if ($techEncrypted === '') {
 $techBody = ['encrypted_data' => $techEncrypted];
 
 $techUrl   = $_ENV['IMONEYPG_MERCHANT_CREATE'] ?? '';
-$authToken = $_ENV['PAYLOAD_TOKEN']            ?? '';
 
 if ($techUrl === '') {
     echo json_encode(['status' => 'error', 'message' => 'IMONEYPG_MERCHANT_CREATE is not configured']);
@@ -286,6 +285,9 @@ curl_setopt_array($ch, [
         'Content-Type: application/json',
         'Accept: application/json'
     ],
+    /* PHP libcurl sends NO User-Agent by default → AWS WAF's "NoUserAgent_HEADER"
+       rule blocks the request at CloudFront (403 "Request blocked"). Set a real UA. */
+    CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; iMoneyPay-Onboarding/1.0; +https://uatonboarding.imoneypg.com)',
     /* IMPORTANT: do NOT set CURLOPT_HEADER true. */
     CURLOPT_TIMEOUT        => 30,
     CURLOPT_CONNECTTIMEOUT => 10,
