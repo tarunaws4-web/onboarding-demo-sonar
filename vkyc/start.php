@@ -28,6 +28,23 @@ if (!$isAdmin) {
             echo json_encode(['ok' => false, 'message' => 'Video KYC already done — only an admin can re-do it.']); exit;
         }
     }
+    /* a Verified application is locked for non-admins UNLESS an admin has Allowed it */
+    $isVerified = false;
+    if ($vst = $mysqli->prepare("SELECT status FROM business_applications WHERE id=? LIMIT 1")) {
+        $vst->bind_param('s', $appId); $vst->execute();
+        $vrow = $vst->get_result()->fetch_assoc(); $vst->close();
+        $isVerified = $vrow && strtolower(trim((string)($vrow['status'] ?? ''))) === 'verified';
+    }
+    if ($isVerified) {
+        @mysqli_query($mysqli, "CREATE TABLE IF NOT EXISTS vkyc_allow (application_id VARCHAR(64) NOT NULL PRIMARY KEY, allowed_by VARCHAR(190) NULL, allowed_at DATETIME NULL)");
+        $allowed = false;
+        if ($ac = $mysqli->prepare("SELECT 1 FROM vkyc_allow WHERE application_id=? LIMIT 1")) {
+            $ac->bind_param('s', $appId); $ac->execute(); $allowed = (bool)$ac->get_result()->fetch_row(); $ac->close();
+        }
+        if (!$allowed) {
+            echo json_encode(['ok' => false, 'message' => 'Application is Verified — ask an admin to Allow Video KYC.']); exit;
+        }
+    }
 }
 
 $now = date('Y-m-d H:i:s');

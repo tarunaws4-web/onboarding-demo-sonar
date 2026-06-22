@@ -21,7 +21,11 @@ $dir = vkyc_dir('recordings');
 $idx   = isset($_POST['idx'])   ? (int)$_POST['idx']   : -1;
 $total = isset($_POST['total']) ? (int)$_POST['total'] : -1;
 
-$raw = null;
+/* SOURCE file to encrypt — we NEVER load the whole recording into memory
+   (a 180 MB file + GCM in RAM = memory_limit blow → 500). Instead we keep a
+   path and stream-encrypt it block-by-block (AES-256-CTR). */
+$srcPath = '';
+$cleanupSrc = false;
 
 if ($idx >= 0 && $total > 0) {
     /* ---- chunked mode ---- */
@@ -29,32 +33,31 @@ if ($idx >= 0 && $total > 0) {
     $part    = $dir . '/.part_' . $partKey;
     if ($idx === 0) { @unlink($part); }   /* fresh start */
     if (!isset($_FILES['chunk']) || $_FILES['chunk']['error'] !== UPLOAD_ERR_OK) { echo json_encode(['ok' => false, 'message' => 'chunk upload error']); exit; }
-    $cdata = @file_get_contents($_FILES['chunk']['tmp_name']);
-    if ($cdata === false) { echo json_encode(['ok' => false, 'message' => 'chunk read failed']); exit; }
     $fh = @fopen($part, 'ab');
     if (!$fh) { echo json_encode(['ok' => false, 'message' => 'cannot open part file (check /vkyc/recordings permissions)']); exit; }
-    fwrite($fh, $cdata); fclose($fh);
+    /* stream the uploaded chunk into the part file (no big in-memory copy) */
+    $cin = @fopen($_FILES['chunk']['tmp_name'], 'rb');
+    if (!$cin) { fclose($fh); echo json_encode(['ok' => false, 'message' => 'chunk read failed']); exit; }
+    stream_copy_to_stream($cin, $fh); fclose($cin); fclose($fh);
     if ($idx < $total - 1) { echo json_encode(['ok' => true, 'partial' => true, 'idx' => $idx]); exit; }   /* more chunks coming */
-    $raw = @file_get_contents($part); @unlink($part);   /* last chunk → assembled */
-    if ($raw === false || strlen($raw) < 100) { echo json_encode(['ok' => false, 'message' => 'assembled file empty']); exit; }
+    if (!is_file($part) || filesize($part) < 100) { @unlink($part); echo json_encode(['ok' => false, 'message' => 'assembled file empty']); exit; }
+    $srcPath = $part; $cleanupSrc = true;
 } else {
     /* ---- legacy single-shot mode ---- */
     $uerr = ['1'=>'exceeds upload_max_filesize','2'=>'exceeds MAX_FILE_SIZE','3'=>'partial upload','6'=>'no temp dir','7'=>'cannot write to disk','8'=>'stopped by extension'];
     if (!isset($_FILES['recording'])) { echo json_encode(['ok' => false, 'message' => 'No recording received']); exit; }
     if ($_FILES['recording']['error'] !== UPLOAD_ERR_OK) { echo json_encode(['ok' => false, 'message' => 'Upload error: ' . ($uerr[(string)$_FILES['recording']['error']] ?? ('code ' . $_FILES['recording']['error']))]); exit; }
-    $raw = @file_get_contents($_FILES['recording']['tmp_name']);
-    if ($raw === false || strlen($raw) < 100) { echo json_encode(['ok' => false, 'message' => 'Empty recording']); exit; }
+    if (($_FILES['recording']['size'] ?? 0) < 100) { echo json_encode(['ok' => false, 'message' => 'Empty recording']); exit; }
+    $srcPath = $_FILES['recording']['tmp_name'];   // already on disk → encrypt straight from here
 }
 
-/* encrypt + store LOCALLY + record in DB (S3 handled later by reupload.php) */
-$enc = vkyc_blob_encrypt($raw);
-if ($enc === null) { echo json_encode(['ok' => false, 'message' => 'Encryption failed (KMS).']); exit; }
-
+/* stream-encrypt (CTR) src → local .enc + record in DB (S3 handled later by reupload.php) */
 $name     = $appId . '_recordings_1.webm.enc';
 $recLocal = $dir . '/' . $name;
-if (@file_put_contents($recLocal, $enc['cipher']) === false || !is_file($recLocal)) {
-    echo json_encode(['ok' => false, 'message' => 'Could not write recording to disk']); exit;
-}
+$enc = vkyc_blob_encrypt_file($srcPath, $recLocal);
+if ($cleanupSrc) { @unlink($srcPath); }
+if ($enc === null) { echo json_encode(['ok' => false, 'message' => 'Encryption failed (KMS / disk).']); exit; }
+if (!is_file($recLocal)) { echo json_encode(['ok' => false, 'message' => 'Could not write recording to disk']); exit; }
 
 $durSec = null;
 if (!empty($sess['accepted_at'])) { $durSec = max(0, time() - strtotime((string)$sess['accepted_at'])); }

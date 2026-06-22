@@ -77,7 +77,86 @@ if ($encMeta === '' && $legacyUrl !== '') {
     http_response_code(404); exit('asset missing');
 }
 
-/* Pull the ciphertext: S3 first, retained local fallback. */
+/* Open the envelope once (KMS-decrypt the data key). */
+$open = vkyc_meta_open($encMeta);
+if ($open === null) { http_response_code(500); exit('decrypt key failed'); }
+
+/* ============================================================
+ *  STREAMING path (AES-256-CTR) — for large recordings. We pull only the
+ *  requested byte range (S3 Range / local fseek) and decrypt block-by-block,
+ *  so memory stays ~1 MiB and <video> seeking works. Ciphertext length ==
+ *  plaintext length, so the cipher size is the content length.
+ * ============================================================ */
+if (($open['mode'] ?? 'gcm') === 'ctr') {
+    @set_time_limit(0);
+    /* total length = ciphertext size */
+    $total = null; $srcType = '';
+    if ($cipherKey !== '') {
+        try {
+            if (!isset($s3) || !isset($bucket)) { require __DIR__ . '/../auth/aws_config.php'; }
+            if (isset($s3, $bucket)) { $h = $s3->headObject(['Bucket' => $bucket, 'Key' => $cipherKey]); $total = (int)$h['ContentLength']; $srcType = 's3'; }
+        } catch (\Throwable $e) { error_log('[vkyc/media] head failed: ' . $e->getMessage()); }
+    }
+    if ($total === null && $local !== '' && is_file($local)) { $total = (int)filesize($local); $srcType = 'local'; }
+    if ($total === null || $total <= 0) { http_response_code(404); exit('cipher missing'); }
+
+    $start = 0; $end = $total - 1; $isRange = false;
+    $range = $_SERVER['HTTP_RANGE'] ?? '';
+    if ($range !== '' && preg_match('/bytes=(\d*)-(\d*)/', $range, $m)) {
+        $start = ($m[1] === '') ? 0 : (int)$m[1];
+        $end   = ($m[2] === '') ? $total - 1 : (int)$m[2];
+        if ($start > $end || $start >= $total) { http_response_code(416); header("Content-Range: bytes */$total"); exit; }
+        $end = min($end, $total - 1); $isRange = true;
+    }
+    $alignedStart = $start - ($start % 16);   // CTR needs a 16-byte aligned start
+    $outLen = $end - $start + 1;
+
+    header('Content-Type: ' . $ctype);
+    header('Accept-Ranges: bytes');
+    header('Cache-Control: private, max-age=0, no-store');
+    header('Content-Disposition: inline; filename="' . $fname . '"');
+    if ($isRange) { http_response_code(206); header("Content-Range: bytes $start-$end/$total"); }
+    header('Content-Length: ' . $outLen);
+    while (ob_get_level() > 0) { @ob_end_clean(); }
+
+    $plainKey = $open['plainKey']; $iv = $open['iv'];
+    $BLOCK = 1048576; $pos = $alignedStart; $skip = $start - $alignedStart; $remaining = $outLen;
+
+    /* a reader that yields the next ciphertext bytes from [alignedStart..end] */
+    $fh = null; $body = null;
+    if ($srcType === 'local') { $fh = @fopen($local, 'rb'); if (!$fh) { exit; } fseek($fh, $alignedStart); }
+    else { try { $res = $s3->getObject(['Bucket' => $bucket, 'Key' => $cipherKey, 'Range' => "bytes=$alignedStart-$end"]); $body = $res['Body']; if (method_exists($body, 'rewind')) { try { $body->rewind(); } catch (\Throwable $e) {} } } catch (\Throwable $e) { error_log('[vkyc/media] s3 range failed: ' . $e->getMessage()); exit; } }
+
+    $acc = '';        // accumulator → only decrypt 16-aligned blocks (S3 stream may under-read)
+    $eof = false;
+    while ($remaining > 0) {
+        while (!$eof && strlen($acc) < $BLOCK) {
+            $r = ($srcType === 'local') ? @fread($fh, $BLOCK) : ($body->eof() ? '' : $body->read($BLOCK));
+            if ($r === '' || $r === false) { $eof = true; break; }
+            $acc .= $r;
+        }
+        if ($acc === '') break;
+        $take = $eof ? strlen($acc) : strlen($acc) - (strlen($acc) % 16);
+        if ($take <= 0) break;
+        $cbuf = substr($acc, 0, $take); $acc = substr($acc, $take);
+        $ctr  = vkyc_ctr_add($iv, intdiv($pos, 16));
+        $pbuf = openssl_decrypt($cbuf, 'aes-256-ctr', $plainKey, OPENSSL_RAW_DATA, $ctr);
+        if ($pbuf === false) break;
+        $pos += strlen($cbuf);
+        if ($skip > 0) { if (strlen($pbuf) <= $skip) { $skip -= strlen($pbuf); continue; } $pbuf = substr($pbuf, $skip); $skip = 0; }
+        if (strlen($pbuf) > $remaining) $pbuf = substr($pbuf, 0, $remaining);
+        echo $pbuf; @flush();
+        $remaining -= strlen($pbuf);
+    }
+    if ($fh) fclose($fh);
+    exit;
+}
+
+/* ============================================================
+ *  LEGACY GCM path (captures, face snapshots, pre-CTR recordings) — small
+ *  assets, whole-file decrypt is fine. Bump memory just in case.
+ * ============================================================ */
+@ini_set('memory_limit', '512M');
 $cipher = null;
 if ($cipherKey !== '') {
     try {

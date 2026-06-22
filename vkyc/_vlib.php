@@ -73,6 +73,95 @@ if (!defined('VKYC_VLIB')) {
     }
 
     /* ----------------------------------------------------------------------
+     *  STREAMING ENCRYPTION (AES-256-CTR, KMS envelope) — for LARGE media
+     *  (recordings can be 100s of MB; loading + GCM-encrypting the whole file
+     *  in memory blows memory_limit → 500). CTR is a stream cipher: we encrypt
+     *  block-by-block from a source file straight to the destination file, so
+     *  peak memory stays ~1 MiB. It also supports random-access decryption,
+     *  which lets <video> seek via HTTP Range. Meta carries mode='ctr'.
+     * -------------------------------------------------------------------- */
+
+    /** Add an integer to a 16-byte big-endian counter (AES-CTR IV). */
+    function vkyc_ctr_add(string $iv, int $add): string
+    {
+        $b = array_values(unpack('C16', substr($iv . str_repeat("\0", 16), 0, 16)));
+        for ($i = 15; $i >= 0 && $add > 0; $i--) {
+            $add += $b[$i];
+            $b[$i] = $add & 0xff;
+            $add >>= 8;
+        }
+        return pack('C16', ...$b);
+    }
+
+    /**
+     * Encrypt a source file → destination file with AES-256-CTR, streaming.
+     * Returns ['meta'=>base64(json)] (mode=ctr) or null. Ciphertext length == plaintext length.
+     */
+    function vkyc_blob_encrypt_file(string $srcPath, string $destPath): ?array
+    {
+        global $kmsClient, $KMS_KEY_ID;
+        if (!$kmsClient || empty($KMS_KEY_ID)) return null;
+        $in = @fopen($srcPath, 'rb'); if (!$in) return null;
+        $out = @fopen($destPath, 'wb'); if (!$out) { fclose($in); return null; }
+        try {
+            $res      = $kmsClient->generateDataKey(['KeyId' => $KMS_KEY_ID, 'KeySpec' => 'AES_256']);
+            $plainKey = $res['Plaintext'];
+            $encKey   = $res['CiphertextBlob'];
+            $iv       = random_bytes(16);
+            $BLOCK    = 1048576;                 // 1 MiB (multiple of 16 → CTR alignment)
+            $pos      = 0;                        // bytes processed (always 16-aligned until EOF)
+            $wrote    = false;
+            while (!feof($in)) {
+                $buf = fread($in, $BLOCK);
+                if ($buf === false) throw new \RuntimeException('read failed');
+                if ($buf === '') break;
+                $ctr = vkyc_ctr_add($iv, intdiv($pos, 16));
+                $enc = openssl_encrypt($buf, 'aes-256-ctr', $plainKey, OPENSSL_RAW_DATA, $ctr);
+                if ($enc === false) throw new \RuntimeException('encrypt failed');
+                if (fwrite($out, $enc) === false) throw new \RuntimeException('write failed');
+                $pos += strlen($buf);
+                $wrote = true;
+            }
+            fclose($in); fclose($out);
+            if (!$wrote) { @unlink($destPath); return null; }
+            $meta = base64_encode(json_encode([
+                'mode' => 'ctr',
+                'key'  => base64_encode($encKey),
+                'iv'   => base64_encode($iv),
+            ]));
+            return ['meta' => $meta];
+        } catch (\Throwable $e) {
+            @fclose($in); @fclose($out); @unlink($destPath);
+            error_log('[vkyc_blob_encrypt_file] ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Open an envelope meta → KMS-decrypt the data key (once).
+     * Returns ['mode','plainKey','iv','tag'] or null. Used by streaming decrypt.
+     */
+    function vkyc_meta_open(string $meta): ?array
+    {
+        global $kmsClient;
+        if (!$kmsClient || $meta === '') return null;
+        $d = json_decode(base64_decode($meta), true);
+        if (!is_array($d) || !isset($d['key'])) return null;
+        try {
+            $r = $kmsClient->decrypt(['CiphertextBlob' => base64_decode($d['key'])]);
+            return [
+                'mode'     => $d['mode'] ?? 'gcm',
+                'plainKey' => $r['Plaintext'],
+                'iv'       => isset($d['iv'])  ? base64_decode($d['iv'])  : '',
+                'tag'      => isset($d['tag']) ? base64_decode($d['tag']) : '',
+            ];
+        } catch (\Throwable $e) {
+            error_log('[vkyc_meta_open] ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /* ----------------------------------------------------------------------
      *  SCHEMA — additive, runs once per session (guarded by a session flag in
      *  _guard.php). Safe to call multiple times.
      * -------------------------------------------------------------------- */

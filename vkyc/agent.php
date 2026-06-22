@@ -54,6 +54,8 @@ $faceRef2 = vk_face_datauri(vk_docurl_by($VKDOCS, 'signatoryphotoadnfile')); if 
 
 /* recording auto-stop limit (minutes) from Settings — default 10 */
 $VK_REC_LIMIT_MIN = function_exists('setting') ? max(1, (int)setting('vkyc_rec_limit_min', '10')) : 10;
+/* auto-end the call if it never connects within this many minutes — default 2 */
+$VK_CONNECT_LIMIT_MIN = function_exists('setting') ? max(1, (int)setting('vkyc_connect_timeout_min', '2')) : 2;
 /* editable correction field (DB value + input for the correct value) */
 function vkcf($section, $field, $label, $dbVal, $cor) {
     $pre = isset($cor[$section][$field]['new']) ? (string)$cor[$section][$field]['new'] : '';
@@ -363,6 +365,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
 <script>
   var ROOM = <?= json_encode($room) ?>, micOn=true, camOn=true, recording=false, recT=null, recSec=0, capN=0, ended=false;
   var REC_LIMIT_SEC = <?= (int)$VK_REC_LIMIT_MIN ?> * 60;   /* auto-stop & save recording at this limit */
+  var CONNECT_LIMIT_SEC = <?= (int)$VK_CONNECT_LIMIT_MIN ?> * 60;   /* auto-end if never connected within this */
   function api(url,data){ var fd=new FormData(); fd.append('room',ROOM); Object.keys(data||{}).forEach(k=>fd.append(k,data[k])); return fetch(url,{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()); }
   function setStat(el,cls,tx){ el.className='stat '+cls; el.querySelector('.tx').textContent=tx; }
   var connStat=document.getElementById('connStat'), recStat=document.getElementById('recStat');
@@ -376,6 +379,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
     onState:function(st,msg){
       var s=document.getElementById('state'), dot=document.getElementById('dot');
       if(st==='connected'){ s.textContent='Live — connected'; dot.classList.add('live'); setStat(connStat,'ok','Connected'); window.vkLive=true;
+        if(connectWatch){ clearTimeout(connectWatch); connectWatch=null; }   /* connected in time → cancel the no-connect auto-end */
         setTimeout(function(){ if(!recording && !ended) startRec(); }, 1000); }   /* auto-record the whole call */
       else if(st==='waiting'){ s.textContent='Waiting for merchant…'; setStat(connStat,'warn','Waiting…'); }
       else if(st==='error'){ s.textContent=msg||'Camera/mic blocked'; setStat(connStat,'err','Camera/mic blocked'); }
@@ -383,6 +387,17 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
       else if(st==='ended'){ onEnded(msg); }
     }
   });
+
+  /* ---- no-connect auto-end: if the merchant never joins / media never connects
+     within CONNECT_LIMIT_SEC, end the VKYC automatically (status=ended + bye). ---- */
+  var connectWatch = (CONNECT_LIMIT_SEC>0) ? setTimeout(function(){
+    connectWatch=null;
+    if(ended || window.vkLive) return;   /* already connected or ended → nothing to do */
+    document.getElementById('state').textContent='No answer — ending call';
+    setStat(connStat,'err','No answer — auto-ended');
+    api('status.php',{action:'end'}).catch(function(){});
+    onEnded('noanswer');
+  }, CONNECT_LIMIT_SEC*1000) : null;
 
   /* ---- capture ---- */
   function doCapture(){
@@ -492,6 +507,7 @@ function vkcf($section, $field, $label, $dbVal, $cor) {
   }
 
   function onEnded(reason){ if(ended) return; ended=true; window.vkLive=false;
+    if(connectWatch){ clearTimeout(connectWatch); connectWatch=null; }
     var wasRec = recording;
     if(recording) stopRecording();   /* capture the blob BEFORE tearing down the call */
     try{ ctrl.hangup(); }catch(e){}  /* now safe to close the peer/media (recorder already stopping) */

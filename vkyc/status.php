@@ -80,6 +80,10 @@ if ($action === 'decide' && $actor['type'] === 'agent') {
     $k = $mysqli->prepare("UPDATE business_applications SET kycverification=? WHERE id=? LIMIT 1");
     $k->bind_param('ss', $kyc, $appId); $k->execute(); $k->close();
 
+    /* consume any admin "allow VKYC" grant for this application — it was one-shot */
+    @mysqli_query($mysqli, "CREATE TABLE IF NOT EXISTS vkyc_allow (application_id VARCHAR(64) NOT NULL PRIMARY KEY, allowed_by VARCHAR(190) NULL, allowed_at DATETIME NULL)");
+    if ($da = $mysqli->prepare("DELETE FROM vkyc_allow WHERE application_id=?")) { $da->bind_param('s', $appId); $da->execute(); $da->close(); }
+
     /* a decision = Video KYC done → LOCK the session to the deciding agent
        (only an admin can reopen / re-do afterwards) */
     if (!$lk['locked']) {

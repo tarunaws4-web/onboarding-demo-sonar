@@ -28,6 +28,10 @@ $db   = $_ENV['DB_BASE'] ?? 'onboarding';
 // exit;
 
 
+// PHP 8.1+ makes mysqli THROW exceptions by default; this app is written in the
+// older "@mysqli_query() + check false" style, so restore silent error mode.
+mysqli_report(MYSQLI_REPORT_OFF);
+
 // connection
 $mysqli = new mysqli($host, $user, $pass, $db);
 

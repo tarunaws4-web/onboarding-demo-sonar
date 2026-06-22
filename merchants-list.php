@@ -1,7 +1,4 @@
 <?php
-
-
-
 include 'db.php';
 
 // ini_set('display_errors', 1);
@@ -1277,8 +1274,8 @@ if (isset($_SESSION['user'])) {
 					</button>
 					<?php endif; ?>
 					<div class="btn-group">
-						<button type="button" class="btn btn-primary"><a href="#" style="color:white"
-								target="">Add New Merchant</a></button>
+						<!-- <button type="button" class="btn btn-primary"><a href="#" style="color:white"
+								target="">Add New Merchant</a></button> -->
 					</div>
 				</div>
 			</div>
@@ -1392,6 +1389,11 @@ if (isset($_SESSION['user'])) {
 			$vkycDoneMap = [];
 			$__vkq = @mysqli_query($mysqli, "SELECT t.application_id AS aid, t.locked_email AS em FROM vkyc_sessions t JOIN (SELECT application_id, MAX(id) mid FROM vkyc_sessions GROUP BY application_id) m ON m.application_id = t.application_id AND m.mid = t.id WHERE t.locked_email IS NOT NULL AND t.locked_email <> ''");
 			if ($__vkq) { while ($__vr = mysqli_fetch_assoc($__vkq)) { $vkycDoneMap[(string)$__vr['aid']] = (string)$__vr['em']; } mysqli_free_result($__vkq); }
+			/* VKYC allow map: applications an admin has explicitly unlocked so a normal
+			   user can perform Video KYC even though the application is already Verified. */
+			$vkycAllowMap = [];
+			@mysqli_query($mysqli, "CREATE TABLE IF NOT EXISTS vkyc_allow (application_id VARCHAR(64) NOT NULL PRIMARY KEY, allowed_by VARCHAR(190) NULL, allowed_at DATETIME NULL)");
+			if ($__vaq = @mysqli_query($mysqli, "SELECT application_id FROM vkyc_allow")) { while ($__va = mysqli_fetch_assoc($__vaq)) { $vkycAllowMap[(string)$__va['application_id']] = true; } mysqli_free_result($__vaq); }
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
 				die("Data Query Failed: " . mysqli_error($mysqli));
@@ -1425,7 +1427,7 @@ if (isset($_SESSION['user'])) {
 									<th>Signatory</th>
 									<th>Status</th>
 									<th>Approved By</th>
-									<th>PG Create</th>
+									<?php if (function_exists('is_admin_session') && is_admin_session()): ?><th>PG Create</th><?php endif; ?>
 									<th>Merchant on PG</th>
 									<th>Flag</th>
 									<th>Politically Exposed</th>
@@ -1602,6 +1604,7 @@ if (isset($_SESSION['user'])) {
 											<?php endif; ?>
 										</td>
 
+										<?php if ($isAdmin): /* PG Create column - admin only */ ?>
 										<td>
 											<?php
 												$appPgStatusRaw = strtolower(trim((string)($row['application_create_pg'] ?? '')));
@@ -1659,6 +1662,7 @@ if (isset($_SESSION['user'])) {
 												</button>
 											</div>
 										</td>
+										<?php endif; /* /PG Create */ ?>
 
 										<td>
 											<?php
@@ -1848,16 +1852,16 @@ if (isset($_SESSION['user'])) {
 
 														<?php if (has_perm('view_vkyc')):
 															$__vkDoneBy = $vkycDoneMap[(string)$id] ?? '';
-															$__vkDone   = ($__vkDoneBy !== '');
+															$__vkDone   = ($__vkDoneBy !== ''); $__vkAllowed = isset($vkycAllowMap[(string)$id]); $__vkGated = ($__vkDone || $__isVerified); $__vkLocked = (!$isAdmin && $__vkGated && !$__vkAllowed);
 														?>
 															<span class="vkyc-cell" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>">
 																<span class="vkyc-row">
-																<?php if ($__vkDone && !$isAdmin): ?>
-																<button type="button" class="act-btn" disabled title="Video KYC already done - only an admin can re-do" style="background:#f1f5f9;color:#94a3b8;cursor:not-allowed;"><i class="bx bx-video"></i><span class="label-txt">Video KYC</span></button>
+																<?php if ($__vkLocked): ?>
+																<button type="button" class="act-btn" disabled title="<?= $__vkDone ? 'Video KYC already done - ask an admin to Allow re-KYC' : 'Application is Verified - ask an admin to Allow Video KYC' ?>" style="background:#f1f5f9;color:#94a3b8;cursor:not-allowed;"><i class="bx bx-lock-alt"></i><span class="label-txt">Video KYC</span></button>
 																<?php else: ?>
 																<button type="button" class="act-btn js-vkyc-start" title="<?= $__vkDone ? 'Re-do Video KYC (admin)' : 'Start Video KYC call' ?>" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#0ea5e9;"><i class="bx bx-video"></i><span class="label-txt"><?= $__vkDone ? 'Re-KYC' : 'Video KYC' ?></span></button>
 																<?php endif; ?>
-																<button type="button" class="act-btn js-vkyc-report" title="View Video KYC report" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#6366f1;padding:0 9px;"><i class="bx bx-show"></i></button>
+																<?php if ($isAdmin && $__vkGated): ?><button type="button" class="act-btn js-vkyc-allow" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-allowed="<?= $__vkAllowed ? '1' : '0' ?>" title="<?= $__vkAllowed ? 'Allowed - a user can perform Video KYC now (click to revoke)' : 'Allow a user to perform Video KYC on this Verified application' ?>" style="background:transparent;color:<?= $__vkAllowed ? '#16a34a' : '#d97706' ?>;padding:0 9px;"><i class="bx <?= $__vkAllowed ? 'bx-check-shield' : 'bx-lock-open-alt' ?>"></i><span class="label-txt"><?= $__vkAllowed ? 'Allowed' : 'Allow' ?></span></button><?php endif; ?><button type="button" class="act-btn js-vkyc-report" title="View Video KYC report" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#6366f1;padding:0 9px;"><i class="bx bx-show"></i></button>
 																</span>
 																<span class="vkyc-done-line"><?php if ($__vkDone): ?><span class="vkyc-doneby" title="Video KYC done by <?= htmlspecialchars($__vkDoneBy, ENT_QUOTES) ?>"><i class="bx bx-check-shield"></i> done · <?= htmlspecialchars($__vkDoneBy, ENT_QUOTES) ?></span><?php endif; ?></span>
 															</span>
@@ -4112,6 +4116,26 @@ document.addEventListener('click', function(e){
             else { alert((d&&d.message)||'Could not start Video KYC'); }
         }).catch(function(){ b.disabled=false; b.innerHTML=orig; alert('Network error'); });
 });
+
+/* Admin: Allow / revoke a user to perform Video KYC on a Verified application */
+document.addEventListener('click', function(e){
+    var b = e.target.closest('.js-vkyc-allow'); if(!b) return; e.preventDefault();
+    var app = b.getAttribute('data-app-id'); if(!app) return;
+    var allowed = b.getAttribute('data-allowed') === '1';
+    var orig = b.innerHTML; b.disabled = true; b.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i><span class='label-txt'>...</span>";
+    var fd = new FormData(); fd.append('application_id', app); fd.append('action', allowed ? 'revoke' : 'grant');
+    fetch('vkyc/allow.php', { method:'POST', body: fd, credentials:'same-origin' })
+        .then(r=>r.json()).then(function(d){
+            b.disabled=false;
+            if(d && d.ok){
+                var now = !!d.allowed;
+                b.setAttribute('data-allowed', now ? '1' : '0');
+                b.style.color = now ? '#16a34a' : '#d97706';
+                b.title = now ? 'Allowed - a user can perform Video KYC now (click to revoke)' : 'Allow a user to perform Video KYC on this Verified application';
+                b.innerHTML = "<i class='bx "+(now?'bx-check-shield':'bx-lock-open-alt')+"'></i><span class='label-txt'>"+(now?'Allowed':'Allow')+"</span>";
+            } else { b.innerHTML=orig; alert((d&&d.message)||'Failed'); }
+        }).catch(function(){ b.disabled=false; b.innerHTML=orig; alert('Network error'); });
+});
 </script>
 
 
@@ -4150,12 +4174,6 @@ document.addEventListener('click', function(e){
   .vkr-empty{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;height:70%;color:#94a3b8;font-size:13px;text-align:center;padding:30px;} .vkr-empty i{font-size:38px;}
   #vkrLb{position:fixed;inset:0;z-index:22000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;backdrop-filter:blur(6px);} #vkrLb.show{display:flex;} #vkrLb img{max-width:94vw;max-height:94vh;border-radius:12px;}
   /* --- VKYC report enhancements --- */
-  .vkr-face{border:1px solid #eef2f7;border-radius:13px;padding:11px;margin:4px 0 2px;background:#fff;}
-  .vkr-face.ok{border-color:#bbf7d0;background:#f0fdf6;} .vkr-face.no{border-color:#fecaca;background:#fef5f5;}
-  .vkr-face-imgs{display:flex;gap:10px;}
-  .vkr-face-i{flex:1;text-align:center;} .vkr-face-i img{width:100%;height:120px;object-fit:cover;border-radius:10px;border:1px solid #e2e8f0;cursor:zoom-in;background:#f1f5f9;}
-  .vkr-face-i span{display:block;font-size:10.5px;color:#64748b;font-weight:700;margin-top:4px;}
-  .vkr-face-r{margin-top:9px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px;} .vkr-face.ok .vkr-face-r{color:#15803d;} .vkr-face.no .vkr-face-r{color:#b91c1c;} .vkr-face-r i{font-size:17px;}
   .vkr-loc{display:flex;gap:11px;align-items:flex-start;background:linear-gradient(135deg,#eef4ff,#f5f8ff);border:1px solid #dbe6fb;border-radius:14px;padding:12px 14px;margin-bottom:14px;}
   .vkr-loc-ic{width:34px;height:34px;flex:0 0 auto;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;display:grid;place-items:center;font-size:18px;}
   .vkr-loc-t{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#64748b;}
@@ -4185,11 +4203,6 @@ document.addEventListener('click', function(e){
   .vkyc-row{display:inline-flex;align-items:center;gap:2px;}
   .vkyc-doneby{font-size:10px;font-weight:700;color:#16a34a;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;max-width:160px;overflow:hidden;text-overflow:ellipsis;padding-left:4px;}
   .vkyc-doneby i{font-size:12px;}
-  .vkyc-live{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap;margin-left:4px;}
-  .vkyc-live .d{width:7px;height:7px;border-radius:50%;}
-  .vkyc-live.lv{background:#dcfce7;color:#15803d;} .vkyc-live.lv .d{background:#16a34a;animation:vkycPulse 1.4s ease-in-out infinite;}
-  .vkyc-live.rg{background:#fef3c7;color:#92600e;} .vkyc-live.rg .d{background:#f59e0b;animation:vkycPulse 1s ease-in-out infinite;}
-  @keyframes vkycPulse{0%,100%{box-shadow:0 0 0 0 currentColor;opacity:1}50%{box-shadow:0 0 0 4px transparent;opacity:.4}}
   .vkr-donewrap{margin:18px 0 4px;}
   .vkr-done{width:100%;border:none;border-radius:13px;padding:14px;font-weight:800;font-size:14px;cursor:pointer;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 26px rgba(22,163,74,.28);}
   .vkr-done:hover{filter:brightness(1.05);} .vkr-done:disabled{opacity:.6;cursor:not-allowed;}
@@ -4292,28 +4305,6 @@ document.addEventListener('click', function(e){
           +'</div></div>';
       }
 
-      /* ===== Auto face match (top, always visible for a session) ===== */
-      if(d.has){
-        var fc=d.face||{};
-        var fSig=fc.sig||'';
-        var fmOk=(fSig==='sig1'||fSig==='sig2');
-        var sigName=(fSig==='sig1'?'Signatory 1':(fSig==='sig2'?'Signatory 2':''));
-        h+='<div class="vkr-sec">Auto face match</div>';
-        if(!fSig){
-          h+='<div class="vkr-face"><div class="vkr-face-r" style="color:#94a3b8"><i class="bx bx-info-circle"></i> Not recorded — face-match didn\'t run (no signatory photo, model unavailable, or no face captured).</div></div>';
-        } else {
-          var fLbl=fmOk?('Matched — '+sigName+(fc.score?(' · '+fc.score+'%'):'')):('No match'+(fc.score?(' · '+fc.score+'%'):''));
-          h+='<div class="vkr-face '+(fmOk?'ok':'no')+'">';
-          if(fc.live_url||fc.ref_url){
-            h+='<div class="vkr-face-imgs">';
-            if(fc.live_url) h+='<div class="vkr-face-i"><img src="vkyc/'+esc(fc.live_url)+'" data-u="vkyc/'+esc(fc.live_url)+'" onerror="this.closest(\'.vkr-face-i\').style.display=\'none\'"><span>Live face</span></div>';
-            if(fc.ref_url) h+='<div class="vkr-face-i"><img src="'+esc(fc.ref_url)+'" data-u="'+esc(fc.ref_url)+'" onerror="this.closest(\'.vkr-face-i\').style.display=\'none\'"><span>'+esc(sigName||'Signatory')+' photo</span></div>';
-            h+='</div>';
-          }
-          h+='<div class="vkr-face-r">'+(fmOk?'<i class="bx bxs-check-circle"></i> ':'<i class="bx bxs-x-circle"></i> ')+esc(fLbl)+'</div></div>';
-        }
-      }
-
       /* recording + reupload */
       if(d.has){
         var liveNow=(d.status==='live'||d.status==='ringing');
@@ -4377,16 +4368,6 @@ document.addEventListener('click', function(e){
         }).join('')+'</div>';
       } else h+='<div style="font-size:12.5px;color:#94a3b8">No documents found.</div>';
 
-      /* ===== ID OCR cross-check ===== */
-      var ocr=d.ocr||null;
-      if(ocr && (ocr.pan||ocr.bpan||ocr.aadhaar)){
-        function ocrRow(lbl,val,mt){ var mk=(mt===true)?' <span style="color:#16a34a;font-weight:800">✓ match</span>':((mt===false)?' <span style="color:#dc2626;font-weight:800">✗ mismatch</span>':''); return '<div class="vkr-row"><span class="k">'+lbl+'</span><span class="v">'+esc(val||'—')+mk+'</span></div>'; }
-        h+='<div class="vkr-sec">ID OCR &amp; cross-check</div>';
-        if(ocr.pan) h+=ocrRow('PAN (OCR)', ocr.pan.pan, ocr.pan.pan?(ocr.pan.pan_match===true):null);
-        if(ocr.bpan) h+=ocrRow('Business PAN (OCR)', ocr.bpan.pan, ocr.bpan.pan?(ocr.bpan.pan_match===true):null);
-        if(ocr.aadhaar) h+=ocrRow('Aadhaar ·last4 (OCR)', ocr.aadhaar.aadhaar4?('xxxx'+ocr.aadhaar.aadhaar4):'', ocr.aadhaar.aadhaar4?(ocr.aadhaar.aadhaar_match===true):null);
-      }
-
       /* ===== Checklist ===== */
       h+='<div class="vkr-sec">Verification checklist</div>';
       if(c&&Object.keys(c).length){
@@ -4418,7 +4399,6 @@ document.addEventListener('click', function(e){
       body.querySelectorAll('.vkr-shots .s').forEach(function(s){ s.onclick=function(){ lb.querySelector('img').src=this.dataset.u; lb.classList.add('show'); }; });
       /* documents → image lightbox or open in new tab */
       body.querySelectorAll('.vkr-doc').forEach(function(el){ el.onclick=function(){ var u=this.dataset.u; if(this.dataset.t==='image'){ lb.querySelector('img').src=u; lb.classList.add('show'); } else { window.open(u,'_blank','noopener'); } }; });
-      body.querySelectorAll('.vkr-face-i img').forEach(function(im){ im.onclick=function(){ lb.querySelector('img').src=this.dataset.u; lb.classList.add('show'); }; });
       /* conversation */
       var cb=document.getElementById('vkrChatBtn'); if(cb) cb.onclick=function(){ openChat(d.room); };
 
@@ -4480,25 +4460,5 @@ document.addEventListener('click', function(e){
     try{ fetch('vkyc/reupload.php?application_id='+encodeURIComponent(app),{credentials:'same-origin'}).catch(function(){}); }catch(_){}
     open(app);
   } });
-
-  /* live VKYC status badge on each row (ringing / live) — polled */
-  (function(){
-    function applyLive(){
-      var cells=document.querySelectorAll('.vkyc-cell'); if(!cells.length) return;
-      fetch('vkyc/active_status.php',{credentials:'same-origin'}).then(r=>r.json()).then(function(d){
-        if(!d||!d.ok) return; var a=d.active||{};
-        cells.forEach(function(cell){
-          var app=cell.getAttribute('data-app-id'), st=a[app];
-          var row=cell.querySelector('.vkyc-row')||cell;
-          var b=cell.querySelector('.vkyc-live');
-          if(st==='live'||st==='ringing'){
-            if(!b){ b=document.createElement('span'); b.className='vkyc-live'; row.appendChild(b); }
-            b.className='vkyc-live '+(st==='live'?'lv':'rg'); b.innerHTML='<span class="d"></span> '+(st==='live'?'Live':'Ringing');
-          } else if(b){ b.remove(); }
-        });
-      }).catch(function(){});
-    }
-    applyLive(); setInterval(applyLive, 5000);
-  })();
 })();
 </script>

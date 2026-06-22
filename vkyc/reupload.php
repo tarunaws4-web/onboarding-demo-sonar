@@ -26,20 +26,15 @@ if (!$sess) { echo json_encode(['ok' => false, 'message' => 'no session']); exit
    it isn't lost (a truncated webm still plays up to the cut). Runs before S3. ---- */
 $__part = vkyc_dir('recordings') . '/.part_' . preg_replace('/[^A-Za-z0-9]/', '', $room);
 if (empty($sess['rec_s3_key']) && empty($sess['rec_local']) && empty($sess['rec_enc_meta']) && is_file($__part) && filesize($__part) > 2000) {
-    $raw = @file_get_contents($__part);
-    if ($raw !== false && strlen($raw) > 2000) {
-        $enc = vkyc_blob_encrypt($raw);
-        if ($enc !== null) {
-            $rl = vkyc_dir('recordings') . '/' . (string)$sess['application_id'] . '_recordings_1.webm.enc';
-            if (@file_put_contents($rl, $enc['cipher']) !== false) {
-                $dur = null; if (!empty($sess['accepted_at'])) $dur = max(0, time() - strtotime((string)$sess['accepted_at']));
-                if ($su = $mysqli->prepare("UPDATE vkyc_sessions SET rec_enc_meta=?, rec_local=?, rec_s3_err='recovered from interrupted upload', duration_sec=COALESCE(duration_sec,?) WHERE room_id=? LIMIT 1")) {
-                    $su->bind_param('ssis', $enc['meta'], $rl, $dur, $room); $su->execute(); $su->close();
-                }
-                @unlink($__part);
-                $sess['rec_local'] = $rl; $sess['rec_s3_key'] = ''; $sess['rec_enc_meta'] = $enc['meta'];
-            }
+    $rl  = vkyc_dir('recordings') . '/' . (string)$sess['application_id'] . '_recordings_1.webm.enc';
+    $enc = vkyc_blob_encrypt_file($__part, $rl);   /* stream-encrypt the partial (no big in-memory copy) */
+    if ($enc !== null) {
+        $dur = null; if (!empty($sess['accepted_at'])) $dur = max(0, time() - strtotime((string)$sess['accepted_at']));
+        if ($su = $mysqli->prepare("UPDATE vkyc_sessions SET rec_enc_meta=?, rec_local=?, rec_s3_err='recovered from interrupted upload', duration_sec=COALESCE(duration_sec,?) WHERE room_id=? LIMIT 1")) {
+            $su->bind_param('ssis', $enc['meta'], $rl, $dur, $room); $su->execute(); $su->close();
         }
+        @unlink($__part);
+        $sess['rec_local'] = $rl; $sess['rec_s3_key'] = ''; $sess['rec_enc_meta'] = $enc['meta'];
     }
 }
 
@@ -57,9 +52,9 @@ $recS3   = (string)($sess['rec_s3_key'] ?? '');
 $recLocal= (string)($sess['rec_local'] ?? '');
 if ($recS3 === '' && $recLocal !== '' && is_file($recLocal)) {
     try {
-        $cipher = (string)file_get_contents($recLocal);
         $key = $folder . basename($recLocal);
-        $s3->putObject(['Bucket' => $bucket, 'Key' => $key, 'Body' => $cipher, 'ContentType' => 'application/octet-stream', 'ServerSideEncryption' => 'AES256']);
+        /* stream from disk (SourceFile) — never load the whole recording into memory */
+        $s3->putObject(['Bucket' => $bucket, 'Key' => $key, 'SourceFile' => $recLocal, 'ContentType' => 'application/octet-stream', 'ServerSideEncryption' => 'AES256']);
         $store = $base . $key;
         if ($u = $mysqli->prepare("UPDATE vkyc_sessions SET recording_path=?, rec_s3_key=?, rec_local=NULL, rec_s3_err=NULL WHERE room_id=? LIMIT 1")) {
             $u->bind_param('sss', $store, $key, $room); $u->execute(); $u->close();

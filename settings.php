@@ -87,6 +87,8 @@ $DEFAULTS = [
     'vkyc_capture_enabled'   => 'on',   // allow screenshot capture
     'vkyc_pdf_enabled'       => 'on',   // allow downloading the PDF report
     'vkyc_rec_limit_min'     => '10',   // auto-stop & save recording after N minutes
+    'vkyc_connect_timeout_min' => '2',  // auto-end the call if it never connects within N minutes
+    'vkyc_connect_timeout_min' => '2',  // auto-end the call if it never connects within N minutes
 
     // Channel partner — sub-merchant view controls (merchants/dashboard.php panel)
     'cp_view_submerchants' => 'on',   // master: show "View Sub-merchants" button
@@ -1306,6 +1308,13 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                                     <div class="hint">Recording auto-stops &amp; saves after this many minutes (keeps file size in check). Default 10.</div>
                                 </div>
                                 <input type="number" min="1" max="60" class="st-input small" name="vkyc_rec_limit_min" value="<?= htmlspecialchars($current['vkyc_rec_limit_min'] ?? '10') ?>"> <span style="font-size:11.5px;color:#64748b;margin-left:6px;">mins</span>
+                            </div>
+                            <div class="st-row">
+                                <div>
+                                    <div class="lbl">Connect Timeout</div>
+                                    <div class="hint">If the merchant never joins / the call never connects within this many minutes, it auto-ends. Default 2.</div>
+                                </div>
+                                <input type="number" min="1" max="30" class="st-input small" name="vkyc_connect_timeout_min" value="<?= htmlspecialchars($current['vkyc_connect_timeout_min'] ?? '2') ?>"> <span style="font-size:11.5px;color:#64748b;margin-left:6px;">mins</span>
                             </div>
                             <div class="st-row">
                                 <div>
