@@ -84,6 +84,11 @@ if (!function_exists('chat_ensure_schema')) {
             try { @mysqli_query($mysqli, "ALTER TABLE chat_threads $alt"); }
             catch (\Throwable $e) { /* column already exists / already correct — ignore */ }
         }
+        /* Normalise collation so chat_threads ↔ chat_messages JOINs never throw
+           "Illegal mix of collations" (older installs created these with a
+           different collation than the rest of the schema). */
+        try { @mysqli_query($mysqli, "ALTER TABLE chat_threads CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"); } catch (\Throwable $e) {}
+        try { @mysqli_query($mysqli, "ALTER TABLE chat_messages CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"); } catch (\Throwable $e) {}
         /* BACKFILL — create a thread row for any conversation that has messages but
            no thread (older installs where chat_touch_thread's INSERT used to fail).
            Makes existing conversations appear in the inbox without sending again. */

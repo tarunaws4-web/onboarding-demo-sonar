@@ -56,45 +56,53 @@ if ($action === 'unread') {
 if ($action === 'threads') {
     $q = trim((string)($_GET['q'] ?? $_POST['q'] ?? ''));
     $rows = [];
-    $sql = "SELECT t.application_id, t.last_message_at, t.last_sender, t.staff_unread,
-                   t.merchant_last_seen, t.status AS chat_status,
-                   ba.businessname AS bn, ba.status AS st, mi.username AS un, mi.phone AS ph,
-                   bd.photograph AS s1photo, bd.signatoryphotoadnfile AS s2photo
-              FROM chat_threads t
-              LEFT JOIN business_applications ba ON ba.id = t.application_id
-              LEFT JOIN merchant_info mi ON mi.application_id = t.application_id
-              LEFT JOIN business_documents bd ON bd.application_id = t.application_id
-             ORDER BY t.last_message_at DESC
+    /* chat_threads ONLY — no cross-table JOIN. The new chat_threads table can be
+       created with a different collation than business_applications/merchant_info,
+       and a column-to-column JOIN then throws "Illegal mix of collations" (query
+       fails → empty inbox). Name/status/avatar are fetched per-thread with a bound
+       parameter (value comparison → collation-safe). */
+    $sql = "SELECT application_id, last_message_at, last_sender, staff_unread,
+                   merchant_last_seen, status AS chat_status, business_name AS tbn
+              FROM chat_threads
+             ORDER BY last_message_at DESC
              LIMIT 100";
     if ($res = @mysqli_query($mysqli, $sql)) {
         while ($r = mysqli_fetch_assoc($res)) {
-            $name = trim((string)$dec($r['bn'] ?? '')) ?: trim((string)$dec($r['un'] ?? '')) ?: $r['application_id'];
+            $appId = (string)$r['application_id'];
+            $name  = trim((string)$dec($r['tbn'] ?? ''));   // name stored on the thread
+            $st = ''; $avatar = '';
+            if ($info = $mysqli->prepare("SELECT ba.businessname AS bn, ba.status AS st, mi.username AS un, bd.photograph AS s1, bd.signatoryphotoadnfile AS s2 FROM business_applications ba LEFT JOIN merchant_info mi ON mi.application_id = ba.id LEFT JOIN business_documents bd ON bd.application_id = ba.id WHERE ba.id = ? LIMIT 1")) {
+                $info->bind_param('s', $appId); $info->execute();
+                $ir = $info->get_result()->fetch_assoc(); $info->close();
+                if ($ir) {
+                    if ($name === '') $name = trim((string)$dec($ir['bn'] ?? '')) ?: trim((string)$dec($ir['un'] ?? ''));
+                    $st     = (string)($ir['st'] ?? '');
+                    $avatar = trim((string)$dec($ir['s1'] ?? '')) ?: trim((string)$dec($ir['s2'] ?? ''));
+                }
+            }
+            if ($name === '') $name = $appId;
             /* last message preview (decrypt latest row) */
             $preview = '';
             if ($pst = $mysqli->prepare("SELECT body, attach_type FROM chat_messages WHERE application_id=? ORDER BY id DESC LIMIT 1")) {
-                $pst->bind_param('s', $r['application_id']); $pst->execute();
+                $pst->bind_param('s', $appId); $pst->execute();
                 $pr = $pst->get_result()->fetch_assoc(); $pst->close();
                 if ($pr) {
                     $b = chat_decrypt($pr['body'] ?? '');
                     $preview = $b !== '' ? $b : ('[' . ($pr['attach_type'] ?: 'attachment') . ']');
                 }
             }
-            /* avatar priority: signatory-1 photo → signatory-2 photo → first-letter (handled client-side) */
-            $avatar = trim((string)$dec($r['s1photo'] ?? '')) ?: trim((string)$dec($r['s2photo'] ?? ''));
             $item = [
-                'app_id'  => $r['application_id'],
+                'app_id'  => $appId,
                 'name'    => $name,
                 'avatar'  => $avatar,
-                'status'  => $r['st'] ?? '',
+                'status'  => $st,
                 'unread'  => (int)$r['staff_unread'],
                 'at'      => $r['last_message_at'],
                 'preview' => mb_substr($preview, 0, 90),
                 'online'  => chat_merchant_online($r['merchant_last_seen'] ?? null),
                 'closed'  => (strtolower((string)($r['chat_status'] ?? 'open')) === 'closed'),
             ];
-            if ($q === '' ||
-                stripos($name, $q) !== false ||
-                stripos((string)$r['application_id'], $q) !== false) {
+            if ($q === '' || stripos($name, $q) !== false || stripos($appId, $q) !== false) {
                 $rows[] = $item;
             }
         }
