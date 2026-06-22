@@ -29,7 +29,7 @@ $kmsClient = new KmsClient([
     'region'  => $region
 ]);
 
-
+ 
 $KMS_KEY_ID = $_ENV['AWS_KMS_KEY_ID'] ?? null;
 
 if (empty($KMS_KEY_ID)) {
