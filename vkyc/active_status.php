@@ -8,6 +8,19 @@ header('Content-Type: application/json');
 $actor = vkyc_actor();
 if (!$actor || $actor['type'] !== 'agent') { echo json_encode(['ok' => false]); exit; }
 
+/* Self-heal: end any 'ringing'/'live' session that hasn't signalled for a while
+   (agent closed tab / never connected) so stale badges don't linger forever. */
+@mysqli_query($mysqli, "
+    UPDATE vkyc_sessions s
+       SET s.status = 'ended', s.ended_at = NOW()
+     WHERE s.status IN ('ringing','live')
+       AND GREATEST(
+             s.created_at,
+             COALESCE(s.accepted_at, s.created_at),
+             COALESCE((SELECT MAX(g.created_at) FROM vkyc_signals g WHERE g.room_id = s.room_id), s.created_at)
+           ) < (NOW() - INTERVAL 120 SECOND)
+");
+
 $out = [];
 $sql = "SELECT t.application_id AS aid, t.status AS st
           FROM vkyc_sessions t

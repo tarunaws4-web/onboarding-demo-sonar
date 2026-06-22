@@ -1810,7 +1810,7 @@ if (isset($_SESSION['user'])) {
 													<span class="label-txt">Logs</span>
 												</a>
 
-												<?php if ($canEditMerchant || $canDeleteMerchant || $canQuickStatus || $canSecondaryBank) { ?>
+												<?php if ($canEditMerchant || $canDeleteMerchant || $canQuickStatus || $canSecondaryBank || has_perm('view_vkyc')) { ?>
 													<a href="update_application.php?id=<?= $id ?>"
 														target="_blank" class="act-btn act-amber" title="Edit" data-perm="act_edit_merchant" style="<?= $canEditMerchant ? '' : 'display:none' ?>">
 															<i class="bx bxs-edit"></i>

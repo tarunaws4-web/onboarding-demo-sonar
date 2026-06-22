@@ -34,6 +34,39 @@ if (!$sess) {
 
 $room = (string)$sess['room_id'];
 
+/* ----------------------------------------------------------------------
+ *  STALE-SESSION CLEANUP — a call left in 'ringing'/'live' (agent closed the
+ *  tab, merchant never joined, connection dropped) would otherwise show
+ *  "ringing" + a forever spinner every time the report opens. WebRTC has no
+ *  server-side connection flag, so we use signaling activity as a liveness
+ *  proxy: if the latest signal (or the start/accept time) is older than the
+ *  threshold, the call isn't connected → mark it ended + tell any lingering
+ *  peer to hang up (bye). A genuinely live/ringing call keeps signalling
+ *  every few seconds, so it stays untouched.
+ * -------------------------------------------------------------------- */
+$__st = strtolower((string)($sess['status'] ?? ''));
+if (in_array($__st, ['ringing', 'live'], true)) {
+    $lastAct = strtotime((string)($sess['created_at'] ?? 'now'));
+    if (!empty($sess['accepted_at'])) $lastAct = max($lastAct, strtotime((string)$sess['accepted_at']));
+    if ($sg = $mysqli->prepare("SELECT MAX(created_at) AS m FROM vkyc_signals WHERE room_id = ?")) {
+        $sg->bind_param('s', $room); $sg->execute();
+        $sgr = $sg->get_result()->fetch_assoc(); $sg->close();
+        if (!empty($sgr['m'])) $lastAct = max($lastAct, strtotime((string)$sgr['m']));
+    }
+    $STALE_SECS = 120;   // no signalling for this long ⇒ not connected (matches connect-timeout)
+    if ((time() - $lastAct) > $STALE_SECS) {
+        $now = date('Y-m-d H:i:s');
+        if ($u = $mysqli->prepare("UPDATE vkyc_sessions SET status='ended', ended_at=COALESCE(ended_at, ?) WHERE id = ? AND status IN ('ringing','live')")) {
+            $u->bind_param('si', $now, $sess['id']); $u->execute(); $u->close();
+        }
+        if ($b = $mysqli->prepare("INSERT INTO vkyc_signals (room_id, sender, type, payload, created_at) VALUES (?, 'agent', 'bye', 'stale', ?)")) {
+            $b->bind_param('ss', $room, $now); $b->execute(); $b->close();
+        }
+        $sess['status'] = 'ended';
+        if (empty($sess['ended_at'])) $sess['ended_at'] = $now;
+    }
+}
+
 $checklist = null;
 if (!empty($sess['checklist'])) { $checklist = json_decode(vkyc_decrypt($sess['checklist']), true); }
 
