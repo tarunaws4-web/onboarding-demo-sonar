@@ -51,14 +51,25 @@ function vk_img_fit(string $file, float $maxW, float $maxH): array {
 }
 /* Captured VKYC screenshots → decrypted local temp PNGs for embedding.
    New captures are KMS-encrypted (S3 ciphertext); legacy ones are plain URLs. */
-function vk_capture_locals(mysqli $mysqli, string $room): array {
+function vk_capture_locals(mysqli $mysqli, string $appId): array {
     $out = [];
-    if ($room === '') return $out;
+    if ($appId === '') return $out;
     $s3 = null; $bucket = null;
     try { require __DIR__ . '/../auth/aws_config.php'; } catch (\Throwable $e) {}
-    if ($st = $mysqli->prepare("SELECT id, path, enc_meta, s3_key, local_path FROM vkyc_captures WHERE room_id=? ORDER BY id ASC")) {
-        $st->bind_param('s', $room); $st->execute(); $rs = $st->get_result();
-        while ($r = $rs->fetch_assoc()) {
+    /* by APPLICATION (survives re-KYC); keep only the latest row per capture slot */
+    $keep = [];
+    if ($qq = $mysqli->prepare("SELECT id, path, enc_meta, s3_key, local_path FROM vkyc_captures WHERE application_id=? ORDER BY id DESC")) {
+        $qq->bind_param('s', $appId); $qq->execute(); $qr = $qq->get_result();
+        while ($row = $qr->fetch_assoc()) {
+            $ref = (string)($row['s3_key'] ?: ($row['local_path'] ?: $row['path']));
+            $seq = preg_match('/_captures_(\d+)/', $ref, $mm) ? (int)$mm[1] : (int)$row['id'];
+            if (!isset($keep[$seq])) $keep[$seq] = $row;
+        }
+        $qq->close();
+    }
+    ksort($keep);
+    {
+        foreach ($keep as $r) {
             $meta = (string)($r['enc_meta'] ?? ''); $bin = null;
             if ($meta !== '') {
                 $cipher = null; $key = (string)($r['s3_key'] ?? '');
@@ -79,7 +90,6 @@ function vk_capture_locals(mysqli $mysqli, string $room): array {
                 file_put_contents($tmp, $bin); $out[] = $tmp;
             }
         }
-        $st->close();
     }
     return $out;
 }
@@ -326,7 +336,7 @@ if ($DOC) {
 } else { $pdf->SetX(14); $pdf->SetFont('Helvetica', 'I', 8.5); $pdf->SetTextColor(105, 113, 127); $pdf->Cell(0, 5, 'No documents found.', 0, 1); }
 
 /* ---- Captured screenshots (decrypted) ---- */
-$caps = $sess ? vk_capture_locals($mysqli, (string)$sess['room_id']) : [];
+$caps = vk_capture_locals($mysqli, $appId);
 if ($caps) {
     $pdf->sectionTitle('Captured screenshots (' . count($caps) . ')');
     $colW = 88; $maxH = 82; $gap = 10; $perRow = 2;   /* big & clear, aspect preserved */

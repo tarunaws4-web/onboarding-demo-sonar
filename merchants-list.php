@@ -4380,6 +4380,19 @@ document.addEventListener('click', function(e){
       if(d.note) h+='<div class="vkr-note"><b>Agent note:</b> '+esc(d.note)+'</div>';
       if(d.has) h+='<div class="vkr-sec">Audit</div>'+row('Started by',esc(d.started_by||'—'))+row('Decided by',esc(d.decided_by||'—'));
 
+      /* ===== Video KYC logs — how many times, when, by whom ===== */
+      if(d.history && d.history.length){
+        h+='<div class="vkr-sec">Video KYC logs ('+(d.history_count||d.history.length)+' time'+((d.history_count||d.history.length)===1?'':'s')+')</div>';
+        h+=d.history.map(function(it,i){
+          var out=it.kyc||(it.status||'—');
+          var col=it.kyc==='Verified'?'#16a34a':(it.kyc==='Rejected'?'#b91c1c':'#64748b');
+          var n=d.history.length-i;
+          return '<div class="vkr-row"><span class="k">#'+n+' · '+fmt(it.started_at)+'</span>'
+               +'<span class="v"><span style="color:'+col+'">'+esc(out)+'</span>'
+               +'<span class="db">by '+esc(it.by||'—')+(it.decided_at?(' · '+fmt(it.decided_at)):'')+'</span></span></div>';
+        }).join('');
+      }
+
       body.innerHTML=h;
 
       /* ===== fixed footer — single Video KYC Done action (locks the session) ===== */

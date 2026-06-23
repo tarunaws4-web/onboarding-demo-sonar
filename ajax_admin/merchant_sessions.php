@@ -75,8 +75,22 @@ if ($st = $mysqli->prepare("SELECT $selectSql FROM user_sessions WHERE merchant_
     $st->close();
 }
 
+/* how far back this merchant's session data goes (oldest record we still store) */
+$oldest = null; $spanDays = null;
+$tcol = $loginTimeCol ?: 'last_activity';
+if ($os = $mysqli->prepare("SELECT MIN($tcol) AS oldest FROM user_sessions WHERE merchant_id = ?")) {
+    $os->bind_param('s', $merchant_id); $os->execute();
+    $orow = $os->get_result()->fetch_assoc(); $os->close();
+    if (!empty($orow['oldest'])) {
+        $oldest = (string)$orow['oldest'];
+        $spanDays = (int) floor((time() - strtotime($oldest)) / 86400);
+    }
+}
+
 echo json_encode([
     'status'  => 'success',
     'summary' => ['total' => $total, 'active' => $active, 'logged_out' => $loggedOut],
+    'oldest'  => $oldest,
+    'span_days' => $spanDays,
     'rows'    => $rows,
 ]);

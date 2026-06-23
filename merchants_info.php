@@ -1999,8 +1999,11 @@ tr.is-blocked .mi-avatar {
         if(!j||j.status!=='success'){ bodyEl.innerHTML='<div style="text-align:center;padding:40px;color:#ef4444;font-size:13px;">'+esc((j&&j.message)||'Failed to load')+'</div>'; return; }
         var s=j.summary||{total:0,active:0,logged_out:0};
         statsEl.innerHTML=pill(s.total,'Total logins','#4f46e5')+pill(s.active,'Active now','#16a34a')+pill(s.logged_out,'Logged out','#64748b');
-        if(!j.rows||!j.rows.length){ bodyEl.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8;font-size:13px;">No login activity recorded yet.</div>'; return; }
-        bodyEl.innerHTML=j.rows.map(row).join('');
+        /* data-retention line: how far back the stored session data goes */
+        var ret='';
+        if(j.oldest){ var dlbl=(j.span_days!=null)?(j.span_days+' day'+(j.span_days===1?'':'s')):''; ret='<div style="padding:10px 20px;border-bottom:1px solid #f1f5f9;font-size:11.5px;color:#64748b;"><i class="bx bx-data"></i> Showing stored session data of last <b>'+esc(dlbl||'—')+'</b> &middot; since '+fmt(j.oldest)+'</div>'; }
+        if(!j.rows||!j.rows.length){ bodyEl.innerHTML=ret+'<div style="text-align:center;padding:40px;color:#94a3b8;font-size:13px;">No login activity recorded yet.</div>'; return; }
+        bodyEl.innerHTML=ret+j.rows.map(row).join('');
       })
       .catch(function(){ bodyEl.innerHTML='<div style="text-align:center;padding:40px;color:#ef4444;font-size:13px;">Network error</div>'; });
   }
