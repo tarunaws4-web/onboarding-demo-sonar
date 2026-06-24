@@ -504,7 +504,7 @@ curl_close($pdfCurl);
 
 if ($pdfHttpCode === 200 && $pdfResponse && substr($pdfResponse, 0, 4) === '%PDF') {
 
-    $pdfFileName = $appId . "_aadhaar.pdf";
+    $pdfFileName = $appId . "_aadhaar2.pdf";
     $pdfTempPath = "../../uploads/" . $pdfFileName;
 
     file_put_contents($pdfTempPath, $pdfResponse);
@@ -558,7 +558,7 @@ curl_close($panCurl);
 
 if ($panHttpCode === 200 && $panResponse && substr($panResponse, 0, 4) === '%PDF') {
 
-    $panFileName = $appId . "_pan.pdf";
+    $panFileName = $appId . "_pan2.pdf";
     $panTempPath = "../../uploads/" . $panFileName;
 
     file_put_contents($panTempPath, $panResponse);
@@ -623,7 +623,7 @@ unlink($tempPath);
 if ($encPdfUrl) {
     $aadhaarStmt = $mysqli->prepare("
         UPDATE business_documents 
-        SET aadhaarfile = ?
+        SET aadhaaradnfile = ?
         WHERE application_id = ?
     ");
     $aadhaarStmt->bind_param("ss", $encPdfUrl, $appId);
@@ -638,7 +638,7 @@ if ($encPdfUrl) {
 if ($encPanUrl) {
     $panStmt = $mysqli->prepare("
         UPDATE business_documents 
-        SET personalpanfile = ?
+        SET personalpanadnfile = ?
         WHERE application_id = ?
     ");
     $panStmt->bind_param("ss", $encPanUrl, $appId);
