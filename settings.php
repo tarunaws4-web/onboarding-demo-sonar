@@ -31,6 +31,7 @@ $DEFAULTS = [
     // General
     'maintenance_mode'          => 'off',
     'registration_open'         => 'on',
+    'enable_add_merchant'       => 'off',   // master switch for the "Add Merchant" tool (no-OTP)
     'app_name'                  => 'iMoneyPG',
     'support_email'             => 'support@imoneypg.com',
     'support_phone'             => '',
@@ -154,6 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (in_array($k, [
             'maintenance_mode',
             'registration_open',
+            'enable_add_merchant',
             'pan_verification_required',
             'gst_verification_required',
             'pep_screening_enabled',
@@ -846,6 +848,17 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                                 </div>
                                 <label class="st-switch">
                                     <input type="checkbox" name="registration_open" <?= isOn($current['registration_open']) ? 'checked' : '' ?>>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="st-row">
+                                <div>
+                                    <div class="lbl">Allow “Add Merchant” (no-OTP)</div>
+                                    <div class="hint">When ON, staff with the “Add a merchant manually” permission see the Add Merchant button on Merchant Sessions. When OFF, it's hidden for everyone.</div>
+                                </div>
+                                <label class="st-switch">
+                                    <input type="checkbox" name="enable_add_merchant" <?= isOn($current['enable_add_merchant']) ? 'checked' : '' ?>>
                                     <span class="slider"></span>
                                 </label>
                             </div>

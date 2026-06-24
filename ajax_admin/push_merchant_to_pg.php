@@ -277,6 +277,15 @@ $fullSavedBlob = json_encode([
     'response_parsed'  => $rawJson,            // parsed JSON (or null)
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 
+/* who pushed (name + email) — so the list can show "Pushed By".
+   A push WITHOUT these recorded (e.g. an automatic/system push) shows
+   "System Auto" in the UI. */
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN merchant_create_pg_by TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN merchant_create_pg_by_name TEXT NULL");
+$__pgByName  = trim((string)($_SESSION['user']['username'] ?? ''));
+$__pgByEnc   = function_exists('encryptData') ? encryptData((string)$adminEmail) : (string)$adminEmail;
+$__pgByNmEnc = function_exists('encryptData') ? encryptData($__pgByName !== '' ? $__pgByName : 'Staff') : ($__pgByName ?: 'Staff');
+
 /* ============ Update merchant_info (full response saved too) ============ */
 try {
     $u = $mysqli->prepare("
@@ -284,11 +293,13 @@ try {
            SET merchant_create_pg          = ?,
                merchant_create_pg_msg      = ?,
                merchant_create_pg_response = ?,
-               merchant_create_pg_at       = NOW()
+               merchant_create_pg_at       = NOW(),
+               merchant_create_pg_by       = ?,
+               merchant_create_pg_by_name  = ?
          WHERE merchant_id = ?
          LIMIT 1
     ");
-    $u->bind_param("ssss", $pgStatus, $pgMsg, $fullSavedBlob, $merchant_id);
+    $u->bind_param("ssssss", $pgStatus, $pgMsg, $fullSavedBlob, $__pgByEnc, $__pgByNmEnc, $merchant_id);
     $u->execute();
     $u->close();
 } catch (\Throwable $e) {
