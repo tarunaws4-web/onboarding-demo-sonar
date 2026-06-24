@@ -154,8 +154,12 @@ foreach ($ffResp as $q) {
 }
 
 $addrList = is_array($gd['adadr'] ?? null) ? $gd['adadr'] : [];
+$addrTotal = count($addrList);
+/* cap the PDF table — some GSTINs (e.g. govt depts) have 1000+ places which
+   would balloon the PDF into dozens of pages. Show the first 25 + a note. */
+$ADDR_CAP = 25;
 $additional = [];
-foreach ($addrList as $ad) {
+foreach (array_slice($addrList, 0, $ADDR_CAP) as $ad) {
     $a   = $ad['addr'] ?? [];
     $loc = trim(($a['bno'] ?? '') . ' ' . ($a['st'] ?? '') . ', ' . ($a['loc'] ?? ''), ' ,');
     $additional[] = ['loc' => $loc ?: '—', 'dst' => (string)($a['dst'] ?? '—'), 'pncd' => (string)($a['pncd'] ?? '—')];
@@ -201,5 +205,6 @@ echo json_encode([
     'ctj'            => $ctj,
     'stj'            => $stj,
     'additional'     => $additional,
+    'additional_total' => $addrTotal,
     'filings'        => $filings,
 ]);

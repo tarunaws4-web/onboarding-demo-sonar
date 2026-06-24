@@ -5589,7 +5589,8 @@ MOBILE RESPONSIVE
                          <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(a.loc)}</td>
                          <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(a.dst)}</td>
                          <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(a.pncd)}</td></tr>`).join('');
-                html += `<h4 style="font-size:13px;margin:14px 0 6px;color:#374151;">Additional Places of Business (${d.additional.length})</h4>
+                const addTot = Number(d.additional_total) || d.additional.length;
+                html += `<h4 style="font-size:13px;margin:14px 0 6px;color:#374151;">Additional Places of Business (${addTot}${addTot > d.additional.length ? ' — showing first ' + d.additional.length : ''})</h4>
                          <table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#eef2ff;">
                            <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;">#</th>
                            <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;">Location</th>
@@ -5996,15 +5997,17 @@ MOBILE RESPONSIVE
                 // ================================
                 async function appendNodeAsPages(node, label) {
                     if (!node) return;
-                    const wrap = document.createElement('div');
-                    wrap.style.cssText = 'position:fixed;left:0;top:0;width:794px;background:#fff;padding:16px;z-index:-1;opacity:0;pointer-events:none;';
+                    /* render reliably by appending INTO the visible #kycPreview (same
+                       context the main form renders in) and converting just this node.
+                       The main form pages are already captured, so this is harmless. */
                     node.style.pageBreakBefore = 'auto';
-                    wrap.appendChild(node);
-                    document.body.appendChild(wrap);
+                    node.style.width = '100%';
+                    node.style.background = '#ffffff';
+                    element.appendChild(node);
                     try {
                         const blob = await html2pdf()
                             .set({ margin: [6, 6, 8, 6], image: { type: 'jpeg', quality: 0.96 }, html2canvas: { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
-                            .from(wrap).outputPdf('blob');
+                            .from(node).outputPdf('blob');
                         const bytes = await blob.arrayBuffer();
                         const doc = await PDFLib.PDFDocument.load(bytes);
                         const pages = await finalPdf.copyPages(doc, doc.getPageIndices());
@@ -6012,7 +6015,7 @@ MOBILE RESPONSIVE
                     } catch (e) {
                         console.warn('⚠️ ' + (label || 'report') + ' page skipped:', e);
                     } finally {
-                        wrap.remove();
+                        if (node.parentNode) node.parentNode.removeChild(node);
                     }
                 }
 
