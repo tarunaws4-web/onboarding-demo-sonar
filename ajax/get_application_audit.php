@@ -141,6 +141,9 @@ try {
         $st->close();
         if ($ba) {
             $g = static function ($k) use ($ba) { return trim((string)($ba[$k] ?? '')); };
+            /* some flag / PEP fields are stored KMS-encrypted — decrypt safely
+               (decryptData returns plain values untouched). */
+            $dv = static function ($k) use ($g) { $v = $g($k); return $v !== '' ? (string)decryptData($v) : ''; };
 
             $checkBy = $g('checker_by');
             if ($checkBy !== '') $checkBy = (string)decryptData($checkBy);
@@ -190,7 +193,7 @@ try {
                 'checker_at'      => $checkAt,
                 'checker_comment' => $checkComment,
                 'checklist'       => $chk,
-                'flag'            => $g('merchant_flag'),
+                'flag'            => $dv('merchant_flag'),
                 'approved_by'     => $apprBy,
                 'approved_at'     => $apprAt,
                 'delay_reason'    => $g('delay_reason'),
@@ -202,17 +205,17 @@ try {
                 'pushed_at'       => $pushAt,
                 /* PEP screening — signatory 1 & 2 */
                 'pep1'            => [
-                    'flag'  => $g('merchant_pep_flag'),
-                    'risk'  => $g('merchant_pep_risk'),
-                    'alerts' => $g('merchant_pep_alerts'),
-                    'score' => $g('merchant_pep_score'),
+                    'flag'  => $dv('merchant_pep_flag'),
+                    'risk'  => $dv('merchant_pep_risk'),
+                    'alerts' => $dv('merchant_pep_alerts'),
+                    'score' => $dv('merchant_pep_score'),
                     'at'    => $fmtChk($g('merchant_pep_checked_at')),
                 ],
                 'pep2'            => [
-                    'flag'  => $g('merchant_pep_flag_adn'),
-                    'risk'  => $g('merchant_pep_risk_adn'),
-                    'alerts' => $g('merchant_pep_alerts_adn'),
-                    'score' => $g('merchant_pep_score_adn'),
+                    'flag'  => $dv('merchant_pep_flag_adn'),
+                    'risk'  => $dv('merchant_pep_risk_adn'),
+                    'alerts' => $dv('merchant_pep_alerts_adn'),
+                    'score' => $dv('merchant_pep_score_adn'),
                     'at'    => $fmtChk($g('merchant_pep_checked_at_adn')),
                 ],
             ];

@@ -5628,6 +5628,115 @@ MOBILE RESPONSIVE
             return sec;
         }
 
+        /* Build the full "Video KYC Report" section (only when a VKYC session
+           exists) — mirrors what the side panel shows: outcome, who/when,
+           duration, face match, location, OCR, checklist and attempt history. */
+        function buildVkycSection(vk) {
+            const esc = s => String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const has = v => v != null && String(v).trim() !== '';
+            const sec = document.createElement('div');
+            sec.setAttribute('data-vkyc-section', '1');
+            sec.style.cssText = 'page-break-before:always;margin-top:18px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;';
+
+            const fmtDt = (s) => { if (!has(s)) return ''; const d = new Date(String(s).replace(' ', 'T')); return isNaN(d) ? String(s) : d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+            const dur = (sec2) => { sec2 = parseInt(sec2 || 0, 10); if (!sec2) return ''; const m = Math.floor(sec2 / 60), s = sec2 % 60; return (m ? m + 'm ' : '') + s + 's'; };
+            const dec = String(vk.decision || '').toLowerCase();
+            const outcome = dec === 'approve' ? 'Verified' : (dec === 'reject' ? 'Rejected' : (vk.status || '—'));
+            const oBg = dec === 'approve' ? 'background:#dcfce7;color:#166534;' : (dec === 'reject' ? 'background:#fee2e2;color:#991b1b;' : 'background:#fef3c7;color:#92400e;');
+
+            const cell = (label, val) =>
+                `<td style="width:33%;padding:6px 8px;vertical-align:top;border:1px solid #f1f5f9;">
+                   <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;font-weight:700;margin-bottom:2px;">${esc(label)}</div>
+                   <div style="font-size:12px;font-weight:600;color:#0f172a;word-break:break-word;">${has(val) ? esc(val) : '—'}</div>
+                 </td>`;
+
+            let html =
+                `<h3 style="font-size:16px;margin:0 0 4px;color:#111827;border-bottom:2px solid #7c3aed;padding-bottom:6px;">Video KYC Report</h3>
+                 <div style="margin:8px 0 12px;"><span style="display:inline-block;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:800;${oBg}">${esc(outcome)}</span></div>
+                 <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px;"><tr>
+                   ${cell('Call Status', vk.status)}
+                   ${cell('Decided By', vk.decided_by)}
+                   ${cell('Started By', vk.started_by)}
+                 </tr><tr>
+                   ${cell('Started At', fmtDt(vk.created_at))}
+                   ${cell('Accepted At', fmtDt(vk.accepted_at))}
+                   ${cell('Ended At', fmtDt(vk.ended_at))}
+                 </tr><tr>
+                   ${cell('Duration', dur(vk.duration_sec))}
+                   ${cell('Attempts', vk.history_count)}
+                   ${cell('Chat Messages', vk.chat_count)}
+                 </tr></table>`;
+
+            if (has(vk.note)) {
+                html += `<div style="border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#0f172a;"><b>Agent note:</b> ${esc(vk.note)}</div>`;
+            }
+
+            /* face match + location */
+            const f = vk.face || {};
+            const m = vk.mloc || {};
+            if (has(f.score) || has(f.sig) || has(m.addr) || has(m.lat)) {
+                html += `<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px;"><tr>
+                   ${cell('Face Match Signatory', f.sig)}
+                   ${cell('Face Match Score', has(f.score) ? (f.score + '%') : '')}
+                   ${cell('Face Checked At', fmtDt(f.at))}
+                 </tr><tr>
+                   ${cell('Merchant Location', m.addr)}
+                   ${cell('Coordinates', (has(m.lat) ? (m.lat + ', ' + m.lng) : ''))}
+                   ${cell('Location Captured', fmtDt(m.at))}
+                 </tr></table>`;
+            }
+
+            /* VKYC checklist */
+            const cl = vk.checklist;
+            if (cl && typeof cl === 'object' && Object.keys(cl).length) {
+                const rows = Object.keys(cl).map(k => {
+                    const v = cl[k];
+                    const txt = (v && typeof v === 'object') ? JSON.stringify(v) : String(v);
+                    return `<tr><td style="border:1px solid #f1f5f9;padding:6px 8px;font-size:11.5px;color:#374151;">${esc(k)}</td><td style="border:1px solid #f1f5f9;padding:6px 8px;font-size:11.5px;color:#0f172a;">${esc(txt)}</td></tr>`;
+                }).join('');
+                html += `<h4 style="font-size:13px;margin:10px 0 6px;color:#374151;">VKYC Checklist</h4>
+                         <table style="width:100%;border-collapse:collapse;">${rows}</table>`;
+            }
+
+            /* OCR data */
+            const ocr = vk.ocr;
+            if (ocr && typeof ocr === 'object' && Object.keys(ocr).length) {
+                const rows = Object.keys(ocr).map(k => `<tr><td style="border:1px solid #f1f5f9;padding:6px 8px;font-size:11.5px;color:#374151;">${esc(k)}</td><td style="border:1px solid #f1f5f9;padding:6px 8px;font-size:11.5px;color:#0f172a;word-break:break-word;">${esc((ocr[k] && typeof ocr[k] === 'object') ? JSON.stringify(ocr[k]) : ocr[k])}</td></tr>`).join('');
+                html += `<h4 style="font-size:13px;margin:10px 0 6px;color:#374151;">Document OCR</h4>
+                         <table style="width:100%;border-collapse:collapse;table-layout:fixed;">${rows}</table>`;
+            }
+
+            /* attempt history */
+            if (Array.isArray(vk.history) && vk.history.length) {
+                const rows = vk.history.map((h, i) => {
+                    const k = String(h.kyc || '').toLowerCase();
+                    const kb = k === 'verified' ? 'background:#dcfce7;color:#166534;' : (k === 'rejected' ? 'background:#fee2e2;color:#991b1b;' : 'background:#eef2f7;color:#64748b;');
+                    return `<tr>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${i + 1}</td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(h.status)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;"><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;${kb}">${esc(h.kyc || '—')}</span></td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(h.by)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(fmtDt(h.started_at))}</td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(fmtDt(h.decided_at))}</td>
+                     </tr>`;
+                }).join('');
+                html += `<h4 style="font-size:13px;margin:12px 0 6px;color:#374151;">VKYC Attempts (${vk.history.length})</h4>
+                         <table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;"><thead><tr style="background:#f3e8ff;">
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:5%;">#</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:17%;">Call status</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:16%;">Outcome</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:24%;">By</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:19%;">Started</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:19%;">Decided</th>
+                         </tr></thead><tbody>${rows}</tbody></table>`;
+            }
+
+            html += `<p style="font-size:10.5px;color:#94a3b8;margin-top:10px;">VKYC capture images follow on the next page(s).</p>`;
+            sec.innerHTML = html;
+            return sec;
+        }
+
         async function downloadKYC(mode = 'download') {
             console.log("🚀 Download started");
 
@@ -5683,11 +5792,12 @@ MOBILE RESPONSIVE
                 const fileData = window.fileData || <?php echo json_encode($fileData); ?>;
 
                 // ================================
-                // 📝 STEP 0: ACTIVITY / AUDIT LOG PAGE (staff manual download only)
-                //   Log THIS download first so it's counted, then pull the full
-                //   trail and stamp it into the PDF under its own title.
+                // 📝 STEP 0: gather the EXTRA report pages (staff manual download only).
+                //   These (GST details, verification/activity log, VKYC captures) are
+                //   NOT injected into the main form — they are appended at the VERY END,
+                //   after all the attached documents (cheque, COI, …).
                 // ================================
-                let auditNode = null, gstNode = null;
+                let auditNode = null, gstNode = null, vkycCaps = [], vkycNode = null;
                 window.__kycDownloadLogged = false;
                 if (mode === 'download' && window.IS_STAFF === true && applicationid) {
                     try {
@@ -5701,29 +5811,32 @@ MOBILE RESPONSIVE
 
                         const body = 'application_id=' + encodeURIComponent(applicationid);
                         const post = { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body };
-                        const [gstRes, auditRes] = await Promise.allSettled([
+                        const [gstRes, auditRes, vkRes] = await Promise.allSettled([
                             fetch('../ajax/get_gst_for_pdf.php', post),
-                            fetch('../ajax/get_application_audit.php', post)
+                            fetch('../ajax/get_application_audit.php', post),
+                            fetch('../vkyc/report.php?application_id=' + encodeURIComponent(applicationid), { credentials: 'same-origin' })
                         ]);
 
-                        /* GST first … */
                         if (gstRes.status === 'fulfilled') {
                             const gdata = await gstRes.value.json();
-                            if (gdata && gdata.status === 'success' && gdata.has_data) {
-                                gstNode = buildGstSection(gdata);
-                                element.appendChild(gstNode);
-                            }
+                            if (gdata && gdata.status === 'success' && gdata.has_data) gstNode = buildGstSection(gdata);
                         }
-                        /* … then the activity & download log */
                         if (auditRes.status === 'fulfilled') {
                             const adata = await auditRes.value.json();
-                            if (adata && adata.status === 'success') {
-                                auditNode = buildAuditSection(adata);
-                                element.appendChild(auditNode);
-                            }
+                            if (adata && adata.status === 'success') auditNode = buildAuditSection(adata);
+                        }
+                        if (vkRes.status === 'fulfilled') {
+                            try {
+                                const vk = await vkRes.value.json();
+                                /* only when a VKYC session actually exists for this merchant */
+                                if (vk && vk.ok && vk.has) {
+                                    vkycNode = buildVkycSection(vk);
+                                    if (Array.isArray(vk.captures)) vkycCaps = vk.captures.map(c => '../vkyc/' + c.url).filter(Boolean);
+                                }
+                            } catch (_) {}
                         }
                     } catch (e) {
-                        console.warn('⚠️ audit/gst page skipped:', e);
+                        console.warn('⚠️ extra report pages skipped:', e);
                     }
                 }
 
@@ -5876,6 +5989,88 @@ MOBILE RESPONSIVE
                 }
 
                 // ================================
+                // 🎥 STEP 2.45: VKYC REPORT INFO (html, only if VKYC happened) — before captures
+                // ================================
+                if (vkycNode) {
+                    const tmpv = document.createElement('div');
+                    tmpv.style.cssText = 'position:absolute;left:-99999px;top:0;width:794px;background:#fff;padding:16px;';
+                    vkycNode.style.pageBreakBefore = 'auto';
+                    tmpv.appendChild(vkycNode);
+                    document.body.appendChild(tmpv);
+                    try {
+                        const vBlob = await html2pdf()
+                            .set({ margin: [6, 6, 8, 6], image: { type: 'jpeg', quality: 0.96 }, html2canvas: { scale: 2, useCORS: true, allowTaint: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
+                            .from(tmpv).outputPdf('blob');
+                        const vBytes = await vBlob.arrayBuffer();
+                        const vDoc = await PDFLib.PDFDocument.load(vBytes);
+                        const vp = await finalPdf.copyPages(vDoc, vDoc.getPageIndices());
+                        vp.forEach(p => finalPdf.addPage(p));
+                    } catch (e) { console.warn('⚠️ VKYC report page skipped:', e); }
+                    finally { tmpv.remove(); }
+                }
+
+                // ================================
+                // 📸 STEP 2.5: VKYC CAPTURES (image pages, at the very end)
+                // ================================
+                if (vkycCaps && vkycCaps.length) {
+                    for (let ci = 0; ci < vkycCaps.length; ci++) {
+                        try {
+                            const cr = await fetch(vkycCaps[ci], { cache: 'no-store', credentials: 'same-origin' });
+                            if (!cr.ok) continue;
+                            const cb = await cr.blob();
+                            const cbytes = await cb.arrayBuffer();
+                            let cmime = cb.type || 'image/jpeg';
+                            const u8 = new Uint8Array(cbytes);
+                            let emb;
+                            try { emb = cmime.includes('png') ? await finalPdf.embedPng(u8) : await finalPdf.embedJpg(u8); }
+                            catch (_) { try { emb = await finalPdf.embedPng(u8); } catch (__) { continue; } }
+                            const page = finalPdf.addPage();
+                            const { width, height } = page.getSize();
+                            const margin = 40, maxW = width - margin * 2, maxH = height - margin * 2 - 24;
+                            const ratio = emb.height / emb.width;
+                            let iw = maxW, ih = iw * ratio;
+                            if (ih > maxH) { ih = maxH; iw = ih / ratio; }
+                            const font = await finalPdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
+                            page.drawText('VKYC Capture ' + (ci + 1), { x: margin, y: height - margin, size: 12, font });
+                            page.drawImage(emb, { x: (width - iw) / 2, y: height - ih - margin - 14, width: iw, height: ih });
+                        } catch (e) { console.warn('capture embed skipped', e); }
+                    }
+                }
+
+                // ================================
+                // 📊 STEP 2.6: EXTRA REPORT PAGES (GST + verification/activity log) — at the end
+                // ================================
+                if (gstNode || auditNode) {
+                    const tmp = document.createElement('div');
+                    tmp.style.cssText = 'position:absolute;left:-99999px;top:0;width:794px;background:#fff;padding:16px;';
+                    const nodes = [];
+                    if (gstNode) nodes.push(gstNode);
+                    if (auditNode) nodes.push(auditNode);
+                    /* first extra block shouldn't force a blank leading page */
+                    if (nodes.length) nodes[0].style.pageBreakBefore = 'auto';
+                    nodes.forEach(n => tmp.appendChild(n));
+                    document.body.appendChild(tmp);
+                    try {
+                        const extraBlob = await html2pdf()
+                            .set({
+                                margin: [6, 6, 8, 6],
+                                image: { type: 'jpeg', quality: 0.96 },
+                                html2canvas: { scale: 2, useCORS: true, allowTaint: true },
+                                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                            })
+                            .from(tmp).outputPdf('blob');
+                        const extraBytes = await extraBlob.arrayBuffer();
+                        const extraDoc = await PDFLib.PDFDocument.load(extraBytes);
+                        const ep = await finalPdf.copyPages(extraDoc, extraDoc.getPageIndices());
+                        ep.forEach(p => finalPdf.addPage(p));
+                    } catch (e) {
+                        console.warn('⚠️ extra report pages render skipped:', e);
+                    } finally {
+                        tmp.remove();
+                    }
+                }
+
+                // ================================
                 // ⬇️ DOWNLOAD FINAL PDF
                 // ================================
                 const finalBytes = await finalPdf.save();
@@ -5956,7 +6151,7 @@ MOBILE RESPONSIVE
                 alert("PDF generate nahi ho pa rahi hai. Console me error details check karein.");
             } finally {
                 /* make sure the temporary GST / audit sections never linger in the DOM */
-                document.querySelectorAll('[data-audit-section="1"],[data-gst-section="1"]').forEach(n => n.remove());
+                document.querySelectorAll('[data-audit-section="1"],[data-gst-section="1"],[data-vkyc-section="1"]').forEach(n => n.remove());
                 stopDownloadLoading();
             }
         }
