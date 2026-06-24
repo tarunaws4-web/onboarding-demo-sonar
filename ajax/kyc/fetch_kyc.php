@@ -664,7 +664,7 @@ if ($encPdfUrl) {
 if ($encPanUrl) {
     $panStmt = $mysqli->prepare("
         UPDATE business_documents 
-        SET panfile = ?
+        SET personalpanfile = ?
         WHERE application_id = ?
     ");
     $panStmt->bind_param("ss", $encPanUrl, $appId);
