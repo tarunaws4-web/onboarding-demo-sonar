@@ -569,6 +569,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
                 openForcePwdModal();
+            } else if (data.status === "totp") {
+                /* password OK → ask for the 2FA code */
+                btn.innerHTML = originalText; btn.disabled = false;
+                openTotpModal();
+            } else if (data.status === "totp_setup") {
+                /* 2FA mandatory but not yet set up → enrol */
+                btn.innerHTML = `<i class='bx bx-shield'></i> Setting up 2FA...`;
+                setTimeout(() => { window.location.href = data.redirect || "auth/totp_setup.php"; }, 300);
             } else {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
@@ -687,11 +695,79 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
 </div>
 
+<!-- ============ TWO-FACTOR (TOTP) CODE STEP ============ -->
+<style>
+  #totpOverlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;
+    background:rgba(15,23,42,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+  #totpOverlay.open{display:flex;animation:tfaFade .2s ease;}
+  @keyframes tfaFade{from{opacity:0}to{opacity:1}}
+  .tfa-card{width:100%;max-width:400px;background:#fff;border-radius:22px;padding:34px 30px 26px;text-align:center;
+    box-shadow:0 30px 80px rgba(2,6,23,.45);animation:tfaPop .26s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes tfaPop{from{transform:translateY(14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+  .tfa-ic{width:60px;height:60px;margin:0 auto 16px;border-radius:17px;display:grid;place-items:center;font-size:30px;color:#fff;
+    background:linear-gradient(135deg,#4f46e5,#2563eb);box-shadow:0 12px 26px rgba(37,99,235,.4);}
+  .tfa-title{margin:0;font-size:20px;font-weight:800;color:#0f172a;letter-spacing:-.3px;}
+  .tfa-sub{margin:6px 0 22px;font-size:13.5px;color:#64748b;line-height:1.5;}
+  .tfa-input{width:100%;text-align:center;font-size:30px;font-weight:700;letter-spacing:12px;font-family:'SFMono-Regular',ui-monospace,monospace;
+    color:#0f172a;padding:15px 12px;border:2px solid #e2e8f0;border-radius:14px;outline:none;background:#f8fafc;transition:.15s;caret-color:#4f46e5;}
+  .tfa-input::placeholder{color:#cbd5e1;letter-spacing:10px;font-weight:600;}
+  .tfa-input:focus{border-color:#4f46e5;background:#fff;box-shadow:0 0 0 4px rgba(79,70,229,.13);}
+  .tfa-err{color:#dc2626;font-size:12.5px;font-weight:600;min-height:17px;margin:9px 0 2px;}
+  .tfa-btn{width:100%;border:none;cursor:pointer;font-size:15px;font-weight:700;color:#fff;padding:14px;border-radius:13px;
+    background:linear-gradient(135deg,#4f46e5,#2563eb);box-shadow:0 10px 24px rgba(37,99,235,.32);transition:.15s;}
+  .tfa-btn:hover{filter:brightness(1.05);} .tfa-btn:disabled{opacity:.6;cursor:not-allowed;}
+  .tfa-link{display:block;margin:14px auto 0;background:none;border:none;color:#64748b;font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+  .tfa-link:hover{color:#4f46e5;}
+</style>
+<div id="totpOverlay">
+    <div class="tfa-card">
+        <div class="tfa-ic"><i class='bx bx-shield-quarter'></i></div>
+        <h3 class="tfa-title">Two-factor verification</h3>
+        <p class="tfa-sub" id="totpSub">Enter the 6-digit code from your authenticator app.</p>
+        <input type="text" id="totpCode" inputmode="numeric" maxlength="13" autocomplete="one-time-code"
+               class="tfa-input" placeholder="000000">
+        <div class="tfa-err" id="totpErr"></div>
+        <button class="tfa-btn" id="totpSubmit">Verify &amp; sign in</button>
+        <button type="button" class="tfa-link" id="totpBackupToggle">Lost your phone? Use a backup code</button>
+    </div>
+</div>
+
 <script>
 function openForcePwdModal() {
     document.getElementById('fpcOverlay').classList.add('open');
     setTimeout(() => document.getElementById('fpcCurrent').focus(), 250);
 }
+function openTotpModal() {
+    document.getElementById('totpOverlay').classList.add('open');
+    setTimeout(() => document.getElementById('totpCode').focus(), 250);
+}
+(function () {
+    var code = document.getElementById('totpCode'), err = document.getElementById('totpErr'), btn = document.getElementById('totpSubmit');
+    if (!code) return;
+    code.addEventListener('input', function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10); });
+    /* backup-code mode: same box, just nicer guidance */
+    var bkToggle = document.getElementById('totpBackupToggle'), sub = document.getElementById('totpSub'), bkMode = false;
+    if (bkToggle) bkToggle.addEventListener('click', function () {
+        bkMode = !bkMode;
+        if (bkMode) { sub.textContent = 'Enter one of your 10-digit backup codes.'; code.placeholder = '0000000000'; code.style.letterSpacing = '6px'; code.style.fontSize = '24px'; bkToggle.textContent = '← Use authenticator code instead'; }
+        else { sub.textContent = 'Enter the 6-digit code from your authenticator app.'; code.placeholder = '000000'; code.style.letterSpacing = '12px'; code.style.fontSize = '30px'; bkToggle.textContent = 'Lost your phone? Use a backup code'; }
+        code.value = ''; code.focus();
+    });
+    function submit() {
+        var c = code.value.trim();
+        if (c.length < 6) { err.textContent = 'Enter the 6-digit code.'; return; }
+        btn.disabled = true; btn.innerHTML = 'Verifying…'; err.textContent = '';
+        var fd = new FormData(); fd.append('code', c);
+        fetch('auth/totp_verify.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(r => r.json()).then(function (d) {
+                if (d.status === 'success') { btn.innerHTML = '✓ Signing in…'; setTimeout(() => { window.location.href = d.redirect || 'admin_dashboard.php'; }, 400); return; }
+                btn.disabled = false; btn.innerHTML = 'Verify &amp; sign in →'; err.textContent = (d && d.message) || 'Invalid code';
+                if (d && d.relogin) { setTimeout(() => { document.getElementById('totpOverlay').classList.remove('open'); }, 1600); }
+            }).catch(function () { btn.disabled = false; btn.innerHTML = 'Verify &amp; sign in →'; err.textContent = 'Network error'; });
+    }
+    btn.addEventListener('click', submit);
+    code.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+})();
 (function () {
     const cur = document.getElementById('fpcCurrent');
     const nw  = document.getElementById('fpcNew');

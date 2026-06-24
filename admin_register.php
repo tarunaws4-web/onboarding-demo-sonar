@@ -550,6 +550,15 @@ if ($ar_isAdminCreating) {
                     </div>
                 </div>
 
+                <div class="ar-field">
+                    <label for="inputUserDesc">Note / Description <span style="color:#94a3b8;font-weight:400;">(optional)</span></label>
+                    <div class="ar-input-wrap" style="align-items:flex-start;">
+                        <i class="bx bx-note ar-prefix-ic" style="margin-top:12px;"></i>
+                        <textarea class="ar-input" name="user_desc" id="inputUserDesc" rows="2" maxlength="1000"
+                                  placeholder="What does this user do? e.g. Handles VKYC + verification" style="resize:vertical;padding-top:11px;"></textarea>
+                    </div>
+                </div>
+
                 <?php
                     /* Permission picker — only meaningful when role=user.
                        The partial auto-hides when role=admin. */

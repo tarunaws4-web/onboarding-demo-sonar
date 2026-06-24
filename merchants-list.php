@@ -1698,7 +1698,7 @@ if (isset($_SESSION['user'])) {
 															<i class="bx bx-show"></i>
 														</button>
 													<?php endif; ?>
-												<?php if ($pgMerchantId !== ''): ?><span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:1px 7px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700" title="PG Merchant ID"><i class="bx bx-id-card" style="font-size:11px"></i><?= htmlspecialchars($pgMerchantId) ?></span><?php endif; ?>
+												<?php if ($pgMerchantId !== ''): ?><span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:1px 7px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700" title="PG Merchant ID"><i class="bx bx-id-card" style="font-size:11px"></i><?= htmlspecialchars($pgMerchantId) ?></span><button type="button" class="js-api-hits" data-pg="<?= htmlspecialchars($pgMerchantId) ?>" data-app="<?= htmlspecialchars((string)($row['id'] ?? '')) ?>" data-name="<?= htmlspecialchars($pgMerchantId) ?>" title="View API fetch hits (when the PG pulled this merchant)" style="margin-left:4px;border:1px solid #bfdbfe;background:#fff;color:#1d4ed8;border-radius:6px;width:22px;height:20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0"><i class="bx bx-show" style="font-size:12px"></i></button><?php endif; ?>
 										</div>
 												<?php
 													$pushedBy = $pgMerchantId !== '' ? trim((string) safe($row['merchant_on_pg_by'] ?? '')) : '';
@@ -4473,5 +4473,69 @@ document.addEventListener('click', function(e){
     try{ fetch('vkyc/reupload.php?application_id='+encodeURIComponent(app),{credentials:'same-origin'}).catch(function(){}); }catch(_){}
     open(app);
   } });
+})();
+</script>
+
+<!-- ════════ API FETCH-HITS SIDE PANEL (PG pulled this merchant) ════════ -->
+<div id="apiHitsOv" style="position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:99999;display:none;">
+  <div style="position:absolute;top:0;right:0;height:100%;width:min(640px,100%);background:#fff;box-shadow:-12px 0 40px rgba(0,0,0,.18);display:flex;flex-direction:column;">
+    <div style="display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid #eef2f7;">
+      <i class="bx bx-cloud-download" style="font-size:22px;color:#1d4ed8;"></i>
+      <div>
+        <div style="font-size:15px;font-weight:800;color:#0f172a;">API Fetch Hits</div>
+        <div id="apiHitsSub" style="font-size:11.5px;color:#64748b;">When the payment gateway pulled this merchant's data</div>
+      </div>
+      <button id="apiHitsClose" style="margin-left:auto;border:none;background:#f1f5f9;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:18px;color:#475569;">&times;</button>
+    </div>
+    <div id="apiHitsBody" style="flex:1;overflow:auto;padding:16px 20px;background:#f8fafc;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var ov=document.getElementById('apiHitsOv'),
+      body=document.getElementById('apiHitsBody'),
+      sub=document.getElementById('apiHitsSub');
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function close(){ ov.style.display='none'; body.innerHTML=''; }
+  document.getElementById('apiHitsClose').onclick=close;
+  ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && ov.style.display!=='none') close(); });
+
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.js-api-hits'); if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var pg=b.getAttribute('data-pg')||'', app=b.getAttribute('data-app')||'', name=b.getAttribute('data-name')||pg;
+    ov.style.display='block';
+    sub.textContent='Merchant '+name;
+    body.innerHTML='<div style="text-align:center;color:#94a3b8;padding:40px;">Loading…</div>';
+    var fd=new FormData(); fd.append('pg_merchant_id',pg); fd.append('application_id',app);
+    fetch('ajax/get_api_hits.php',{method:'POST',body:fd,credentials:'same-origin'})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(!j||j.status!=='success'){ body.innerHTML='<div style="color:#991b1b;padding:20px;">'+esc(j&&j.message||'Failed to load')+'</div>'; return; }
+        if(!j.hits||!j.hits.length){ body.innerHTML='<div style="text-align:center;color:#94a3b8;padding:40px;"><i class="bx bx-cloud" style="font-size:34px"></i><br>No API fetches yet for this merchant.</div>'; return; }
+        sub.textContent='Merchant '+name+' · pulled '+j.count+' time(s)';
+        body.innerHTML=j.hits.map(function(h,i){
+          var ok=h.status_code && h.status_code<400;
+          var sb=ok?'background:#dcfce7;color:#166534;':'background:#fee2e2;color:#991b1b;';
+          return '<div style="background:#fff;border:1px solid #e6eaf2;border-radius:12px;margin-bottom:12px;overflow:hidden;">'
+            +'<div style="padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #f1f5f9;">'
+              +'<span style="font-weight:800;color:#0f172a;font-size:12.5px;">#'+(i+1)+'</span>'
+              +'<span style="font-size:12px;color:#334155;">'+esc(h.when)+'</span>'
+              +'<span style="padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:700;'+sb+'">'+esc(h.status_code)+' '+esc(h.result)+'</span>'
+              +'<span style="margin-left:auto;font-size:11px;color:#64748b;">from '+esc(h.ip)+'</span>'
+            +'</div>'
+            +'<div style="padding:8px 14px;font-size:11.5px;color:#475569;">'
+              +'<b>Requested ID:</b> '+esc(h.req_app_id||'—')+(h.message?' &nbsp;·&nbsp; <b>Msg:</b> '+esc(h.message):'')
+              +(h.ua?'<div style="font-size:10.5px;color:#94a3b8;margin-top:3px;word-break:break-word;">'+esc(h.ua)+'</div>':'')
+            +'</div>'
+            +'<details style="border-top:1px solid #f1f5f9;"><summary style="cursor:pointer;padding:8px 14px;font-size:11.5px;font-weight:700;color:#1d4ed8;">View response returned</summary>'
+              +'<pre style="margin:0;padding:10px 14px;background:#0f172a;color:#e2e8f0;font-size:10.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;">'+esc(h.response||'(empty)')+'</pre>'
+            +'</details>'
+          +'</div>';
+        }).join('');
+      })
+      .catch(function(){ body.innerHTML='<div style="color:#991b1b;padding:20px;">Network error.</div>'; });
+  });
 })();
 </script>

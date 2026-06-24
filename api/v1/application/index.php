@@ -3,11 +3,33 @@
 require_once __DIR__ . '/../../../db.php';
 require_once __DIR__ . '/../../../auth/kms/kms_config.php';
 require_once __DIR__ . '/../../../auth/kms/kms_helper.php';
+require_once __DIR__ . '/../../../lib/api_fetch_log.php';
 
 session_start();
 
+/* request context for the fetch-log (filled in as we resolve the merchant) */
+$GLOBALS['__afl_appId'] = '';
+$GLOBALS['__afl_pgId']  = '';
+$GLOBALS['__afl_reqId'] = trim($_SERVER['HTTP_X_APPLICATION_ID'] ?? '');
+
 function sendJson(int $code, array $body): void
 {
+    /* log EVERY hit (success or failure) before responding */
+    global $mysqli;
+    try {
+        if (isset($mysqli) && $mysqli instanceof mysqli) {
+            api_fetch_log_record($mysqli, [
+                'application_id' => $GLOBALS['__afl_appId'] ?? '',
+                'pg_merchant_id' => $GLOBALS['__afl_pgId'] ?? '',
+                'status_code'    => $code,
+                'result'         => (string)($body['status'] ?? ($code < 400 ? 'success' : 'error')),
+                'message'        => (string)($body['message'] ?? ''),
+                'req_app_id'     => $GLOBALS['__afl_reqId'] ?? '',
+                'response'       => $body,
+            ]);
+        }
+    } catch (\Throwable $e) { error_log('[api/v1/application log] ' . $e->getMessage()); }
+
     http_response_code($code);
     header('Content-Type: application/json');
     echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -98,6 +120,10 @@ $stmt->close();
 if (!$row) {
     sendJson(404, ['status' => 'error', 'message' => 'Application not found']);
 }
+
+/* fetch-log context — real ids now known */
+$GLOBALS['__afl_appId'] = (string)($row['id'] ?? $application_id);
+$GLOBALS['__afl_pgId']  = (string)($row['pg_merchant_id'] ?? '');
 
 /* helper — safe-decrypt: if a value isn't a KMS envelope, return as-is. */
 $safeDec = function ($v) {

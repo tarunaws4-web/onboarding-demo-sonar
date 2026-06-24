@@ -19,13 +19,16 @@ $isSelfEdit = ($id > 0 && $id === $currentAdminId);
 
 $username = $email = $password = $role = "";
 $permsJsonExisting = null;
+$userDesc = '';
+try { @mysqli_query($mysqli, "ALTER TABLE users ADD COLUMN user_desc TEXT NULL"); } catch (\Throwable $e) {}
 if ($id > 0) {
-    $stmt = $mysqli->prepare("SELECT username, email, password, role, permissions FROM users WHERE id = ?");
+    $stmt = $mysqli->prepare("SELECT username, email, password, role, permissions, user_desc FROM users WHERE id = ?");
     $stmt->bind_param("i", $id);
     $stmt->execute();
-    $stmt->bind_result($username, $email, $password, $role, $permsJsonExisting);
+    $stmt->bind_result($username, $email, $password, $role, $permsJsonExisting, $userDescRaw);
     $stmt->fetch();
     $stmt->close();
+    $userDesc = (string) $userDescRaw;
 }
 
 /* 🔥 KMS auto-decrypt */
@@ -379,6 +382,15 @@ $existingPerms = perm_decode($permsJsonExisting ?? '');
                             <option value="user"  <?= ($role === 'user')  ? 'selected' : '' ?>>User</option>
                             <option value="admin" <?= ($role === 'admin') ? 'selected' : '' ?>>Admin</option>
                         </select>
+                    </div>
+                </div>
+
+                <div class="uu-field">
+                    <label for="inputUserDesc">Note / Description <span style="color:#94a3b8;font-weight:400;">(optional)</span></label>
+                    <div class="uu-input-wrap" style="align-items:flex-start;">
+                        <i class="bx bx-note ic-prefix" style="margin-top:12px;"></i>
+                        <textarea class="uu-input" name="user_desc" id="inputUserDesc" rows="2" maxlength="1000"
+                                  placeholder="What does this user do?" style="resize:vertical;padding-top:11px;"><?= htmlspecialchars($userDesc) ?></textarea>
                     </div>
                 </div>
 

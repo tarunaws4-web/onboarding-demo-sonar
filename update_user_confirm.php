@@ -39,6 +39,11 @@ if ($role === 'user') {
     $permsJson  = perm_encode($cleanPerms);
 }
 
+/* free-text admin note (what this user does / why) — plaintext, additive column */
+$userDesc = trim((string)($_POST['user_desc'] ?? ''));
+if (strlen($userDesc) > 1000) $userDesc = substr($userDesc, 0, 1000);
+try { @mysqli_query($mysqli, "ALTER TABLE users ADD COLUMN user_desc TEXT NULL"); } catch (\Throwable $e) {}
+
 /* =========================
    🔐 ENCRYPT
 ========================= */
@@ -59,19 +64,19 @@ if ($newPassword !== '') {
 
     $stmt = $mysqli->prepare("
         UPDATE users
-        SET username = ?, email = ?, role = ?, password = ?, created_by = ?, permissions = ?
+        SET username = ?, email = ?, role = ?, password = ?, created_by = ?, permissions = ?, user_desc = ?
         WHERE id = ?
     ");
-    $stmt->bind_param("ssssssi", $encUsername, $encEmail, $role, $hashedPwd, $encCreatedBy, $permsJson, $id);
+    $stmt->bind_param("sssssssi", $encUsername, $encEmail, $role, $hashedPwd, $encCreatedBy, $permsJson, $userDesc, $id);
 
 } else {
 
     $stmt = $mysqli->prepare("
         UPDATE users
-        SET username = ?, email = ?, role = ?, created_by = ?, permissions = ?
+        SET username = ?, email = ?, role = ?, created_by = ?, permissions = ?, user_desc = ?
         WHERE id = ?
     ");
-    $stmt->bind_param("sssssi", $encUsername, $encEmail, $role, $encCreatedBy, $permsJson, $id);
+    $stmt->bind_param("ssssssi", $encUsername, $encEmail, $role, $encCreatedBy, $permsJson, $userDesc, $id);
 }
 
 /* =========================
