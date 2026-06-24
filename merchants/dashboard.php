@@ -1953,7 +1953,7 @@ if ($application_id != '') {
                                         style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:8px 14px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;transition:transform .15s ease">
                                     <i class='bx bx-link'></i> Copy link
                                 </button>
-                                <?php if ($cpViewOn): ?>
+                                <?php if ($cpViewOn && (int)($merData['cp_submerchant_allowed'] ?? 0) === 1): ?>
                                 <button type="button" onclick="openSubMerchants()"
                                         style="display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,.5);color:#fde68a;border:1px solid rgba(252,211,77,.4);padding:8px 14px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;transition:transform .15s ease">
                                     <i class='bx bx-group'></i> Sub-merchants

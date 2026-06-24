@@ -59,6 +59,11 @@ if (!$me || (int)($me['is_channel'] ?? 0) !== 1) {
 if (!$cp('cp_view_submerchants')) {
     echo json_encode(['status' => 'error', 'message' => 'Sub-merchant view is disabled by admin']); exit;
 }
+/* per-channel allow — admin must explicitly enable THIS channel partner */
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN cp_submerchant_allowed TINYINT(1) NOT NULL DEFAULT 0");
+if ((int)($me['cp_submerchant_allowed'] ?? 0) !== 1) {
+    echo json_encode(['status' => 'error', 'message' => 'Sub-merchant access is not enabled for your account yet. Please contact the admin.']); exit;
+}
 
 $dec = function ($v) { return trim((string) chc_safe_decrypt((string)($v ?? ''))); };
 $action = $_GET['action'] ?? $_POST['action'] ?? 'list';
