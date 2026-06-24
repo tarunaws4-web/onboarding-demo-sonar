@@ -1,10 +1,7 @@
 <?php
 
-require 'vendor/autoload.php';
-
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
-$dotenv->load();
+$envFile = __DIR__ . '/.env'; // path change if needed
 
 echo '<pre>';
-print_r($_ENV);
+echo htmlspecialchars(file_get_contents($envFile));
 echo '</pre>';
