@@ -70,7 +70,31 @@ if ($type === 'capture') {
 
 /* Legacy unencrypted asset → just send them to the stored URL. */
 if ($encMeta === '' && $legacyUrl !== '') {
-    if (stripos($legacyUrl, 'http') === 0) { header('Location: ' . $legacyUrl); exit; }
+    if (stripos($legacyUrl, 'http') === 0) {
+        /* dl=1 → stream the bytes server-side (same-origin, no browser CORS)
+           so the KYC PDF generator can embed the capture image. */
+        if (!empty($_GET['dl'])) {
+            $ch = curl_init($legacyUrl);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_TIMEOUT        => 30,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0',
+            ]);
+            $b  = curl_exec($ch);
+            $c  = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $ct = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+            curl_close($ch);
+            if ($b !== false && $c < 400) {
+                header('Content-Type: ' . ($ct ?: $ctype));
+                header('Cache-Control: private, max-age=0, no-store');
+                echo $b; exit;
+            }
+        }
+        header('Location: ' . $legacyUrl); exit;
+    }
     /* relative local legacy path */
     $fp = __DIR__ . '/../' . ltrim($legacyUrl, '/');
     if (is_file($fp)) { header('Content-Type: ' . $ctype); readfile($fp); exit; }

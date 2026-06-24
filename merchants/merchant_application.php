@@ -5831,7 +5831,9 @@ MOBILE RESPONSIVE
                                 /* only when a VKYC session actually exists for this merchant */
                                 if (vk && vk.ok && vk.has) {
                                     vkycNode = buildVkycSection(vk);
-                                    if (Array.isArray(vk.captures)) vkycCaps = vk.captures.map(c => '../vkyc/' + c.url).filter(Boolean);
+                                    if (Array.isArray(vk.captures)) vkycCaps = vk.captures
+                                        .map(c => c.url ? ('../vkyc/' + c.url + (c.url.indexOf('?') >= 0 ? '&' : '?') + 'dl=1') : '')
+                                        .filter(Boolean);
                                 }
                             } catch (_) {}
                         }
@@ -5989,86 +5991,86 @@ MOBILE RESPONSIVE
                 }
 
                 // ================================
-                // 🎥 STEP 2.45: VKYC REPORT INFO (html, only if VKYC happened) — before captures
+                // 📑 helper — render ONE html node into its own page(s) and append
+                // to finalPdf (used for the VKYC report, GST, and activity log).
                 // ================================
-                if (vkycNode) {
-                    const tmpv = document.createElement('div');
-                    tmpv.style.cssText = 'position:absolute;left:-99999px;top:0;width:794px;background:#fff;padding:16px;';
-                    vkycNode.style.pageBreakBefore = 'auto';
-                    tmpv.appendChild(vkycNode);
-                    document.body.appendChild(tmpv);
+                async function appendNodeAsPages(node, label) {
+                    if (!node) return;
+                    const wrap = document.createElement('div');
+                    wrap.style.cssText = 'position:fixed;left:0;top:0;width:794px;background:#fff;padding:16px;z-index:-1;opacity:0;pointer-events:none;';
+                    node.style.pageBreakBefore = 'auto';
+                    wrap.appendChild(node);
+                    document.body.appendChild(wrap);
                     try {
-                        const vBlob = await html2pdf()
-                            .set({ margin: [6, 6, 8, 6], image: { type: 'jpeg', quality: 0.96 }, html2canvas: { scale: 2, useCORS: true, allowTaint: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
-                            .from(tmpv).outputPdf('blob');
-                        const vBytes = await vBlob.arrayBuffer();
-                        const vDoc = await PDFLib.PDFDocument.load(vBytes);
-                        const vp = await finalPdf.copyPages(vDoc, vDoc.getPageIndices());
-                        vp.forEach(p => finalPdf.addPage(p));
-                    } catch (e) { console.warn('⚠️ VKYC report page skipped:', e); }
-                    finally { tmpv.remove(); }
+                        const blob = await html2pdf()
+                            .set({ margin: [6, 6, 8, 6], image: { type: 'jpeg', quality: 0.96 }, html2canvas: { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
+                            .from(wrap).outputPdf('blob');
+                        const bytes = await blob.arrayBuffer();
+                        const doc = await PDFLib.PDFDocument.load(bytes);
+                        const pages = await finalPdf.copyPages(doc, doc.getPageIndices());
+                        pages.forEach(p => finalPdf.addPage(p));
+                    } catch (e) {
+                        console.warn('⚠️ ' + (label || 'report') + ' page skipped:', e);
+                    } finally {
+                        wrap.remove();
+                    }
                 }
 
+                // 🎥 STEP 2.45: VKYC REPORT INFO (only if VKYC happened) — before captures
+                await appendNodeAsPages(vkycNode, 'VKYC report');
+
                 // ================================
-                // 📸 STEP 2.5: VKYC CAPTURES (image pages, at the very end)
+                // 📸 STEP 2.5: VKYC CAPTURES — 6 images per page (2 cols × 3 rows)
                 // ================================
                 if (vkycCaps && vkycCaps.length) {
+                    /* fetch + embed every capture first */
+                    const embedded = [];
                     for (let ci = 0; ci < vkycCaps.length; ci++) {
                         try {
                             const cr = await fetch(vkycCaps[ci], { cache: 'no-store', credentials: 'same-origin' });
                             if (!cr.ok) continue;
                             const cb = await cr.blob();
-                            const cbytes = await cb.arrayBuffer();
-                            let cmime = cb.type || 'image/jpeg';
-                            const u8 = new Uint8Array(cbytes);
+                            const u8 = new Uint8Array(await cb.arrayBuffer());
+                            const cmime = cb.type || 'image/jpeg';
                             let emb;
                             try { emb = cmime.includes('png') ? await finalPdf.embedPng(u8) : await finalPdf.embedJpg(u8); }
-                            catch (_) { try { emb = await finalPdf.embedPng(u8); } catch (__) { continue; } }
+                            catch (_) { try { emb = await finalPdf.embedJpg(u8); } catch (__) { try { emb = await finalPdf.embedPng(u8); } catch (e3) { continue; } } }
+                            embedded.push(emb);
+                        } catch (e) { console.warn('capture embed skipped', e); }
+                    }
+                    if (embedded.length) {
+                        const font = await finalPdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
+                        const COLS = 2, ROWS = 3, PER = COLS * ROWS;
+                        for (let i = 0; i < embedded.length; i += PER) {
                             const page = finalPdf.addPage();
                             const { width, height } = page.getSize();
-                            const margin = 40, maxW = width - margin * 2, maxH = height - margin * 2 - 24;
-                            const ratio = emb.height / emb.width;
-                            let iw = maxW, ih = iw * ratio;
-                            if (ih > maxH) { ih = maxH; iw = ih / ratio; }
-                            const font = await finalPdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
-                            page.drawText('VKYC Capture ' + (ci + 1), { x: margin, y: height - margin, size: 12, font });
-                            page.drawImage(emb, { x: (width - iw) / 2, y: height - ih - margin - 14, width: iw, height: ih });
-                        } catch (e) { console.warn('capture embed skipped', e); }
+                            const mX = 36, mTop = 54, mBot = 30, gap = 14;
+                            page.drawText('VKYC Captures', { x: mX, y: height - 34, size: 13, font });
+                            const cellW = (width - mX * 2 - gap * (COLS - 1)) / COLS;
+                            const cellH = (height - mTop - mBot - gap * (ROWS - 1)) / ROWS;
+                            for (let j = 0; j < PER && (i + j) < embedded.length; j++) {
+                                const emb = embedded[i + j];
+                                const col = j % COLS, rowi = Math.floor(j / COLS);
+                                const cx = mX + col * (cellW + gap);
+                                const cyTop = height - mTop - rowi * (cellH + gap);
+                                const ratio = emb.height / emb.width;
+                                let iw = cellW, ih = iw * ratio;
+                                if (ih > cellH) { ih = cellH; iw = ih / ratio; }
+                                const ox = cx + (cellW - iw) / 2;
+                                const oy = cyTop - ih - (cellH - ih) / 2;
+                                page.drawImage(emb, { x: ox, y: oy, width: iw, height: ih });
+                                page.drawText('#' + (i + j + 1), { x: cx, y: cyTop + 2, size: 8, font });
+                            }
+                        }
                     }
                 }
 
                 // ================================
-                // 📊 STEP 2.6: EXTRA REPORT PAGES (GST + verification/activity log) — at the end
+                // 📊 STEP 2.6: GST + verification/activity log — at the very end
+                //   (rendered separately so each canvas stays small & reliable)
                 // ================================
-                if (gstNode || auditNode) {
-                    const tmp = document.createElement('div');
-                    tmp.style.cssText = 'position:absolute;left:-99999px;top:0;width:794px;background:#fff;padding:16px;';
-                    const nodes = [];
-                    if (gstNode) nodes.push(gstNode);
-                    if (auditNode) nodes.push(auditNode);
-                    /* first extra block shouldn't force a blank leading page */
-                    if (nodes.length) nodes[0].style.pageBreakBefore = 'auto';
-                    nodes.forEach(n => tmp.appendChild(n));
-                    document.body.appendChild(tmp);
-                    try {
-                        const extraBlob = await html2pdf()
-                            .set({
-                                margin: [6, 6, 8, 6],
-                                image: { type: 'jpeg', quality: 0.96 },
-                                html2canvas: { scale: 2, useCORS: true, allowTaint: true },
-                                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-                            })
-                            .from(tmp).outputPdf('blob');
-                        const extraBytes = await extraBlob.arrayBuffer();
-                        const extraDoc = await PDFLib.PDFDocument.load(extraBytes);
-                        const ep = await finalPdf.copyPages(extraDoc, extraDoc.getPageIndices());
-                        ep.forEach(p => finalPdf.addPage(p));
-                    } catch (e) {
-                        console.warn('⚠️ extra report pages render skipped:', e);
-                    } finally {
-                        tmp.remove();
-                    }
-                }
+                await appendNodeAsPages(gstNode, 'GST info');
+                await appendNodeAsPages(auditNode, 'Activity log');
 
                 // ================================
                 // ⬇️ DOWNLOAD FINAL PDF
