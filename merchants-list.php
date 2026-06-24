@@ -41,6 +41,8 @@ $canSecondaryBank     = $secondaryBankEnabled && has_perm('act_secondary_bank');
 
 /* Channel partner feature */
 require_once __DIR__ . '/lib/channel_helper.php';
+/* per-channel sub-merchant-panel allow flag (admin-controlled) */
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN cp_submerchant_allowed TINYINT(1) NOT NULL DEFAULT 0");
 chc_ensure_schema($mysqli);
 $canMakeChannel = has_perm('act_make_channel');
 /* No redirect target → inline 403 deny page if the user lacks the perm.
@@ -1368,6 +1370,7 @@ if (isset($_SESSION['user'])) {
 			               mi.username AS merchant_username,
 			               mi.merchant_id AS mi_merchant_id,
 			               mi.is_channel            AS is_channel,
+			               mi.cp_submerchant_allowed AS cp_allowed,
 			               mi.channel_code          AS channel_code,
 			               mi.channel_status        AS channel_status,
 			               mi.parent_channel_id     AS parent_channel_id,
@@ -1510,6 +1513,9 @@ if (isset($_SESSION['user'])) {
 														<div style="margin-top:3px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#7c2d12;font-weight:700">
 															<?= htmlspecialchars($channelCodeRow) ?>
 														</div>
+													<?php endif; ?>
+													<?php if (is_admin_session()): $cpAllowed = (int)($row['cp_allowed'] ?? 0) === 1; ?>
+														<button type="button" class="js-cp-allow" data-mid="<?= htmlspecialchars((string)($row['mi_merchant_id'] ?? ''), ENT_QUOTES) ?>" data-allowed="<?= $cpAllowed ? '1' : '0' ?>" title="<?= $cpAllowed ? 'Sub-merchant panel ALLOWED — click to revoke' : 'Click to ALLOW this channel partner to use the sub-merchant panel' ?>" style="margin-top:5px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;cursor:pointer;<?= $cpAllowed ? 'background:#dcfce7;color:#166534;border:1px solid #86efac' : 'background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0' ?>"><i class='bx <?= $cpAllowed ? "bx-check-shield" : "bx-lock-alt" ?>' style="font-size:11px"></i> <?= $cpAllowed ? 'Sub-merchant ON' : 'Allow sub-merchant' ?></button>
 													<?php endif; ?>
 												</div>
 											<?php endif; ?>
@@ -4538,4 +4544,28 @@ document.addEventListener('click', function(e){
       .catch(function(){ body.innerHTML='<div style="color:#991b1b;padding:20px;">Network error.</div>'; });
   });
 })();
+</script>
+<script>
+/* Admin: allow/revoke a channel partner's sub-merchant panel */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.js-cp-allow'); if (!b) return;
+  e.preventDefault();
+  var cur = b.getAttribute('data-allowed') === '1';
+  var next = cur ? 0 : 1;
+  if (!confirm(next ? 'Allow this channel partner to use the sub-merchant panel?' : 'Revoke sub-merchant panel access for this channel partner?')) return;
+  b.disabled = true;
+  var fd = new FormData(); fd.append('merchant_id', b.dataset.mid); fd.append('allow', next);
+  fetch('ajax_admin/toggle_cp_allowed.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      b.disabled = false;
+      if (d.status === 'success') {
+        var on = d.allow === 1;
+        b.setAttribute('data-allowed', on ? '1' : '0');
+        b.style.cssText = 'margin-top:5px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;cursor:pointer;' + (on ? 'background:#dcfce7;color:#166534;border:1px solid #86efac' : 'background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0');
+        b.innerHTML = '<i class="bx ' + (on ? 'bx-check-shield' : 'bx-lock-alt') + '" style="font-size:11px"></i> ' + (on ? 'Sub-merchant ON' : 'Allow sub-merchant');
+      } else { alert(d.message || 'Failed'); }
+    })
+    .catch(function () { b.disabled = false; alert('Network error'); });
+});
 </script>

@@ -105,7 +105,7 @@ try {
         $res = $stmt->get_result();
         while ($row = $res->fetch_assoc()) {
             $when = !empty($row['created_at']) ? date('d M Y, h:i A', strtotime($row['created_at'])) : '';
-            if (($row['action_type'] ?? '') === 'KYC_PDF_DOWNLOAD') {
+            if (stripos((string)($row['action_type'] ?? ''), 'DOWNLOAD') !== false) {
                 $ip = trim((string)($row['ip_address'] ?? ''));
                 if ($ip === '::1' || $ip === '0:0:0:0:0:0:0:1') $ip = '127.0.0.1 (localhost)';
                 $downloads[] = [

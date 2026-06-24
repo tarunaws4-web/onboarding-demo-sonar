@@ -40,6 +40,7 @@ $canViewMerchantInfo = has_perm('act_view_merchant_info');
    - act_admin_unlink_channel is reserved for the future when we want to
      grant unlink without full admin. */
 require_once __DIR__ . '/lib/channel_helper.php';
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN cp_submerchant_allowed TINYINT(1) NOT NULL DEFAULT 0");
 chc_ensure_schema($mysqli);
 $canMakeChannel     = has_perm('act_make_channel');
 $isAdminViewer      = is_admin_session();
@@ -70,6 +71,7 @@ SELECT
     s.last_activity,
     /* Channel state lives on merchant_info now (survives ba deletion) */
     m.is_channel,
+    m.cp_submerchant_allowed,
     m.channel_code,
     m.channel_display_name,
     m.channel_status,
@@ -1684,6 +1686,18 @@ tr.is-blocked .mi-avatar {
                                         data-biz="<?= htmlspecialchars($chDisplayPlain ?: $name, ENT_QUOTES) ?>">
                                     <i class='bx bx-broadcast'></i>
                                 </button>
+                                <?php if (function_exists('is_admin_session') && is_admin_session()):
+                                    $cpAllowed = (int)($row['cp_submerchant_allowed'] ?? 0) === 1;
+                                ?>
+                                <button type="button"
+                                        class="mi-info-btn js-cp-allow"
+                                        style="<?= $cpAllowed ? 'background:#dcfce7;color:#166534;border:1px solid #86efac' : 'background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0' ?>"
+                                        title="<?= $cpAllowed ? 'Sub-merchant panel ALLOWED — click to revoke' : 'Allow this channel partner to use the sub-merchant panel' ?>"
+                                        data-mid="<?= htmlspecialchars((string)($row['merchant_id'] ?? ''), ENT_QUOTES) ?>"
+                                        data-allowed="<?= $cpAllowed ? '1' : '0' ?>">
+                                    <i class='bx <?= $cpAllowed ? 'bx-group' : 'bx-lock-alt' ?>'></i>
+                                </button>
+                                <?php endif; ?>
                             <?php elseif ($canMC): ?>
                                 <button type="button"
                                         class="mi-info-btn js-ch-make"
@@ -3301,3 +3315,28 @@ const j = JSON.parse(text);
 
 <?php include 'template/footer-copyright.php'; ?>
 </div>
+<script>
+/* Admin: allow/revoke a channel partner's sub-merchant panel access */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.js-cp-allow'); if (!b) return;
+  e.preventDefault();
+  var cur = b.getAttribute('data-allowed') === '1';
+  var next = cur ? 0 : 1;
+  if (!confirm(next ? 'Allow this channel partner to use the sub-merchant panel?' : 'Revoke sub-merchant panel access for this channel partner?')) return;
+  b.disabled = true;
+  var fd = new FormData(); fd.append('merchant_id', b.dataset.mid); fd.append('allow', next);
+  fetch('ajax_admin/toggle_cp_allowed.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      b.disabled = false;
+      if (d.status === 'success') {
+        var on = d.allow === 1;
+        b.setAttribute('data-allowed', on ? '1' : '0');
+        b.style.cssText = on ? 'background:#dcfce7;color:#166534;border:1px solid #86efac' : 'background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0';
+        b.title = on ? 'Sub-merchant panel ALLOWED — click to revoke' : 'Allow this channel partner to use the sub-merchant panel';
+        var ic = b.querySelector('i'); if (ic) ic.className = 'bx ' + (on ? 'bx-group' : 'bx-lock-alt');
+      } else { alert(d.message || 'Failed'); }
+    })
+    .catch(function () { b.disabled = false; alert('Network error'); });
+});
+</script>

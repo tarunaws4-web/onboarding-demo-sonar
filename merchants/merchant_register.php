@@ -599,24 +599,24 @@ hr.my-4 {
 
             <!-- ─── Persistent locked-channel banner (visible across ALL steps once locked) ─── -->
             <div id="chPersistBanner" style="display:none;
-                margin: 12px 0 8px;
-                padding: 10px 14px;
-                background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-                border: 1px solid #6ee7b7;
+                margin: 6px 0 6px;
+                padding: 9px 12px;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
                 border-radius: 12px;
                 display: none;
                 align-items: center;
-                gap: 10px;
-                box-shadow: 0 4px 12px -4px rgba(16, 185, 129, 0.2);
+                gap: 11px;
+                box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.12);
             ">
-                <div style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;display:grid;place-items:center;font-size:16px;flex-shrink:0;box-shadow:0 3px 8px -2px rgba(16,185,129,0.5)">
+                <div style="width:30px;height:30px;border-radius:9px;background:#ecfdf5;border:1px solid #a7f3d0;color:#059669;display:grid;place-items:center;font-size:16px;flex-shrink:0">
                     <i class='bx bx-link'></i>
                 </div>
                 <div style="flex:1;min-width:0">
-                    <div style="font-size:10.5px;font-weight:800;color:#047857;letter-spacing:.6px;text-transform:uppercase;line-height:1.1;margin-bottom:2px">Channel Locked</div>
-                    <div style="font-size:12.5px;color:#065f46;font-weight:600;line-height:1.3" id="chPersistText">—</div>
+                    <div style="font-size:10px;font-weight:800;color:#94a3b8;letter-spacing:.6px;text-transform:uppercase;line-height:1.1;margin-bottom:2px">Channel Locked</div>
+                    <div style="font-size:12.5px;color:#0f172a;font-weight:600;line-height:1.3" id="chPersistText">—</div>
                 </div>
-                <i class='bx bx-check-shield' style="font-size:20px;color:#10b981"></i>
+                <i class='bx bx-check-shield' style="font-size:19px;color:#059669"></i>
             </div>
 
 
@@ -631,62 +631,66 @@ hr.my-4 {
 
                 <!-- ─── Channel Partner / Sub-merchant section (optional, top of form) ─── -->
                 <style>
-                    /* ── premium glass-morphism panel with soft glow + mesh ── */
-                    .ch-section {
-                        position: relative;
-                        margin: 16px 0 20px;
-                        padding: 18px 18px 16px;
-                        border-radius: 16px;
-                        background:
-                            radial-gradient(circle at 0% 0%,   rgba(59,130,246,0.10) 0%, transparent 55%),
-                            radial-gradient(circle at 100% 100%, rgba(168,85,247,0.10) 0%, transparent 55%),
-                            linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-                        border: 1px solid rgba(226, 232, 240, 0.9);
-                        box-shadow:
-                            0 1px 2px rgba(15, 23, 42, 0.04),
-                            0 8px 28px -10px rgba(59, 130, 246, 0.10);
-                        backdrop-filter: blur(6px);
-                        -webkit-backdrop-filter: blur(6px);
-                        overflow: hidden;
+                    /* compact "Channel partner" chip-button */
+                    .ch-section { margin: 6px 0 16px; }
+                    .ch-chip {
+                        display: inline-flex; align-items: center; gap: 7px;
+                        padding: 7px 14px; border-radius: 10px;
+                        background: #f5f3ff; border: 1.5px solid #ddd6fe; color: #6d28d9;
+                        font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none;
+                        transition: all .15s ease; margin: 0;
                     }
-                    .ch-section::before {
-                        content: '';
-                        position: absolute;
-                        top: -60px; right: -60px;
-                        width: 180px; height: 180px;
-                        background: radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%);
-                        border-radius: 50%;
-                        pointer-events: none;
-                    }
-                    .ch-section > * { position: relative; z-index: 1; }
-
-                    .ch-toggle {
-                        display: flex; align-items: center; gap: 12px;
-                        cursor: pointer;
-                        font-size: 13.5px;
-                        color: #1e293b;
-                        font-weight: 600;
-                        user-select: none;
-                    }
-                    .ch-toggle input { width: 18px; height: 18px; cursor: pointer; accent-color: #3b82f6; flex-shrink: 0; }
-                    .ch-toggle .ch-toggle-ic {
-                        width: 30px; height: 30px;
+                    .ch-chip:hover { background: #ede9fe; border-color: #c4b5fd; }
+                    .ch-chip i { font-size: 15px; }
+                    .ch-chip.is-on { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+                    /* header icon inside modal */
+                    .ch-toggle-ic {
+                        width: 26px; height: 26px;
                         display: grid; place-items: center;
                         border-radius: 9px;
-                        background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%);
-                        color: #3b82f6;
+                        background: #eef2ff;
+                        color: #4f46e5;
                         font-size: 16px;
                         flex-shrink: 0;
                     }
 
-                    .ch-body { margin-top: 16px; animation: chFadeIn .35s ease; }
+                    .ch-body { margin-top: 10px; animation: chFadeIn .35s ease; }
+                    .ch-modal-ov {
+                        position: fixed; inset: 0; z-index: 99999;
+                        background: rgba(15, 23, 42, .68); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+                        display: flex; align-items: center; justify-content: center; padding: 16px;
+                        animation: chFadeIn .2s ease;
+                    }
+                    .ch-modal {
+                        width: 100%; max-width: 440px;
+                        background: #fff; border-radius: 20px; padding: 22px;
+                        border: 1px solid rgba(226,232,240,.8);
+                        box-shadow: 0 30px 80px -20px rgba(15,23,42,.45);
+                        animation: chPop .28s cubic-bezier(.2,.9,.3,1);
+                    }
+                    @keyframes chPop { from { opacity:0; transform: translateY(10px) scale(.97); } to { opacity:1; transform:none; } }
+                    .ch-modal-head {
+                        display: flex; align-items: center; justify-content: space-between;
+                        margin-bottom: 16px; font-size: 16px; font-weight: 800; color: #0f172a;
+                        letter-spacing: -.2px;
+                    }
+                    .ch-modal-head > span { display: flex; align-items: center; gap: 10px; }
+                    .ch-modal-head .ch-toggle-ic {
+                        background: #eef2ff; color: #4f46e5;
+                    }
+                    .ch-modal-x {
+                        border: none; background: #f1f5f9; color: #64748b;
+                        width: 32px; height: 32px; border-radius: 9px; font-size: 21px; line-height: 1; cursor: pointer;
+                        transition: all .15s ease;
+                    }
+                    .ch-modal-x:hover { background: #e2e8f0; color: #0f172a; }
                     @keyframes chFadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
                     .ch-label {
-                        font-size: 11.5px;
+                        font-size: 11px;
                         color: #64748b;
                         font-weight: 600;
-                        margin-bottom: 8px;
+                        margin-bottom: 5px;
                         text-transform: uppercase;
                         letter-spacing: 0.7px;
                     }
@@ -698,7 +702,7 @@ hr.my-4 {
                         font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
                         font-size: 13px;
                         font-weight: 600;
-                        padding: 12px 14px;
+                        padding: 9px 12px;
                         background: #ffffff;
                         border: 1.5px solid #e2e8f0;
                         border-radius: 10px;
@@ -733,19 +737,17 @@ hr.my-4 {
                     .ch-verify-btn:disabled { opacity: .55; cursor: wait; transform: none; }
 
                     .ch-result {
-                        margin-top: 14px;
-                        padding: 14px 16px;
-                        border-radius: 12px;
+                        margin-top: 9px;
+                        padding: 9px 12px;
+                        border-radius: 10px;
                         background: #fff;
                         border: 1.5px solid #e2e8f0;
                         animation: chFadeIn .35s ease;
                     }
                     .ch-result.ok {
-                        border-color: rgba(134, 239, 172, 0.85);
-                        background:
-                            radial-gradient(circle at 100% 0%, rgba(34, 197, 94, 0.06) 0%, transparent 60%),
-                            linear-gradient(180deg, #f0fdf4 0%, #ecfdf5 100%);
-                        box-shadow: 0 4px 16px -6px rgba(34, 197, 94, 0.25);
+                        border-color: #e2e8f0;
+                        background: #fff;
+                        box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.15);
                     }
                     .ch-result.fail {
                         border-color: #fca5a5;
@@ -754,9 +756,9 @@ hr.my-4 {
                     }
                     .ch-name {
                         font-weight: 800;
-                        font-size: 15px;
+                        font-size: 13.5px;
                         color: #0e1726;
-                        margin: 0 0 4px;
+                        margin: 0 0 2px;
                         letter-spacing: -0.2px;
                     }
                     .ch-meta {
@@ -766,39 +768,46 @@ hr.my-4 {
                     }
                     .ch-meta b { color: #334155; font-weight: 700; }
                     .ch-confirm {
-                        display: flex; align-items: flex-start; gap: 10px;
-                        margin-top: 14px;
-                        padding: 10px 12px;
-                        background: rgba(255, 255, 255, 0.65);
-                        border-radius: 9px;
+                        display: flex; align-items: flex-start; gap: 9px;
+                        margin-top: 12px;
+                        padding: 11px 12px;
+                        background: #f8fafc;
+                        border: 1px solid #eef2f7;
+                        border-radius: 11px;
                         font-size: 12.5px;
                         color: #334155;
                         cursor: pointer;
                         line-height: 1.5;
                     }
-                    .ch-confirm input { margin-top: 3px; accent-color: #22c55e; flex-shrink: 0; }
+                    .ch-confirm input { margin-top: 3px; accent-color: #4f46e5; flex-shrink: 0; width:16px; height:16px; }
                     .ch-locked-pill {
-                        display: inline-flex; align-items: center; gap: 4px;
-                        padding: 3px 10px;
+                        display: inline-flex; align-items: center; gap: 5px;
+                        padding: 4px 11px;
                         border-radius: 99px;
-                        background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-                        color: #fff;
+                        background: #ecfdf5;
+                        border: 1px solid #a7f3d0;
+                        color: #047857;
                         font-size: 10.5px;
                         font-weight: 800;
-                        letter-spacing: .5px;
+                        letter-spacing: .4px;
                         text-transform: uppercase;
-                        box-shadow: 0 2px 8px -2px rgba(34, 197, 94, 0.5);
                     }
                 </style>
 
                 <div class="ch-section">
-                    <label class="ch-toggle">
-                        <input type="checkbox" id="isSubMerchant" onchange="toggleChannelBody()">
-                        <span class="ch-toggle-ic"><i class='bx bx-link-alt'></i></span>
-                        <span>I'm onboarding under a <b style="color:#1d4ed8">channel partner</b></span>
-                    </label>
+                    <input type="checkbox" id="isSubMerchant" onchange="toggleChannelBody()" style="display:none">
+                    <button type="button" class="ch-chip" id="chChip" onclick="openChannelModal()">
+                        <i class='bx bx-link-alt'></i> Channel partner
+                    </button>
+                </div>
 
-                    <div class="ch-body d-none" id="chBody">
+                <!-- ─── Channel Partner POPUP (opens on checkbox) ─── -->
+                <div id="chModal" class="ch-modal-ov" style="display:none" onclick="if(event.target===this)closeChannelModal()">
+                    <div class="ch-modal">
+                        <div class="ch-modal-head">
+                            <span><span class="ch-toggle-ic"><i class='bx bx-link-alt'></i></span> Channel Partner</span>
+                            <button type="button" class="ch-modal-x" onclick="closeChannelModal()" aria-label="Close">&times;</button>
+                        </div>
                         <div class="ch-label">Channel Code (from your channel partner)</div>
                         <div class="ch-input-row">
                             <input type="text" class="form-control" id="channelCodeInput"
@@ -808,7 +817,6 @@ hr.my-4 {
                             <button type="button" class="ch-verify-btn" id="chVerifyBtn"
                                     onclick="verifyChannelCode()">Verify</button>
                         </div>
-
                         <div id="chResult"></div>
                     </div>
                 </div>
@@ -1024,13 +1032,35 @@ hr.my-4 {
    we explicitly UN-lock — they have to re-verify to lock again. */
 function toggleChannelBody() {
     var on = document.getElementById('isSubMerchant').checked;
-    var body = document.getElementById('chBody');
-    body.classList.toggle('d-none', !on);
-    if (!on) {
+    if (on) {
+        openChannelModal();
+    } else {
+        /* un-toggled → un-lock + clear */
         document.getElementById('confirmedChannelCode').value = '';
         document.getElementById('chResult').innerHTML = '';
-        var ci = document.getElementById('channelCodeInput');
-        if (ci) ci.value = '';
+        var ci = document.getElementById('channelCodeInput'); if (ci) ci.value = '';
+        var bn = document.getElementById('chPersistBanner'); if (bn) bn.style.display = 'none';
+        closeChannelModal(true);
+    }
+}
+
+function openChannelModal() {
+    var m = document.getElementById('chModal');
+    /* move to <body> so position:fixed centers on the FULL viewport (a parent
+       with transform/backdrop-filter would otherwise trap the overlay). */
+    if (m && m.parentNode !== document.body) document.body.appendChild(m);
+    if (m) m.style.display = 'flex';
+    var ci = document.getElementById('channelCodeInput'); if (ci) setTimeout(function(){ ci.focus(); }, 50);
+}
+
+/* Close the popup. If the channel isn't confirmed/locked yet, also un-tick the
+   checkbox so the form reflects "no channel". keepCheck=true skips that. */
+function closeChannelModal(keepCheck) {
+    var m = document.getElementById('chModal');
+    if (m) m.style.display = 'none';
+    var locked = (document.getElementById('confirmedChannelCode') || {}).value;
+    if (!keepCheck && !locked) {
+        var tg = document.getElementById('isSubMerchant'); if (tg) tg.checked = false;
     }
 }
 
@@ -1078,7 +1108,7 @@ function verifyChannelCode() {
         box.innerHTML =
             '<div class="ch-result ok" id="chOkCard">' +
                 '<div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:6px">' +
-                    '<div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;display:grid;place-items:center;font-size:18px;flex-shrink:0;box-shadow:0 4px 12px -2px rgba(34,197,94,0.4)">' +
+                    '<div style="width:36px;height:36px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#059669;display:grid;place-items:center;font-size:19px;flex-shrink:0">' +
                         '<i class="bx bx-check-shield"></i>' +
                     '</div>' +
                     '<div style="flex:1;min-width:0">' +
@@ -1098,6 +1128,8 @@ function verifyChannelCode() {
                     '<span class="ch-locked-pill"><i class="bx bx-lock-alt" style="font-size:11px"></i> LOCKED · ' + escapeHtml(d.channel_code) + '</span>' +
                 '</div>' +
             '</div>';
+
+        chToast('Channel verified — <b>' + escapeHtml(d.business_name) + '</b>. Tick confirm to lock.');
 
         /* Stash provisional data on hidden input only after checkbox confirm */
         window.__pendingChannel = { code: d.channel_code, name: d.business_name };
@@ -1138,17 +1170,22 @@ function confirmChannelLock() {
     var bannerTxt = document.getElementById('chPersistText');
     var pend  = window.__pendingChannel;
 
+    var section = (input && input.closest) ? input.closest('.ch-section') : document.querySelector('.ch-section');
     if (cb && cb.checked && pend && pend.code) {
         hidden.value = pend.code;
-        if (input)  input.readOnly = true;
-        if (btn)    btn.disabled = true;
-        if (badge)  badge.classList.remove('d-none');
         if (banner) banner.style.display = 'flex';
         if (bannerTxt) {
             bannerTxt.innerHTML = 'Onboarding under <b>' + escapeHtml(pend.name || '—') +
                                   '</b> &middot; <code style="font-family:\'JetBrains Mono\',ui-monospace,monospace;font-size:11px;background:#10b981;color:#fff;padding:1px 7px;border-radius:5px">' +
-                                  escapeHtml(pend.code) + '</code>';
+                                  escapeHtml(pend.code) + '</code>' +
+                                  (window.__autoChannel ? '' : ' &middot; <a href="javascript:void(0)" onclick="chReopenChannel()" style="color:#047857;font-weight:700;text-decoration:underline">Change</a>');
         }
+        /* locked → close the popup; the top banner + toast now carry the info. */
+        var tg = document.getElementById('isSubMerchant'); if (tg) tg.checked = true;
+        var chip = document.getElementById('chChip');
+        if (chip) { chip.classList.add('is-on'); chip.innerHTML = '<i class="bx bx-check"></i> Channel linked'; }
+        closeChannelModal(true);
+        chToast('Channel partner confirmed — <b>' + escapeHtml(pend.name || '') + '</b>');
         console.log('[CHANNEL CONFIRMED]', pend);
     } else {
         hidden.value = '';
@@ -1157,6 +1194,35 @@ function confirmChannelLock() {
         if (badge)  badge.classList.add('d-none');
         if (banner) banner.style.display = 'none';
     }
+}
+
+/* re-open the channel box (user clicked "Change" in the locked banner) */
+function chReopenChannel() {
+    var hidden = document.getElementById('confirmedChannelCode');
+    var input  = document.getElementById('channelCodeInput');
+    var btn    = document.getElementById('chVerifyBtn');
+    var banner = document.getElementById('chPersistBanner');
+    var cb     = document.getElementById('chConfirmBox');
+    if (hidden) hidden.value = '';
+    if (input)  input.readOnly = false;
+    if (btn)    btn.disabled = false;
+    if (cb)     cb.checked = false;
+    if (banner) banner.style.display = 'none';
+    var tg = document.getElementById('isSubMerchant'); if (tg) tg.checked = true;
+    var chip = document.getElementById('chChip');
+    if (chip) { chip.classList.remove('is-on'); chip.innerHTML = '<i class="bx bx-link-alt"></i> Channel partner'; }
+    openChannelModal();
+}
+
+/* lightweight slide-in toast (top-right) */
+function chToast(msg, ok) {
+    var t = document.createElement('div');
+    t.style.cssText = 'position:fixed;top:18px;right:18px;z-index:999999;background:#fff;color:#0f172a;padding:13px 16px 13px 14px;border-radius:13px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:11px;max-width:340px;line-height:1.4;transform:translateX(130%);transition:transform .35s cubic-bezier(.2,.9,.3,1);box-shadow:0 16px 40px -12px rgba(15,23,42,.3);border:1px solid #e2e8f0;border-left:4px solid '
+        + (ok === false ? '#ef4444' : '#059669') + ';';
+    t.innerHTML = '<i class="bx ' + (ok === false ? 'bx-error-circle' : 'bx-check-shield') + '" style="font-size:20px;flex-shrink:0;color:' + (ok === false ? '#ef4444' : '#059669') + '"></i><span>' + msg + '</span>';
+    document.body.appendChild(t);
+    requestAnimationFrame(function () { t.style.transform = 'translateX(0)'; });
+    setTimeout(function () { t.style.transform = 'translateX(130%)'; setTimeout(function () { t.remove(); }, 420); }, 3400);
 }
 
 /* tiny HTML escaper — never trust API strings for innerHTML */
