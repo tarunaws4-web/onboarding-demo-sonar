@@ -70,16 +70,26 @@ if (in_array($__st, ['ringing', 'live'], true)) {
 $checklist = null;
 if (!empty($sess['checklist'])) { $checklist = json_decode(vkyc_decrypt($sess['checklist']), true); }
 
-/* captures → media-proxy urls (+ which ones are still local-only / pending S3) */
-$caps = []; $capsPending = 0;
-if ($c = $mysqli->prepare("SELECT id, created_at, s3_key, local_path FROM vkyc_captures WHERE room_id = ? ORDER BY id ASC")) {
-    $c->bind_param('s', $room); $c->execute(); $r = $c->get_result();
+/* captures → media-proxy urls (+ which ones are still local-only / pending S3).
+   Fetch by APPLICATION (not room) so captures from a previous KYC survive a re-KYC.
+   Captures are named <appId>_captures_<seq>; a re-KYC reuses the same seq slots
+   (overwriting those files), so we keep only the LATEST row per sequence slot —
+   the re-shot ones are updated, the extra older ones stay visible. */
+$caps = []; $capsPending = 0; $__capSeen = [];
+if ($c = $mysqli->prepare("SELECT id, created_at, s3_key, local_path, path FROM vkyc_captures WHERE application_id = ? ORDER BY id DESC")) {
+    $c->bind_param('s', $appId); $c->execute(); $r = $c->get_result();
     while ($row = $r->fetch_assoc()) {
+        $ref = (string)($row['s3_key'] ?: ($row['local_path'] ?: $row['path']));
+        $seq = preg_match('/_captures_(\d+)/', $ref, $mm) ? (int)$mm[1] : (int)$row['id'];
+        if (isset($__capSeen[$seq])) continue;   // keep only the newest row for this slot
+        $__capSeen[$seq] = true;
         $pend = (empty($row['s3_key']) && !empty($row['local_path']));
-        if ($pend) $capsPending++;
-        $caps[] = ['url' => 'media.php?type=capture&id=' . (int)$row['id'], 'at' => $row['created_at'], 'pending' => $pend];
+        $caps[$seq] = ['url' => 'media.php?type=capture&id=' . (int)$row['id'], 'at' => $row['created_at'], 'pending' => $pend, '_p' => $pend];
     }
     $c->close();
+    ksort($caps);                       // show in capture order (1,2,3,…)
+    foreach ($caps as $cc) { if (!empty($cc['_p'])) $capsPending++; }
+    $caps = array_values(array_map(function ($x) { unset($x['_p']); return $x; }, $caps));
 }
 
 $hasRec      = !empty($sess['rec_enc_meta']) || !empty($sess['recording_path']) || !empty($sess['rec_local']);
@@ -94,6 +104,29 @@ if ($cc = $mysqli->prepare("SELECT COUNT(*) AS n FROM vkyc_signals WHERE room_id
     $cc->bind_param('s', $room); $cc->execute();
     $crow = $cc->get_result()->fetch_assoc(); $cc->close();
     $chatCount = (int)($crow['n'] ?? 0);
+}
+
+/* VKYC history — every session/attempt for this application (how many times,
+   when, by whom, outcome) for the "VKYC Logs" section in the report panel. */
+$history = [];
+if ($hq = $mysqli->prepare("SELECT status, decision, decided_by, decided_at, started_by, created_at, accepted_at, ended_at, locked_email, locked_at, duration_sec FROM vkyc_sessions WHERE application_id = ? ORDER BY id DESC")) {
+    $hq->bind_param('s', $appId); $hq->execute(); $hr = $hq->get_result();
+    while ($h = $hr->fetch_assoc()) {
+        $kyc = '';
+        $dec = strtolower((string)($h['decision'] ?? ''));
+        if ($dec === 'approve') $kyc = 'Verified'; elseif ($dec === 'reject') $kyc = 'Rejected';
+        $history[] = [
+            'status'       => (string)($h['status'] ?? ''),
+            'kyc'          => $kyc,
+            'by'           => (string)($h['decided_by'] ?: ($h['locked_email'] ?: ($h['started_by'] ?? ''))),
+            'started_by'   => (string)($h['started_by'] ?? ''),
+            'started_at'   => (string)($h['created_at'] ?? ''),
+            'decided_at'   => (string)($h['decided_at'] ?: ($h['locked_at'] ?? '')),
+            'ended_at'     => (string)($h['ended_at'] ?? ''),
+            'duration_sec' => $h['duration_sec'],
+        ];
+    }
+    $hq->close();
 }
 
 echo json_encode([
@@ -117,6 +150,8 @@ echo json_encode([
     'checklist'   => $checklist,
     'captures'    => $caps,
     'chat_count'  => $chatCount,
+    'history'     => $history,
+    'history_count' => count($history),
     'lock'        => $lock,
     'can_edit'    => vkyc_actor_can_edit($lock, $meEmail),
     'can_unlock'  => ($lock['locked'] && ($isAdmin || strtolower($lock['email']) === $meEmail)),

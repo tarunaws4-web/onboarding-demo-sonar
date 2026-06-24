@@ -175,13 +175,18 @@ if ($r) {
     mysqli_free_result($r);
 }
 
+/* free-text admin note (what this user does) — plaintext, additive column */
+$userDesc = trim((string)($_POST['user_desc'] ?? ''));
+if (strlen($userDesc) > 1000) $userDesc = substr($userDesc, 0, 1000);
+try { @mysqli_query($mysqli, "ALTER TABLE users ADD COLUMN user_desc TEXT NULL"); } catch (\Throwable $e) {}
+
 $stmt = $mysqli->prepare("
-INSERT INTO users (username, email, password, role, created_by, permissions, must_change_password)
-VALUES (?, ?, ?, ?, ?, ?, 1)
+INSERT INTO users (username, email, password, role, created_by, permissions, user_desc, must_change_password)
+VALUES (?, ?, ?, ?, ?, ?, ?, 1)
 ");
 
 /* permissions is bound as string; mysqli accepts PHP null and stores SQL NULL. */
-$stmt->bind_param("ssssss", $encUsername, $encEmail, $hashedPass, $role, $encCreatedBy, $permsJson);
+$stmt->bind_param("sssssss", $encUsername, $encEmail, $hashedPass, $role, $encCreatedBy, $permsJson, $userDesc);
 
 // if (empty($createdBy)) {
 //     echo json_encode([

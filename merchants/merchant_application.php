@@ -5272,6 +5272,472 @@ MOBILE RESPONSIVE
         //     document.body.removeChild(link);
         // }
 
+        /* staff (admin-panel user) vs merchant — only staff get the audit page */
+        window.IS_STAFF = <?php echo (!empty($_SESSION['user']) && is_array($_SESSION['user'])) ? 'true' : 'false'; ?>;
+
+        /* Build the "Activity & Audit Log" section that gets stamped into the PDF
+           (who downloaded / when / how many times + the full edit-audit trail). */
+        function buildAuditSection(d) {
+            const esc = s => String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const sec = document.createElement('div');
+            sec.setAttribute('data-audit-section', '1');
+            sec.style.cssText = 'page-break-before:always;margin-top:18px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;';
+
+            const dls = (d.download_history && d.download_history.length)
+                ? d.download_history.map((r, i) =>
+                    `<tr>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;">${i + 1}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;">${esc(r.by)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;">${esc(r.when)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;">${esc(r.ip)}</td>
+                     </tr>`).join('')
+                : `<tr><td colspan="4" style="border:1px solid #e5e7eb;padding:8px;text-align:center;color:#6b7280;">No previous downloads recorded.</td></tr>`;
+
+            const aus = (d.audit && d.audit.length)
+                ? d.audit.map((r, i) =>
+                    `<tr>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;">${i + 1}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;white-space:nowrap;">${esc(r.when)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;">${esc(r.by)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;">${esc(r.action)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;word-break:break-word;">${esc(r.change)}</td>
+                     </tr>`).join('')
+                : `<tr><td colspan="5" style="border:1px solid #e5e7eb;padding:8px;text-align:center;color:#6b7280;">No activity recorded.</td></tr>`;
+
+            /* ── Verification & status summary (live current values) ── */
+            const ss = d.status_summary || {};
+            let statusHtml = '';
+            if (ss.has) {
+                const badge = (val) => {
+                    const v = String(val == null ? '' : val).trim();
+                    if (v === '') return '<span style="color:#94a3b8;">—</span>';
+                    const low = v.toLowerCase();
+                    let bg = '#fef3c7', fg = '#92400e';
+                    if (/verified|approved|passed|completed|^ok$|filed|^yes$/.test(low)) { bg = '#dcfce7'; fg = '#166534'; }
+                    else if (/reject|cancel|issue|fail|^no$/.test(low)) { bg = '#fee2e2'; fg = '#991b1b'; }
+                    return `<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${bg};color:${fg};">${esc(v)}</span>`;
+                };
+                const lockBadge = (val) => {
+                    const low = String(val == null ? '' : val).toLowerCase();
+                    if (low === 'yes') return `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:700;background:#e0e7ff;color:#3730a3;">Locked</span>`;
+                    if (low === 'no')  return `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:700;background:#f1f5f9;color:#475569;">Unlocked</span>`;
+                    return '<span style="color:#94a3b8;">—</span>';
+                };
+                const cell = (label, val, comment) =>
+                    `<td style="width:25%;padding:6px 8px;vertical-align:top;border:1px solid #f1f5f9;">
+                       <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;font-weight:700;margin-bottom:3px;">${esc(label)}</div>
+                       <div>${badge(val)}</div>
+                       ${comment && String(comment).trim() !== '' ? `<div style="font-size:10.5px;color:#64748b;margin-top:4px;">${esc(comment)}</div>` : ''}
+                     </td>`;
+
+                statusHtml +=
+                    `<h4 style="font-size:13px;margin:10px 0 6px;color:#374151;">Verification &amp; Status Summary</h4>
+                     <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px;"><tr>
+                       ${cell('Application Status', ss.app_status, ss.app_comment)}
+                       ${cell('KYC Verification', ss.kyc_status, ss.kyc_comment)}
+                       ${cell('Documents Verification', ss.doc_status, ss.doc_comment)}
+                       ${cell('Bank Verification', ss.bank_status, ss.bank_comment)}
+                     </tr></table>
+                     <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:10px;"><tr>
+                       <td style="width:25%;padding:6px 8px;border:1px solid #f1f5f9;vertical-align:top;">
+                         <div style="font-size:9.5px;text-transform:uppercase;color:#94a3b8;font-weight:700;margin-bottom:3px;">Signatory 1 KYC</div>
+                         <div>${badge(ss.kyc1_status)} &nbsp; ${lockBadge(ss.kyc1_locked)}</div></td>
+                       <td style="width:25%;padding:6px 8px;border:1px solid #f1f5f9;vertical-align:top;">
+                         <div style="font-size:9.5px;text-transform:uppercase;color:#94a3b8;font-weight:700;margin-bottom:3px;">Signatory 2 KYC</div>
+                         <div>${badge(ss.kyc2_status)} &nbsp; ${lockBadge(ss.kyc2_locked)}</div></td>
+                       <td style="width:25%;padding:6px 8px;border:1px solid #f1f5f9;vertical-align:top;">
+                         <div style="font-size:9.5px;text-transform:uppercase;color:#94a3b8;font-weight:700;margin-bottom:3px;">Merchant Flag</div>
+                         <div>${ss.flag && String(ss.flag).trim() !== '' ? badge(ss.flag) : '<span style="color:#94a3b8;">—</span>'}</div></td>
+                       <td style="width:25%;padding:6px 8px;border:1px solid #f1f5f9;vertical-align:top;">
+                         <div style="font-size:9.5px;text-transform:uppercase;color:#94a3b8;font-weight:700;margin-bottom:3px;">Checker Status</div>
+                         <div>${ss.checker_status && String(ss.checker_status).trim() !== '' ? badge(ss.checker_status) : '<span style="color:#94a3b8;">Not checked</span>'}</div></td>
+                     </tr></table>`;
+
+                /* maker decision — who verified/rejected + when, the decision comment, delay reason */
+                const has = v => v && String(v).trim() !== '';
+                if (has(ss.approved_by) || has(ss.approved_at) || has(ss.app_comment) || has(ss.delay_reason)) {
+                    statusHtml +=
+                        `<div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;background:#f8fafc;margin-bottom:10px;">
+                           <div style="font-size:11px;color:#475569;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;">Maker Decision</div>
+                           ${(has(ss.approved_by) || has(ss.approved_at)) ? `<div style="font-size:11px;color:#475569;">${has(ss.approved_by) ? `<b>Decided by:</b> ${esc(ss.approved_by)}` : ''}${has(ss.approved_at) ? ` &nbsp; <b>On:</b> ${esc(ss.approved_at)}` : ''}</div>` : ''}
+                           ${has(ss.app_comment) ? `<div style="font-size:12px;color:#0f172a;margin-top:5px;"><b>Decision comment:</b> ${esc(ss.app_comment)}</div>` : ''}
+                           ${has(ss.delay_reason) ? `<div style="font-size:12px;color:#0f172a;margin-top:5px;"><b>Delay reason:</b> ${esc(ss.delay_reason)}</div>` : ''}
+                         </div>`;
+                }
+
+                /* PG Push — who pushed the merchant to the payment gateway + result */
+                if (has(ss.pushed_by) || has(ss.pushed_at) || has(ss.pg_status) || has(ss.pg_merchant_id) || has(ss.pg_on)) {
+                    statusHtml +=
+                        `<div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;background:#f8fafc;margin-bottom:10px;">
+                           <div style="font-size:11px;color:#475569;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;">Push to Payment Gateway</div>
+                           <div style="font-size:11.5px;color:#334155;line-height:1.7;">
+                             ${has(ss.pushed_by) ? `<b>Pushed by:</b> ${esc(ss.pushed_by)}` : ''}
+                             ${has(ss.pushed_at) ? ` &nbsp; <b>On:</b> ${esc(ss.pushed_at)}` : ''}
+                             ${has(ss.pg_status) ? `<br><b>PG status:</b> ${esc(ss.pg_status)}` : (has(ss.pg_on) ? `<br><b>On PG:</b> ${esc(ss.pg_on)}` : '')}
+                             ${has(ss.pg_merchant_id) ? ` &nbsp; <b>PG merchant ID:</b> ${esc(ss.pg_merchant_id)}` : ''}
+                           </div>
+                         </div>`;
+                }
+
+                /* PEP screening — politically-exposed-person check for both signatories */
+                const pepBlock = (p, title) => {
+                    if (!p || !(has(p.flag) || has(p.risk) || has(p.alerts) || has(p.score) || has(p.at))) return '';
+                    const fl = String(p.flag || '').toLowerCase();
+                    const fb = fl === 'flagged'
+                        ? `<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:800;background:#fee2e2;color:#991b1b;">Flagged</span>`
+                        : (has(p.flag) ? `<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:800;background:#dcfce7;color:#166534;">${esc(p.flag)}</span>` : '<span style="color:#94a3b8;">—</span>');
+                    return `<tr>
+                       <td style="padding:7px 8px;border:1px solid #f1f5f9;font-size:11.5px;font-weight:600;color:#0f172a;">${title}</td>
+                       <td style="padding:7px 8px;border:1px solid #f1f5f9;">${fb}</td>
+                       <td style="padding:7px 8px;border:1px solid #f1f5f9;font-size:11.5px;">${has(p.risk) ? esc(p.risk) : '—'}</td>
+                       <td style="padding:7px 8px;border:1px solid #f1f5f9;font-size:11.5px;">${has(p.alerts) ? esc(p.alerts) : '—'}</td>
+                       <td style="padding:7px 8px;border:1px solid #f1f5f9;font-size:11.5px;">${has(p.score) ? esc(p.score) : '—'}</td>
+                       <td style="padding:7px 8px;border:1px solid #f1f5f9;font-size:11px;color:#64748b;">${has(p.at) ? esc(p.at) : '—'}</td>
+                     </tr>`;
+                };
+                const pepRows = pepBlock(ss.pep1, 'Signatory 1') + pepBlock(ss.pep2, 'Signatory 2');
+                if (pepRows) {
+                    statusHtml +=
+                        `<h4 style="font-size:13px;margin:14px 0 6px;color:#374151;">PEP Screening (Politically Exposed Person)</h4>
+                         <table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;"><thead><tr style="background:#eef2ff;">
+                           <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:18%;">Signatory</th>
+                           <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:16%;">Flag</th>
+                           <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:14%;">Risk</th>
+                           <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:14%;">Alerts</th>
+                           <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:12%;">Score</th>
+                           <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:26%;">Checked at</th>
+                         </tr></thead><tbody>${pepRows}</tbody></table>`;
+                }
+
+                /* Checker Review — same checklist the checker sees in the modal,
+                   plus the flag decision, the checker comment, and who/when. */
+                const ck = ss.checklist || {};
+                const ckKeys = Object.keys(ck);
+                const showChecker = ckKeys.length || has(ss.checker_status) || has(ss.checker_comment) || has(ss.checker_by);
+                if (showChecker) {
+                    const CK_ROWS = [
+                        ['documents', 'Documents complete &amp; valid'],
+                        ['email', 'Email verified'],
+                        ['phone', 'Phone verified'],
+                        ['pan', 'PAN / Business PAN'],
+                        ['gst', 'GSTIN / GST status'],
+                        ['bank', 'Bank account details'],
+                        ['kyc', 'KYC (signatory)'],
+                        ['name', 'Name match (PAN ↔ business)'],
+                    ];
+                    const ckBadge = (v) => {
+                        v = String(v || '').toLowerCase();
+                        if (v === 'ok')    return `<span style="display:inline-block;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;">OK</span>`;
+                        if (v === 'issue') return `<span style="display:inline-block;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:800;background:#fee2e2;color:#991b1b;">Issue</span>`;
+                        if (v === 'na')    return `<span style="display:inline-block;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:800;background:#eef2f7;color:#64748b;">N/A</span>`;
+                        return `<span style="display:inline-block;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:800;background:#eef2f7;color:#94a3b8;">—</span>`;
+                    };
+                    let ckRows = '';
+                    if (ckKeys.length) {
+                        ckRows = CK_ROWS.map(([k, label]) =>
+                            `<tr>
+                               <td style="padding:8px 4px;border-bottom:1px solid #f1f5f9;font-size:12.5px;font-weight:600;color:#0f172a;">${label}</td>
+                               <td style="padding:8px 4px;border-bottom:1px solid #f1f5f9;text-align:right;">${ckBadge(ck[k])}</td>
+                             </tr>`).join('');
+                    }
+                    /* flag decision row */
+                    const fl = String(ss.flag || '').toLowerCase();
+                    let flagRow = '';
+                    if (fl === 'pass')         flagRow = `<span style="display:inline-block;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;">✓ PASS</span>`;
+                    else if (fl === 'flagged') flagRow = `<span style="display:inline-block;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:800;background:#fee2e2;color:#991b1b;">⚠ Flagged</span>`;
+
+                    statusHtml +=
+                        `<h4 style="font-size:13px;margin:14px 0 6px;color:#374151;">Checker Review</h4>
+                         <div style="border:1px solid #e5e7eb;border-radius:10px;padding:6px 14px 12px;background:#fff;margin-bottom:10px;">
+                           <table style="width:100%;border-collapse:collapse;">${ckRows}
+                             ${flagRow ? `<tr><td style="padding:8px 4px;font-size:12.5px;font-weight:600;color:#0f172a;">Flag decision</td><td style="padding:8px 4px;text-align:right;">${flagRow}</td></tr>` : ''}
+                           </table>
+                           ${has(ss.checker_comment) ? `<div style="margin-top:10px;"><div style="font-size:11px;font-weight:800;color:#374151;margin-bottom:4px;">Checker comment</div><div style="border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;padding:9px 11px;font-size:12px;color:#0f172a;line-height:1.5;white-space:pre-wrap;">${esc(ss.checker_comment)}</div></div>` : ''}
+                           ${(has(ss.checker_by) || has(ss.checker_at)) ? `<div style="font-size:11px;color:#64748b;margin-top:8px;">${has(ss.checker_by) ? `<b>Checked by:</b> ${esc(ss.checker_by)}` : ''}${has(ss.checker_at) ? ` &nbsp; <b>On:</b> ${esc(ss.checker_at)}` : ''}</div>` : ''}
+                         </div>`;
+                }
+            }
+
+            /* ── API fetch log — every /api/v1/application hit (request → response) ── */
+            let apiHtml = '';
+            if (d.api_hits && d.api_hits.length) {
+                const rows = d.api_hits.map((h, i) => {
+                    const ok = h.status_code && h.status_code < 400;
+                    const sb = ok ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#991b1b;';
+                    return `<tr>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;vertical-align:top;">${i + 1}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;vertical-align:top;white-space:nowrap;">${esc(h.when)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;vertical-align:top;">${esc(h.ip)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;vertical-align:top;">${esc(h.req_app_id)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:6px 8px;vertical-align:top;"><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;${sb}">${esc(h.status_code)} ${esc(h.result)}</span>${h.message ? `<div style="font-size:10px;color:#64748b;margin-top:3px;">${esc(h.message)}</div>` : ''}</td>
+                     </tr>
+                     <tr><td colspan="5" style="border:1px solid #e5e7eb;padding:0;">
+                       <div style="font-size:9.5px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:5px 8px 2px;">Response returned</div>
+                       <pre style="margin:0;padding:6px 10px 10px;font-family:'Courier New',monospace;font-size:9px;line-height:1.4;color:#0f172a;white-space:pre-wrap;word-break:break-word;max-height:none;">${esc(h.response)}</pre>
+                     </td></tr>`;
+                }).join('');
+                apiHtml =
+                    `<h4 style="font-size:13px;margin:18px 0 6px;color:#374151;">API Fetch Log &mdash; PG pulled this application ${d.api_hits.length} time(s)</h4>
+                     <table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;"><thead><tr style="background:#eef2ff;">
+                       <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:5%;">#</th>
+                       <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:22%;">When</th>
+                       <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:22%;">From (IP)</th>
+                       <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:25%;">Requested ID</th>
+                       <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:26%;">Result</th>
+                     </tr></thead><tbody>${rows}</tbody></table>`;
+            }
+
+            const auCount = (d.audit && d.audit.length) || 0;
+            sec.innerHTML =
+                `<h3 style="font-size:16px;margin:0 0 4px;color:#111827;border-bottom:2px solid #4f46e5;padding-bottom:6px;">Verification &amp; Activity Log</h3>
+                 <p style="font-size:11px;color:#6b7280;margin:4px 0 14px;">Application <b>${esc(d.application_id)}</b> &nbsp;&middot;&nbsp; Generated by <b>${esc(d.generated_by)}</b> on ${esc(d.generated_at)}</p>
+                 ${statusHtml}
+                 <h4 style="font-size:13px;margin:10px 0 6px;color:#374151;">Download history &mdash; downloaded ${Number(d.download_count) || 0} time(s)</h4>
+                 <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                   <thead><tr style="background:#eef2ff;">
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;">#</th>
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;">Downloaded by</th>
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;">When</th>
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;">IP address</th>
+                   </tr></thead><tbody>${dls}</tbody>
+                 </table>
+                 <h4 style="font-size:13px;margin:18px 0 6px;color:#374151;">Activity trail (${auCount} ${auCount === 1 ? 'entry' : 'entries'})</h4>
+                 <table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;">
+                   <thead><tr style="background:#eef2ff;">
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:5%;">#</th>
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:20%;">When</th>
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:24%;">By</th>
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:21%;">Action</th>
+                     <th style="border:1px solid #e5e7eb;padding:6px 8px;text-align:left;width:30%;">Change</th>
+                   </tr></thead><tbody>${aus}</tbody>
+                 </table>
+                 ${apiHtml}`;
+            return sec;
+        }
+
+        /* Build a clean, print-friendly "GST Information" section for the PDF. */
+        function buildGstSection(d) {
+            const esc = s => String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const sec = document.createElement('div');
+            sec.setAttribute('data-gst-section', '1');
+            sec.style.cssText = 'page-break-before:always;margin-top:18px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;';
+            const st = d.stats || {};
+
+            const pillBg = d.status_active ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#991b1b;';
+            let html =
+                `<h3 style="font-size:16px;margin:0 0 4px;color:#111827;border-bottom:2px solid #1d4ed8;padding-bottom:6px;">GST Information</h3>
+                 <div style="background:#1d4ed8;color:#fff;border-radius:10px;padding:14px 16px;margin:10px 0 14px;">
+                   <div style="font-size:18px;font-weight:800;">${esc(d.company)}</div>
+                   ${d.gstin ? `<div style="font-size:12px;font-weight:600;letter-spacing:.5px;margin-top:3px;">${esc(d.gstin)}</div>` : ''}
+                   <div style="margin-top:8px;font-size:11.5px;">
+                     <span style="display:inline-block;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:700;${pillBg}">${esc(d.gst_status)}</span>
+                     ${d.category ? ` &nbsp; <b>Nature:</b> ${esc(d.category)}` : ''}
+                     ${d.reg_date ? ` &nbsp; <b>Registered:</b> ${esc(d.reg_date)}` : ''}
+                     ${d.latest_filed ? ` &nbsp; <b>Last filed:</b> ${esc(d.latest_filed)}` : ''}
+                     ${d.cancel_date ? ` &nbsp; <b>Cancelled:</b> ${esc(d.cancel_date)}` : ''}
+                   </div>
+                 </div>`;
+
+            const card = (n, l, bg, fg) =>
+                `<td style="width:25%;padding:4px;"><div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;background:${bg};">
+                   <div style="font-size:20px;font-weight:800;color:${fg};line-height:1;">${esc(n)}</div>
+                   <div style="font-size:10px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:4px;">${esc(l)}</div></div></td>`;
+            html +=
+                `<table style="width:100%;border-collapse:collapse;margin-bottom:14px;"><tr>
+                   ${card(st.total || 0, 'Total Returns', '#eff4ff', '#1d4ed8')}
+                   ${card(st.filed || 0, 'Filed', '#dcfce7', '#16a34a')}
+                   ${card(st.not_filed || 0, 'Not Filed', '#fee2e2', '#dc2626')}
+                   ${card((st.compliance || 0) + '%', 'Compliance · 3B ' + (st.g3b_compliance || 0) + '%', '#fef3c7', '#d97706')}
+                 </tr></table>`;
+
+            if (d.profile && d.profile.length) {
+                const cells = d.profile.map(p => {
+                    const v = (p[1] == null || String(p[1]).trim() === '') ? '—' : p[1];
+                    return `<td style="width:33%;padding:6px 8px;vertical-align:top;border:1px solid #f1f5f9;">
+                              <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;font-weight:700;">${esc(p[0])}</div>
+                              <div style="font-size:12px;font-weight:600;color:#0f172a;word-break:break-word;">${esc(v)}</div></td>`;
+                });
+                let rows = '';
+                for (let i = 0; i < cells.length; i += 3) rows += '<tr>' + cells.slice(i, i + 3).join('') + '</tr>';
+                html += `<h4 style="font-size:13px;margin:6px 0;color:#374151;">GST Profile</h4>
+                         <table style="width:100%;border-collapse:collapse;table-layout:fixed;">${rows}</table>`;
+            }
+
+            if (d.principal_addr) {
+                html += `<div style="margin:12px 0;"><div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;font-weight:700;">Principal Place of Business</div>
+                         <div style="font-size:12px;color:#334155;">${esc(d.principal_addr)}</div></div>`;
+            }
+
+            if (d.filing_freq && d.filing_freq.length) {
+                const chips = d.filing_freq.map(f =>
+                    `<span style="display:inline-block;padding:4px 11px;border-radius:999px;font-size:11px;font-weight:700;background:#eff4ff;color:#1d4ed8;margin:2px 4px 2px 0;">${esc(f.quarter)} · ${esc(f.label)}</span>`).join('');
+                html += `<div style="margin:12px 0;"><div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;font-weight:700;margin-bottom:5px;">GSTR-1 / 3B Filing Frequency</div>${chips}</div>`;
+            }
+
+            if ((d.ctj && d.ctj !== '') || (d.stj && d.stj !== '')) {
+                html += `<table style="width:100%;border-collapse:collapse;margin:8px 0;"><tr>
+                    <td style="width:50%;padding:4px 8px;vertical-align:top;"><div style="font-size:9.5px;text-transform:uppercase;color:#94a3b8;font-weight:700;">Centre Jurisdiction</div><div style="font-size:11.5px;color:#334155;">${esc(d.ctj || '—')}</div></td>
+                    <td style="width:50%;padding:4px 8px;vertical-align:top;"><div style="font-size:9.5px;text-transform:uppercase;color:#94a3b8;font-weight:700;">State Jurisdiction</div><div style="font-size:11.5px;color:#334155;">${esc(d.stj || '—')}</div></td>
+                  </tr></table>`;
+            }
+
+            if (d.additional && d.additional.length) {
+                const ar = d.additional.map((a, i) =>
+                    `<tr><td style="border:1px solid #e5e7eb;padding:5px 8px;">${i + 1}</td>
+                         <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(a.loc)}</td>
+                         <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(a.dst)}</td>
+                         <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(a.pncd)}</td></tr>`).join('');
+                const addTot = Number(d.additional_total) || d.additional.length;
+                html += `<h4 style="font-size:13px;margin:14px 0 6px;color:#374151;">Additional Places of Business (${addTot}${addTot > d.additional.length ? ' — showing first ' + d.additional.length : ''})</h4>
+                         <table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#eef2ff;">
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;">#</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;">Location</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;">District</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;">Pincode</th>
+                         </tr></thead><tbody>${ar}</tbody></table>`;
+            }
+
+            const years = d.filings ? Object.keys(d.filings) : [];
+            if (years.length) {
+                let body = '';
+                years.forEach(y => {
+                    body += `<tr><td colspan="5" style="background:#eef4ff;color:#1d4ed8;font-weight:800;border:1px solid #e5e7eb;padding:5px 8px;">${esc(y)}</td></tr>`;
+                    d.filings[y].forEach(r => {
+                        const sc = r.is_filed ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#991b1b;';
+                        body += `<tr>
+                           <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(r.period)}</td>
+                           <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(r.type)}</td>
+                           <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(r.filed)}</td>
+                           <td style="border:1px solid #e5e7eb;padding:5px 8px;word-break:break-word;">${esc(r.arn)}</td>
+                           <td style="border:1px solid #e5e7eb;padding:5px 8px;"><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;${sc}">${esc(r.status)}</span></td>
+                         </tr>`;
+                    });
+                });
+                html += `<h4 style="font-size:13px;margin:14px 0 6px;color:#374151;">GST Return Filings</h4>
+                         <table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;"><thead><tr style="background:#eef2ff;">
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:16%;">Period</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:14%;">Type</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:18%;">Filed Date</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:34%;">ARN</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:18%;">Status</th>
+                         </tr></thead><tbody>${body}</tbody></table>`;
+            }
+
+            sec.innerHTML = html;
+            return sec;
+        }
+
+        /* Build the full "Video KYC Report" section (only when a VKYC session
+           exists) — mirrors what the side panel shows: outcome, who/when,
+           duration, face match, location, OCR, checklist and attempt history. */
+        function buildVkycSection(vk) {
+            const esc = s => String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const has = v => v != null && String(v).trim() !== '';
+            const sec = document.createElement('div');
+            sec.setAttribute('data-vkyc-section', '1');
+            sec.style.cssText = 'page-break-before:always;margin-top:18px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;';
+
+            const fmtDt = (s) => { if (!has(s)) return ''; const d = new Date(String(s).replace(' ', 'T')); return isNaN(d) ? String(s) : d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+            const dur = (sec2) => { sec2 = parseInt(sec2 || 0, 10); if (!sec2) return ''; const m = Math.floor(sec2 / 60), s = sec2 % 60; return (m ? m + 'm ' : '') + s + 's'; };
+            const dec = String(vk.decision || '').toLowerCase();
+            const outcome = dec === 'approve' ? 'Verified' : (dec === 'reject' ? 'Rejected' : (vk.status || '—'));
+            const oBg = dec === 'approve' ? 'background:#dcfce7;color:#166534;' : (dec === 'reject' ? 'background:#fee2e2;color:#991b1b;' : 'background:#fef3c7;color:#92400e;');
+
+            const cell = (label, val) =>
+                `<td style="width:33%;padding:6px 8px;vertical-align:top;border:1px solid #f1f5f9;">
+                   <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;font-weight:700;margin-bottom:2px;">${esc(label)}</div>
+                   <div style="font-size:12px;font-weight:600;color:#0f172a;word-break:break-word;">${has(val) ? esc(val) : '—'}</div>
+                 </td>`;
+
+            let html =
+                `<h3 style="font-size:16px;margin:0 0 4px;color:#111827;border-bottom:2px solid #7c3aed;padding-bottom:6px;">Video KYC Report</h3>
+                 <div style="margin:8px 0 12px;"><span style="display:inline-block;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:800;${oBg}">${esc(outcome)}</span></div>
+                 <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px;"><tr>
+                   ${cell('Call Status', vk.status)}
+                   ${cell('Decided By', vk.decided_by)}
+                   ${cell('Started By', vk.started_by)}
+                 </tr><tr>
+                   ${cell('Started At', fmtDt(vk.created_at))}
+                   ${cell('Accepted At', fmtDt(vk.accepted_at))}
+                   ${cell('Ended At', fmtDt(vk.ended_at))}
+                 </tr><tr>
+                   ${cell('Duration', dur(vk.duration_sec))}
+                   ${cell('Attempts', vk.history_count)}
+                   ${cell('Chat Messages', vk.chat_count)}
+                 </tr></table>`;
+
+            if (has(vk.note)) {
+                html += `<div style="border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#0f172a;"><b>Agent note:</b> ${esc(vk.note)}</div>`;
+            }
+
+            /* face match + location */
+            const f = vk.face || {};
+            const m = vk.mloc || {};
+            if (has(f.score) || has(f.sig) || has(m.addr) || has(m.lat)) {
+                html += `<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px;"><tr>
+                   ${cell('Face Match Signatory', f.sig)}
+                   ${cell('Face Match Score', has(f.score) ? (f.score + '%') : '')}
+                   ${cell('Face Checked At', fmtDt(f.at))}
+                 </tr><tr>
+                   ${cell('Merchant Location', m.addr)}
+                   ${cell('Coordinates', (has(m.lat) ? (m.lat + ', ' + m.lng) : ''))}
+                   ${cell('Location Captured', fmtDt(m.at))}
+                 </tr></table>`;
+            }
+
+            /* VKYC checklist */
+            const cl = vk.checklist;
+            if (cl && typeof cl === 'object' && Object.keys(cl).length) {
+                const rows = Object.keys(cl).map(k => {
+                    const v = cl[k];
+                    const txt = (v && typeof v === 'object') ? JSON.stringify(v) : String(v);
+                    return `<tr><td style="border:1px solid #f1f5f9;padding:6px 8px;font-size:11.5px;color:#374151;">${esc(k)}</td><td style="border:1px solid #f1f5f9;padding:6px 8px;font-size:11.5px;color:#0f172a;">${esc(txt)}</td></tr>`;
+                }).join('');
+                html += `<h4 style="font-size:13px;margin:10px 0 6px;color:#374151;">VKYC Checklist</h4>
+                         <table style="width:100%;border-collapse:collapse;">${rows}</table>`;
+            }
+
+            /* OCR data */
+            const ocr = vk.ocr;
+            if (ocr && typeof ocr === 'object' && Object.keys(ocr).length) {
+                const rows = Object.keys(ocr).map(k => `<tr><td style="border:1px solid #f1f5f9;padding:6px 8px;font-size:11.5px;color:#374151;">${esc(k)}</td><td style="border:1px solid #f1f5f9;padding:6px 8px;font-size:11.5px;color:#0f172a;word-break:break-word;">${esc((ocr[k] && typeof ocr[k] === 'object') ? JSON.stringify(ocr[k]) : ocr[k])}</td></tr>`).join('');
+                html += `<h4 style="font-size:13px;margin:10px 0 6px;color:#374151;">Document OCR</h4>
+                         <table style="width:100%;border-collapse:collapse;table-layout:fixed;">${rows}</table>`;
+            }
+
+            /* attempt history */
+            if (Array.isArray(vk.history) && vk.history.length) {
+                const rows = vk.history.map((h, i) => {
+                    const k = String(h.kyc || '').toLowerCase();
+                    const kb = k === 'verified' ? 'background:#dcfce7;color:#166534;' : (k === 'rejected' ? 'background:#fee2e2;color:#991b1b;' : 'background:#eef2f7;color:#64748b;');
+                    return `<tr>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${i + 1}</td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(h.status)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;"><span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;${kb}">${esc(h.kyc || '—')}</span></td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(h.by)}</td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(fmtDt(h.started_at))}</td>
+                       <td style="border:1px solid #e5e7eb;padding:5px 8px;">${esc(fmtDt(h.decided_at))}</td>
+                     </tr>`;
+                }).join('');
+                html += `<h4 style="font-size:13px;margin:12px 0 6px;color:#374151;">VKYC Attempts (${vk.history.length})</h4>
+                         <table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;"><thead><tr style="background:#f3e8ff;">
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:5%;">#</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:17%;">Call status</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:16%;">Outcome</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:24%;">By</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:19%;">Started</th>
+                           <th style="border:1px solid #e5e7eb;padding:5px 8px;text-align:left;width:19%;">Decided</th>
+                         </tr></thead><tbody>${rows}</tbody></table>`;
+            }
+
+            html += `<p style="font-size:10.5px;color:#94a3b8;margin-top:10px;">VKYC capture images follow on the next page(s).</p>`;
+            sec.innerHTML = html;
+            return sec;
+        }
+
         async function downloadKYC(mode = 'download') {
             console.log("🚀 Download started");
 
@@ -5327,6 +5793,57 @@ MOBILE RESPONSIVE
                 const fileData = window.fileData || <?php echo json_encode($fileData); ?>;
 
                 // ================================
+                // 📝 STEP 0: gather the EXTRA report pages (staff manual download only).
+                //   These (GST details, verification/activity log, VKYC captures) are
+                //   NOT injected into the main form — they are appended at the VERY END,
+                //   after all the attached documents (cheque, COI, …).
+                // ================================
+                let auditNode = null, gstNode = null, vkycCaps = [], vkycNode = null;
+                window.__kycDownloadLogged = false;
+                if (mode === 'download' && window.IS_STAFF === true && applicationid) {
+                    try {
+                        await fetch('../ajax/log_kyc_download.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: 'application_id=' + encodeURIComponent(applicationid) +
+                                  '&file=' + encodeURIComponent(cleanName + '-KYC-Onboarding.pdf')
+                        });
+                        window.__kycDownloadLogged = true;
+
+                        const body = 'application_id=' + encodeURIComponent(applicationid);
+                        const post = { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body };
+                        const [gstRes, auditRes, vkRes] = await Promise.allSettled([
+                            fetch('../ajax/get_gst_for_pdf.php', post),
+                            fetch('../ajax/get_application_audit.php', post),
+                            fetch('../vkyc/report.php?application_id=' + encodeURIComponent(applicationid), { credentials: 'same-origin' })
+                        ]);
+
+                        if (gstRes.status === 'fulfilled') {
+                            const gdata = await gstRes.value.json();
+                            if (gdata && gdata.status === 'success' && gdata.has_data) gstNode = buildGstSection(gdata);
+                        }
+                        if (auditRes.status === 'fulfilled') {
+                            const adata = await auditRes.value.json();
+                            if (adata && adata.status === 'success') auditNode = buildAuditSection(adata);
+                        }
+                        if (vkRes.status === 'fulfilled') {
+                            try {
+                                const vk = await vkRes.value.json();
+                                /* only when a VKYC session actually exists for this merchant */
+                                if (vk && vk.ok && vk.has) {
+                                    vkycNode = buildVkycSection(vk);
+                                    if (Array.isArray(vk.captures)) vkycCaps = vk.captures
+                                        .map(c => c.url ? ('../vkyc/' + c.url + (c.url.indexOf('?') >= 0 ? '&' : '?') + 'dl=1') : '')
+                                        .filter(Boolean);
+                                }
+                            } catch (_) {}
+                        }
+                    } catch (e) {
+                        console.warn('⚠️ extra report pages skipped:', e);
+                    }
+                }
+
+                // ================================
                 // 📄 STEP 1: HTML → PDF
                 // ================================
                 const htmlBlob = await html2pdf()
@@ -5351,6 +5868,10 @@ MOBILE RESPONSIVE
                     .outputPdf('blob');
 
                 const htmlBytes = await htmlBlob.arrayBuffer();
+
+                /* extra pages already rendered into the PDF bytes — drop them from the DOM */
+                if (gstNode && gstNode.parentNode) gstNode.parentNode.removeChild(gstNode);
+                if (auditNode && auditNode.parentNode) auditNode.parentNode.removeChild(auditNode);
 
                 const finalPdf = await PDFLib.PDFDocument.create();
                 const htmlDoc = await PDFLib.PDFDocument.load(htmlBytes);
@@ -5471,6 +5992,90 @@ MOBILE RESPONSIVE
                 }
 
                 // ================================
+                // 📑 helper — render ONE html node into its own page(s) and append
+                // to finalPdf (used for the VKYC report, GST, and activity log).
+                // ================================
+                async function appendNodeAsPages(node, label) {
+                    if (!node) return;
+                    /* render reliably by appending INTO the visible #kycPreview (same
+                       context the main form renders in) and converting just this node.
+                       The main form pages are already captured, so this is harmless. */
+                    node.style.pageBreakBefore = 'auto';
+                    node.style.width = '100%';
+                    node.style.background = '#ffffff';
+                    element.appendChild(node);
+                    try {
+                        const blob = await html2pdf()
+                            .set({ margin: [6, 6, 8, 6], image: { type: 'jpeg', quality: 0.96 }, html2canvas: { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
+                            .from(node).outputPdf('blob');
+                        const bytes = await blob.arrayBuffer();
+                        const doc = await PDFLib.PDFDocument.load(bytes);
+                        const pages = await finalPdf.copyPages(doc, doc.getPageIndices());
+                        pages.forEach(p => finalPdf.addPage(p));
+                    } catch (e) {
+                        console.warn('⚠️ ' + (label || 'report') + ' page skipped:', e);
+                    } finally {
+                        if (node.parentNode) node.parentNode.removeChild(node);
+                    }
+                }
+
+                // 🎥 STEP 2.45: VKYC REPORT INFO (only if VKYC happened) — before captures
+                await appendNodeAsPages(vkycNode, 'VKYC report');
+
+                // ================================
+                // 📸 STEP 2.5: VKYC CAPTURES — 6 images per page (2 cols × 3 rows)
+                // ================================
+                if (vkycCaps && vkycCaps.length) {
+                    /* fetch + embed every capture first */
+                    const embedded = [];
+                    for (let ci = 0; ci < vkycCaps.length; ci++) {
+                        try {
+                            const cr = await fetch(vkycCaps[ci], { cache: 'no-store', credentials: 'same-origin' });
+                            if (!cr.ok) continue;
+                            const cb = await cr.blob();
+                            const u8 = new Uint8Array(await cb.arrayBuffer());
+                            const cmime = cb.type || 'image/jpeg';
+                            let emb;
+                            try { emb = cmime.includes('png') ? await finalPdf.embedPng(u8) : await finalPdf.embedJpg(u8); }
+                            catch (_) { try { emb = await finalPdf.embedJpg(u8); } catch (__) { try { emb = await finalPdf.embedPng(u8); } catch (e3) { continue; } } }
+                            embedded.push(emb);
+                        } catch (e) { console.warn('capture embed skipped', e); }
+                    }
+                    if (embedded.length) {
+                        const font = await finalPdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
+                        const COLS = 2, ROWS = 3, PER = COLS * ROWS;
+                        for (let i = 0; i < embedded.length; i += PER) {
+                            const page = finalPdf.addPage();
+                            const { width, height } = page.getSize();
+                            const mX = 36, mTop = 54, mBot = 30, gap = 14;
+                            page.drawText('VKYC Captures', { x: mX, y: height - 34, size: 13, font });
+                            const cellW = (width - mX * 2 - gap * (COLS - 1)) / COLS;
+                            const cellH = (height - mTop - mBot - gap * (ROWS - 1)) / ROWS;
+                            for (let j = 0; j < PER && (i + j) < embedded.length; j++) {
+                                const emb = embedded[i + j];
+                                const col = j % COLS, rowi = Math.floor(j / COLS);
+                                const cx = mX + col * (cellW + gap);
+                                const cyTop = height - mTop - rowi * (cellH + gap);
+                                const ratio = emb.height / emb.width;
+                                let iw = cellW, ih = iw * ratio;
+                                if (ih > cellH) { ih = cellH; iw = ih / ratio; }
+                                const ox = cx + (cellW - iw) / 2;
+                                const oy = cyTop - ih - (cellH - ih) / 2;
+                                page.drawImage(emb, { x: ox, y: oy, width: iw, height: ih });
+                                page.drawText('#' + (i + j + 1), { x: cx, y: cyTop + 2, size: 8, font });
+                            }
+                        }
+                    }
+                }
+
+                // ================================
+                // 📊 STEP 2.6: GST + verification/activity log — at the very end
+                //   (rendered separately so each canvas stays small & reliable)
+                // ================================
+                await appendNodeAsPages(gstNode, 'GST info');
+                await appendNodeAsPages(auditNode, 'Activity log');
+
+                // ================================
                 // ⬇️ DOWNLOAD FINAL PDF
                 // ================================
                 const finalBytes = await finalPdf.save();
@@ -5533,9 +6138,11 @@ MOBILE RESPONSIVE
                 document.body.removeChild(link);
                 URL.revokeObjectURL(url);
 
-                /* 📝 log this manual KYC download (fire-and-forget) */
+                /* 📝 log this manual KYC download (fire-and-forget).
+                   Staff downloads were already logged in STEP 0 (to include the
+                   current download in the embedded audit page) — skip the dupe. */
                 try {
-                    fetch('../ajax/log_kyc_download.php', {
+                    if (!window.__kycDownloadLogged) fetch('../ajax/log_kyc_download.php', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                         body: 'application_id=' + encodeURIComponent(applicationid || '') +
@@ -5548,6 +6155,8 @@ MOBILE RESPONSIVE
                 console.error("❌ PDF generation failed:", err);
                 alert("PDF generate nahi ho pa rahi hai. Console me error details check karein.");
             } finally {
+                /* make sure the temporary GST / audit sections never linger in the DOM */
+                document.querySelectorAll('[data-audit-section="1"],[data-gst-section="1"],[data-vkyc-section="1"]').forEach(n => n.remove());
                 stopDownloadLoading();
             }
         }

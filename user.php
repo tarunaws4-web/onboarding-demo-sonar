@@ -14,12 +14,15 @@ $canManageUsers = has_perm('act_manage_users');
 $isAdminViewer = is_admin_session();
 require_once __DIR__ . '/lib/staff_sessions_helper.php';
 ss_ensure_schema($mysqli);
+require_once __DIR__ . '/auth/totp_lib.php';
+totp_ensure_schema($mysqli);   /* make sure the 2FA columns exist before we read them */
+try { @mysqli_query($mysqli, "ALTER TABLE users ADD COLUMN user_desc TEXT NULL"); } catch (\Throwable $e) {}
 /* Idle auto-logout: flip stale 'active' sessions to 'forced_out' so the list
    below reflects who has actually timed out. */
 ss_sweep_idle($mysqli);
 
 $query  = "SELECT u.id, u.username, u.email, u.role, u.created_at, u.created_by,
-                  u.user_blocked, u.blocked_at, u.block_reason,
+                  u.user_blocked, u.blocked_at, u.block_reason, u.totp_enabled, u.totp_required, u.user_desc,
                   s.status AS sess_status, s.ip_address AS sess_ip,
                   s.device AS sess_device, s.browser AS sess_browser,
                   s.last_activity AS sess_last
@@ -604,6 +607,12 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                                 <?php if ($isYou): ?><span class="us-you-tag">You</span><?php endif; ?>
                                             </div>
                                             <div class="us-name-meta"><?= ucfirst($role) ?> account</div>
+                                            <?php $uDesc = trim((string)($row['user_desc'] ?? '')); if ($uDesc !== ''): ?>
+                                            <div class="us-name-note" title="<?= htmlspecialchars($uDesc, ENT_QUOTES) ?>" style="font-size:11.5px;color:#64748b;margin-top:3px;max-width:240px;display:flex;align-items:flex-start;gap:4px;line-height:1.35;">
+                                                <i class="bx bx-note" style="color:#94a3b8;margin-top:1px;flex:none;"></i>
+                                                <span><?= htmlspecialchars($uDesc) ?></span>
+                                            </div>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                 </td>
@@ -718,6 +727,21 @@ $current_email = $_SESSION['user']['email'] ?? '';
                                                     <i class="bx bx-block"></i>
                                                 </button>
                                             <?php endif; ?>
+                                        <?php endif; ?>
+                                        <?php if ($isAdminViewer): $has2fa = (int)($row['totp_enabled'] ?? 0) === 1; ?>
+                                            <button type="button" class="us-act js-2fa-reset"
+                                                    title="<?= $has2fa ? '2FA is ON — click to reset/disable (user will set it up again)' : '2FA is OFF for this user' ?>"
+                                                    data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>" data-on="<?= $has2fa ? '1' : '0' ?>"
+                                                    style="<?= $has2fa ? 'background:#ecfeff;color:#0e7490;border-color:#a5f3fc' : 'background:#f8fafc;color:#94a3b8;border-color:#e2e8f0' ?>">
+                                                <i class="bx <?= $has2fa ? 'bxs-shield' : 'bx-shield-x' ?>"></i>
+                                            </button>
+                                            <?php $req2fa = (int)($row['totp_required'] ?? 1) === 1; ?>
+                                            <button type="button" class="us-act js-2fa-req"
+                                                    title="<?= $req2fa ? '2FA is REQUIRED for this user — click to make it optional' : '2FA is OPTIONAL for this user — click to require it' ?>"
+                                                    data-uid="<?= (int)$row['id'] ?>" data-name="<?= htmlspecialchars($name, ENT_QUOTES) ?>" data-req="<?= $req2fa ? '1' : '0' ?>"
+                                                    style="<?= $req2fa ? 'background:#eef2ff;color:#4f46e5;border-color:#c7d2fe' : 'background:#f8fafc;color:#94a3b8;border-color:#e2e8f0' ?>">
+                                                <i class="bx <?= $req2fa ? 'bx-lock-alt' : 'bx-lock-open-alt' ?>"></i>
+                                            </button>
                                         <?php endif; ?>
                                         <?php else: ?>
                                             <span class="text-muted" style="font-size:11.5px">View only</span>
@@ -1016,6 +1040,48 @@ $current_email = $_SESSION['user']['email'] ?? '';
             fd.append('action', 'unblock');
             fd.append('user_id', b.dataset.uid);
             call(fd, b);
+        }));
+
+        /* ---- Reset / disable a user's 2FA ---- */
+        document.querySelectorAll('.js-2fa-reset').forEach(b => b.addEventListener('click', function () {
+            const on = b.getAttribute('data-on') === '1';
+            const name = b.dataset.name || 'this user';
+            if (!on) { alert('2FA is OFF for "' + name + '". You cannot enable 2FA for someone else — the user sets it up from their own authenticator app. (Make it mandatory in Settings → Security to force everyone.)'); return; }
+            if (!confirm('Reset / disable 2FA for "' + name + '"?\nTheir authenticator + backup codes stop working. They will set it up fresh on next login.')) return;
+            b.disabled = true;
+            const fd = new FormData(); fd.append('uid', b.dataset.uid);
+            fetch('ajax_admin/reset_2fa.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(r => r.json()).then(d => {
+                    b.disabled = false;
+                    if (d.status === 'success') {
+                        b.setAttribute('data-on', '0');
+                        b.style.cssText = 'background:#f8fafc;color:#94a3b8;border-color:#e2e8f0';
+                        b.title = '2FA is OFF for this user';
+                        const ic = b.querySelector('i'); if (ic) ic.className = 'bx bx-shield-x';
+                        alert('✓ 2FA reset for "' + name + '".');
+                    } else { alert(d.message || 'Failed'); }
+                }).catch(() => { b.disabled = false; alert('Network error'); });
+        }));
+
+        /* ---- Toggle whether 2FA is REQUIRED for a user (default ON) ---- */
+        document.querySelectorAll('.js-2fa-req').forEach(b => b.addEventListener('click', function () {
+            const cur = b.getAttribute('data-req') === '1';
+            const next = cur ? 0 : 1;
+            const name = b.dataset.name || 'this user';
+            if (!confirm(next ? ('Require 2FA for "' + name + '"? They must set it up / enter a code on next login.') : ('Make 2FA OPTIONAL for "' + name + '"? They will not be asked for a code.'))) return;
+            b.disabled = true;
+            const fd = new FormData(); fd.append('uid', b.dataset.uid); fd.append('required', next);
+            fetch('ajax_admin/toggle_2fa_required.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(r => r.json()).then(d => {
+                    b.disabled = false;
+                    if (d.status === 'success') {
+                        const on = d.required === 1;
+                        b.setAttribute('data-req', on ? '1' : '0');
+                        b.style.cssText = on ? 'background:#eef2ff;color:#4f46e5;border-color:#c7d2fe' : 'background:#f8fafc;color:#94a3b8;border-color:#e2e8f0';
+                        b.title = on ? '2FA is REQUIRED for this user — click to make it optional' : '2FA is OPTIONAL for this user — click to require it';
+                        const ic = b.querySelector('i'); if (ic) ic.className = 'bx ' + (on ? 'bx-lock-alt' : 'bx-lock-open-alt');
+                    } else { alert(d.message || 'Failed'); }
+                }).catch(() => { b.disabled = false; alert('Network error'); });
         }));
 
         const all = document.getElementById('ssLogoutAll');

@@ -200,6 +200,44 @@ while ($row = mysqli_fetch_assoc($result)) {
             }
         }
 
+        /* 🔐 TWO-FACTOR (TOTP) GATE — password is correct & user not blocked, but we
+           DON'T grant the session yet if 2FA applies. A pending marker is stashed and
+           the browser is sent to the code step (or enrollment). auth/totp_verify.php
+           (and totp_setup.php) finish the login after the code is confirmed. */
+        if (!function_exists('setting_is_on')) { @require_once __DIR__ . '/../lib/settings_helper.php'; }
+        /* MASTER SWITCH: 2FA only applies while "Require 2FA" is ON in Settings.
+           Turn it OFF → no code is asked from anyone (existing enrolments are ignored,
+           not deleted — turn it back ON and they work again). */
+        $__mand2fa = function_exists('setting_is_on') ? setting_is_on('admin_2fa_required') : false;
+        if ($__mand2fa) {
+            require_once __DIR__ . '/totp_lib.php';
+            totp_ensure_schema($mysqli);
+            $__t2en = 0; $__t2req = 1;   // per-user: required by default
+            if ($t2 = $mysqli->prepare("SELECT totp_enabled, totp_required FROM users WHERE id = ? LIMIT 1")) {
+                $t2->bind_param("i", $row['id']); $t2->execute();
+                $t2->bind_result($__t2enRaw, $__t2reqRaw); $t2->fetch(); $t2->close();
+                $__t2en  = (int) $__t2enRaw;
+                $__t2req = ($__t2reqRaw === null) ? 1 : (int) $__t2reqRaw;
+            }
+            /* admin exempted this specific user → no 2FA for them */
+            if ($__t2req === 1) {
+                if ($__t2en === 1) {
+                    /* already enrolled → ask for the 6-digit code */
+                    session_regenerate_id(true);
+                    $_SESSION['totp_pending'] = ['id' => (int) $row['id'], 'email' => $email, 'at' => time(), 'tries' => 0];
+                    echo json_encode(['status' => 'totp', 'message' => 'Enter the 6-digit code from your authenticator app.']);
+                    exit;
+                }
+                /* not enrolled yet → force enrollment */
+                session_regenerate_id(true);
+                $_SESSION['totp_pending'] = ['id' => (int) $row['id'], 'email' => $email, 'at' => time(), 'setup' => true];
+                echo json_encode(['status' => 'totp_setup', 'redirect' => 'auth/totp_setup.php']);
+                exit;
+            }
+            /* per-user 2FA OFF → continue normal login below */
+        }
+        /* "Require 2FA" is OFF (master) → skip 2FA entirely, continue normal login below */
+
         /* 🔥 SECURITY — prevent session fixation */
         session_regenerate_id(true);
 
