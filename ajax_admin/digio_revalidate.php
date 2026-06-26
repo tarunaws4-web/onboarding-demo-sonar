@@ -115,6 +115,17 @@ $fetchPdfToS3 = function ($url, $method, $fileName) use ($auth, $s3, $bucket, $t
     return ['url' => $publicUrl, 'reason' => $reason];
 };
 
+/* current KYC-report presence (so we only fetch a report that is MISSING) */
+$haveRpt = [1 => false, 2 => false];
+if ($bd = $mysqli->prepare("SELECT kyc_report_1, kyc_report_2 FROM business_documents WHERE application_id = ? LIMIT 1")) {
+    $bd->bind_param('s', $appId); $bd->execute();
+    $bdr = $bd->get_result()->fetch_assoc(); $bd->close();
+    if ($bdr) {
+        $haveRpt[1] = trim((string)($bdr['kyc_report_1'] ?? '')) !== '';
+        $haveRpt[2] = trim((string)($bdr['kyc_report_2'] ?? '')) !== '';
+    }
+}
+
 $done = [];     // human-readable list of what was (re)generated
 $skipped = [];
 $failed = [];   // what we tried but couldn't (with reason)
@@ -153,7 +164,10 @@ foreach ($sigs as $n => $s) {
         $failed[] = "S$n Aadhaar/PAN: no execution RID stored";
     }
 
-    if ($kid !== '') {
+    /* KYC report — verified signatory whose report PDF is MISSING → fetch via KID */
+    if (!empty($haveRpt[$n])) {
+        $skipped[] = "S$n KYC report (already present)";
+    } elseif ($kid !== '') {
         $r = $fetchPdfToS3($base . "/client/kyc/v3/$kid/kyc_report", 'POST', $appId . "_kyc_report_" . $n . ".pdf");
         if ($r['url'] !== '') {
             $e = $enc($r['url']);
