@@ -143,16 +143,12 @@ $sigs = [
 ];
 
 foreach ($sigs as $n => $s) {
-    /* kyc_status_auth may be stored encrypted OR plain — decrypt-safe before compare */
-    $kycStatus = strtolower(trim((string)decryptData((string)$s['status'])));
-    /* eligible if KYC verified OR Aadhaar+PAN already present (KYC effectively done) */
-    $eligible  = ($kycStatus === 'verified') || !empty($haveDocs[$n]);
-    if (!$eligible) { $skipped[] = "Signatory $n (no KYC — status: " . ($kycStatus ?: 'empty') . ", no Aadhaar/PAN)"; continue; }
+    /* No KYC-status / docs gate — just try: if Digio has it, it gets added; else it fails. */
     $rid = trim((string)decryptData((string)$s['rid']));
     $kid = trim((string)decryptData((string)$s['kid']));
     if ($kid !== '') $kidsUsed[] = "S$n KID: $kid";
 
-    if ($rid === '' && $kid === '') { $failed[] = "Signatory $n: no Digio RID/KID stored — can't re-fetch"; continue; }
+    if ($rid === '' && $kid === '') { $skipped[] = "Signatory $n (no Digio RID/KID — not onboarded)"; continue; }
 
     if ($rid !== '') {
         $r = $fetchPdfToS3($base . "/client/kyc/v2/media/$rid?doc_type=AADHAAR&pdf=true", 'GET', $appId . "_aadhaar" . $s['suffix'] . ".pdf");
