@@ -384,6 +384,19 @@ foreach ($docData as $key => $value) {
     $fileData[$key] = $signed ?: $value;
 }
 
+/* Place each signatory's KYC report PDF right BELOW their Aadhaar/PAN in the
+   merged PDF: insert kyc_report_1 after personalpanfile, kyc_report_2 after
+   personalpanadnfile. (Falls back to end if those docs aren't present.) */
+$__ordered = [];
+foreach ($fileData as $k => $v) {
+    $__ordered[$k] = $v;
+    if ($k === 'personalpanfile'    && !empty($docData['kyc_report_1'])) $__ordered['kyc_report_1'] = (string) $docData['kyc_report_1'];
+    if ($k === 'personalpanadnfile' && !empty($docData['kyc_report_2'])) $__ordered['kyc_report_2'] = (string) $docData['kyc_report_2'];
+}
+if (!empty($docData['kyc_report_1']) && !isset($__ordered['kyc_report_1'])) $__ordered['kyc_report_1'] = (string) $docData['kyc_report_1'];
+if (!empty($docData['kyc_report_2']) && !isset($__ordered['kyc_report_2'])) $__ordered['kyc_report_2'] = (string) $docData['kyc_report_2'];
+$fileData = $__ordered;
+
 /* 🔍 DEBUG (uncomment if needed): */
 // error_log('[FILE-DATA] ' . print_r($fileData, true));
 
@@ -6025,28 +6038,6 @@ MOBILE RESPONSIVE
                     } finally {
                         if (node.parentNode) node.parentNode.removeChild(node);
                     }
-                }
-
-                // ================================
-                // 📄 STEP 2.4: KYC REPORT PDFs (Digio, signatory 1 & 2) — before VKYC
-                // ================================
-                const kycReports = <?php echo json_encode($kycReports); ?> || [];
-                for (let kr = 0; kr < kycReports.length; kr++) {
-                    const rep = kycReports[kr];
-                    if (!rep || !rep.url) continue;
-                    try {
-                        const rResp = await fetch(toFileProxyUrl(rep.url), { cache: 'no-store' });
-                        if (!rResp.ok) continue;
-                        const rBytes = await rResp.arrayBuffer();
-                        /* title page */
-                        const tp = finalPdf.addPage();
-                        const tf = await finalPdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
-                        tp.drawText(rep.title, { x: 48, y: tp.getHeight() - 80, size: 16, font: tf });
-                        tp.drawText('Digio KYC verification report', { x: 48, y: tp.getHeight() - 104, size: 11, font: await finalPdf.embedFont(PDFLib.StandardFonts.Helvetica) });
-                        const rDoc = await PDFLib.PDFDocument.load(rBytes, { ignoreEncryption: true });
-                        const rPgs = await finalPdf.copyPages(rDoc, rDoc.getPageIndices());
-                        rPgs.forEach(p => finalPdf.addPage(p));
-                    } catch (e) { console.warn('⚠️ KYC report attach skipped:', e); }
                 }
 
                 // 🎥 STEP 2.45: VKYC REPORT INFO (only if VKYC happened) — before captures
