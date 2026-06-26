@@ -361,6 +361,9 @@ foreach ($docData as $key => $value) {
     /* PG agreement PDF skip (KYC me merge nahi karna) */
     if ($key === 'app_file') continue;
 
+    /* KYC report PDFs are attached separately (titled, before VKYC) — don't double-attach here */
+    if ($key === 'kyc_report_1' || $key === 'kyc_report_2') continue;
+
     /* metadata / id / status fields jo URL nahi hote — skip */
     if (in_array($key, ['id', 'application_id', 'status', 'created_at', 'updated_at'], true)) continue;
 
