@@ -115,14 +115,18 @@ $fetchPdfToS3 = function ($url, $method, $fileName) use ($auth, $s3, $bucket, $t
     return ['url' => $publicUrl, 'reason' => $reason];
 };
 
-/* current KYC-report presence (so we only fetch a report that is MISSING) */
-$haveRpt = [1 => false, 2 => false];
-if ($bd = $mysqli->prepare("SELECT kyc_report_1, kyc_report_2 FROM business_documents WHERE application_id = ? LIMIT 1")) {
+/* current KYC-report + Aadhaar/PAN presence per signatory */
+$haveRpt  = [1 => false, 2 => false];
+$haveDocs = [1 => false, 2 => false];
+if ($bd = $mysqli->prepare("SELECT kyc_report_1, kyc_report_2, aadhaarfile, personalpanfile, aadhaaradnfile, personalpanadnfile FROM business_documents WHERE application_id = ? LIMIT 1")) {
     $bd->bind_param('s', $appId); $bd->execute();
     $bdr = $bd->get_result()->fetch_assoc(); $bd->close();
     if ($bdr) {
-        $haveRpt[1] = trim((string)($bdr['kyc_report_1'] ?? '')) !== '';
-        $haveRpt[2] = trim((string)($bdr['kyc_report_2'] ?? '')) !== '';
+        $nz = function ($k) use ($bdr) { return trim((string)($bdr[$k] ?? '')) !== ''; };
+        $haveRpt[1]  = $nz('kyc_report_1');
+        $haveRpt[2]  = $nz('kyc_report_2');
+        $haveDocs[1] = $nz('aadhaarfile') && $nz('personalpanfile');
+        $haveDocs[2] = $nz('aadhaaradnfile') && $nz('personalpanadnfile');
     }
 }
 
@@ -139,7 +143,11 @@ $sigs = [
 ];
 
 foreach ($sigs as $n => $s) {
-    if (strtolower(trim((string)$s['status'])) !== 'verified') { $skipped[] = "Signatory $n (not verified)"; continue; }
+    /* kyc_status_auth may be stored encrypted OR plain — decrypt-safe before compare */
+    $kycStatus = strtolower(trim((string)decryptData((string)$s['status'])));
+    /* eligible if KYC verified OR Aadhaar+PAN already present (KYC effectively done) */
+    $eligible  = ($kycStatus === 'verified') || !empty($haveDocs[$n]);
+    if (!$eligible) { $skipped[] = "Signatory $n (no KYC — status: " . ($kycStatus ?: 'empty') . ", no Aadhaar/PAN)"; continue; }
     $rid = trim((string)decryptData((string)$s['rid']));
     $kid = trim((string)decryptData((string)$s['kid']));
     if ($kid !== '') $kidsUsed[] = "S$n KID: $kid";
