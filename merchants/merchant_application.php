@@ -343,6 +343,11 @@ $merData = $merDataDecrypted;
 $appData = decryptArray($appData);
 $docData = decryptArray($docData);
 
+/* KYC report PDFs (Digio) — attached into the merged PDF before the VKYC section */
+$kycReports = [];
+if (!empty($docData['kyc_report_1'])) $kycReports[] = ['title' => 'KYC Report — Signatory 1', 'url' => (string) $docData['kyc_report_1']];
+if (!empty($docData['kyc_report_2'])) $kycReports[] = ['title' => 'KYC Report — Signatory 2', 'url' => (string) $docData['kyc_report_2']];
+
 /* =========================
    📂 FILE DATA
 ========================= */
@@ -6017,6 +6022,28 @@ MOBILE RESPONSIVE
                     } finally {
                         if (node.parentNode) node.parentNode.removeChild(node);
                     }
+                }
+
+                // ================================
+                // 📄 STEP 2.4: KYC REPORT PDFs (Digio, signatory 1 & 2) — before VKYC
+                // ================================
+                const kycReports = <?php echo json_encode($kycReports); ?> || [];
+                for (let kr = 0; kr < kycReports.length; kr++) {
+                    const rep = kycReports[kr];
+                    if (!rep || !rep.url) continue;
+                    try {
+                        const rResp = await fetch(toFileProxyUrl(rep.url), { cache: 'no-store' });
+                        if (!rResp.ok) continue;
+                        const rBytes = await rResp.arrayBuffer();
+                        /* title page */
+                        const tp = finalPdf.addPage();
+                        const tf = await finalPdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
+                        tp.drawText(rep.title, { x: 48, y: tp.getHeight() - 80, size: 16, font: tf });
+                        tp.drawText('Digio KYC verification report', { x: 48, y: tp.getHeight() - 104, size: 11, font: await finalPdf.embedFont(PDFLib.StandardFonts.Helvetica) });
+                        const rDoc = await PDFLib.PDFDocument.load(rBytes, { ignoreEncryption: true });
+                        const rPgs = await finalPdf.copyPages(rDoc, rDoc.getPageIndices());
+                        rPgs.forEach(p => finalPdf.addPage(p));
+                    } catch (e) { console.warn('⚠️ KYC report attach skipped:', e); }
                 }
 
                 // 🎥 STEP 2.45: VKYC REPORT INFO (only if VKYC happened) — before captures

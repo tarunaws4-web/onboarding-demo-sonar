@@ -1997,13 +1997,13 @@ if ($application_id != '') {
                       .cw-ws{position:fixed;top:0;right:0;height:100vh;width:600px;min-width:0;max-width:94vw;background:#fbfbfd;z-index:2147483600;display:flex;flex-direction:column;font-family:'Inter',system-ui,sans-serif;color:#0f172a;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-24px 0 70px rgba(0,0,0,.22)}
                       .cw-ws.open{transform:translateX(0)}
                       @media(max-width:640px){.cw-ws{width:100vw;max-width:100vw}}
-                      .cw-top{display:flex;align-items:center;gap:14px;padding:15px 26px;border-bottom:1px solid #ececf1;background:#fff;flex:0 0 auto}
-                      .cw-back,.cw-x{width:34px;height:34px;border-radius:10px;border:1px solid #ececf1;background:#fff;color:#475569;cursor:pointer;display:grid;place-items:center;font-size:18px;transition:.12s}
+                      .cw-top{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid #ececf1;background:#fff;flex:0 0 auto}
+                      .cw-back,.cw-x{width:36px;height:36px;flex:0 0 auto;border-radius:10px;border:1px solid #ececf1;background:#fff;color:#475569;cursor:pointer;display:grid;place-items:center;font-size:18px;transition:.12s}
                       .cw-back:hover,.cw-x:hover{background:#f4f4f7;color:#0f172a}
-                      .cw-ttl{font-size:16px;font-weight:700;line-height:1.15}
-                      .cw-ttl small{display:block;font-size:12px;color:#94a3b8;font-weight:500;margin-top:2px}
-                      .cw-search{margin-left:auto;position:relative}
-                      .cw-search input{width:300px;max-width:38vw;padding:9px 14px 9px 36px;border:1px solid #ececf1;border-radius:10px;font-size:13px;background:#f7f7f9;outline:none;color:#0f172a}
+                      .cw-ttl{font-size:15.5px;font-weight:800;line-height:1.2;flex:0 0 auto;white-space:nowrap}
+                      .cw-ttl small{display:block;font-size:11.5px;color:#94a3b8;font-weight:500;margin-top:2px;white-space:nowrap}
+                      .cw-search{flex:1 1 auto;min-width:0;position:relative}
+                      .cw-search input{width:100%;max-width:none;padding:9px 14px 9px 36px;border:1px solid #ececf1;border-radius:10px;font-size:13px;background:#f7f7f9;outline:none;color:#0f172a}
                       .cw-search input:focus{background:#fff;border-color:#c7d2fe;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
                       .cw-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:16px}
                       .cw-body{flex:1;overflow-y:auto;padding:20px 26px}
@@ -2087,10 +2087,82 @@ if ($application_id != '') {
                         <button class="cw-back" id="cwBack" style="display:none"><i class="bx bx-left-arrow-alt"></i></button>
                         <div class="cw-ttl" id="cwTitle">My Sub-merchants<small id="cwSub">Loading…</small></div>
                         <div class="cw-search" id="cwSearchWrap"><i class="bx bx-search"></i><input id="cwSearch" placeholder="Search merchants…" autocomplete="off"></div>
+<?php if (setting_is_on('cp_allow_add_submerchant') && (int)($merData['cp_submerchant_allowed'] ?? 0) === 1): ?>
+                        <button type="button" id="cwAddMerchant" title="Add a sub-merchant under your channel" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;border:none;background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;font-size:13px;font-weight:700;padding:0 16px;border-radius:10px;cursor:pointer;white-space:nowrap;flex:0 0 auto;box-shadow:0 4px 12px -4px rgba(79,70,229,.45);"><i class="bx bx-user-plus" style="font-size:17px"></i> Add</button>
+                        <?php endif; ?>
                         <button class="cw-x" id="cwClose"><i class="bx bx-x"></i></button>
                       </div>
                       <div class="cw-body"><div class="cw-inner" id="cwBody"></div></div>
                     </div>
+
+                    <?php
+                      $__cwChName = function_exists('chc_clean_name') ? chc_clean_name(chc_safe_decrypt((string)($merData['channel_display_name'] ?? ''))) : '';
+                    ?>
+                    <!-- Channel partner → Add Sub-merchant side panel -->
+                    <div id="cwAmOv" style="display:none;position:fixed;inset:0;z-index:2147483645;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;transition:opacity .25s ease;"></div>
+                    <aside id="cwAmPanel" style="position:fixed;top:0;right:0;height:100vh;width:min(440px,100%);z-index:2147483646;background:#fff;box-shadow:-18px 0 50px -12px rgba(15,23,42,.3);transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);display:flex;flex-direction:column;font-family:inherit;color:#0f172a;">
+                      <div style="display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid #eef2f7;">
+                        <span style="width:36px;height:36px;border-radius:10px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center;font-size:19px;"><i class='bx bx-user-plus'></i></span>
+                        <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:800;">Add Sub-merchant</div><div style="font-size:11.5px;color:#94a3b8;">No-OTP · under your channel</div></div>
+                        <button type="button" id="cwAmClose" style="border:none;background:#f1f5f9;color:#64748b;width:32px;height:32px;border-radius:9px;font-size:21px;line-height:1;cursor:pointer;">&times;</button>
+                      </div>
+                      <div style="flex:1;overflow-y:auto;padding:18px 20px;">
+                        <div style="display:flex;align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;margin-bottom:16px;font-size:11.5px;color:#92400e;">
+                          <i class='bx bx-link' style="font-size:15px;"></i><span>Will be linked under <b><?= htmlspecialchars($__cwChName ?: 'your channel') ?></b> · <code style="font-family:ui-monospace,monospace;background:rgba(245,158,11,.18);padding:1px 6px;border-radius:5px;"><?= htmlspecialchars($__ownChCode ?? '') ?></code> <span style="opacity:.7">(can't be changed)</span></span>
+                        </div>
+                        <div class="cwam-f"><label>Full Name</label><input id="cwAmName" type="text" maxlength="40" placeholder="John Smith" autocomplete="off"><div class="cwam-e" id="cwAmNameErr"></div></div>
+                        <div class="cwam-f"><label>Email Address</label><input id="cwAmEmail" type="email" placeholder="name@example.com" autocomplete="off"><div class="cwam-e" id="cwAmEmailErr"></div></div>
+                        <div class="cwam-f"><label>Phone Number</label><input id="cwAmPhone" type="text" inputmode="numeric" maxlength="10" placeholder="9876543210" autocomplete="off"><div class="cwam-e" id="cwAmPhoneErr"></div></div>
+                        <div class="cwam-f"><label>Reason to Onboard</label><textarea id="cwAmReason" rows="2" maxlength="1000" placeholder="Why are you onboarding this merchant?"></textarea><div class="cwam-e" id="cwAmReasonErr"></div></div>
+                        <div class="cwam-f"><label>Password</label><input id="cwAmPass" type="text" placeholder="Create a strong password" autocomplete="new-password" style="font-family:ui-monospace,monospace;"><div style="font-size:10.5px;color:#94a3b8;margin-top:4px;">12+ chars · 1 uppercase · 1 number · 1 special character</div><div class="cwam-e" id="cwAmPassErr"></div></div>
+                        <div id="cwAmMsg" style="display:none;font-size:12.5px;font-weight:600;padding:9px 11px;border-radius:9px;"></div>
+                      </div>
+                      <div style="padding:14px 20px;border-top:1px solid #eef2f7;"><button type="button" id="cwAmSubmit" disabled style="width:100%;padding:12px;border:none;border-radius:11px;background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;font-size:14px;font-weight:700;cursor:pointer;">Create Sub-merchant</button></div>
+                    </aside>
+                    <style>
+                      .cwam-f{margin-bottom:15px}.cwam-f>label{display:block;font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px}
+                      .cwam-f input,.cwam-f textarea{width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:11px;font-size:13.5px;outline:none;font-family:inherit;resize:vertical}
+                      .cwam-f input:focus,.cwam-f textarea:focus{border-color:#4f46e5;box-shadow:0 0 0 4px rgba(79,70,229,.1)}
+                      .cwam-f input.ok,.cwam-f textarea.ok{border-color:#86efac}.cwam-f input.bad,.cwam-f textarea.bad{border-color:#fca5a5}
+                      .cwam-e{font-size:11.5px;color:#dc2626;margin-top:5px;display:none}.cwam-e.show{display:block}
+                      #cwAmSubmit:disabled{opacity:.5;cursor:not-allowed}
+                    </style>
+                    <script>
+                    (function(){
+                      var ov=document.getElementById('cwAmOv'),p=document.getElementById('cwAmPanel'),openB=document.getElementById('cwAddMerchant'),closeB=document.getElementById('cwAmClose'),sub=document.getElementById('cwAmSubmit'),msg=document.getElementById('cwAmMsg');
+                      var eName=document.getElementById('cwAmName'),eEmail=document.getElementById('cwAmEmail'),ePhone=document.getElementById('cwAmPhone'),eReason=document.getElementById('cwAmReason'),ePass=document.getElementById('cwAmPass');
+                      if(p&&p.parentNode!==document.body)document.body.appendChild(p);
+                      if(ov&&ov.parentNode!==document.body)document.body.appendChild(ov);
+                      function setMsg(t,ok){msg.style.display='block';msg.textContent=t;msg.style.cssText='display:block;font-size:12.5px;font-weight:600;padding:9px 11px;border-radius:9px;'+(ok?'background:#dcfce7;color:#166534':'background:#fee2e2;color:#991b1b');}
+                      function fe(el,id,m){var e=document.getElementById(id);if(m){el.classList.add('bad');el.classList.remove('ok');e.textContent=m;e.classList.add('show');}else{el.classList.remove('bad');if((el.value||'').trim()!=='')el.classList.add('ok');e.classList.remove('show');}return !m;}
+                      var COMMON=['password','passw0rd','pass1234','qwerty','qwerty123','12345678','123456789','admin123','welcome123','merchant','imoneypg','imoneypay','test1234','changeme','secret123'];
+                      function isCommon(x){x=(x||'').toLowerCase();for(var i=0;i<COMMON.length;i++){if(x===COMMON[i]||(COMMON[i].length>=6&&x.indexOf(COMMON[i])!==-1))return true;}return false;}
+                      function open(){ov.style.display='block';p.style.display='flex';requestAnimationFrame(function(){ov.style.opacity='1';p.style.transform='translateX(0)';});setTimeout(function(){eName.focus();},200);}
+                      function reset(){[eName,eEmail,ePhone,eReason,ePass].forEach(function(i){i.value='';i.classList.remove('ok','bad');});['cwAmNameErr','cwAmEmailErr','cwAmPhoneErr','cwAmReasonErr','cwAmPassErr'].forEach(function(id){var e=document.getElementById(id);if(e)e.classList.remove('show');});msg.style.display='none';sub.disabled=true;}
+                      function close(){ov.style.opacity='0';p.style.transform='translateX(100%)';setTimeout(function(){ov.style.display='none';},300);reset();}
+                      if(openB)openB.addEventListener('click',open);
+                      if(closeB)closeB.addEventListener('click',close);
+                      ov.addEventListener('click',close);
+                      function vName(){eName.value=eName.value.replace(/[^a-zA-Z ]/g,'').replace(/\s{2,}/g,' ');var v=eName.value.trim();if(v==='')return fe(eName,'cwAmNameErr','Name is required.');if(v.length<3)return fe(eName,'cwAmNameErr','At least 3 characters.');return fe(eName,'cwAmNameErr','');}
+                      function vEmail(){var v=eEmail.value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return fe(eEmail,'cwAmEmailErr','Enter a valid email.');return fe(eEmail,'cwAmEmailErr','');}
+                      function vPhone(){ePhone.value=ePhone.value.replace(/\D/g,'').substring(0,10);if(!/^[6-9]\d{9}$/.test(ePhone.value))return fe(ePhone,'cwAmPhoneErr','Valid 10-digit mobile (6-9).');return fe(ePhone,'cwAmPhoneErr','');}
+                      function vReason(){if((eReason.value||'').trim().length<3)return fe(eReason,'cwAmReasonErr','Add a reason.');return fe(eReason,'cwAmReasonErr','');}
+                      function vPass(){var x=ePass.value,nm=eName.value.trim().toLowerCase(),em=eEmail.value.split('@')[0].toLowerCase();var ok=x.length>=12&&/[A-Z]/.test(x)&&/[0-9]/.test(x)&&/[!@#$%^&*(),.?":{}|<>]/.test(x)&&!isCommon(x)&&(!nm||x.toLowerCase().indexOf(nm)===-1)&&(!em||x.toLowerCase().indexOf(em)===-1);if(x==='')return fe(ePass,'cwAmPassErr','Password is required.');if(!ok)return fe(ePass,'cwAmPassErr','12+ chars, 1 uppercase, 1 number, 1 symbol; not common / not name-email.');return fe(ePass,'cwAmPassErr','');}
+                      function refresh(){var ok=vName()&vEmail()&vPhone()&vReason()&vPass();sub.disabled=!ok;return !!ok;}
+                      [eName,eEmail,ePhone,eReason,ePass].forEach(function(i){i.addEventListener('input',refresh);});
+                      function toast(t,ok){var el=document.createElement('div');el.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:2147483647;background:#fff;color:#0f172a;padding:13px 18px;border-radius:13px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:9px;box-shadow:0 16px 40px -12px rgba(15,23,42,.35);border:1px solid #e2e8f0;border-left:4px solid '+(ok===false?'#ef4444':'#16a34a')+';opacity:0;transition:all .3s ease;';el.innerHTML='<i class="bx '+(ok===false?'bx-error-circle':'bx-check-shield')+'" style="font-size:19px;color:'+(ok===false?'#ef4444':'#16a34a')+'"></i><span>'+t+'</span>';document.body.appendChild(el);requestAnimationFrame(function(){el.style.opacity='1';el.style.transform='translateX(-50%) translateY(0)';});setTimeout(function(){el.style.opacity='0';el.style.transform='translateX(-50%) translateY(-20px)';setTimeout(function(){el.remove();},320);},3600);}
+                      sub.addEventListener('click',function(){
+                        if(!refresh()){setMsg('Please fix the highlighted fields.',false);return;}
+                        sub.disabled=true;sub.textContent='Creating…';
+                        var fd=new FormData();fd.append('action','add');fd.append('name',eName.value.trim());fd.append('email',eEmail.value.trim());fd.append('phone',ePhone.value.trim());fd.append('reason',eReason.value.trim());fd.append('password',ePass.value);
+                        fetch('channel_panel.php',{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){
+                          sub.textContent='Create Sub-merchant';
+                          if(d.status==='success'){toast('Sub-merchant added ✓',true);close();if(window.cwRefreshSubList)try{window.cwRefreshSubList();}catch(e){}}
+                          else{sub.disabled=false;setMsg(d.message||'Failed.',false);var lm=(d.message||'').toLowerCase();if(lm.indexOf('email')!==-1){eEmail.classList.add('bad');}if(lm.indexOf('phone')!==-1){ePhone.classList.add('bad');}}
+                        }).catch(function(){sub.disabled=false;sub.textContent='Create Sub-merchant';setMsg('Network error.',false);});
+                      });
+                    })();
+                    </script>
 
                     <script>
                     (function(){
@@ -2124,6 +2196,7 @@ if ($application_id != '') {
                       window.openSubMerchants=function(){
                         open(); showList();
                       };
+                      window.cwRefreshSubList=function(){ showList(); };
 
                       function showList(){
                         backBtn.style.display='none'; searchWrap.style.display='';
@@ -2174,6 +2247,7 @@ if ($application_id != '') {
                           let cells = '<td><div class="cw-mc"><div class="cw-av">'+esc(ini)+'</div><div style="min-width:0">'
                             +  '<div class="nm">'+esc(r.business||r.name||'—')+(r.is_channel?' <span class="cw-pill ch">Channel</span>':'')+'</div>'
                             +  '<div class="id">ID: '+esc(r.merchant_id)+(r.channel_code?' · '+esc(r.channel_code):'')+'</div>'
+                            +  (r.reason?'<div class="id" style="color:#7c3aed;margin-top:2px"><i class="bx bx-message-rounded-detail" style="font-size:12px"></i> '+esc(r.reason)+'</div>':'')
                             +'</div></div></td>';
                           if(FIELDS.application_id!==false) cells+='<td>'+(r.application_id?'<span class="cw-idchip">'+esc(r.application_id)+'</span>':'<span class="cw-c2"><span class="mut">—</span></span>')+'</td>';
                           cells+='<td class="cw-c2">'+esc(r.email||'—')+(r.phone?'<div class="mut">'+esc(r.phone)+'</div>':'')+'</td>';

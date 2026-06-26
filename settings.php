@@ -94,6 +94,7 @@ $DEFAULTS = [
     // Channel partner — sub-merchant view controls (merchants/dashboard.php panel)
     'cp_view_submerchants' => 'on',   // master: show "View Sub-merchants" button
     'cp_allow_pdf'         => 'on',   // allow "See PDF / Full Application" + merchant_application access
+    'cp_allow_add_submerchant' => 'off',  // master: let channel partners add sub-merchants from their dashboard
     // which MERCHANT fields a channel can see
     'cp_m_merchant_id' => 'on',
     'cp_m_email' => 'on',
@@ -1449,6 +1450,17 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                                 </div>
                                 <label class="st-switch">
                                     <input type="checkbox" name="cp_view_submerchants" <?= isOn($current['cp_view_submerchants']) ? 'checked' : '' ?>>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="st-row">
+                                <div>
+                                    <div class="lbl">Allow channel partners to “Add Merchant”</div>
+                                    <div class="hint">When OFF, the Add Merchant button is hidden on the channel partner dashboard. Even when ON, each channel partner must also be individually allowed (sub-merchant access) from Merchant Sessions.</div>
+                                </div>
+                                <label class="st-switch">
+                                    <input type="checkbox" name="cp_allow_add_submerchant" <?= isOn($current['cp_allow_add_submerchant']) ? 'checked' : '' ?>>
                                     <span class="slider"></span>
                                 </label>
                             </div>

@@ -591,6 +591,52 @@ if ($panHttpCode === 200 && $panResponse && substr($panResponse, 0, 4) === '%PDF
 
 
 /* =====================================================
+   🔥 STEP 3D: KYC REPORT PDF (Digio v3, by KID) → business_documents.kyc_report_2
+===================================================== */
+@mysqli_query($mysqli, "ALTER TABLE business_documents ADD COLUMN kyc_report_1 TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE business_documents ADD COLUMN kyc_report_2 TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN kyc_report_fetched_at2 DATETIME NULL");
+
+$rptCurl = curl_init();
+curl_setopt_array($rptCurl, [
+    CURLOPT_URL            => $_ENV['DIGIO_BASE_URL']."/client/kyc/v3/$kid/kyc_report",
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST  => 'POST',
+    CURLOPT_HTTPHEADER     => ['accept: application/json', 'Authorization: Basic ' . $_ENV['DIGIO_AUTH']],
+    CURLOPT_TIMEOUT        => 60,
+]);
+$rptResp = curl_exec($rptCurl);
+$rptCode = curl_getinfo($rptCurl, CURLINFO_HTTP_CODE);
+curl_close($rptCurl);
+
+if ($rptCode === 200 && $rptResp && substr($rptResp, 0, 4) === '%PDF') {
+    $rptName = $appId . "_kyc_report_2.pdf";
+    $rptTmp  = "../../uploads/" . $rptName;
+    file_put_contents($rptTmp, $rptResp);
+    try {
+        $s3->putObject([
+            'Bucket' => $bucket, 'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $rptName,
+            'SourceFile' => $rptTmp, 'ContentType' => 'application/pdf', 'ServerSideEncryption' => 'AES256'
+        ]);
+        $encRptUrl = enc($_ENV['AWS_BASE_URL'] . $_ENV['AWS_BUCKET_FOLDER'] . $rptName);
+        if ($rs = $mysqli->prepare("UPDATE business_documents SET kyc_report_2 = ? WHERE application_id = ?")) {
+            $rs->bind_param("ss", $encRptUrl, $appId); $rs->execute(); $rs->close();
+        }
+        @mysqli_query($mysqli, "UPDATE business_applications SET kyc_report_fetched_at2 = NOW() WHERE id = '" . $mysqli->real_escape_string($appId) . "'");
+        try {
+            @require_once __DIR__ . '/../../audit/audit_helper.php';
+            if (function_exists('createAuditLog')) createAuditLog($mysqli, $appId, 'merchant', 'KYC_REPORT_FETCHED_S2', 'business_documents', 'kyc_report_2', '', 'fetched');
+        } catch (\Throwable $e) {}
+        error_log("[KYC_REPORT2] appId=$appId uploaded OK");
+    } catch (\Throwable $e) {
+        error_log("[KYC_REPORT2] appId=$appId S3 fail: " . $e->getMessage());
+    }
+    if (file_exists($rptTmp)) unlink($rptTmp);
+} else {
+    error_log("[KYC_REPORT2] appId=$appId fetch failed HTTP=$rptCode");
+}
+
+/* =====================================================
    🔥 STEP 4: SAVE → S3
 ===================================================== */
 

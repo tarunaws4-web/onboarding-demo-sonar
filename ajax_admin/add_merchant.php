@@ -64,10 +64,16 @@ $name     = trim((string)($_POST['name'] ?? ''));
 $email    = strtolower(trim((string)($_POST['email'] ?? '')));
 $phone    = trim((string)($_POST['phone'] ?? ''));
 $password = (string)($_POST['password'] ?? '');
+$reason   = trim((string)($_POST['reason'] ?? ''));
 
 if ($name === '' || $email === '' || $phone === '' || $password === '') {
     echo json_encode(['status' => 'error', 'message' => 'All fields (name, email, phone, password) are required.']); exit;
 }
+/* REASON to onboard — required, stored encrypted */
+if (mb_strlen($reason) < 3) {
+    echo json_encode(['status' => 'error', 'message' => 'Please add a reason to onboard (min 3 characters).']); exit;
+}
+if (mb_strlen($reason) > 1000) $reason = mb_substr($reason, 0, 1000);
 /* NAME — alphabets + spaces only, min 3 */
 if (strlen($name) < 3 || !preg_match('/[a-zA-Z]/', $name) || preg_match('/[^a-zA-Z ]/', $name)) {
     echo json_encode(['status' => 'error', 'message' => 'Name must be 3+ characters, alphabets & spaces only.']); exit;
@@ -107,7 +113,7 @@ if ($st = $mysqli->prepare("SELECT merchant_id FROM merchant_info WHERE email_ha
     $st->execute(); $st->store_result();
     if ($st->num_rows > 0) {
         $st->close();
-        echo json_encode(['status' => 'error', 'message' => 'This email or phone already exists (merchant account).']); exit;
+        echo json_encode(['status' => 'error', 'message' => 'This email or phone is already registered.']); exit;
     }
     $st->close();
 }
@@ -116,23 +122,27 @@ if ($st = $mysqli->prepare("SELECT merchant_id FROM merchant_info WHERE email_ha
    These columns are KMS-encrypted with no hash, so we decrypt-and-compare.
    Covers signatory-1, signatory-2 and business number. ── */
 $phoneDigits = preg_replace('/\D/', '', $phone);
-if ($res = @mysqli_query($mysqli, "SELECT personalemail, personalemailadn, number, numberadn, businessnumber FROM business_applications")) {
+/* bounded scan (recent rows) — avoids hammering KMS / max_execution_time.
+   merchant_info hash check above is the primary, reliable duplicate guard. */
+if ($res = @mysqli_query($mysqli, "SELECT personalemail, number FROM business_applications ORDER BY id DESC LIMIT 150")) {
     while ($r = mysqli_fetch_assoc($res)) {
-        foreach (['personalemail', 'personalemailadn'] as $ec) {
-            if (empty($r[$ec])) continue;
-            $v = strtolower(trim((string)decryptData($r[$ec])));
-            if ($v !== '' && $v === $email) {
-                mysqli_free_result($res);
-                echo json_encode(['status' => 'error', 'message' => 'This email already exists in an application.']); exit;
-            }
+        if (!empty($r['personalemail']) && strtolower(trim((string)decryptData($r['personalemail']))) === $email) {
+            mysqli_free_result($res);
+            echo json_encode(['status' => 'error', 'message' => 'This email or phone is already registered.']); exit;
         }
-        foreach (['number', 'numberadn', 'businessnumber'] as $pc) {
-            if (empty($r[$pc])) continue;
-            $v = preg_replace('/\D/', '', (string)decryptData($r[$pc]));
-            if ($v !== '' && $v === $phoneDigits) {
-                mysqli_free_result($res);
-                echo json_encode(['status' => 'error', 'message' => 'This phone number already exists in an application.']); exit;
-            }
+        if (!empty($r['number']) && preg_replace('/\D/', '', (string)decryptData($r['number'])) === $phoneDigits) {
+            mysqli_free_result($res);
+            echo json_encode(['status' => 'error', 'message' => 'This email or phone is already registered.']); exit;
+        }
+    }
+    mysqli_free_result($res);
+}
+/* dup #3: users (staff/admin) — small table, decrypt-scan by email */
+if ($res = @mysqli_query($mysqli, "SELECT email FROM users")) {
+    while ($r = mysqli_fetch_assoc($res)) {
+        if (!empty($r['email']) && strtolower(trim((string)decryptData($r['email']))) === $email) {
+            mysqli_free_result($res);
+            echo json_encode(['status' => 'error', 'message' => 'This email or phone is already registered.']); exit;
         }
     }
     mysqli_free_result($res);
@@ -147,15 +157,17 @@ $encPass  = encryptData($password);   /* reversible — same as public registrat
 /* ── who is creating this merchant (shown in the "Created By" column) ── */
 @mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN created_by_name TEXT NULL");
 @mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN created_by_email TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN onboard_reason TEXT NULL");
 $staffName  = trim((string)($_SESSION['user']['username'] ?? ''));
 $staffEmail = strtolower(trim((string)($_SESSION['user']['email'] ?? '')));
 $encByName  = encryptData($staffName !== '' ? $staffName : 'Staff');
 $encByEmail = encryptData($staffEmail !== '' ? $staffEmail : 'staff');
+$encReason  = encryptData($reason);
 
 /* ── insert ── */
-$ins = $mysqli->prepare("INSERT INTO merchant_info(username,email,phone,password,email_hash,phone_hash,created_by_name,created_by_email) VALUES(?,?,?,?,?,?,?,?)");
+$ins = $mysqli->prepare("INSERT INTO merchant_info(username,email,phone,password,email_hash,phone_hash,created_by_name,created_by_email,onboard_reason) VALUES(?,?,?,?,?,?,?,?,?)");
 if (!$ins) { echo json_encode(['status' => 'error', 'message' => 'DB error: ' . $mysqli->error]); exit; }
-$ins->bind_param('ssssssss', $encName, $encEmail, $encPhone, $encPass, $emailHash, $phoneHash, $encByName, $encByEmail);
+$ins->bind_param('sssssssss', $encName, $encEmail, $encPhone, $encPass, $emailHash, $phoneHash, $encByName, $encByEmail, $encReason);
 if (!$ins->execute()) {
     $err = $ins->error; $ins->close();
     echo json_encode(['status' => 'error', 'message' => 'Could not create merchant: ' . $err]); exit;

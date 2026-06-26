@@ -738,24 +738,26 @@ tr.is-blocked .mi-avatar {
 .mi-info-overlay {
     position: fixed; inset: 0;
     background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(5px);
     display: none;
-    align-items: center;
-    justify-content: center;
+    align-items: stretch;          /* full height */
+    justify-content: flex-end;     /* dock to the right */
     z-index: 10001;
 }
 .mi-info-overlay.show { display: flex; }
 .mi-info-modal {
     background: #fff;
-    border-radius: 18px;
-    width: 96%;
-    max-width: 720px;
-    max-height: 88vh;
+    border-radius: 0;
+    width: min(560px, 100%);
+    max-width: none;
+    height: 100%;
+    max-height: 100%;
     overflow: hidden;
     display: flex; flex-direction: column;
-    box-shadow: 0 30px 80px rgba(0,0,0,0.30);
-    animation: miSlide 0.25s ease;
+    box-shadow: -18px 0 50px -12px rgba(15,23,42,0.35);
+    animation: miSlideRight 0.3s cubic-bezier(.2,.9,.3,1);
 }
+@keyframes miSlideRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
 .mi-info-head {
     padding: 22px 26px 18px;
     background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #4338ca 100%);
@@ -1499,6 +1501,11 @@ tr.is-blocked .mi-avatar {
                     <div class="am-err" id="amPhoneErr"></div>
                 </div>
                 <div class="am-field">
+                    <label>Reason to Onboard</label>
+                    <textarea id="amReason" rows="2" placeholder="Why is this merchant being added manually?" maxlength="1000" style="width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:11px;font-size:13.5px;outline:none;resize:vertical;font-family:inherit;"></textarea>
+                    <div class="am-err" id="amReasonErr"></div>
+                </div>
+                <div class="am-field">
                     <label>Password</label>
                     <input type="text" id="amPass" placeholder="Create a strong password" autocomplete="new-password" style="font-family:ui-monospace,monospace;">
                     <ul id="amRules" style="list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:5px;">
@@ -1550,6 +1557,7 @@ tr.is-blocked .mi-avatar {
                 elEmail = document.getElementById('amEmail'),
                 elPhone = document.getElementById('amPhone'),
                 elPass = document.getElementById('amPass'),
+                elReason = document.getElementById('amReason'),
                 rules = document.getElementById('amRules');
 
             function setMsg(t, ok) { msg.style.display = 'block'; msg.innerHTML = t; msg.style.cssText = 'display:block;font-size:12.5px;font-weight:600;padding:10px 12px;border-radius:10px;margin-top:6px;' + (ok ? 'background:#dcfce7;color:#166534' : 'background:#fee2e2;color:#991b1b'); }
@@ -1561,7 +1569,7 @@ tr.is-blocked .mi-avatar {
             function open() { ov.style.display = 'block'; panel.style.display = 'flex'; requestAnimationFrame(function () { ov.style.opacity = '1'; panel.style.transform = 'translateX(0)'; }); setTimeout(function () { elName.focus(); }, 200); }
             function hidePanel() { ov.style.opacity = '0'; panel.style.transform = 'translateX(100%)'; setTimeout(function () { ov.style.display = 'none'; }, 300); }
             function close() {
-                var had = elName.value || elEmail.value || elPhone.value || elPass.value;
+                var had = elName.value || elEmail.value || elPhone.value || elReason.value || elPass.value;
                 hidePanel();
                 resetForm();
                 if (had) amToast('Form cleared', '#64748b', 'bx-eraser');
@@ -1610,14 +1618,21 @@ tr.is-blocked .mi-avatar {
                 if (allOk) { fieldErr(elPass, errEl, ''); } else { elPass.classList.add('bad'); elPass.classList.remove('ok'); }
                 return allOk;
             }
+            function vReason() {
+                var v = (elReason.value || '').trim();
+                var e = document.getElementById('amReasonErr');
+                if (v.length < 3) { elReason.classList.add('bad'); elReason.classList.remove('ok'); e.textContent = 'Add a reason to onboard.'; e.classList.add('show'); return false; }
+                elReason.classList.remove('bad'); elReason.classList.add('ok'); e.classList.remove('show'); return true;
+            }
             function refresh() {
-                var ok = vName() & vEmail() & vPhone() & vPass();
+                var ok = vName() & vEmail() & vPhone() & vReason() & vPass();
                 sub.disabled = !ok;
                 return !!ok;
             }
             elName.addEventListener('input', refresh);
             elEmail.addEventListener('input', refresh);
             elPhone.addEventListener('input', refresh);
+            elReason.addEventListener('input', refresh);
             elPass.addEventListener('input', refresh);
 
             function amToast(t, accent, icon) {
@@ -1630,8 +1645,8 @@ tr.is-blocked .mi-avatar {
                 setTimeout(function () { el.style.opacity = '0'; el.style.transform = 'translateX(-50%) translateY(-20px)'; setTimeout(function () { el.remove(); }, 320); }, 3200);
             }
             function resetForm() {
-                [elName, elEmail, elPhone, elPass].forEach(function (i) { i.value = ''; i.classList.remove('ok', 'bad'); });
-                ['amNameErr', 'amEmailErr', 'amPhoneErr', 'amPassErr'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.remove('show'); });
+                [elName, elEmail, elPhone, elReason, elPass].forEach(function (i) { i.value = ''; i.classList.remove('ok', 'bad'); });
+                ['amNameErr', 'amEmailErr', 'amPhoneErr', 'amReasonErr', 'amPassErr'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.remove('show'); });
                 rules.querySelectorAll('li').forEach(function (li) { li.classList.remove('ok'); var ic = li.querySelector('i'); if (ic) ic.className = 'bx bx-circle'; });
                 msg.style.display = 'none'; sub.disabled = true;
             }
@@ -1642,6 +1657,7 @@ tr.is-blocked .mi-avatar {
                 var fd = new FormData();
                 fd.append('name', elName.value.trim()); fd.append('email', elEmail.value.trim());
                 fd.append('phone', elPhone.value.trim()); fd.append('password', elPass.value);
+                fd.append('reason', elReason.value.trim());
                 fetch('ajax_admin/add_merchant.php', { method: 'POST', body: fd, credentials: 'same-origin' })
                     .then(function (r) { return r.json(); })
                     .then(function (d) {
@@ -2860,6 +2876,11 @@ const j = JSON.parse(text);
         s1 += row('Phone', m.phone, { mono: true });
         s1 += row('Application ID', m.application_id || '—', { mono: true });
         s1 += row('Registered On', fmtDate(m.date));
+        var cb = (m.created_by_name || m.created_by_email)
+            ? (escapeHtml(m.created_by_name || '—') + (m.created_by_email ? ' · ' + escapeHtml(m.created_by_email) : ''))
+            : 'Self (merchant registered)';
+        s1 += row('Created By', cb, { html: true });
+        if (m.onboard_reason) s1 += row('Reason to Onboard', m.onboard_reason);
         html += section('Merchant Account', 'bx-user', s1);
 
         /* ==== 2. Access / Block status ==== */
