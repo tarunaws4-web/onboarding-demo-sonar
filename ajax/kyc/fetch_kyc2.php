@@ -480,6 +480,162 @@ if (!$photoBase64) die("❌ Photo not found");
 /* 🔥 CONVERT IMAGE */
 $imageData = base64_decode($photoBase64);
 
+
+/* =====================================================
+   🔥 STEP 3B: AADHAAR PDF FETCH (RID SE, pdf=true)
+===================================================== */
+
+$encPdfUrl = null; // default, in case PDF fetch fails — flow break na ho
+
+$pdfCurl = curl_init();
+curl_setopt_array($pdfCurl, [
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL']."/client/kyc/v2/media/$rid?doc_type=AADHAAR&pdf=true",
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'accept: */*',
+        'Authorization: Basic ' . $_ENV['DIGIO_AUTH']
+    ]
+]);
+
+$pdfResponse = curl_exec($pdfCurl);
+$pdfHttpCode = curl_getinfo($pdfCurl, CURLINFO_HTTP_CODE);
+$pdfCurlErr  = curl_error($pdfCurl);
+curl_close($pdfCurl);
+
+if ($pdfHttpCode === 200 && $pdfResponse && substr($pdfResponse, 0, 4) === '%PDF') {
+
+    $pdfFileName = $appId . "_aadhaar2.pdf";
+    $pdfTempPath = "../../uploads/" . $pdfFileName;
+
+    file_put_contents($pdfTempPath, $pdfResponse);
+
+    try {
+        $s3->putObject([
+            'Bucket' => $bucket,
+            'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $pdfFileName,
+            'SourceFile' => $pdfTempPath,
+            'ContentType' => 'application/pdf',
+            'ServerSideEncryption' => 'AES256'
+        ]);
+
+        $pdfUrl = $_ENV['AWS_BASE_URL'] . $_ENV['AWS_BUCKET_FOLDER'] . $pdfFileName;
+        $encPdfUrl = enc($pdfUrl);
+
+        error_log("[AADHAAR_PDF] appId=$appId uploaded OK -> $pdfFileName");
+
+    } catch (\Throwable $e) {
+        error_log("[AADHAAR_PDF] appId=$appId S3 upload failed: " . $e->getMessage());
+    }
+
+    if (file_exists($pdfTempPath)) {
+        unlink($pdfTempPath);
+    }
+
+} else {
+    error_log("[AADHAAR_PDF] appId=$appId fetch failed. HTTP=$pdfHttpCode curlErr=$pdfCurlErr");
+}
+
+/* =====================================================
+   🔥 STEP 3C: PAN PDF FETCH (RID SE, pdf=true)
+===================================================== */
+
+$encPanUrl = null; // default, in case PDF fetch fails — flow break na ho
+
+$panCurl = curl_init();
+curl_setopt_array($panCurl, [
+    CURLOPT_URL => $_ENV['DIGIO_BASE_URL']."/client/kyc/v2/media/$rid?doc_type=PAN&pdf=true",
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'accept: */*',
+        'Authorization: Basic ' . $_ENV['DIGIO_AUTH']
+    ]
+]);
+
+$panResponse = curl_exec($panCurl);
+$panHttpCode = curl_getinfo($panCurl, CURLINFO_HTTP_CODE);
+$panCurlErr  = curl_error($panCurl);
+curl_close($panCurl);
+
+if ($panHttpCode === 200 && $panResponse && substr($panResponse, 0, 4) === '%PDF') {
+
+    $panFileName = $appId . "_pan2.pdf";
+    $panTempPath = "../../uploads/" . $panFileName;
+
+    file_put_contents($panTempPath, $panResponse);
+
+    try {
+        $s3->putObject([
+            'Bucket' => $bucket,
+            'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $panFileName,
+            'SourceFile' => $panTempPath,
+            'ContentType' => 'application/pdf',
+            'ServerSideEncryption' => 'AES256'
+        ]);
+
+        $panUrl = $_ENV['AWS_BASE_URL'] . $_ENV['AWS_BUCKET_FOLDER'] . $panFileName;
+        $encPanUrl = enc($panUrl);
+
+        error_log("[PAN_PDF] appId=$appId uploaded OK -> $panFileName");
+
+    } catch (\Throwable $e) {
+        error_log("[PAN_PDF] appId=$appId S3 upload failed: " . $e->getMessage());
+    }
+
+    if (file_exists($panTempPath)) {
+        unlink($panTempPath);
+    }
+
+} else {
+    error_log("[PAN_PDF] appId=$appId fetch failed. HTTP=$panHttpCode curlErr=$panCurlErr");
+}
+
+
+/* =====================================================
+   🔥 STEP 3D: KYC REPORT PDF (Digio v3, by KID) → business_documents.kyc_report_2
+===================================================== */
+@mysqli_query($mysqli, "ALTER TABLE business_documents ADD COLUMN kyc_report_1 TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE business_documents ADD COLUMN kyc_report_2 TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE business_applications ADD COLUMN kyc_report_fetched_at2 DATETIME NULL");
+
+$rptCurl = curl_init();
+curl_setopt_array($rptCurl, [
+    CURLOPT_URL            => $_ENV['DIGIO_BASE_URL']."/client/kyc/v3/$kid/kyc_report",
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST  => 'POST',
+    CURLOPT_HTTPHEADER     => ['accept: application/json', 'Authorization: Basic ' . $_ENV['DIGIO_AUTH']],
+    CURLOPT_TIMEOUT        => 60,
+]);
+$rptResp = curl_exec($rptCurl);
+$rptCode = curl_getinfo($rptCurl, CURLINFO_HTTP_CODE);
+curl_close($rptCurl);
+
+if ($rptCode === 200 && $rptResp && substr($rptResp, 0, 4) === '%PDF') {
+    $rptName = $appId . "_kyc_report_2.pdf";
+    $rptTmp  = "../../uploads/" . $rptName;
+    file_put_contents($rptTmp, $rptResp);
+    try {
+        $s3->putObject([
+            'Bucket' => $bucket, 'Key' => $_ENV['AWS_BUCKET_FOLDER'] . $rptName,
+            'SourceFile' => $rptTmp, 'ContentType' => 'application/pdf', 'ServerSideEncryption' => 'AES256'
+        ]);
+        $encRptUrl = enc($_ENV['AWS_BASE_URL'] . $_ENV['AWS_BUCKET_FOLDER'] . $rptName);
+        if ($rs = $mysqli->prepare("UPDATE business_documents SET kyc_report_2 = ? WHERE application_id = ?")) {
+            $rs->bind_param("ss", $encRptUrl, $appId); $rs->execute(); $rs->close();
+        }
+        @mysqli_query($mysqli, "UPDATE business_applications SET kyc_report_fetched_at2 = NOW() WHERE id = '" . $mysqli->real_escape_string($appId) . "'");
+        try {
+            @require_once __DIR__ . '/../../audit/audit_helper.php';
+            if (function_exists('createAuditLog')) createAuditLog($mysqli, $appId, 'merchant', 'KYC_REPORT_FETCHED_S2', 'business_documents', 'kyc_report_2', '', 'fetched');
+        } catch (\Throwable $e) {}
+        error_log("[KYC_REPORT2] appId=$appId uploaded OK");
+    } catch (\Throwable $e) {
+        error_log("[KYC_REPORT2] appId=$appId S3 fail: " . $e->getMessage());
+    }
+    if (file_exists($rptTmp)) unlink($rptTmp);
+} else {
+    error_log("[KYC_REPORT2] appId=$appId fetch failed HTTP=$rptCode");
+}
+
 /* =====================================================
    🔥 STEP 4: SAVE → S3
 ===================================================== */
@@ -504,6 +660,38 @@ $encUrl = enc($url);
 
 /* DELETE LOCAL */
 unlink($tempPath);
+
+
+/* =====================================================
+   🔥 STEP 4B: SAVE AADHAAR PDF URL → business_documents
+===================================================== */
+
+if ($encPdfUrl) {
+    $aadhaarStmt = $mysqli->prepare("
+        UPDATE business_documents 
+        SET aadhaaradnfile = ?
+        WHERE application_id = ?
+    ");
+    $aadhaarStmt->bind_param("ss", $encPdfUrl, $appId);
+    $aadhaarStmt->execute();
+    $aadhaarStmt->close();
+}
+
+/* =====================================================
+   🔥 STEP 4C: SAVE PAN PDF URL → business_documents
+===================================================== */
+
+if ($encPanUrl) {
+    $panStmt = $mysqli->prepare("
+        UPDATE business_documents 
+        SET personalpanadnfile = ?
+        WHERE application_id = ?
+    ");
+    $panStmt->bind_param("ss", $encPanUrl, $appId);
+    $panStmt->execute();
+    $panStmt->close();
+}
+
 
 /* =====================================================
    🔥 STEP 5: SAVE IN business_documents

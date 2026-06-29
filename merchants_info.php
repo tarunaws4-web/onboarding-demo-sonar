@@ -33,6 +33,8 @@ $canDeleteMerchant   = has_perm('act_delete_merchant') && $deleteButtonsEnabled;
 $canForceLogout      = has_perm('act_force_logout');
 $canBlockMerchant    = has_perm('act_block_merchant');
 $canViewMerchantInfo = has_perm('act_view_merchant_info');
+$canAddMerchant      = setting_is_on('enable_add_merchant')
+                       && ((function_exists('is_admin_session') && is_admin_session()) || has_perm('act_add_merchant'));
 
 /* ── Channel partner feature ─────────────────────────────────────────────
    - Anyone with act_make_channel may initiate the enable (password-confirmed).
@@ -41,6 +43,10 @@ $canViewMerchantInfo = has_perm('act_view_merchant_info');
      grant unlink without full admin. */
 require_once __DIR__ . '/lib/channel_helper.php';
 @mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN cp_submerchant_allowed TINYINT(1) NOT NULL DEFAULT 0");
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN created_by_name TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN created_by_email TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN merchant_create_pg_by TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN merchant_create_pg_by_name TEXT NULL");
 chc_ensure_schema($mysqli);
 $canMakeChannel     = has_perm('act_make_channel');
 $isAdminViewer      = is_admin_session();
@@ -50,10 +56,14 @@ $query = "
 SELECT
     m.merchant_id,
     m.username,
+    m.created_by_name,
+    m.created_by_email,
     m.application_id,
     m.email,
     m.phone,
     m.merchant_create_pg,
+    m.merchant_create_pg_by,
+    m.merchant_create_pg_by_name,
     m.merchant_create_pg_msg,
     m.merchant_create_pg_at,
     m.merchant_create_pg_response,
@@ -139,6 +149,10 @@ if ($result) {
         if (function_exists('safe')) {
             $r['block_reason']     = safe($r['block_reason']     ?? '');
             $r['blocked_by_admin'] = safe($r['blocked_by_admin'] ?? '');
+            $r['created_by_name']  = safe($r['created_by_name']  ?? '');
+            $r['created_by_email'] = safe($r['created_by_email'] ?? '');
+            $r['merchant_create_pg_by']      = safe($r['merchant_create_pg_by']      ?? '');
+            $r['merchant_create_pg_by_name'] = safe($r['merchant_create_pg_by_name'] ?? '');
         }
 
         /* defensive in-page recomputation — also handles rows whose
@@ -724,24 +738,26 @@ tr.is-blocked .mi-avatar {
 .mi-info-overlay {
     position: fixed; inset: 0;
     background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(5px);
     display: none;
-    align-items: center;
-    justify-content: center;
+    align-items: stretch;          /* full height */
+    justify-content: flex-end;     /* dock to the right */
     z-index: 10001;
 }
 .mi-info-overlay.show { display: flex; }
 .mi-info-modal {
     background: #fff;
-    border-radius: 18px;
-    width: 96%;
-    max-width: 720px;
-    max-height: 88vh;
+    border-radius: 0;
+    width: min(560px, 100%);
+    max-width: none;
+    height: 100%;
+    max-height: 100%;
     overflow: hidden;
     display: flex; flex-direction: column;
-    box-shadow: 0 30px 80px rgba(0,0,0,0.30);
-    animation: miSlide 0.25s ease;
+    box-shadow: -18px 0 50px -12px rgba(15,23,42,0.35);
+    animation: miSlideRight 0.3s cubic-bezier(.2,.9,.3,1);
 }
+@keyframes miSlideRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
 .mi-info-head {
     padding: 22px 26px 18px;
     background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #4338ca 100%);
@@ -1437,12 +1453,235 @@ tr.is-blocked .mi-avatar {
                 <button class="mi-chip" data-filter="logged_out">Logged Out <span class="mi-chip-count"><?= $stat_loggedout ?></span></button>
                 <button class="mi-chip" data-filter="inactive">Inactive <span class="mi-chip-count"><?= $stat_inactive ?></span></button>
             </div>
+            <?php if ($canAddMerchant): ?>
+            <button type="button" id="addMerchantBtn" class="<?= $canForceLogout ? '' : 'ms-auto' ?>"
+                    title="Add a merchant manually (no OTP)"
+                    style="display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;border:none;background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px -3px rgba(79,70,229,.5);<?= $canForceLogout ? 'margin-left:auto' : '' ?>">
+                <i class='bx bx-user-plus' style="font-size:16px"></i> Add Merchant
+            </button>
+            <?php endif; ?>
             <?php if ($canForceLogout): ?>
-            <button type="button" id="forceLogoutAllBtn" class="mi-flogout-all-btn ms-auto" title="Force-logout every merchant in one go">
+            <button type="button" id="forceLogoutAllBtn" class="mi-flogout-all-btn <?= $canAddMerchant ? '' : 'ms-auto' ?>" title="Force-logout every merchant in one go">
                 <i class='bx bx-power-off'></i> Force Logout All
             </button>
             <?php endif; ?>
         </div>
+
+        <?php if ($canAddMerchant): ?>
+        <!-- ─── Add Merchant SIDE PANEL ─── -->
+        <div id="amOverlay" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .25s ease;"></div>
+        <aside id="amPanel" style="position:fixed;top:0;right:0;height:100%;width:min(440px,100%);z-index:100001;background:#fff;box-shadow:-18px 0 50px -12px rgba(15,23,42,.3);transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);display:flex;flex-direction:column;">
+            <div style="display:flex;align-items:center;gap:12px;padding:20px 22px;border-bottom:1px solid #eef2f7;">
+                <span style="width:38px;height:38px;border-radius:11px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center;font-size:20px;flex-shrink:0;"><i class='bx bx-user-plus'></i></span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:16px;font-weight:800;color:#0f172a;letter-spacing:-.2px;">Add Merchant</div>
+                    <div style="font-size:11.5px;color:#94a3b8;">No-OTP · manual create</div>
+                </div>
+                <button type="button" id="amClose" style="border:none;background:#f1f5f9;color:#64748b;width:34px;height:34px;border-radius:10px;font-size:22px;line-height:1;cursor:pointer;transition:all .15s ease;">&times;</button>
+            </div>
+
+            <div style="flex:1;overflow-y:auto;padding:20px 22px;">
+                <div style="font-size:12px;color:#64748b;line-height:1.55;background:#f8fafc;border:1px solid #eef2f7;border-radius:10px;padding:11px 13px;margin-bottom:18px;">
+                    <i class='bx bx-info-circle' style="color:#4f46e5;"></i> Creates the merchant login directly — they sign in with this email &amp; password and complete onboarding. <b>Not</b> pushed to PG until you push it manually.
+                </div>
+
+                <div class="am-field">
+                    <label>Full Name</label>
+                    <input type="text" id="amName" placeholder="John Smith" autocomplete="off" maxlength="40">
+                    <div class="am-err" id="amNameErr"></div>
+                </div>
+                <div class="am-field">
+                    <label>Email Address</label>
+                    <input type="email" id="amEmail" placeholder="name@example.com" autocomplete="off">
+                    <div class="am-err" id="amEmailErr"></div>
+                </div>
+                <div class="am-field">
+                    <label>Phone Number</label>
+                    <input type="text" id="amPhone" placeholder="9876543210" inputmode="numeric" autocomplete="off" maxlength="10">
+                    <div class="am-err" id="amPhoneErr"></div>
+                </div>
+                <div class="am-field">
+                    <label>Reason to Onboard</label>
+                    <textarea id="amReason" rows="2" placeholder="Why is this merchant being added manually?" maxlength="1000" style="width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:11px;font-size:13.5px;outline:none;resize:vertical;font-family:inherit;"></textarea>
+                    <div class="am-err" id="amReasonErr"></div>
+                </div>
+                <div class="am-field">
+                    <label>Password</label>
+                    <input type="text" id="amPass" placeholder="Create a strong password" autocomplete="new-password" style="font-family:ui-monospace,monospace;">
+                    <ul id="amRules" style="list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:5px;">
+                        <li data-rule="len"><i class='bx bx-circle'></i> 12 or more characters</li>
+                        <li data-rule="upper"><i class='bx bx-circle'></i> At least one uppercase letter</li>
+                        <li data-rule="num"><i class='bx bx-circle'></i> At least one number</li>
+                        <li data-rule="sym"><i class='bx bx-circle'></i> At least one special character</li>
+                        <li data-rule="safe"><i class='bx bx-circle'></i> Not common / not your name or email</li>
+                    </ul>
+                    <div class="am-err" id="amPassErr"></div>
+                </div>
+
+                <div id="amMsg" style="display:none;font-size:12.5px;font-weight:600;padding:10px 12px;border-radius:10px;margin-top:6px;"></div>
+            </div>
+
+            <div style="padding:16px 22px;border-top:1px solid #eef2f7;">
+                <button type="button" id="amSubmit" disabled
+                        style="width:100%;padding:13px;border:none;border-radius:11px;background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .15s ease;">
+                    Create Merchant
+                </button>
+            </div>
+        </aside>
+
+        <style>
+            .am-field { margin-bottom: 16px; }
+            .am-field > label { display:block; font-size:11.5px; font-weight:700; color:#475569; margin-bottom:6px; }
+            .am-field input { width:100%; padding:11px 13px; border:1.5px solid #e2e8f0; border-radius:11px; font-size:13.5px; outline:none; transition:border-color .15s ease, box-shadow .15s ease; }
+            .am-field input:focus { border-color:#4f46e5; box-shadow:0 0 0 4px rgba(79,70,229,.1); }
+            .am-field input.ok { border-color:#86efac; }
+            .am-field input.bad { border-color:#fca5a5; }
+            .am-err { font-size:11.5px; color:#dc2626; margin-top:5px; min-height:0; display:none; }
+            .am-err.show { display:block; }
+            #amRules li { font-size:11.5px; color:#94a3b8; display:flex; align-items:center; gap:7px; transition:color .15s ease; }
+            #amRules li i { font-size:13px; }
+            #amRules li.ok { color:#16a34a; }
+            #amRules li.ok i { }
+            #amSubmit:disabled { opacity:.5; cursor:not-allowed; }
+        </style>
+
+        <script>
+        (function () {
+            var ov = document.getElementById('amOverlay'),
+                panel = document.getElementById('amPanel'),
+                openB = document.getElementById('addMerchantBtn'),
+                closeB = document.getElementById('amClose'),
+                sub = document.getElementById('amSubmit'),
+                msg = document.getElementById('amMsg'),
+                elName = document.getElementById('amName'),
+                elEmail = document.getElementById('amEmail'),
+                elPhone = document.getElementById('amPhone'),
+                elPass = document.getElementById('amPass'),
+                elReason = document.getElementById('amReason'),
+                rules = document.getElementById('amRules');
+
+            function setMsg(t, ok) { msg.style.display = 'block'; msg.innerHTML = t; msg.style.cssText = 'display:block;font-size:12.5px;font-weight:600;padding:10px 12px;border-radius:10px;margin-top:6px;' + (ok ? 'background:#dcfce7;color:#166534' : 'background:#fee2e2;color:#991b1b'); }
+            function fieldErr(input, errEl, m) {
+                if (m) { input.classList.add('bad'); input.classList.remove('ok'); errEl.textContent = m; errEl.classList.add('show'); }
+                else { input.classList.remove('bad'); if (input.value.trim() !== '') input.classList.add('ok'); errEl.classList.remove('show'); }
+                return !m;
+            }
+            function open() { ov.style.display = 'block'; panel.style.display = 'flex'; requestAnimationFrame(function () { ov.style.opacity = '1'; panel.style.transform = 'translateX(0)'; }); setTimeout(function () { elName.focus(); }, 200); }
+            function hidePanel() { ov.style.opacity = '0'; panel.style.transform = 'translateX(100%)'; setTimeout(function () { ov.style.display = 'none'; }, 300); }
+            function close() {
+                var had = elName.value || elEmail.value || elPhone.value || elReason.value || elPass.value;
+                hidePanel();
+                resetForm();
+                if (had) amToast('Form cleared', '#64748b', 'bx-eraser');
+            }
+            if (openB) openB.onclick = open;
+            if (closeB) closeB.onclick = close;
+            ov.addEventListener('click', close);
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.style.transform === 'translateX(0px)') close(); });
+
+            var COMMON = ['password','passw0rd','pass1234','p@ssword','p@ssw0rd','qwerty','qwerty123','asdfgh','zxcvbn','12345678','123456789','1234567890','11111111','00000000','abcdefgh','letmein','iloveyou','welcome','welcome123','admin','admin123','administrator','root','merchant','imoneypg','imoneypay','test1234','demo1234','user1234','changeme','default','secret123'];
+            function isCommon(p) { p = (p || '').toLowerCase(); for (var i = 0; i < COMMON.length; i++) { if (p === COMMON[i] || (COMMON[i].length >= 6 && p.indexOf(COMMON[i]) !== -1)) return true; } return false; }
+
+            function vName() {
+                var v = elName.value.replace(/[^a-zA-Z ]/g, '').replace(/\s{2,}/g, ' '); elName.value = v; v = v.trim();
+                if (v === '') return fieldErr(elName, document.getElementById('amNameErr'), 'Name is required.');
+                if (v.length < 3) return fieldErr(elName, document.getElementById('amNameErr'), 'At least 3 characters.');
+                return fieldErr(elName, document.getElementById('amNameErr'), '');
+            }
+            function vEmail() {
+                var v = elEmail.value.trim();
+                if (v === '') return fieldErr(elEmail, document.getElementById('amEmailErr'), 'Email is required.');
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fieldErr(elEmail, document.getElementById('amEmailErr'), 'Enter a valid email address.');
+                return fieldErr(elEmail, document.getElementById('amEmailErr'), '');
+            }
+            function vPhone() {
+                elPhone.value = elPhone.value.replace(/\D/g, '').substring(0, 10);
+                var v = elPhone.value;
+                if (v === '') return fieldErr(elPhone, document.getElementById('amPhoneErr'), 'Phone is required.');
+                if (!/^[6-9]\d{9}$/.test(v)) return fieldErr(elPhone, document.getElementById('amPhoneErr'), 'Valid 10-digit mobile (starts 6–9).');
+                return fieldErr(elPhone, document.getElementById('amPhoneErr'), '');
+            }
+            function vPass() {
+                var p = elPass.value, name = elName.value.trim().toLowerCase(), em = elEmail.value.split('@')[0].toLowerCase();
+                var r = { len: p.length >= 12, upper: /[A-Z]/.test(p), num: /[0-9]/.test(p), sym: /[!@#$%^&*(),.?":{}|<>]/.test(p) };
+                var safe = p !== '' && !isCommon(p) && (!name || p.toLowerCase().indexOf(name) === -1) && (!em || p.toLowerCase().indexOf(em) === -1);
+                r.safe = safe;
+                ['len','upper','num','sym','safe'].forEach(function (k) {
+                    var li = rules.querySelector('[data-rule="' + k + '"]'); if (!li) return;
+                    var ic = li.querySelector('i');
+                    if (r[k]) { li.classList.add('ok'); ic.className = 'bx bx-check-circle'; }
+                    else { li.classList.remove('ok'); ic.className = 'bx bx-circle'; }
+                });
+                var allOk = r.len && r.upper && r.num && r.sym && r.safe;
+                var errEl = document.getElementById('amPassErr');
+                if (p === '') { fieldErr(elPass, errEl, ''); errEl.classList.remove('show'); return false; }
+                if (allOk) { fieldErr(elPass, errEl, ''); } else { elPass.classList.add('bad'); elPass.classList.remove('ok'); }
+                return allOk;
+            }
+            function vReason() {
+                var v = (elReason.value || '').trim();
+                var e = document.getElementById('amReasonErr');
+                if (v.length < 3) { elReason.classList.add('bad'); elReason.classList.remove('ok'); e.textContent = 'Add a reason to onboard.'; e.classList.add('show'); return false; }
+                elReason.classList.remove('bad'); elReason.classList.add('ok'); e.classList.remove('show'); return true;
+            }
+            function refresh() {
+                var ok = vName() & vEmail() & vPhone() & vReason() & vPass();
+                sub.disabled = !ok;
+                return !!ok;
+            }
+            elName.addEventListener('input', refresh);
+            elEmail.addEventListener('input', refresh);
+            elPhone.addEventListener('input', refresh);
+            elReason.addEventListener('input', refresh);
+            elPass.addEventListener('input', refresh);
+
+            function amToast(t, accent, icon) {
+                accent = accent || '#059669'; icon = icon || 'bx-check-shield';
+                var el = document.createElement('div');
+                el.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:1000002;background:#fff;color:#0f172a;padding:13px 18px;border-radius:13px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:9px;box-shadow:0 16px 40px -12px rgba(15,23,42,.35);border:1px solid #e2e8f0;border-left:4px solid ' + accent + ';opacity:0;transition:all .3s cubic-bezier(.2,.9,.3,1);';
+                el.innerHTML = '<i class="bx ' + icon + '" style="font-size:19px;color:' + accent + '"></i><span>' + t + '</span>';
+                document.body.appendChild(el);
+                requestAnimationFrame(function () { el.style.opacity = '1'; el.style.transform = 'translateX(-50%) translateY(0)'; });
+                setTimeout(function () { el.style.opacity = '0'; el.style.transform = 'translateX(-50%) translateY(-20px)'; setTimeout(function () { el.remove(); }, 320); }, 3200);
+            }
+            function resetForm() {
+                [elName, elEmail, elPhone, elReason, elPass].forEach(function (i) { i.value = ''; i.classList.remove('ok', 'bad'); });
+                ['amNameErr', 'amEmailErr', 'amPhoneErr', 'amReasonErr', 'amPassErr'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.remove('show'); });
+                rules.querySelectorAll('li').forEach(function (li) { li.classList.remove('ok'); var ic = li.querySelector('i'); if (ic) ic.className = 'bx bx-circle'; });
+                msg.style.display = 'none'; sub.disabled = true;
+            }
+
+            sub.onclick = function () {
+                if (!refresh()) { setMsg('Please fix the highlighted fields.', false); return; }
+                sub.disabled = true; sub.textContent = 'Creating…';
+                var fd = new FormData();
+                fd.append('name', elName.value.trim()); fd.append('email', elEmail.value.trim());
+                fd.append('phone', elPhone.value.trim()); fd.append('password', elPass.value);
+                fd.append('reason', elReason.value.trim());
+                fetch('ajax_admin/add_merchant.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        sub.textContent = 'Create Merchant';
+                        if (d.status === 'success') {
+                            amToast('Merchant added successfully ✓');
+                            resetForm();                 /* blank the fields … */
+                            hidePanel();                 /* … and close the panel … */
+                            /* … then refresh so the new merchant shows in the list */
+                            setTimeout(function () { location.reload(); }, 1000);
+                        } else {
+                            sub.disabled = false;
+                            setMsg(d.message || 'Failed to create merchant.', false);
+                            /* highlight the relevant field for "already exists" */
+                            var lm = (d.message || '').toLowerCase();
+                            if (lm.indexOf('email') !== -1) { elEmail.classList.add('bad'); elEmail.classList.remove('ok'); }
+                            if (lm.indexOf('phone') !== -1) { elPhone.classList.add('bad'); elPhone.classList.remove('ok'); }
+                        }
+                    })
+                    .catch(function () { sub.disabled = false; sub.textContent = 'Create Merchant'; setMsg('Network error.', false); });
+            };
+        })();
+        </script>
+        <?php endif; ?>
 
         <!-- TABLE -->
         <div class="table-responsive">
@@ -1450,9 +1689,11 @@ tr.is-blocked .mi-avatar {
                 <thead>
                     <tr>
                         <th>Merchant</th>
+                        <th>Created By</th>
                         <th>Application</th>
                         <th>Contact</th>
                         <th>PG Create</th>
+                        <th>Pushed By</th>
                         <th>Device</th>
                         <th>Location</th>
                         <th>IP Address</th>
@@ -1465,7 +1706,7 @@ tr.is-blocked .mi-avatar {
                 <tbody id="userlist">
                 <?php if (count($rows) === 0): ?>
                     <tr>
-                        <td colspan="10" class="mi-empty">
+                        <td colspan="12" class="mi-empty">
                             <i class="bx bx-user-x"></i>
                             No merchants found
                         </td>
@@ -1560,6 +1801,22 @@ tr.is-blocked .mi-avatar {
                                 </div>
                             </div>
                         </td>
+                        <td>
+                            <?php
+                                $__cbName  = trim((string)($row['created_by_name'] ?? ''));
+                                $__cbEmail = trim((string)($row['created_by_email'] ?? ''));
+                            ?>
+                            <?php if ($__cbName !== '' || $__cbEmail !== ''): ?>
+                                <div class="mi-stack">
+                                    <div class="mi-pri" style="font-weight:700"><?= htmlspecialchars($__cbName ?: '—') ?></div>
+                                    <?php if ($__cbEmail !== ''): ?><div class="mi-sec"><?= htmlspecialchars($__cbEmail) ?></div><?php endif; ?>
+                                </div>
+                            <?php else: ?>
+                                <span style="display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase">
+                                    <i class='bx bx-user' style="font-size:11px"></i> Self
+                                </span>
+                            <?php endif; ?>
+                        </td>
                         <td><span class="mi-app-id"><?= htmlspecialchars($row['application_id'] ?? '—') ?></span></td>
                         <td>
                             <div class="mi-stack">
@@ -1619,6 +1876,25 @@ tr.is-blocked .mi-avatar {
                                     <span class="pg-pill-sub"><?= date('d M, h:i A', strtotime($pgAt)) ?></span>
                                 <?php endif; ?>
                             </div>
+                        </td>
+                        <td>
+                            <?php
+                                $__pbName  = trim((string)($row['merchant_create_pg_by_name'] ?? ''));
+                                $__pbEmail = trim((string)($row['merchant_create_pg_by'] ?? ''));
+                                $__wasPushed = trim((string)($row['merchant_create_pg'] ?? '')) !== '';
+                            ?>
+                            <?php if ($__pbName !== '' || $__pbEmail !== ''): ?>
+                                <div class="mi-stack">
+                                    <div class="mi-pri" style="font-weight:700"><?= htmlspecialchars($__pbName ?: '—') ?></div>
+                                    <?php if ($__pbEmail !== ''): ?><div class="mi-sec"><?= htmlspecialchars($__pbEmail) ?></div><?php endif; ?>
+                                </div>
+                            <?php elseif ($__wasPushed): ?>
+                                <span style="display:inline-flex;align-items:center;gap:4px;background:#eef2ff;color:#4f46e5;border:1px solid #c7d2fe;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase">
+                                    <i class='bx bx-bot' style="font-size:12px"></i> System Auto
+                                </span>
+                            <?php else: ?>
+                                <span style="color:#cbd5e1">—</span>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <?php
@@ -2600,6 +2876,11 @@ const j = JSON.parse(text);
         s1 += row('Phone', m.phone, { mono: true });
         s1 += row('Application ID', m.application_id || '—', { mono: true });
         s1 += row('Registered On', fmtDate(m.date));
+        var cb = (m.created_by_name || m.created_by_email)
+            ? (escapeHtml(m.created_by_name || '—') + (m.created_by_email ? ' · ' + escapeHtml(m.created_by_email) : ''))
+            : 'Self (merchant registered)';
+        s1 += row('Created By', cb, { html: true });
+        if (m.onboard_reason) s1 += row('Reason to Onboard', m.onboard_reason);
         html += section('Merchant Account', 'bx-user', s1);
 
         /* ==== 2. Access / Block status ==== */

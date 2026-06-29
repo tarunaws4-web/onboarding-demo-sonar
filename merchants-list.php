@@ -1378,11 +1378,16 @@ if (isset($_SESSION['user'])) {
 			               mi.channel_locked        AS sub_channel_locked,
 			               p.channel_display_name   AS parent_channel_name,
 			               p.channel_status         AS parent_channel_status,
-			               pba.business_pan_name    AS parent_channel_pan_name
+			               pba.business_pan_name    AS parent_channel_pan_name,
+			               (bd.aadhaarfile IS NOT NULL AND bd.aadhaarfile <> '')           AS has_aadhaar1,
+			               (bd.personalpanfile IS NOT NULL AND bd.personalpanfile <> '')   AS has_pan1,
+			               (bd.aadhaaradnfile IS NOT NULL AND bd.aadhaaradnfile <> '')         AS has_aadhaar2,
+			               (bd.personalpanadnfile IS NOT NULL AND bd.personalpanadnfile <> '') AS has_pan2
 			          FROM business_applications ba
 			          LEFT JOIN merchant_info mi  ON mi.application_id = ba.id
 			          LEFT JOIN merchant_info p   ON p.merchant_id = mi.parent_channel_id
 			          LEFT JOIN business_applications pba ON pba.id = p.application_id
+			          LEFT JOIN business_documents bd ON bd.application_id = ba.id
 			         WHERE ba.merchant_trash = '$merchant_id'
 			           AND (ba.rejected_application IS NULL OR ba.rejected_application = 'no')
 			           $__verifWhereBa
@@ -1870,8 +1875,33 @@ if (isset($_SESSION['user'])) {
 																<?php if ($isAdmin && $__vkGated): ?><button type="button" class="act-btn js-vkyc-allow" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-allowed="<?= $__vkAllowed ? '1' : '0' ?>" title="<?= $__vkAllowed ? 'Allowed - a user can perform Video KYC now (click to revoke)' : 'Allow a user to perform Video KYC on this Verified application' ?>" style="background:transparent;color:<?= $__vkAllowed ? '#16a34a' : '#d97706' ?>;padding:0 9px;"><i class="bx <?= $__vkAllowed ? 'bx-check-shield' : 'bx-lock-open-alt' ?>"></i><span class="label-txt"><?= $__vkAllowed ? 'Allowed' : 'Allow' ?></span></button><?php endif; ?><button type="button" class="act-btn js-vkyc-report" title="View Video KYC report" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#6366f1;padding:0 9px;"><i class="bx bx-show"></i></button>
 																</span>
 																<span class="vkyc-done-line"><?php if ($__vkDone): ?><span class="vkyc-doneby" title="Video KYC done by <?= htmlspecialchars($__vkDoneBy, ENT_QUOTES) ?>"><i class="bx bx-check-shield"></i> done · <?= htmlspecialchars($__vkDoneBy, ENT_QUOTES) ?></span><?php endif; ?></span>
+
 															</span>
 															<?php endif; ?>
+
+																<?php
+																	/* Digio re-validate (regenerate KYC PDFs) — staff with push perm */
+																	if (is_admin_session() || has_perm('act_push_merchant')):
+																		$__hasA1 = !empty($row['has_aadhaar1']); $__hasP1 = !empty($row['has_pan1']);
+																		$__hasA2 = !empty($row['has_aadhaar2']); $__hasP2 = !empty($row['has_pan2']);
+																		$dotColor = function ($has) { return $has ? '#16a34a' : '#ef4444'; };
+																?>
+																<span class="digio-cell" style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;margin-left:4px;vertical-align:middle">
+																	<button type="button" class="act-btn js-digio-revalidate" title="Re-validate KYC - regenerate Aadhaar / PAN / KYC-report PDFs from Digio" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" style="background:transparent;color:#7c3aed">
+																		<i class="bx bx-refresh"></i><span class="label-txt">Digio</span>
+																	</button>
+																	<span class="digio-dots" style="display:inline-flex;gap:8px;font-size:9px;line-height:1;color:#94a3b8">
+																		<span>S1
+																			<i class="bx bxs-circle" data-dot="a1" style="font-size:8px;color:<?= $dotColor($__hasA1) ?>" title="Aadhaar PDF"></i>
+																			<i class="bx bxs-circle" data-dot="p1" style="font-size:8px;color:<?= $dotColor($__hasP1) ?>" title="PAN PDF"></i>
+																		</span>
+																		<span>S2
+																			<i class="bx bxs-circle" data-dot="a2" style="font-size:8px;color:<?= $dotColor($__hasA2) ?>" title="Aadhaar PDF"></i>
+																			<i class="bx bxs-circle" data-dot="p2" style="font-size:8px;color:<?= $dotColor($__hasP2) ?>" title="PAN PDF"></i>
+																		</span>
+																	</span>
+																</span>
+																<?php endif; ?>
 
 															<a href="javascript:;" class="act-btn act-amber" title="placeholder" data-perm="act_edit_merchant" style="display:none">
 														<i class="bx bxs-edit"></i>
@@ -4568,4 +4598,52 @@ document.addEventListener('click', function (e) {
     })
     .catch(function () { b.disabled = false; alert('Network error'); });
 });
+</script>
+<script>
+/* Digio re-validate — regenerate KYC PDFs; inline loading + toast + live dots */
+(function () {
+  function toast(t, ok) {
+    var el = document.createElement('div');
+    el.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:1000003;background:#fff;color:#0f172a;padding:13px 18px;border-radius:13px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:9px;max-width:520px;box-shadow:0 16px 40px -12px rgba(15,23,42,.35);border:1px solid #e2e8f0;border-left:4px solid ' + (ok === false ? '#ef4444' : '#16a34a') + ';opacity:0;transition:all .3s ease;';
+    el.innerHTML = '<i class="bx ' + (ok === false ? 'bx-error-circle' : 'bx-check-shield') + '" style="font-size:19px;color:' + (ok === false ? '#ef4444' : '#16a34a') + '"></i><span>' + t + '</span>';
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.style.opacity = '1'; el.style.transform = 'translateX(-50%) translateY(0)'; });
+    setTimeout(function () { el.style.opacity = '0'; el.style.transform = 'translateX(-50%) translateY(-20px)'; setTimeout(function () { el.remove(); }, 320); }, 4200);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.js-digio-revalidate'); if (!b) return;
+    e.preventDefault();
+    var app = b.getAttribute('data-app-id');
+    var cell = b.closest('.digio-cell');
+    var ico = b.querySelector('i'), txt = b.querySelector('.label-txt');
+    var oldIco = ico ? ico.className : '';
+    if (ico) ico.className = 'bx bx-loader-alt bx-spin';
+    if (txt) txt.textContent = '...';
+    b.disabled = true;
+    var fd = new FormData(); fd.append('application_id', app);
+    fetch('ajax_admin/digio_revalidate.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (ico) ico.className = oldIco || 'bx bx-refresh';
+        if (txt) txt.textContent = 'Digio';
+        b.disabled = false;
+        if (d.status === 'success') {
+          var ok = !(d.failed && d.failed.length) || (d.regenerated && d.regenerated.length);
+          toast(d.message || 'Done', ok ? true : false);
+          /* live dots: any regenerated doc → green */
+          if (cell && d.regenerated) {
+            var map = { 'S1 Aadhaar': 'a1', 'S1 PAN': 'p1', 'S2 Aadhaar': 'a2', 'S2 PAN': 'p2' };
+            d.regenerated.forEach(function (s) {
+              var k = map[s]; if (!k) return;
+              var dot = cell.querySelector('[data-dot="' + k + '"]'); if (dot) dot.style.color = '#16a34a';
+            });
+          }
+        } else { toast(d.message || 'Failed', false); }
+      })
+      .catch(function () {
+        if (ico) ico.className = oldIco || 'bx bx-refresh'; if (txt) txt.textContent = 'Digio'; b.disabled = false;
+        toast('Network error', false);
+      });
+  });
+})();
 </script>

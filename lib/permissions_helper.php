@@ -66,6 +66,7 @@ if (!function_exists('perm_views_catalog')) {
             'act_checker_pass'       => 'Checker — final-pass an application (maker-checker)',
             'act_update_status'      => 'Quick Status update button (merchants list)',
             'act_request_documents'  => 'Request additional documents from a merchant',
+            'act_add_merchant'       => 'Add a merchant manually (no-OTP create)',
         ];
     }
 

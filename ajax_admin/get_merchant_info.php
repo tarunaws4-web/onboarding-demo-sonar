@@ -57,10 +57,16 @@ function gmi_safe($val) {
     } catch (\Throwable $e) { return ''; }
 }
 
+/* ensure newer columns exist (safe no-op if already there) */
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN created_by_name TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN created_by_email TEXT NULL");
+@mysqli_query($mysqli, "ALTER TABLE merchant_info ADD COLUMN onboard_reason TEXT NULL");
+
 /* ============ Merchant row ============ */
 $stmt = $mysqli->prepare("
     SELECT merchant_id, application_id, username, email, phone,
            email_hash, phone_hash, date,
+           created_by_name, created_by_email, onboard_reason,
            merchant_create_pg, merchant_create_pg_msg, merchant_create_pg_at,
            merchant_blocked, blocked_by_admin, blocked_at, block_reason, unblocked_at,
            failed_login_attempts, login_lockout_until, last_failed_login_at, last_failed_login_ip
@@ -82,6 +88,9 @@ if (!$m) {
 $m['username']             = gmi_safe($m['username']);
 $m['email']                = gmi_safe($m['email']);
 $m['phone']                = gmi_safe($m['phone']);
+$m['created_by_name']      = gmi_safe($m['created_by_name'] ?? '');
+$m['created_by_email']     = gmi_safe($m['created_by_email'] ?? '');
+$m['onboard_reason']       = gmi_safe($m['onboard_reason'] ?? '');
 $m['merchant_create_pg_msg'] = gmi_safe($m['merchant_create_pg_msg']);
 $m['blocked_by_admin']     = gmi_safe($m['blocked_by_admin']);
 $m['block_reason']         = gmi_safe($m['block_reason']);

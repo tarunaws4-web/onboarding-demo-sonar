@@ -343,6 +343,11 @@ $merData = $merDataDecrypted;
 $appData = decryptArray($appData);
 $docData = decryptArray($docData);
 
+/* KYC report PDFs (Digio) — attached into the merged PDF before the VKYC section */
+$kycReports = [];
+if (!empty($docData['kyc_report_1'])) $kycReports[] = ['title' => 'KYC Report — Signatory 1', 'url' => (string) $docData['kyc_report_1']];
+if (!empty($docData['kyc_report_2'])) $kycReports[] = ['title' => 'KYC Report — Signatory 2', 'url' => (string) $docData['kyc_report_2']];
+
 /* =========================
    📂 FILE DATA
 ========================= */
@@ -355,6 +360,9 @@ foreach ($docData as $key => $value) {
 
     /* PG agreement PDF skip (KYC me merge nahi karna) */
     if ($key === 'app_file') continue;
+
+    /* KYC report PDFs are attached separately (titled, before VKYC) — don't double-attach here */
+    if ($key === 'kyc_report_1' || $key === 'kyc_report_2') continue;
 
     /* metadata / id / status fields jo URL nahi hote — skip */
     if (in_array($key, ['id', 'application_id', 'status', 'created_at', 'updated_at'], true)) continue;
@@ -375,6 +383,19 @@ foreach ($docData as $key => $value) {
     $signed = getSignedUrl($value);
     $fileData[$key] = $signed ?: $value;
 }
+
+/* Place each signatory's KYC report PDF right BELOW their Aadhaar/PAN in the
+   merged PDF: insert kyc_report_1 after personalpanfile, kyc_report_2 after
+   personalpanadnfile. (Falls back to end if those docs aren't present.) */
+$__ordered = [];
+foreach ($fileData as $k => $v) {
+    $__ordered[$k] = $v;
+    if ($k === 'personalpanfile'    && !empty($docData['kyc_report_1'])) $__ordered['kyc_report_1'] = (string) $docData['kyc_report_1'];
+    if ($k === 'personalpanadnfile' && !empty($docData['kyc_report_2'])) $__ordered['kyc_report_2'] = (string) $docData['kyc_report_2'];
+}
+if (!empty($docData['kyc_report_1']) && !isset($__ordered['kyc_report_1'])) $__ordered['kyc_report_1'] = (string) $docData['kyc_report_1'];
+if (!empty($docData['kyc_report_2']) && !isset($__ordered['kyc_report_2'])) $__ordered['kyc_report_2'] = (string) $docData['kyc_report_2'];
+$fileData = $__ordered;
 
 /* 🔍 DEBUG (uncomment if needed): */
 // error_log('[FILE-DATA] ' . print_r($fileData, true));
