@@ -147,3 +147,5 @@ vkyc/recordings/*
 
 _kyc_report.php
 printenv.php
+
+enc_test.php

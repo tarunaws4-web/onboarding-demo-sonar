@@ -395,6 +395,8 @@ if ($stmt->execute()) {
             'Content-Type: application/json',
             'Accept: application/json'
         ],
+        /* PHP libcurl sends NO User-Agent by default → AWS WAF blocks it (403). */
+        CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; iMoneyPay-Onboarding/1.0; +https://uatonboarding.imoneypg.com)',
         CURLOPT_TIMEOUT        => 30,
         CURLOPT_CONNECTTIMEOUT => 10,
         CURLOPT_FOLLOWLOCATION => false,

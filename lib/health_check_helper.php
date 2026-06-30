@@ -119,7 +119,7 @@ if (!function_exists('hc_ensure_schema')) {
     function hc_config_keys() {
         return [
             /* api/v1/application self-check */
-            'hc_api_v1_url'           => ['label' => 'api/v1/application URL',          'type' => 'text', 'placeholder' => 'https://uatonboarding.imoneypg.com/api/v1/application/', 'kind' => 'integration'],
+            'hc_api_v1_url'           => ['label' => 'api/v1/application URL',          'type' => 'text', 'placeholder' => 'https://onboarding.imoneypg.com/api/v1/application/', 'kind' => 'integration'],
             'hc_api_v1_app_id'        => ['label' => 'api/v1/application — Test app id','type' => 'text', 'placeholder' => 'a known pg_merchant_id or business_applications.id from your DB', 'kind' => 'integration'],
 
             /* Business PAN — same flow as ajax/fetch_business_pan.php (DigiO PAN endpoint) */
@@ -1003,7 +1003,7 @@ if (!function_exists('hc_ensure_schema')) {
            that PG calls back into. Replicates the exact curl from the
            PG team's documentation:
 
-               curl --location 'https://uatonboarding.imoneypg.com/api/v1/application'
+               curl --location 'https://onboarding.imoneypg.com/api/v1/application'
                   -H "X-DATA-RETRIVE: <encrypt(AWS_KMS_KEY_ID)>"
                   -H "X-Application-ID: <id>"
                   -H "Accept: application/json"
