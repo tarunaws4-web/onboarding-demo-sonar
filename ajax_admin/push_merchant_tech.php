@@ -287,7 +287,7 @@ curl_setopt_array($ch, [
     ],
     /* PHP libcurl sends NO User-Agent by default → AWS WAF's "NoUserAgent_HEADER"
        rule blocks the request at CloudFront (403 "Request blocked"). Set a real UA. */
-    CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; iMoneyPay-Onboarding/1.0; +https://uatonboarding.imoneypg.com)',
+    CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; iMoneyPay-Onboarding/1.0; +https://onboarding.imoneypg.com)',
     /* IMPORTANT: do NOT set CURLOPT_HEADER true. */
     CURLOPT_TIMEOUT        => 30,
     CURLOPT_CONNECTTIMEOUT => 10,
