@@ -266,6 +266,76 @@ if ($miStmt) {
     }
 }
 
+/* ── Documents list (business_documents ki saari uploaded files) ──────
+   Har value ek S3 URL hai jo KMS-encrypted store hoti hai — app_file ki
+   tarah multi-pass decrypt karke plain https URL nikaalte hain.
+   [label, category] map se response readable + groupable ban jaata hai. */
+$docLabels = [
+    /* signatory 1 */
+    'photograph'            => ['Signatory 1 Photograph',       'signatory_1'],
+    'aadhaarfile'           => ['Signatory 1 Aadhaar',          'signatory_1'],
+    'personalpanfile'       => ['Signatory 1 PAN',              'signatory_1'],
+    'addressfile'           => ['Signatory 1 Address Proof',    'signatory_1'],
+    'signatorysignfile'     => ['Signatory 1 Signature',        'signatory_1'],
+    /* signatory 2 (adn) */
+    'signatoryphotoadnfile' => ['Signatory 2 Photograph',       'signatory_2'],
+    'aadhaaradnfile'        => ['Signatory 2 Aadhaar',          'signatory_2'],
+    'personalpanadnfile'    => ['Signatory 2 PAN',              'signatory_2'],
+    'addressadnfile'        => ['Signatory 2 Address Proof',    'signatory_2'],
+    'signatorysignadnfile'  => ['Signatory 2 Signature',        'signatory_2'],
+    /* business / entity */
+    'businesspanfile'       => ['Business PAN',                 'business'],
+    'gstinfile'             => ['GSTIN Certificate',            'business'],
+    'coifile'               => ['Certificate of Incorporation', 'business'],
+    'moafile'               => ['MOA',                          'business'],
+    'aoafile'               => ['AOA',                          'business'],
+    'brfile'                => ['Board Resolution',             'business'],
+    'udyamfile'             => ['Udyam Certificate',            'business'],
+    'bofile'                => ['Beneficial Owner Declaration', 'business'],
+    'rentfile'              => ['Rent Agreement / Address',     'business'],
+    'annexurebfile'         => ['Annexure B',                   'business'],
+    /* bank */
+    'cancelledchequefile'   => ['Cancelled Cheque',            'bank'],
+    /* generated */
+    'app_file'              => ['Application PDF',               'application'],
+];
+
+$documents = [];
+$docStmt = $mysqli->prepare("SELECT * FROM business_documents WHERE application_id = ? LIMIT 1");
+if ($docStmt) {
+    $docStmt->bind_param("s", $realAppId);
+    $docStmt->execute();
+    $docRow = $docStmt->get_result()->fetch_assoc();
+    $docStmt->close();
+
+    if ($docRow) {
+        foreach ($docLabels as $col => $meta) {
+            [$label, $category] = $meta;
+            $raw = (string)($docRow[$col] ?? '');
+            $url = '';
+            if ($raw !== '') {
+                $val = $raw;
+                for ($i = 0; $i < 3; $i++) {          /* peel double-encryption */
+                    $next = $safeDec($val);
+                    if (!is_string($next) || $next === $val) break;
+                    $val = $next;
+                    if (stripos($val, 'http') === 0) break;
+                }
+                if (stripos((string)$val, 'http') === 0) $url = $val;
+            }
+            $documents[] = [
+                'key'      => $col,
+                'label'    => $label,
+                'category' => $category,
+                'uploaded' => $url !== '',
+                'url'      => $url,
+            ];
+        }
+    }
+}
+$data['documents']              = $documents;
+$data['documents_verification'] = $data['documentsverification'] ?? '';
+
 sendJson(200, [
     'status'  => 'success',
     'payload' => $data
