@@ -1771,8 +1771,14 @@ if (isset($_SESSION['user'])) {
 												}
 											?>
 											<div class="pep-stack">
-												<div class="pep-row"><span class="pep-lbl">S1</span><?= _pepPill($pep1) ?></div>
-												<div class="pep-row"><span class="pep-lbl">S2</span><?= _pepPill($pep2) ?></div>
+												<div class="pep-row">
+													<span class="pep-lbl">S1</span><?= _pepPill($pep1) ?>
+													<button type="button" class="pep-eye js-pep-eye" data-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-sig="1" title="View / recheck PEP — Signatory 1"><i class="bx bx-show"></i></button>
+												</div>
+												<div class="pep-row">
+													<span class="pep-lbl">S2</span><?= _pepPill($pep2) ?>
+													<button type="button" class="pep-eye js-pep-eye" data-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-sig="2" title="View / recheck PEP — Signatory 2"><i class="bx bx-show"></i></button>
+												</div>
 											</div>
 										</td>
 
@@ -2251,6 +2257,157 @@ if (isset($_SESSION['user'])) {
 			</div>
 		</div>
 	</div>
+
+	<!-- ============ PEP SCREENING — RIGHT SLIDE PANEL ============ -->
+	<style>
+		.pep-eye { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:6px;
+			border:1px solid #cbd5e1; background:#fff; color:#475569; border-radius:6px; cursor:pointer; font-size:12px; padding:0; transition:.15s; }
+		.pep-eye:hover { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border-color:transparent; }
+		.pepx-back { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:99998; display:none; }
+		.pepx-back.show { display:block; }
+		.pepx-panel { position:fixed; top:0; right:0; height:100%; width:480px; max-width:94vw; background:#fff; z-index:99999;
+			box-shadow:-14px 0 40px -12px rgba(15,23,42,.35); transform:translateX(100%); transition:transform .28s cubic-bezier(.2,.9,.3,1);
+			display:flex; flex-direction:column; }
+		.pepx-panel.show { transform:translateX(0); }
+		.pepx-head { padding:18px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; gap:10px; }
+		.pepx-head h3 { margin:0; font-size:15px; color:#0f172a; flex:1; }
+		.pepx-close { border:0; background:#f1f5f9; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px; color:#475569; }
+		.pepx-badge { font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; }
+		.pp-flag  { background:#fee2e2; color:#b91c1c; } .pp-rev { background:#fef3c7; color:#92400e; }
+		.pp-safe  { background:#dcfce7; color:#15803d; } .pp-empty { background:#f1f5f9; color:#94a3b8; }
+		.pepx-body { padding:16px 20px; overflow:auto; flex:1; }
+		.pepx-meta { display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-bottom:16px; }
+		.pepx-meta .k { font-size:10.5px; text-transform:uppercase; letter-spacing:.4px; color:#94a3b8; }
+		.pepx-meta .v { font-size:13px; color:#0f172a; font-weight:600; word-break:break-word; }
+		.pepx-sec-lbl { font-size:11px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:.4px; margin:14px 0 6px; }
+		.pepx-pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:10px; max-height:230px; overflow:auto; font-size:11.5px;
+			line-height:1.5; white-space:pre-wrap; word-break:break-word; margin:0; font-family:'JetBrains Mono',Menlo,monospace; }
+		.pepx-foot { padding:14px 20px; border-top:1px solid #e2e8f0; display:flex; gap:10px; }
+		.pepx-btn { flex:1; border:0; padding:11px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; }
+		.pepx-recheck { background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; }
+		.pepx-recheck:disabled { opacity:.55; cursor:not-allowed; }
+		.pepx-dismiss { background:#f1f5f9; color:#334155; }
+		.pepx-note { font-size:12px; color:#64748b; }
+		.pepx-hist { display:flex; flex-direction:column; gap:6px; }
+		.pepx-hist-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; background:#f8fafc; border:1px solid #eef2f7; border-radius:8px; padding:8px 10px; }
+		.pepx-hist-row .who { font-size:12.5px; font-weight:700; color:#0f172a; }
+		.pepx-hist-row .when { font-size:11px; color:#94a3b8; }
+		.pepx-hist-row .det { flex-basis:100%; font-size:11px; color:#475569; }
+	</style>
+	<div class="pepx-back" id="pepxBack"></div>
+	<div class="pepx-panel" id="pepxPanel" role="dialog" aria-modal="true">
+		<div class="pepx-head">
+			<h3 id="pepxTitle">PEP Screening</h3>
+			<span class="pepx-badge pp-empty" id="pepxFlag">—</span>
+			<button type="button" class="pepx-close" id="pepxClose" aria-label="Close">&times;</button>
+		</div>
+		<div class="pepx-body">
+			<div class="pepx-meta" id="pepxMeta"></div>
+			<div class="pepx-sec-lbl">Request sent</div>
+			<pre class="pepx-pre" id="pepxReq">—</pre>
+			<div class="pepx-sec-lbl">Response / Error</div>
+			<pre class="pepx-pre" id="pepxResp">—</pre>
+			<div class="pepx-sec-lbl">Recheck history (<span id="pepxHistCount">0</span>)</div>
+			<div id="pepxHist" class="pepx-hist"><span class="pepx-note">—</span></div>
+		</div>
+		<div class="pepx-foot">
+			<?php if (is_admin_session()): ?>
+			<button type="button" class="pepx-btn pepx-recheck" id="pepxRecheck"><i class="bx bx-refresh"></i> Recheck PEP</button>
+			<?php endif; ?>
+			<button type="button" class="pepx-btn pepx-dismiss" id="pepxDismiss">Close</button>
+		</div>
+	</div>
+	<script>
+	(function () {
+		const back = document.getElementById('pepxBack');
+		const panel = document.getElementById('pepxPanel');
+		const elTitle = document.getElementById('pepxTitle');
+		const elFlag  = document.getElementById('pepxFlag');
+		const elMeta  = document.getElementById('pepxMeta');
+		const elReq   = document.getElementById('pepxReq');
+		const elResp  = document.getElementById('pepxResp');
+		const btnRe   = document.getElementById('pepxRecheck');
+		let cur = { id: '', sig: 1, btn: null };
+
+		const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+		const flagCls = f => ({flagged:'pp-flag', under_review:'pp-rev', safe:'pp-safe'}[f] || 'pp-empty');
+		const flagTxt = f => ({flagged:'⚠ Flagged', under_review:'Under Review', safe:'✓ Safe'}[f] || 'Not Screened');
+		const pretty = v => { if (v == null) return '—'; if (typeof v === 'string') { try { return JSON.stringify(JSON.parse(v), null, 2); } catch(e){ return v; } } try { return JSON.stringify(v, null, 2); } catch(e){ return String(v); } };
+
+		function open()  { back.classList.add('show'); panel.classList.add('show'); }
+		function close() { back.classList.remove('show'); panel.classList.remove('show'); }
+
+		function render(d) {
+			const f = (d.flag || '').toLowerCase();
+			elFlag.className = 'pepx-badge ' + flagCls(f);
+			elFlag.textContent = flagTxt(f);
+			const rows = {
+				'Flag': flagTxt(f), 'Risk': d.risk || '—', 'PEP Found': d.found || '—',
+				'Alerts': d.alerts || '0', 'Top score': d.score || '—',
+				'Client ID': d.client_id || '—', 'Checked at': d.checked_at || '—'
+			};
+			elMeta.innerHTML = Object.keys(rows).map(k =>
+				'<div><div class="k">' + esc(k) + '</div><div class="v">' + esc(rows[k]) + '</div></div>').join('');
+			elReq.textContent  = d.request ? pretty(d.request) : '(request will appear here after a recheck)';
+			elResp.textContent = d.response ? pretty(d.response) : (d.message || '(no saved response — click Recheck)');
+
+			/* recheck history — kitni baar, kisne, kab */
+			const h = d.history || { count: 0, items: [] };
+			const cntEl = document.getElementById('pepxHistCount');
+			const histEl = document.getElementById('pepxHist');
+			if (cntEl) cntEl.textContent = h.count || 0;
+			if (histEl) {
+				if (!h.items || !h.items.length) {
+					histEl.innerHTML = '<span class="pepx-note">No recheck has been done yet.</span>';
+				} else {
+					histEl.innerHTML = h.items.map(it =>
+						'<div class="pepx-hist-row"><span class="who">' + esc(it.by || '—') + '</span>' +
+						'<span class="when">' + esc(it.at || '') + '</span>' +
+						(it.detail ? '<span class="det">' + esc(it.detail) + '</span>' : '') + '</div>'
+					).join('');
+				}
+			}
+		}
+
+		function load(action) {
+			if (btnRe) btnRe.disabled = true;
+			elResp.textContent = action === 'recheck' ? 'Rechecking… calling Digio AML…' : 'Loading…';
+			const body = new URLSearchParams({ id: cur.id, sig: cur.sig, action });
+			fetch('ajax_admin/pep_screen.php', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body })
+				.then(r => r.json())
+				.then(d => {
+					render(d);
+					if (action === 'recheck' && d.status === 'success' && cur.btn) {
+						const row = cur.btn.closest('.pep-row');
+						const pill = row && row.querySelector('.pep-pill');
+						if (pill) {
+							const f = (d.flag || '').toLowerCase();
+							pill.className = 'pep-pill ' + ({flagged:'pp-flag',under_review:'pp-rev',safe:'pp-safe'}[f] || 'pp-empty');
+							pill.textContent = ({flagged:'⚠ Flag',under_review:'Review',safe:'✓ Safe'}[f] || 'Not Set');
+						}
+					}
+				})
+				.catch(() => { elResp.textContent = 'Network error — please try again.'; })
+				.finally(() => { if (btnRe) btnRe.disabled = false; });
+		}
+
+		document.querySelectorAll('.js-pep-eye').forEach(b => {
+			b.addEventListener('click', e => {
+				e.stopPropagation();
+				cur = { id: b.dataset.id, sig: b.dataset.sig, btn: b };
+				elTitle.textContent = 'PEP Screening — Signatory ' + cur.sig;
+				elMeta.innerHTML = ''; elReq.textContent = '—'; elResp.textContent = 'Loading…';
+				elFlag.className = 'pepx-badge pp-empty'; elFlag.textContent = '—';
+				open();
+				load('view');
+			});
+		});
+		if (btnRe) btnRe.addEventListener('click', () => load('recheck'));
+		document.getElementById('pepxClose').addEventListener('click', close);
+		document.getElementById('pepxDismiss').addEventListener('click', close);
+		back.addEventListener('click', close);
+	})();
+	</script>
 
 	<!-- ============ APP-PG: PUSH-RESULT POPUP ============ -->
 	<div class="appg-overlay" id="appgPushOverlay">

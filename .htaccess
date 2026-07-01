@@ -1,14 +1,40 @@
 RewriteEngine On
-# Check if the requested file or directory exists
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-# If not, redirect the request to index.php
-RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
-<Files ".env">
-    Require all denied
-</Files>
 
-<FilesMatch "(^\.|composer\.(json|lock))">
+# ============================================================================
+#  SECURITY: sensitive files/dirs ko web se block karo. Ye rewrite se PEHLE
+#  aana chahiye taaki koi bhi request in tak pahunche hi nahi.
+# ============================================================================
+
+# 1) .env aur uske variants (.env.bak, .env.save, .env.local ...) — hard block
+<FilesMatch "^\.env">
     Require all denied
 </FilesMatch>
+
+# 2) Saari dotfiles (.git*, .htaccess, .DS_Store, .gitignore ...) block
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# 3) Backup / source / dump / config extensions — plain-text leak rokne ke liye
+<FilesMatch "\.(env|bak|old|save|swp|swo|orig|dist|log|sql|sqlite|json|lock|ini|sh|bash|yml|yaml|conf|config|inc|tpl|twig)$">
+    Require all denied
+</FilesMatch>
+
+# 4) composer / package files
+<FilesMatch "(composer\.(json|lock)|package(-lock)?\.json|yarn\.lock)$">
+    Require all denied
+</FilesMatch>
+
+# 5) .git directory (aur koi bhi hidden dir) ko URL-level pe 404 do.
+#    FilesMatch directories pe reliably kaam nahi karta, isliye RewriteRule.
+RewriteRule (^|/)\.(git|svn|hg|env|idea|vscode)(/|$) - [F,L]
+
+# ============================================================================
+#  Front controller — non-existent file/dir → index.php
+# ============================================================================
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+
+# Directory listing band
 Options -Indexes
