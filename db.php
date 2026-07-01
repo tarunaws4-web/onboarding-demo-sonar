@@ -51,3 +51,10 @@ if ($mysqli->connect_error) {
 
 /* F-35: stricter SQL mode catches NULL/zero-date silently-accepted bugs */
 @$mysqli->query("SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO'");
+
+/* TZ: server UTC pe hai → NOW() UTC deta tha (login time 5:30 peeche dikhti thi).
+   Connection ko IST pe pin karo taaki har NOW()/CURDATE()/CURTIME() IST me aaye. */
+@$mysqli->query("SET time_zone = '+05:30'");
+
+/* PHP-level date()/strtotime() bhi IST par ho — DB ke saath consistent rahe. */
+date_default_timezone_set('Asia/Kolkata');
