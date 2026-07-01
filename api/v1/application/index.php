@@ -336,7 +336,136 @@ if ($docStmt) {
 $data['documents']              = $documents;
 $data['documents_verification'] = $data['documentsverification'] ?? '';
 
+/* ── Response ko categories me group karo ─────────────────────────────
+   Saari values upar $data me already decrypt ho chuki hain — yahan sirf
+   readable groups (signatory 1 / signatory 2 / business / bank ...) me
+   reshape kar rahe hain. Koi field drop nahi hoti. */
+$g = function (string $k) use ($data) { return $data[$k] ?? ''; };
+
+$payload = [
+    /* ── top-level meta ── */
+    'application_id'       => $g('application_id'),
+    'status'              => $g('status'),
+    'onboarding_step'     => $g('onboarding_step'),
+    'submitted_at'        => $g('submitted_at'),
+    'created_at'          => $g('created_at'),
+    'rejected_application'=> $g('rejected_application'),
+    'rejection_reason'    => $g('rejection_reason'),
+
+    /* ── business / entity ── */
+    'business_details' => [
+        'businessname'       => $g('businessname'),
+        'entity'             => $g('entity'),
+        'gstin'              => $g('gstin'),
+        'pan'                => $g('pan'),
+        'pannumber'          => $g('pannumber'),
+        'business_pan_name'  => $g('business_pan_name'),
+        'businessnumber'     => $g('businessnumber'),
+        'supportemail'       => $g('supportemail'),
+        'registeredbsuiness' => $g('registeredbsuiness'),
+        'operatingaddress'   => $g('operatingaddress'),
+        'url'                => $g('url'),
+        'gststatus'          => $g('gststatus'),
+        'gst_verified'       => $g('gst_verified'),
+        'pan_status'         => $g('pan_status'),
+        'pan_confirmation'   => $g('pan_confirmation'),
+    ],
+
+    /* ── signatory 1 (primary applicant) ── */
+    'signatory_1_details' => [
+        'fullname'      => $g('fullname'),
+        'applicantname' => $g('applicantname'),
+        'personalemail' => $g('personalemail'),
+        'number'        => $g('number'),
+        'aadhaarnumber' => $g('aadhaarnumber'),
+        'pep_flag'      => $g('merchant_pep_flag'),
+        'kyc_status'    => $g('kyc_status_auth1'),
+        'kyc_locked'    => $g('kyc_locked_auth1'),
+    ],
+
+    /* ── signatory 2 (additional / adn) ── */
+    'signatory_2_details' => [
+        'fullname'      => $g('fullnameadn'),
+        'designation'   => $g('designationadn'),
+        'number'        => $g('numberadn'),
+        'personalemail' => $g('personalemailadn'),
+        'aadhaarnumber' => $g('aadhaarnumberadn'),
+        'pannumber'     => $g('pannumberadn'),
+        'pep_flag'      => $g('merchant_pep_flag_adn'),
+        'kyc_status'    => $g('kyc_status_auth2'),
+        'kyc_locked'    => $g('kyc_locked_auth2'),
+    ],
+
+    /* ── bank ── */
+    'bank_details' => [
+        'accountname'      => $g('accountname'),
+        'accountnumber'    => $g('accountnumber'),
+        'ifsccode'         => $g('ifsccode'),
+        'bankname'         => $g('bankname'),
+        'branchname'       => $g('branchname'),
+        'accounttype'      => $g('accounttype'),
+        'bankverification' => $g('bankverification'),
+    ],
+
+    /* ── volume & projections ── */
+    'business_volume' => [
+        'totalvolume'              => $g('totalvolume'),
+        'numberofusers'            => $g('numberofusers'),
+        'sixmonthprojectionamount' => $g('sixmonthprojectionamount'),
+        'sixmonthprojectionuser'   => $g('sixmonthprojectionuser'),
+        'numoftransactions'        => $g('numoftransactions'),
+        'disbursedamount'          => $g('disbursedamount'),
+        'mintransaction'           => $g('mintransaction'),
+        'maxtransaction'           => $g('maxtransaction'),
+        'thresholdlimit'           => $g('thresholdlimit'),
+    ],
+
+    /* ── verification / risk flags ── */
+    'verification' => [
+        'email_verified'        => $g('email_verified'),
+        'phone_verified'        => $g('phone_verified'),
+        'gst_verified'          => $g('gst_verified'),
+        'kycverification'       => $g('kycverification'),
+        'documentsverification' => $g('documentsverification'),
+        'merchant_flag'         => $g('merchant_flag'),
+        'flag_reason'           => $g('flag_reason'),
+    ],
+
+    /* ── PG-side identifiers + push status ── */
+    'pg_status' => [
+        'pg_merchant_id'            => $g('pg_merchant_id'),
+        'application_create_pg'     => $g('application_create_pg'),
+        'application_create_pg_msg' => $g('application_create_pg_msg'),
+        'application_create_pg_at'  => $g('application_create_pg_at'),
+        'merchant_on_pg'            => $g('merchant_on_pg'),
+        'merchant_on_pg_msg'        => $g('merchant_on_pg_msg'),
+        'merchant_on_pg_at'         => $g('merchant_on_pg_at'),
+    ],
+
+    /* ── merchant account linkage ── */
+    'merchant_account' => [
+        'merchant_id_internal' => $data['merchant_id_internal'] ?? '',
+        'merchant_email'       => $data['merchant_email'] ?? '',
+        'merchant_phone'       => $data['merchant_phone'] ?? '',
+    ],
+
+    /* ── generated files ── */
+    'files' => [
+        'app_file'      => $g('app_file'),
+        'agreement_pdf' => $g('agreement_pdf'),
+        'gst_return'    => $data['gst_return'] ?? null,
+    ],
+
+    /* ── uploaded documents (unchanged) ── */
+    'documents'              => $data['documents'] ?? [],
+    'documents_verification' => $data['documents_verification'] ?? '',
+];
+
+/* PEP full screening payload (best-effort) — respective signatory ke andar */
+if (isset($data['pep_screening']))     $payload['signatory_1_details']['pep_screening'] = $data['pep_screening'];
+if (isset($data['pep_screening_adn'])) $payload['signatory_2_details']['pep_screening'] = $data['pep_screening_adn'];
+
 sendJson(200, [
     'status'  => 'success',
-    'payload' => $data
+    'payload' => $payload
 ]);
