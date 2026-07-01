@@ -226,9 +226,10 @@ $data['app_file']        = $pdfUrl;
 $data['agreement_pdf']   = $data['app_file'];   /* alias for clarity */
 
 /* ── GST returns (encrypted JSON blob in gst_return_json table) ────── */
+/* ⚠️ gst_return_json real application id ($row['id']) par keyed hai, pg_merchant_id par nahi */
 $gstStmt = $mysqli->prepare("SELECT gst_json FROM gst_return_json WHERE application_id = ? LIMIT 1");
 if ($gstStmt) {
-    $gstStmt->bind_param("s", $application_id);
+    $gstStmt->bind_param("s", $realAppId);
     $gstStmt->execute();
     $gstRow = $gstStmt->get_result()->fetch_assoc();
     $gstStmt->close();
@@ -378,6 +379,7 @@ $payload = [
         'personalemail' => $g('personalemail'),
         'number'        => $g('number'),
         'aadhaarnumber' => $g('aadhaarnumber'),
+        'pannumber'     => $g('pannumber'),
         'pep_flag'      => $g('merchant_pep_flag'),
         'kyc_status'    => $g('kyc_status_auth1'),
         'kyc_locked'    => $g('kyc_locked_auth1'),
@@ -461,9 +463,67 @@ $payload = [
     'documents_verification' => $data['documents_verification'] ?? '',
 ];
 
+/* ── timeline dates (started / submit / verified / approved / checker) ──
+   $row me poori business_applications row hai (SELECT *), isliye ye columns
+   yahin se nikaal rahe hain. Column-name variations ke liye fallback. */
+$rowStr = function (string $k) use ($row) { return array_key_exists($k, $row) ? (string)$row[$k] : ''; };
+
+$payload['timeline'] = [
+    'started_at'   => $rowStr('started_at') ?: $rowStr('start_date'),
+    'submitted_at' => $g('submitted_at'),
+    'verified_at'  => $rowStr('verified_at'),
+    'approved_at'  => $rowStr('approved_at'),
+    'checker_at'   => $rowStr('checker_at'),
+    'created_at'   => $g('created_at'),
+];
+
+/* ── maker-checker workflow (encrypted emails/comments → decrypt) ──
+   maker   = jisne application approve/verify kiya (approved_by / created_by)
+   checker = jisne checker-pass kiya (checker_by) + uska checklist */
+$checklistRaw = $rowStr('checker_checklist');
+$checklist    = $checklistRaw !== '' ? json_decode($checklistRaw, true) : null;
+
+$payload['maker_checker'] = [
+    'maker' => [
+        'created_by'  => $safeDec($row['created_by']  ?? ''),
+        'approved_by' => $safeDec($row['approved_by'] ?? ''),
+        'approved_at' => $rowStr('approved_at'),
+    ],
+    'checker' => [
+        'checker_status'  => $rowStr('checker_status'),
+        'checker_by'      => $safeDec($row['checker_by'] ?? ''),
+        'checker_at'      => $rowStr('checker_at'),
+        'checker_comment' => $safeDec($row['checker_comment'] ?? ''),
+    ],
+    'checklist' => is_array($checklist) ? $checklist : [],
+];
+
+/* ── advance GST (Digio GST_ADVANCED — full saved response) ──
+   gst_return upar decrypt ho ke $data['gst_return'] me aa chuka hai;
+   yahan clear alias de rahe hain. */
+$payload['advance_gst'] = $data['gst_return'] ?? null;
+
 /* PEP full screening payload (best-effort) — respective signatory ke andar */
 if (isset($data['pep_screening']))     $payload['signatory_1_details']['pep_screening'] = $data['pep_screening'];
 if (isset($data['pep_screening_adn'])) $payload['signatory_2_details']['pep_screening'] = $data['pep_screening_adn'];
+
+/* ── COMPLETE DUMP: business_applications ki HAR column, decrypted ──────
+   Upar wale grouped fields readable views hain; ye `all_fields` poora raw
+   set hai taaki DB ki koi bhi cheez (reason, comments, checker/maker
+   status+comment, flags, dates, hashes — sab) response me miss na ho.
+   $safeDec: encrypted value ho to decrypt, warna as-is. */
+$allFields = [];
+foreach ($row as $col => $val) {
+    $allFields[$col] = $safeDec($val);
+}
+
+/* checker_checklist ko usable JSON me bhi de do (raw string ke saath) */
+if (isset($allFields['checker_checklist']) && $allFields['checker_checklist'] !== '') {
+    $__cl = json_decode((string)$allFields['checker_checklist'], true);
+    if (is_array($__cl)) $allFields['checker_checklist_parsed'] = $__cl;
+}
+
+$payload['all_fields'] = $allFields;
 
 sendJson(200, [
     'status'  => 'success',
