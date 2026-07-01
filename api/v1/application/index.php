@@ -226,9 +226,10 @@ $data['app_file']        = $pdfUrl;
 $data['agreement_pdf']   = $data['app_file'];   /* alias for clarity */
 
 /* ── GST returns (encrypted JSON blob in gst_return_json table) ────── */
+/* ⚠️ gst_return_json real application id ($row['id']) par keyed hai, pg_merchant_id par nahi */
 $gstStmt = $mysqli->prepare("SELECT gst_json FROM gst_return_json WHERE application_id = ? LIMIT 1");
 if ($gstStmt) {
-    $gstStmt->bind_param("s", $application_id);
+    $gstStmt->bind_param("s", $realAppId);
     $gstStmt->execute();
     $gstRow = $gstStmt->get_result()->fetch_assoc();
     $gstStmt->close();
@@ -336,78 +337,189 @@ if ($docStmt) {
 $data['documents']              = $documents;
 $data['documents_verification'] = $data['documentsverification'] ?? '';
 
-/* ── Response ko categories me group karo ─────────────────────────────
-   Saari values upar $data me already decrypt ho chuki hain — yahan sirf
-   readable groups (signatory 1 / signatory 2 / business / bank ...) me
-   reshape kar rahe hain. Koi field drop nahi hoti. */
-$g = function (string $k) use ($data) { return $data[$k] ?? ''; };
+/* ═══════════════════════════════════════════════════════════════════════
+   RESPONSE — sab kuch clean nested sections me. Har cheez apne section ke
+   andar (bewajah bahar kuch nahi). Digio KID / RID / raw base64 response
+   intentionally EXCLUDE — sirf kaam ki extracted KYC info bhej rahe hain.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* poori business_applications row ko ek baar decrypt kar lo */
+$dec = [];
+foreach ($row as $k => $v) { $dec[$k] = $safeDec($v); }
+
+$g = function (string $k) use ($data) { return $data[$k] ?? ''; };          /* already-decrypted PII ($data) */
+$d = function (string $k) use ($dec)  { return $dec[$k]  ?? ''; };          /* full decrypted row ($dec)     */
+
+/* plain JSON columns (pg/pep/bank responses) → array me parse */
+$J = function (string $k) use ($dec) {
+    $v = $dec[$k] ?? '';
+    if (!is_string($v) || $v === '') return null;
+    $p = json_decode($v, true);
+    return is_array($p) ? $p : $v;
+};
+
+/* "verified?" boolean helper */
+$isVer = function ($v) {
+    return in_array(strtolower(trim((string)$v)), ['verified', 'yes', 'approved', 'valid', 'active'], true);
+};
 
 $payload = [
-    /* ── top-level meta ── */
-    'application_id'       => $g('application_id'),
-    'status'              => $g('status'),
-    'onboarding_step'     => $g('onboarding_step'),
-    'submitted_at'        => $g('submitted_at'),
-    'created_at'          => $g('created_at'),
-    'rejected_application'=> $g('rejected_application'),
-    'rejection_reason'    => $g('rejection_reason'),
 
-    /* ── business / entity ── */
+    /* ── APPLICATION (meta / lifecycle) ── */
+    'application' => [
+        'application_id'        => $g('application_id'),
+        'internal_id'           => (string)($row['id'] ?? ''),
+        'status'                => $d('status'),
+        'comment'               => $d('coment'),
+        'onboarding_step'       => $d('onboarding_step'),
+        'flow_step'             => $d('flow_step'),
+        'admin_step'            => $d('admin_step'),
+        'is_test'               => $d('is_test'),
+        'is_prepaid'            => $d('is_prepaid'),
+        'is_channel'            => (int)($row['is_channel'] ?? 0),
+        'started_at'            => $d('started_at'),
+        'submitted_at'          => $d('submitted_at'),
+        'created_at'            => $d('created_at'),
+        'final_submit_at'       => $d('final_submit_at'),
+        'final_submit_response' => $J('final_submit_response'),
+    ],
+
+    /* ── BUSINESS DETAILS ── */
     'business_details' => [
-        'businessname'       => $g('businessname'),
-        'entity'             => $g('entity'),
-        'gstin'              => $g('gstin'),
-        'pan'                => $g('pan'),
-        'pannumber'          => $g('pannumber'),
-        'business_pan_name'  => $g('business_pan_name'),
-        'businessnumber'     => $g('businessnumber'),
-        'supportemail'       => $g('supportemail'),
-        'registeredbsuiness' => $g('registeredbsuiness'),
-        'operatingaddress'   => $g('operatingaddress'),
-        'url'                => $g('url'),
-        'gststatus'          => $g('gststatus'),
-        'gst_verified'       => $g('gst_verified'),
-        'pan_status'         => $g('pan_status'),
-        'pan_confirmation'   => $g('pan_confirmation'),
+        'businessname'        => $g('businessname'),
+        'entity'              => $g('entity'),
+        'doi'                 => $d('doi'),
+        'nob'                 => $d('nob'),
+        'businesscategory'    => $d('businesscategory'),
+        'businesssubcategory' => $d('businesssubcategory'),
+        'gstin'               => $g('gstin'),
+        'gststatus'           => $d('gststatus'),
+        'gst_verified'        => $d('gst_verified'),
+        'pan'                 => $g('pan'),
+        'pannumber'           => $g('pannumber'),
+        'business_pan_name'   => $d('business_pan_name'),
+        'pan_status'          => $d('pan_status'),
+        'pan_confirmation'    => $d('pan_confirmation'),
+        'pan_verified_at'     => $d('pan_verified_at'),
+        'businessnumber'      => $g('businessnumber'),
+        'alternnumber'        => $d('alternnumber'),
+        'supportemail'        => $g('supportemail'),
+        'registeredbsuiness'  => $g('registeredbsuiness'),
+        'operatingaddress'    => $g('operatingaddress'),
+        'placevalue'          => $d('placevalue'),
+        'url'                 => $g('url'),
+        'appurl1'             => $d('appurl1'),
+        'appurl2'             => $d('appurl2'),
+        'otherurl'            => $d('otherurl'),
     ],
 
-    /* ── signatory 1 (primary applicant) ── */
-    'signatory_1_details' => [
-        'fullname'      => $g('fullname'),
-        'applicantname' => $g('applicantname'),
-        'personalemail' => $g('personalemail'),
-        'number'        => $g('number'),
-        'aadhaarnumber' => $g('aadhaarnumber'),
-        'pep_flag'      => $g('merchant_pep_flag'),
-        'kyc_status'    => $g('kyc_status_auth1'),
-        'kyc_locked'    => $g('kyc_locked_auth1'),
+    /* ── SIGNATORY 1 (primary applicant) ── */
+    'signatory_1' => [
+        'fullname'       => $g('fullname'),
+        'applicantname'  => $g('applicantname'),
+        'designation'    => $d('designation'),
+        'designation_by' => $safeDec($row['designation_by'] ?? ''),
+        'designation_at' => $d('designation_at'),
+        'number'         => $g('number'),
+        'personalemail'  => $g('personalemail'),
+        'email_verified' => (int)($dec['email_verified'] ?? 0),
+        'phone_verified' => (int)($dec['phone_verified'] ?? 0),
+        'aadhaarnumber'  => $g('aadhaarnumber'),
+        'pannumber'      => $g('pannumber'),
+        'kyc' => [
+            'verified'     => $isVer($d('kyc_status_auth1')) || $isVer($d('digio_status1')),
+            'status'       => $d('kyc_status_auth1'),
+            'digio_status' => $d('digio_status1'),
+            'type'         => $d('kyc_type'),
+            'locked'       => $d('kyc_locked_auth1'),
+            'updated_at'   => $d('kyc_updated_at'),
+            'fetched_at'   => $d('kyc_fetched_at1'),
+            'dob'          => $d('dob_auth1'),
+            'gender'       => $d('gender_auth1'),
+            'father_name'  => $d('fathername_auth1'),
+            'address'      => $d('address_auth1'),
+        ],
+        'pep' => [
+            'flag'       => $d('merchant_pep_flag'),
+            'found'      => $d('merchant_pep_found'),
+            'risk'       => $d('merchant_pep_risk'),
+            'alerts'     => $d('merchant_pep_alerts'),
+            'score'      => $d('merchant_pep_score'),
+            'checked_at' => $d('merchant_pep_checked_at'),
+            'result'     => $J('merchant_pep_response'),
+        ],
     ],
 
-    /* ── signatory 2 (additional / adn) ── */
-    'signatory_2_details' => [
-        'fullname'      => $g('fullnameadn'),
-        'designation'   => $g('designationadn'),
-        'number'        => $g('numberadn'),
-        'personalemail' => $g('personalemailadn'),
-        'aadhaarnumber' => $g('aadhaarnumberadn'),
-        'pannumber'     => $g('pannumberadn'),
-        'pep_flag'      => $g('merchant_pep_flag_adn'),
-        'kyc_status'    => $g('kyc_status_auth2'),
-        'kyc_locked'    => $g('kyc_locked_auth2'),
+    /* ── SIGNATORY 2 (additional signatory / adn) ── */
+    'signatory_2' => [
+        'fullname'       => $g('fullnameadn'),
+        'designation'    => $d('designationadn'),
+        'designation_by' => $safeDec($row['designationadn_by'] ?? ''),
+        'designation_at' => $d('designationadn_at'),
+        'number'         => $g('numberadn'),
+        'personalemail'  => $g('personalemailadn'),
+        'aadhaarnumber'  => $g('aadhaarnumberadn'),
+        'pannumber'      => $g('pannumberadn'),
+        'kyc' => [
+            'verified'     => $isVer($d('kyc_status_auth2')) || $isVer($d('digio_status2')),
+            'status'       => $d('kyc_status_auth2'),
+            'digio_status' => $d('digio_status2'),
+            'type'         => $d('kyc_type2'),
+            'locked'       => $d('kyc_locked_auth2'),
+            'updated_at'   => $d('kyc_update_at2'),
+            'fetched_at'   => $d('kyc_fetched_at2'),
+            'dob'          => $d('dob_auth2'),
+            'gender'       => $d('gender_auth2'),
+            'father_name'  => $d('fathername_auth2'),
+            'address'      => $d('address_auth2'),
+        ],
+        'pep' => [
+            'flag'       => $d('merchant_pep_flag_adn'),
+            'found'      => $d('merchant_pep_found_adn'),
+            'risk'       => $d('merchant_pep_risk_adn'),
+            'alerts'     => $d('merchant_pep_alerts_adn'),
+            'score'      => $d('merchant_pep_score_adn'),
+            'checked_at' => $d('merchant_pep_checked_at_adn'),
+            'result'     => $J('merchant_pep_response_adn'),
+        ],
     ],
 
-    /* ── bank ── */
-    'bank_details' => [
+    /* ── BANK — PRIMARY ── */
+    'bank_primary' => [
         'accountname'      => $g('accountname'),
         'accountnumber'    => $g('accountnumber'),
         'ifsccode'         => $g('ifsccode'),
         'bankname'         => $g('bankname'),
         'branchname'       => $g('branchname'),
         'accounttype'      => $g('accounttype'),
-        'bankverification' => $g('bankverification'),
+        'bankverification' => $d('bankverification'),
+        'bankcomment'      => $d('bankcomment'),
+        'bankeject'        => $d('bankeject'),
+        'added_by'         => $safeDec($row['bank_added_by'] ?? ''),
+        'added_at'         => $d('bank_added_at'),
+        'verified_at'      => $d('bank_verify_at'),
+        'verify_response'  => $J('bank_verify_resp'),
     ],
 
-    /* ── volume & projections ── */
+    /* ── BANK — SECONDARY (adn: kisne add kiya, kya info) ── */
+    'bank_secondary' => [
+        'accountname'      => $d('accountnameadn'),
+        'accountnumber'    => $d('accountnumberadn'),
+        'ifsccode'         => $d('ifsccodeadn'),
+        'bankname'         => $d('banknameadn'),
+        'branchname'       => $d('branchnameadn'),
+        'accounttype'      => $d('accounttypeadn'),
+        'bankverification' => $d('bankverificationadn'),
+        'reason'           => $d('bank_reason_adn'),
+        'locked'           => $d('bank_locked_adn'),
+        'eject'            => $d('bankejectadn'),
+        'added_by'         => $safeDec($row['bank_added_by_adn'] ?? ''),
+        'added_at'         => $d('bank_added_at_adn'),
+        'verified_at'      => $d('bank_verify_at_adn'),
+        'verify_response'  => $J('bank_verify_resp_adn'),
+    ],
+
+    /* ── BUSINESS VOLUME / PROJECTIONS ── */
     'business_volume' => [
         'totalvolume'              => $g('totalvolume'),
         'numberofusers'            => $g('numberofusers'),
@@ -420,50 +532,158 @@ $payload = [
         'thresholdlimit'           => $g('thresholdlimit'),
     ],
 
-    /* ── verification / risk flags ── */
+    /* ── VERIFICATION SUMMARY (+ section comments) ── */
     'verification' => [
-        'email_verified'        => $g('email_verified'),
-        'phone_verified'        => $g('phone_verified'),
-        'gst_verified'          => $g('gst_verified'),
-        'kycverification'       => $g('kycverification'),
-        'documentsverification' => $g('documentsverification'),
-        'merchant_flag'         => $g('merchant_flag'),
-        'flag_reason'           => $g('flag_reason'),
+        'email_verified'        => (int)($dec['email_verified'] ?? 0),
+        'phone_verified'        => (int)($dec['phone_verified'] ?? 0),
+        'gst_verified'          => $d('gst_verified'),
+        'kycverification'       => $d('kycverification'),
+        'kyccomment'            => $d('kyccomment'),
+        'documentsverification' => $d('documentsverification'),
+        'documentscomment'      => $d('documentscomment'),
+        'bankverification'      => $d('bankverification'),
+        'bankcomment'           => $d('bankcomment'),
     ],
 
-    /* ── PG-side identifiers + push status ── */
+    /* ── FLAG (risk decision + reason) ── */
+    'flag' => [
+        'merchant_flag' => $d('merchant_flag'),
+        'flag_reason'   => $d('flag_reason'),
+        'flag_by'       => $safeDec($row['flag_by'] ?? ''),
+        'flag_at'       => $d('flag_at'),
+    ],
+
+    /* ── MAKER (jisne banaya / approve kiya) ── */
+    'maker' => [
+        'created_by'        => $safeDec($row['created_by'] ?? ''),
+        'approved_by'       => $safeDec($row['approved_by'] ?? ''),
+        'approved_at'       => $d('approved_at'),
+        'merchant_on_pg_by' => $safeDec($row['merchant_on_pg_by'] ?? ''),
+    ],
+
+    /* ── CHECKER (maker-checker verification + checklist) ── */
+    'checker' => [
+        'status'     => $d('checker_status'),
+        'checked_by' => $safeDec($row['checker_by'] ?? ''),
+        'checked_at' => $d('checker_at'),
+        'comment'    => $safeDec($row['checker_comment'] ?? ''),
+        'checklist'  => (function () use ($dec) {
+            $raw = (string)($dec['checker_checklist'] ?? '');
+            $p = $raw !== '' ? json_decode($raw, true) : null;
+            return is_array($p) ? $p : [];
+        })(),
+    ],
+
+    /* ── REJECTION / DELETION ── */
+    'rejection' => [
+        'rejected'         => $d('rejected_application'),
+        'rejected_by'      => $safeDec($row['rejected_by_admin'] ?? ''),
+        'rejected_at'      => $d('rejected_at'),
+        'rejection_reason' => $d('rejection_reason'),
+        'deleted_by'       => $safeDec($row['deleted_by'] ?? ''),
+        'deleted_at'       => $d('deleted_at'),
+    ],
+
+    /* ── CONSENTS ── */
+    'consents' => [
+        'annexureb_consent'    => $d('annexureb_consent'),
+        'annexureb_consent_at' => $d('annexureb_consent_at'),
+        'gst_declaration'      => $d('gst_declaration'),
+        'gst_declaration_at'   => $d('gst_declaration_at'),
+    ],
+
+    /* ── PG PUSH STATUS (full parsed responses) ── */
     'pg_status' => [
-        'pg_merchant_id'            => $g('pg_merchant_id'),
-        'application_create_pg'     => $g('application_create_pg'),
-        'application_create_pg_msg' => $g('application_create_pg_msg'),
-        'application_create_pg_at'  => $g('application_create_pg_at'),
-        'merchant_on_pg'            => $g('merchant_on_pg'),
-        'merchant_on_pg_msg'        => $g('merchant_on_pg_msg'),
-        'merchant_on_pg_at'         => $g('merchant_on_pg_at'),
+        'pg_merchant_id'                 => $d('pg_merchant_id'),
+        'application_create_pg'          => $d('application_create_pg'),
+        'application_create_pg_msg'      => $d('application_create_pg_msg'),
+        'application_create_pg_at'       => $d('application_create_pg_at'),
+        'application_create_pg_response' => $J('application_create_pg_response'),
+        'merchant_on_pg'                 => $d('merchant_on_pg'),
+        'merchant_on_pg_msg'             => $d('merchant_on_pg_msg'),
+        'merchant_on_pg_at'              => $d('merchant_on_pg_at'),
+        'merchant_on_pg_by'              => $safeDec($row['merchant_on_pg_by'] ?? ''),
+        'merchant_on_pg_response'        => $J('merchant_on_pg_response'),
     ],
 
-    /* ── merchant account linkage ── */
-    'merchant_account' => [
-        'merchant_id_internal' => $data['merchant_id_internal'] ?? '',
-        'merchant_email'       => $data['merchant_email'] ?? '',
-        'merchant_phone'       => $data['merchant_phone'] ?? '',
-    ],
+    /* ── GST RETURN (advance GST — decrypted full) ── */
+    'gst_return' => $data['gst_return'] ?? null,
 
-    /* ── generated files ── */
+    /* ── FILES ── */
     'files' => [
         'app_file'      => $g('app_file'),
         'agreement_pdf' => $g('agreement_pdf'),
-        'gst_return'    => $data['gst_return'] ?? null,
+        'app_url'       => $d('app_url'),
     ],
 
-    /* ── uploaded documents (unchanged) ── */
+    /* ── DOCUMENTS ── */
     'documents'              => $data['documents'] ?? [],
     'documents_verification' => $data['documents_verification'] ?? '',
 ];
 
-/* PEP full screening payload (best-effort) — respective signatory ke andar */
-if (isset($data['pep_screening']))     $payload['signatory_1_details']['pep_screening'] = $data['pep_screening'];
-if (isset($data['pep_screening_adn'])) $payload['signatory_2_details']['pep_screening'] = $data['pep_screening_adn'];
+/* ═══ CHANNEL PARTNER + SUB-MERCHANTS ═══
+   is_channel=1 → ye khud ek channel partner hai. Sub-merchants merchant_info
+   me parent_channel_code = is channel ke channel_code se linked hote hain. */
+$channelCode = (string)($dec['channel_code'] ?? '');
+$isChannel   = (int)($row['is_channel'] ?? 0) === 1;
+
+$subMerchants = [];
+if ($isChannel && $channelCode !== '') {
+    $cst = $mysqli->prepare(
+        "SELECT merchant_id, application_id, username, email, phone
+           FROM merchant_info
+          WHERE parent_channel_code = ?
+       ORDER BY merchant_id DESC LIMIT 500"
+    );
+    if ($cst) {
+        $cst->bind_param("s", $channelCode);
+        $cst->execute();
+        $cres = $cst->get_result();
+        while ($r2 = $cres->fetch_assoc()) {
+            $subMerchants[] = [
+                'merchant_id'    => $r2['merchant_id'],
+                'application_id' => $r2['application_id'],
+                'username'       => $safeDec($r2['username'] ?? ''),
+                'email'          => strtolower($safeDec($r2['email'] ?? '')),
+                'phone'          => $safeDec($r2['phone'] ?? ''),
+            ];
+        }
+        $cst->close();
+    }
+}
+
+$payload['channel_partner'] = [
+    'is_channel'           => $isChannel,
+    'channel_code'         => $channelCode,
+    'channel_display_name' => $safeDec($row['channel_display_name'] ?? ''),
+    'channel_status'       => $d('channel_status'),
+    'enabled_at'           => $d('channel_enabled_at'),
+    'enabled_by'           => $safeDec($row['channel_enabled_by'] ?? ''),
+    'sub_merchant_count'   => count($subMerchants),
+    'sub_merchants'        => $subMerchants,
+];
+
+/* ═══ MERCHANT INFO (poora account section; password/session/hash skip) ═══ */
+$merchantInfo = [];
+$miFull = null;
+foreach ([$realAppId, $application_id] as $__mid) {
+    $st = $mysqli->prepare("SELECT * FROM merchant_info WHERE application_id = ? LIMIT 1");
+    if (!$st) continue;
+    $st->bind_param("s", $__mid);
+    $st->execute();
+    $miFull = $st->get_result()->fetch_assoc();
+    $st->close();
+    if ($miFull) break;
+}
+if ($miFull) {
+    $miSkip = ['password', 'session_token'];
+    foreach ($miFull as $k => $v) {
+        if (in_array($k, $miSkip, true)) continue;
+        if (substr($k, -5) === '_hash') continue;      /* HMAC lookup cols — koi readable value nahi */
+        $merchantInfo[$k] = $safeDec($v);
+    }
+}
+$payload['merchant_info'] = $merchantInfo;
 
 sendJson(200, [
     'status'  => 'success',
