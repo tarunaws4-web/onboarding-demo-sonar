@@ -1416,6 +1416,13 @@ if (isset($_SESSION['user'])) {
 			$vkycAllowMap = [];
 			@mysqli_query($mysqli, "CREATE TABLE IF NOT EXISTS vkyc_allow (application_id VARCHAR(64) NOT NULL PRIMARY KEY, allowed_by VARCHAR(190) NULL, allowed_at DATETIME NULL)");
 			if ($__vaq = @mysqli_query($mysqli, "SELECT application_id FROM vkyc_allow")) { while ($__va = mysqli_fetch_assoc($__vaq)) { $vkycAllowMap[(string)$__va['application_id']] = true; } mysqli_free_result($__vaq); }
+			/* App IDs that have a saved GST log (gst_return_json) — "Fetch name"
+			   button sirf inke liye dikhega (kyunki naam wahin se decrypt hota hai). */
+			$gstLogSet = [];
+			if ($__gl = @mysqli_query($mysqli, "SELECT application_id FROM gst_return_json")) {
+				while ($__g = mysqli_fetch_assoc($__gl)) { $gstLogSet[(string)$__g['application_id']] = true; }
+				mysqli_free_result($__gl);
+			}
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
 				die("Data Query Failed: " . mysqli_error($mysqli));
@@ -1552,15 +1559,17 @@ if (isset($_SESSION['user'])) {
 										</td>
 
 										<td>
-											<?php if (trim((string)$businessname) === ''): ?>
+											<?php if (trim((string)$businessname) !== ''): ?>
+												<span class="truncate-text" title="<?= $businessname ?>">
+													<?= $businessname ?>
+												</span>
+											<?php elseif (isset($gstLogSet[(string)$id])): ?>
 												<button type="button" class="js-refetch-name" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
 												        title="Fetch business name from the saved GST data">
 													<i class='bx bx-refresh'></i><span class="rf-txt">Fetch name</span>
 												</button>
 											<?php else: ?>
-												<span class="truncate-text" title="<?= $businessname ?>">
-													<?= $businessname ?>
-												</span>
+												<span class="text-muted">—</span>
 											<?php endif; ?>
 										</td>
 

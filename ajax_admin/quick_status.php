@@ -327,6 +327,46 @@ try {
         error_log('[quick_status audit] ' . $e->getMessage());
     }
 
+    /* ♻️ RE-ONBOARD → reset ALL verification states so the merchant redoes them.
+       Jab admin/staff onboarding dobara allow karta hai (reonboard), to:
+         • GST      → gst_verified='not verified', gststatus=''(blank, re-fetch)
+         • PAN      → pan_status='not verified', pan_confirmation='not verified'
+         • KYC S1/S2→ kyc_status_auth1/2='pending', kyc_locked_auth1/2='no'
+       (gst_verified/gststatus/pan_status encrypted; baaki plain — matches
+        reset_kyc_auth*.php / update_prop_gst_verified.php conventions.) */
+    if ($reonboard) {
+        try {
+            $encNotVerified = encryptData('not verified');
+            $encBlank       = encryptData('');
+            $rs = $mysqli->prepare("
+                UPDATE business_applications SET
+                    gst_verified     = ?,
+                    gststatus        = ?,
+                    pan_status       = ?,
+                    pan_confirmation = 'not verified',
+                    kyc_status_auth1 = 'pending',
+                    kyc_status_auth2 = 'pending',
+                    kyc_locked_auth1 = 'no',
+                    kyc_locked_auth2 = 'no'
+                WHERE id = ? LIMIT 1");
+            if ($rs) {
+                $rs->bind_param('ssss', $encNotVerified, $encBlank, $encNotVerified, $application_id);
+                $rs->execute();
+                $rs->close();
+            }
+            try {
+                createAuditLog($mysqli, $application_id, $adminEmail, 'REONBOARD_VERIFICATION_RESET',
+                    'business_applications', $application_id,
+                    json_encode([
+                        'reset_fields' => ['gst_verified','gststatus','pan_status','pan_confirmation','kyc_status_auth1','kyc_status_auth2','kyc_locked_auth1','kyc_locked_auth2'],
+                        'to'           => 'not verified / pending / no',
+                    ], JSON_UNESCAPED_UNICODE), '');
+            } catch (\Throwable $e2) { error_log('[reonboard-reset audit] ' . $e2->getMessage()); }
+        } catch (\Throwable $e) {
+            error_log('[quick_status reonboard-reset] ' . $e->getMessage());
+        }
+    }
+
     /* 📩📧 Verified → SMS + Email (shared helper, gated by verified_notify_enabled).
        Only fires on the transition INTO Verified. Helper audit-logs each attempt
        and never throws — status response stays intact. */
