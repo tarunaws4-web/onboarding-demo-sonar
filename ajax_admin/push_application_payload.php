@@ -224,6 +224,18 @@ try {
     error_log('[PUSH-APP-PAYLOAD audit] ' . $e->getMessage());
 }
 
+/* ============ Verified → SMS + Email (only on successful push AND status=Verified) ============ */
+$notify = null;
+try {
+    $appStatus = strtolower(trim((string)($fullRow['status'] ?? '')));
+    if ($pgStatus === 'success' && $appStatus === 'verified') {
+        require_once __DIR__ . '/../lib/verify_notify.php';
+        $notify = notify_merchant_verified($mysqli, $application_id, $adminEmail);
+    }
+} catch (\Throwable $e) {
+    error_log('[PUSH-APP-PAYLOAD verify-notify] ' . $e->getMessage());
+}
+
 /* ============ Reply ============ */
 echo json_encode([
     'status'           => $pgStatus,
@@ -237,4 +249,5 @@ echo json_encode([
     'response_headers' => $respHeaders,
     'response_parsed'  => $rawJson,
     'saved_response'   => $fullSavedBlob,
+    'notify'           => $notify,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

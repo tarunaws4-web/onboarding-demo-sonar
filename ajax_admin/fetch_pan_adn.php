@@ -2,6 +2,10 @@
 
 header('Content-Type: application/json');
 
+/* 🔐 sirf logged-in staff (pehle bina auth PAN-verify proxy tha) */
+session_start();
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) { http_response_code(403); echo json_encode(['status'=>'error','message'=>'Unauthorized']); exit; }
+
 if(!isset($_POST['pan'])){
     echo json_encode(["status"=>"error","message"=>"PAN missing"]);
     exit;

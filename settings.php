@@ -66,6 +66,7 @@ $DEFAULTS = [
     // Notifications
     'welcome_email_enabled'     => 'on',
     'successful_kyc_sms_enabled' => 'on',
+    'verified_notify_enabled'   => 'on',   // Verified hone par SMS + Email dono
     'admin_daily_digest'        => 'off',
     'admin_alert_email'         => '',
     'otp_validity_seconds'      => '300',
@@ -76,6 +77,7 @@ $DEFAULTS = [
 
     // Chat / Messaging (merchant ⇄ support)
     'chat_enabled'              => 'on',   // master on/off for the whole chat system
+    'chat_show_admin'           => 'on',   // admin/staff panel me chat icon (sidebar + header) dikhe ya nahi
     'chat_allow_image'          => 'on',   // merchant may attach images
     'chat_allow_document'       => 'on',   // merchant may attach documents
     'chat_allowed_doc_types'    => 'pdf,doc,docx', // allowed document extensions
@@ -170,8 +172,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'secondary_bank_enabled',
             'welcome_email_enabled',
             'successful_kyc_sms_enabled',
+            'verified_notify_enabled',
             'admin_daily_digest',
             'chat_enabled',
+            'chat_show_admin',
             'chat_allow_image',
             'chat_allow_document',
             'chat_allow_delete',
@@ -211,7 +215,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             elseif (in_array($k, ['pan_verification_required', 'gst_verification_required', 'pep_screening_enabled', 'bank_verification_method', 'pan_gstin_match_strict', 'auto_flag_pep_review'], true)) $cat = 'verification';
             elseif (strpos($k, 'auto_push') === 0 || strpos($k, 'auto_retry') === 0) $cat = 'pg';
             elseif (in_array($k, ['admin_session_timeout', 'failed_login_lockout', 'failed_login_lockout_mins', 'admin_2fa_required', 'force_https', 'enable_delete_buttons', 'secondary_bank_enabled'], true)) $cat = 'security';
-            elseif (in_array($k, ['welcome_email_enabled', 'admin_daily_digest', 'admin_alert_email', 'otp_validity_seconds'], true)) $cat = 'notifications';
+            elseif (in_array($k, ['welcome_email_enabled', 'successful_kyc_sms_enabled', 'verified_notify_enabled', 'admin_daily_digest', 'admin_alert_email', 'otp_validity_seconds'], true)) $cat = 'notifications';
             elseif (strpos($k, 'upload') === 0)        $cat = 'uploads';
             elseif (strpos($k, 'chat_') === 0)         $cat = 'chat';
             elseif (strpos($k, 'vkyc_') === 0)         $cat = 'vkyc';
@@ -1168,6 +1172,17 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
 
                             <div class="st-row">
                                 <div>
+                                    <div class="lbl">Verified Merchant SMS + Email</div>
+                                    <div class="hint">When an application is marked <b>Verified</b> (admin status change or a successful manual PG push), send the merchant a congratulations SMS <b>and</b> email. Uses the <code>ZEPTO_VERIFIED_EMAIL</code> template.</div>
+                                </div>
+                                <label class="st-switch">
+                                    <input type="checkbox" name="verified_notify_enabled" <?= isOn($current['verified_notify_enabled']) ? 'checked' : '' ?>>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="st-row">
+                                <div>
                                     <div class="lbl">Admin Daily Digest</div>
                                     <div class="hint">Email a daily summary (signups, submissions, PG failures) at 8 AM.</div>
                                 </div>
@@ -1238,6 +1253,17 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                                 </div>
                                 <label class="st-switch">
                                     <input type="checkbox" name="chat_enabled" <?= isOn($current['chat_enabled']) ? 'checked' : '' ?>>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="st-row">
+                                <div>
+                                    <div class="lbl">Show Chat Icon for Admin / Staff</div>
+                                    <div class="hint">When OFF, the chat icon hides from the sidebar and the header for admin/staff (merchant chat unaffected).</div>
+                                </div>
+                                <label class="st-switch">
+                                    <input type="checkbox" name="chat_show_admin" <?= isOn($current['chat_show_admin']) ? 'checked' : '' ?>>
                                     <span class="slider"></span>
                                 </label>
                             </div>

@@ -86,7 +86,20 @@ if (!isset($result['details'])) {
 
 $details = $result['details'];
 
-$businessname = $details['trade_nam'] ?? '';
+/* Jo bhi non-empty naam mile utha lo — trade name, legal name, ya top-level name.
+   Priority order me pehla valid (khaali/"NA" nahi) value use hota hai. */
+$businessname = '';
+foreach ([
+    $details['trade_nam'] ?? '',
+    $details['tradeNam']  ?? '',
+    $details['lgnm']      ?? '',
+    $result['name']       ?? '',
+    $result['legal_name'] ?? '',
+    $result['trade_name'] ?? '',
+] as $cand) {
+    $cand = trim((string)$cand);
+    if ($cand !== '' && strtoupper($cand) !== 'NA') { $businessname = $cand; break; }
+}
 $gststatus = $details['sts'] ?? '';
 $nba = $details['nba'] ?? [];
 

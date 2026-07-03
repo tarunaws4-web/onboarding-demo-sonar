@@ -59,14 +59,16 @@ html, body {
     margin: 0; padding: 0;
     font-family: 'Inter', -apple-system, sans-serif;
     color: #0e1726;
-    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;          /* login jaisa — page-level scroll band */
 }
 
 /* ============ SHELL ============ */
 .reg-shell {
-    min-height: 100vh;
+    height: 100vh;            /* exactly viewport — no page-level scroll */
+    overflow: hidden;
     display: grid;
-    grid-template-columns: 1fr 0.85fr;   /* same split as login */
+    grid-template-columns: 1fr 0.85fr;   /* same as merchant_login.php */
     background: #f5f7fa;
 }
 
@@ -79,7 +81,7 @@ html, body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 100vh;
+    height: 100%;
     background:
         radial-gradient(circle at 18% 22%, rgba(59,130,246,0.35) 0%, transparent 45%),
         radial-gradient(circle at 82% 78%, rgba(168,85,247,0.30) 0%, transparent 50%),
@@ -211,13 +213,14 @@ html, body {
 /* ============ RIGHT (FORM) ============ */
 .reg-right {
     background: #fff;
-    padding: 40px 40px !important;
+    padding: 40px !important;
     overflow-y: auto;
+    overflow-x: hidden;
     position: relative;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    min-height: 100vh;
+    height: 100%;
 }
 .reg-right::before {
     content: '';
@@ -231,9 +234,9 @@ html, body {
 
 .step-container {
     width: 100%;
-    max-width: 580px;
+    max-width: 460px;                 /* merchant_login.php jaisा clean width */
     margin: 0 auto;
-    padding: 0;
+    padding: 0 !important;             /* style1.css ke 60px inner padding ko override */
     position: relative;
     z-index: 1;
     animation: fadeUp 0.5s ease 0.1s both;
@@ -274,12 +277,12 @@ html, body {
 
 .rzz-title,
 .rzs-title {
-    font-size: 42px !important;
+    font-size: 30px !important;          /* merchant_login.php ke form-header h1 jaisा */
     font-weight: 800 !important;
     color: #0e1726 !important;
-    line-height: 1.1 !important;
-    letter-spacing: -1px;
-    margin: 4px 0 24px !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.5px;
+    margin: 4px 0 8px !important;
     white-space: normal;
     word-wrap: normal;
     overflow-wrap: normal;
@@ -478,6 +481,27 @@ ul li.text-success { color: #10b981 !important; }
 }
 .policy-text a:hover { text-decoration: underline; }
 
+/* login jaisा "OR" divider */
+.reg-divider {
+    margin: 22px 0 16px;
+    text-align: center;
+    position: relative;
+    color: #94a3b8;
+    font-size: 12px;
+}
+.reg-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 1px;
+    background: #e2e8f0;
+}
+.reg-divider span {
+    background: #fff;
+    padding: 0 14px;
+    position: relative;
+}
+
 hr.my-4 {
     border: none;
     border-top: 1px solid #e2e8f0;
@@ -516,13 +540,19 @@ hr.my-4 {
 
 /* ============ MOBILE ============ */
 @media (max-width: 900px) {
+    /* mobile pe natural page-scroll allow (login jaisा) + 100dvh = no addressbar scroll */
+    html, body { overflow: auto; height: auto; }
     .reg-shell {
         grid-template-columns: 1fr;
-        min-height: auto;
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
     }
     .reg-left { display: none; }
-    .reg-right { padding: 20px 16px; min-height: 100vh; }
-    .step-container { padding: 10px; }
+    .reg-right { padding: 22px 20px !important; min-height: 100dvh; }
+    /* side padding chhota rakho par 0 nahi — halka space dono taraf.
+       (reg-right ka 20px + ye 0 => ~20px light gap; fields near-full width) */
+    .step-container { padding: 4px 0 !important; max-width: 100% !important; width: 100% !important; }
     .mobile-brand { display: flex; align-items: center; gap: 10px; }
     .mobile-brand .brand-text { font-weight: 700; color: #0e1726; font-size: 16px; }
     .otp-input,
@@ -851,7 +881,7 @@ hr.my-4 {
                     Send email code <i class='bx bx-right-arrow-alt'></i>
                 </button>
 
-                <hr class="my-4">
+                <div class="reg-divider"><span>OR</span></div>
 
                 <div class="text-center policy-text">
                     Already have an account? <a href="merchant_login.php">Sign in here</a>

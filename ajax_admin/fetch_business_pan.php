@@ -3,6 +3,8 @@
 // header('Content-Type: application/json');
 ob_start(); // 🔥 start output buffer
 session_start();
+/* 🔐 sirf logged-in staff */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) { http_response_code(403); echo json_encode(['status'=>'error','message'=>'Unauthorized']); exit; }
 ini_set('display_errors', 0);
 error_reporting(0);
 

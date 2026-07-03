@@ -1151,6 +1151,19 @@ $isTrust = strtolower(trim($appData['entity'])) == "trust";
     </div>
 
     <!-- topbar -->
+    <style>
+        .app-id-badge{
+            display:inline-flex; align-items:center; gap:6px; margin-left:14px;
+            padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:600;
+            letter-spacing:.2px; color:#1d4ed8; white-space:nowrap; line-height:1;
+            background:linear-gradient(135deg,#eff6ff,#e0e7ff);
+            border:1px solid #c7d2fe; box-shadow:0 1px 4px rgba(37,99,235,.14);
+        }
+        .app-id-badge i{ font-size:15px; color:#3b82f6; }
+        .app-id-badge .aid-label{ color:#64748b; font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+        .app-id-badge b{ color:#1d4ed8; font-weight:800; font-family:'JetBrains Mono',ui-monospace,monospace; }
+        @media (max-width:640px){ .app-id-badge .aid-label{ display:none; } .app-id-badge{ margin-left:8px; padding:4px 9px; font-size:11.5px; } }
+    </style>
 
     <div class="topbaar">
 
@@ -1158,6 +1171,14 @@ $isTrust = strtolower(trim($appData['entity'])) == "trust";
             <i class="fa fa-bars hamburger" id="hamburger" style="color:black"></i>
             <a><img src="assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg"
                     style="max-height: 25px; margin-left:15px; margin-top:5px !important;"></a>
+
+            <?php if (!empty($application_id)): ?>
+            <span class="app-id-badge" title="Application ID">
+                <i class='bx bx-id-card'></i>
+                <span class="aid-label">App&nbsp;ID</span>
+                <b><?= htmlspecialchars($application_id, ENT_QUOTES) ?></b>
+            </span>
+            <?php endif; ?>
 
         </div>
         <!-- <div class="top-right">Audit Dashboard</div> -->

@@ -12,6 +12,15 @@ if (!function_exists('has_perm')) {
     @require_once __DIR__ . '/../lib/permissions_helper.php';
 }
 
+/* Chat icon (admin/staff) — settings toggle 'chat_show_admin'. OFF => icon hide
+   sidebar + header dono se (aur chat JS bhi nahi chalega kyunki trigger hi nahi). */
+if (!function_exists('setting_is_on')) {
+    @require_once __DIR__ . '/../lib/settings_helper.php';
+}
+/* default ON — sirf jab admin ne explicitly 'off' kiya ho tabhi icon hide */
+$__showChatIcon = !function_exists('setting') ? true
+                : (strtolower(trim((string) setting('chat_show_admin', 'on'))) !== 'off');
+
 $__userName = isset($_SESSION['user']['username']) ? htmlspecialchars($_SESSION['user']['username']) : 'Guest';
 $__userRole = isset($_SESSION['user']['role'])     ? ucfirst(htmlspecialchars($_SESSION['user']['role'])) : '—';
 $__userMail = isset($_SESSION['user']['email'])    ? htmlspecialchars($_SESSION['user']['email']) : '';
@@ -536,7 +545,7 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
                 /* Messages inbox is for STAFF — gated only by the view_messages permission.
                    The chat_enabled setting controls the MERCHANT-facing bubble only, so staff
                    can always read/reply to existing conversations even if chat is paused. */
-                $__msgVis  = $__can('view_messages');
+                $__msgVis  = $__can('view_messages') && $__showChatIcon;  /* setting 'chat_show_admin' OFF => icon hide (sidebar+header+panel) */
             ?>
 
             <?php if ($mainVis): ?>
@@ -1281,20 +1290,35 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         document.getElementById('msgCSub').textContent='#'+app;
         info.classList.remove('open');
         list.querySelectorAll('.msg-row').forEach(r=>r.classList.toggle('active', r.dataset.app===app));
-        loadThread(); startPoll(); setTimeout(()=>txt.focus(),150);
+        loadThread(); if(!window.EventSource) startPoll();   /* SSE ho to global stream refresh karta hai */
+        setTimeout(()=>txt.focus(),150);
         loadThreads();  /* refresh unread badges */
     }
     function startPoll(){ stopPoll(); pollT=setInterval(function(){ loadThread(); },4000); }
     function stopPoll(){ if(pollT){clearInterval(pollT);pollT=null;} }
+    /* 🔴 LIVE (SSE) — open thread ka naya message aate hi turant loadThread(); poll fallback */
+    var es=null;
+    function startStream(app){
+        if(!window.EventSource || !app) return;
+        stopStream();
+        try{
+            es=new EventSource('ajax_admin/chat_stream.php?app_id='+encodeURIComponent(app)+'&after='+lastId);
+            es.onopen=function(){ stopPoll(); };                       // SSE up → 4s message poll BAND
+            es.addEventListener('message',function(){ loadThread(); }); // instant fetch+render
+            es.onerror=function(){ startPoll(); };                     // SSE fail → poll fallback
+        }catch(e){ startPoll(); }
+    }
+    function stopStream(){ if(es){ try{es.close();}catch(e){} es=null; } }
     function setDot(n){ var show=(n>0)?'':'none';
         if(dot) dot.style.display=(n>0)?'block':'none';
         if(navBadge) navBadge.style.display=(n>0)?'inline-block':'none'; }
 
     var threadsT=null;
     function openPanel(){ open=true; ov.classList.add('open'); loadThreads();
-        if(threadsT) clearInterval(threadsT);
-        threadsT=setInterval(function(){ if(open) loadThreads(); },8000); /* keep inbox preview/status/online fresh */ }
-    function closePanel(){ open=false; ov.classList.remove('open'); stopPoll(); if(threadsT){clearInterval(threadsT);threadsT=null;} }
+        startGlobalStream();   /* 🔴 SSE panel khulne pe hi start */
+        /* SSE nahi to hi fallback interval */
+        if(!window.EventSource){ if(threadsT) clearInterval(threadsT); threadsT=setInterval(function(){ if(open && !document.hidden) loadThreads(); },15000); } }
+    function closePanel(){ open=false; ov.classList.remove('open'); stopPoll(); stopStream(); stopGlobalStream(); if(threadsT){clearInterval(threadsT);threadsT=null;} }  /* panel band → SSE + sab band */
     if(btn) btn.addEventListener('click',function(e){ e.preventDefault(); openPanel(); });
     if(navBtn) navBtn.addEventListener('click',function(e){ e.preventDefault(); openPanel(); });
     closeB.addEventListener('click',closePanel);
@@ -1428,7 +1452,22 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
 
     /* background unread poll for the blinking dot */
     function pollUnread(){ fetch(EP+'?action=unread',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{ if(d&&d.ok) setDot(d.unread); }).catch(()=>{}); }
-    pollUnread(); setInterval(pollUnread, 20000);
+
+    /* 🔴 SSE — SIRF jab chat panel khula ho tab chalta hai; band karte hi stop.
+       (GLOBAL stream: koi bhi thread me activity => badge + inbox + open chat refresh) */
+    var ges=null;
+    function startGlobalStream(){
+        if(!window.EventSource || ges) return;
+        try{
+            ges=new EventSource('ajax_admin/chat_stream.php');
+            ges.addEventListener('message', function(){
+                pollUnread();
+                if(open){ loadThreads(); if(curApp) loadThread(); }
+            });
+        }catch(e){}
+    }
+    function stopGlobalStream(){ if(ges){ try{ges.close();}catch(e){} ges=null; } }
+    pollUnread();   // sirf ek baar (load pe badge dikhane ke liye) — uske baad kuch nahi jab tak panel na khule
 })();
 </script>
 <?php endif; ?>

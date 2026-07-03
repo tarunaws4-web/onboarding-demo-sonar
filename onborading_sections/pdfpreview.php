@@ -1,3 +1,86 @@
+<style>
+    /* top accent line — gradient TOP border jo rounded corners follow kare
+       (padding-box/border-box trick: sirf top 5px pe gradient dikhta hai, radius intact) */
+    #kycPreview {
+        border: 0 solid transparent !important;
+        border-top-width: 5px !important;
+        border-radius: 16px !important;
+        background-image:
+            linear-gradient(#ffffff, #ffffff),
+            linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #10b981 100%) !important;
+        background-origin: border-box !important;
+        background-clip: padding-box, border-box !important;
+    }
+
+    /* ── data tables + signature table — halka premium UI (structure same) ──
+       (.table-bordered = data tables, table[border] = signature "border=1" table;
+        timestamp table inline "border:none" se untouched rehti hai) */
+    #kycPreview .table-bordered,
+    #kycPreview table[border] {
+        border-collapse: collapse !important;
+        width: 100% !important;
+        table-layout: fixed !important;       /* dono columns barabar, content column ko force na kare */
+        border: 1px solid #e6eaf2 !important;
+        border-radius: 12px !important;
+        overflow: hidden !important;          /* rounded corners clip */
+        box-shadow: 0 1px 3px rgba(15, 23, 42, .05) !important;
+        margin-bottom: 22px !important;
+    }
+    /* label + value dono 50% (equal) */
+    #kycPreview .table-bordered tr td { width: 50% !important; }
+    #kycPreview table[border] td, #kycPreview table[border] th { width: 50% !important; }
+    #kycPreview .table-bordered td, #kycPreview table[border] td { word-break: break-word; overflow-wrap: anywhere; }
+    #kycPreview .table-bordered td, #kycPreview .table-bordered th,
+    #kycPreview table[border] td, #kycPreview table[border] th {
+        border: 1px solid #eef2f7 !important;
+        padding: 11px 16px !important;
+        font-size: 12.5px !important;
+        line-height: 1.5 !important;
+        color: #0f172a !important;
+        vertical-align: middle !important;
+    }
+    /* label column (pehla cell) — soft shaded + muted (sirf data tables) */
+    #kycPreview .table-bordered tr td:first-child {
+        background: #f8fafc !important;
+        color: #475569 !important;
+        font-weight: 600 !important;
+        width: 50% !important;
+    }
+    #kycPreview .table-bordered tr td:last-child {
+        color: #0f172a !important;
+        font-weight: 500 !important;
+    }
+    #kycPreview .table-bordered tr:hover td:last-child { background: #fafbff !important; }
+    /* signature table headers polish */
+    #kycPreview table[border] th {
+        background: #f8fafc !important;
+        color: #475569 !important;
+        font-weight: 700 !important;
+    }
+
+    /* declarations list (preview) — spacing + green check */
+    #kycPreview ul { padding-left: 0 !important; }
+    #kycPreview ul li.d-flex {
+        gap: 10px !important;
+        margin: 0 0 12px !important;
+        font-size: 12.7px !important;
+        line-height: 1.6 !important;
+        color: #334155 !important;
+    }
+    #kycPreview ul li .bx { color: #16a34a !important; margin-top: 1px; }
+
+    /* ── mobile / narrow: box full-width + cells stack full-width (50% wala gap gaya) ── */
+    @media (max-width: 1008px) {
+        #kycPreview { width: 100% !important; padding: 16px !important; }
+        #kycPreview .table-bordered, #kycPreview table[border] { table-layout: auto !important; }
+        #kycPreview .table-bordered td, #kycPreview .table-bordered th,
+        #kycPreview table[border] td, #kycPreview table[border] th {
+            display: block !important;
+            width: 100% !important;
+        }
+        #kycPreview .table-bordered tr td:first-child { width: 100% !important; }
+    }
+</style>
 <div class="container border p-4 bg-white blr " id="kycPreview" style="
                                             width:190mm;
                                             height: auto;
@@ -18,34 +101,25 @@ box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                                                color:rgb(1, 60, 123);
                                             }">
 
-    <!-- timestamp -->
-    <table class="table" id="" style="border: none !important;">
-        <thead style="border: none !important;">
-            <tr style="border: none !important;">
-                <td colspan="2" class="text-end" style="border: none !important;">
-                    <strong>Date & Time:</strong> <span id="currentDateTime"></span>
-                </td>
-            </tr>
-        </thead>
-        <!-- rest of your table rows go here... -->
-    </table>
+    <!-- header (clean, compact) -->
+    <div style="display:flex; justify-content:flex-end; margin-bottom:2px;">
+        <span style="font-size:11.5px; color:#64748b;">
+            <strong style="color:#334155;">Date &amp; Time:</strong> <span id="currentDateTime"></span>
+        </span>
+    </div>
 
-
-
-
-    <!--  -->
-
-
-    <div class="text-center mb-4" style="margin-top:-75px" id="logoimage">
-        <img src="./assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg" style="max-height: 40px; margin-top:5px">
-        <h4 class="text-medium">I Money Pay Private Limited</h4>
-        <h5 class="mt-2 fw-bold " style="color:rgb(3, 106, 216);">MERCHANT
-            ONBOARDING FORM</h5>
+    <div class="text-center" id="logoimage" style="margin-bottom:16px;">
+        <img src="./assets/images/imoneypaylogo.jpg" alt="Logo" id="itlg"
+             style="max-height:42px; width:auto; display:block; margin:0 auto 6px;">
+        <h4 class="text-medium" style="margin:0 0 2px; font-size:18px; font-weight:800; color:#0f172a;">
+            I Money Pay Private Limited</h4>
+        <h5 class="fw-bold" style="margin:0; font-size:13px; letter-spacing:.6px; color:rgb(3, 106, 216);">
+            MERCHANT ONBOARDING FORM</h5>
     </div>
 
     <!-- 1. Business Details -->
     <div>
-        <h5 class="fw-bold businesssdetailstitle" style="color:rgb(3, 106, 216); margin-top:-15px">1.
+        <h5 class="fw-bold businesssdetailstitle" style="color:rgb(3, 106, 216); margin-top:0">1.
             Business Details</h5>
         <table class="table table-bordered align-middle">
             <tr>
