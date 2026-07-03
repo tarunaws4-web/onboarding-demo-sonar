@@ -45,6 +45,8 @@ if (!function_exists('settings_all')) {
             'admin_2fa_required'        => 'off',
             'force_https'               => 'on',
             'welcome_email_enabled'     => 'on',
+            'successful_kyc_sms_enabled' => 'on',
+            'verified_notify_enabled'   => 'on',
             'admin_daily_digest'        => 'off',
             'admin_alert_email'         => '',
             'otp_validity_seconds'      => '300',

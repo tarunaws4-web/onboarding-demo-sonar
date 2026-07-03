@@ -1784,9 +1784,13 @@ tr.is-blocked .mi-avatar {
                                             </a>
                                         </div>
                                     <?php elseif ($__parId > 0): ?>
-                                        <div class="mi-sec" style="font-size:10.5px;color:#1d4ed8;margin-top:2px">
-                                            under <b><?= htmlspecialchars($__parName ?: ('Channel #' . $__parId)) ?></b>
-                                            <code style="font-size:9.5px;background:#eff6ff;padding:1px 5px;border-radius:4px;margin-left:4px"><?= htmlspecialchars($__parCode) ?></code>
+                                        <div style="max-width:210px;margin-top:2px">
+                                            <div title="under <?= htmlspecialchars($__parName ?: ('Channel #' . $__parId), ENT_QUOTES) ?>" style="font-size:10px;color:#64748b;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                                                under <b style="color:#334155"><?= htmlspecialchars($__parName ?: ('Channel #' . $__parId)) ?></b>
+                                            </div>
+                                            <?php if ($__parCode !== ''): ?>
+                                                <div style="margin-top:1px;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#1d4ed8;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= htmlspecialchars($__parCode) ?></div>
+                                            <?php endif; ?>
                                         </div>
                                     <?php endif; ?>
                                     <div class="mi-stack">

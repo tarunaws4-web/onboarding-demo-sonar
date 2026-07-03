@@ -80,17 +80,23 @@
         <div class="mb-3">
             <span class="back-btn" onclick="goPrev(55)">← Back</span>
         </div>
-        <h2 class=" fs-2 " style="color:rgb(7, 104, 231)">Submit Your Application
-        </h2>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+            letter-spacing:.6px;text-transform:uppercase;color:#2563eb;background:#eff6ff;
+            border:1px solid #dbeafe;padding:4px 11px;border-radius:999px;margin-bottom:2px;">
+            <i class='bx bx-check-shield' style="font-size:14px;"></i> Final Step
+        </span>
 
-        <div class="secdesc" style="margin-right: 300px;">
-            <p class="secdesc mb-4 text-muted ">This is the final step. Ensure all
-                fields are correctly filled and documents uploaded. After
-                submission,
-                you’ll receive a confirmation shortly.</p>
+        <h2 class="fs-2" style="display:block;font-size:26px;font-weight:600;letter-spacing:-.3px;
+            color:#2563eb;margin:2px 0 8px;">
+            Submit Your Application</h2>
+
+        <div class="secdesc">
+            <p class="secdesc text-muted" style="font-size:14px;line-height:1.65;color:#64748b;max-width:620px;margin:0;">
+                This is the final step. Ensure all fields are correctly filled and documents uploaded.
+                After submission, you’ll receive a confirmation shortly.</p>
         </div>
 
-        <hr class="my-4">
+        <hr style="border:none;border-top:1px solid #e9edf3;margin:22px 0 26px;">
 
 
 
@@ -100,6 +106,28 @@
 
         <!--  -->
         <!-- declaration points -->
+        <style>
+            #declaration-point > p {
+                font-size: 12.5px !important; color: #64748b !important; font-weight: 600 !important;
+                margin-bottom: 4px !important; letter-spacing: .2px;
+            }
+            #declaration-point .form-check {
+                display: flex !important; align-items: flex-start; gap: 10px;
+                background: #fff; border: 1px solid #e8ecf3; border-radius: 10px;
+                padding: 9px 13px !important; margin: 0 0 7px !important;
+                box-shadow: 0 1px 2px rgba(15,23,42,.03); transition: .15s; cursor: pointer;
+            }
+            #declaration-point .form-check:hover { border-color: #c7d2fe; }
+            #declaration-point .form-check-input {
+                width: 17px !important; height: 17px !important; margin: 2px 0 0 0 !important;
+                flex-shrink: 0; float: none !important; cursor: pointer;
+                border: 1.5px solid #cbd5e1 !important; border-radius: 5px !important;
+            }
+            #declaration-point .form-check-input:checked { background-color: #2563eb !important; border-color: #2563eb !important; }
+            #declaration-point .form-check-label { font-size: 12.8px !important; line-height: 1.5 !important; color: #334155 !important; cursor: pointer; margin: 0 !important; }
+            /* checked → soft green card highlight (modern browsers) */
+            #declaration-point .form-check:has(.form-check-input:checked) { border-color: #86efac; background: #f0fdf4; }
+        </style>
         <div class="row g-3 mt-4" id="declaration-point">
             <p class=" text-muted">
                 Kindly confirm your acceptance of the terms outlined below before

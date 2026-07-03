@@ -3050,13 +3050,33 @@ if ($application_id != '') {
         if(lb) lb.addEventListener('click',function(){ lb.classList.remove('open'); lbImg.src=''; });
         function startPoll(){ stopPoll(); pollT=setInterval(load,4000); }
         function stopPoll(){ if(pollT){clearInterval(pollT);pollT=null;} }
+        /* 🔴 LIVE (SSE) — always-on socket. Panel khula → load(); band → sirf badge.
+           Koi interval polling nahi (fallback tabhi jab EventSource support na ho). */
+        var es=null;
+        function refreshBadge(){
+            fetch(ENDPOINT+'?action=unread',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{
+                if(d&&d.ok&&d.unread>0){ badge.textContent=d.unread; badge.style.display='grid'; }
+            }).catch(()=>{});
+        }
+        function startStream(){
+            if(!window.EventSource) return;                 // purane browser → poll fallback (openPanel)
+            stopStream();
+            try{
+                es=new EventSource('../ajax/chat_stream.php?after='+lastId);
+                es.onopen=function(){ stopPoll(); };                            // SSE up → poll band
+                es.addEventListener('message',function(){ if(open) load(); else refreshBadge(); });
+                /* onerror pe poll NAHI karenge — EventSource khud reconnect karta hai (churn avoid) */
+            }catch(e){ if(open) startPoll(); }
+        }
+        function stopStream(){ if(es){ try{es.close();}catch(e){} es=null; } }
         function openPanel(){ open=true; panel.classList.add('open'); badge.style.display='none';
             if(empty) empty.style.display='none';
             if(!document.getElementById('chLoading')){ var l=document.createElement('div'); l.id='chLoading'; l.className='ch-loading'; l.innerHTML='<span></span><span></span><span></span>'; body.appendChild(l); }
-            load(); startPoll(); setTimeout(()=>txt.focus(),200); }
-        function closePanel(){ open=false; panel.classList.remove('open'); stopPoll(); }
+            load(); startStream(); if(!window.EventSource) startPoll(); setTimeout(()=>txt.focus(),200); }
+        function closePanel(){ open=false; panel.classList.remove('open'); stopPoll(); stopStream(); }  /* panel band → SSE bhi band */
         bubble.addEventListener('click',()=> open?closePanel():openPanel());
         closeB.addEventListener('click',closePanel);
+        refreshBadge();  /* sirf ek baar badge check (load pe). SSE tabhi jab panel khule. */
 
         if(attach){ attach.addEventListener('click',()=>fileInp.click());
             fileInp.addEventListener('change',function(){ pendingFile=fileInp.files[0]||null;
@@ -3087,12 +3107,8 @@ if ($application_id != '') {
         txt.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); doSend(); } });
         txt.addEventListener('input',function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,90)+'px'; pingTyping(); });
 
-        /* background unread poll (panel closed) so the badge lights up */
-        setInterval(function(){ if(open) return;
-            fetch(ENDPOINT+'?action=unread',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{
-                if(d&&d.ok&&d.unread>0){ badge.textContent=d.unread; badge.style.display='grid'; }
-            }).catch(()=>{});
-        }, 15000);
+        /* badge ab socket (SSE) se update hota hai — interval sirf no-SSE fallback */
+        if(!window.EventSource){ setInterval(function(){ if(!open) refreshBadge(); }, 25000); }
     })();
     </script>
     <?php endif; ?>
@@ -3132,18 +3148,30 @@ if ($application_id != '') {
     </div>
     <script>
     (function(){
-      var ov=document.getElementById('vkOverlay'), room=null, audio=null;
-      function poll(){
-        fetch('../vkyc/poll_merchant.php',{credentials:'same-origin'}).then(r=>r.json()).then(function(d){
-          if(d&&d.ok&&d.ringing){ room=d.room; if(!ov.classList.contains('show')){ ov.classList.add('show'); beep(); } }
-          else { ov.classList.remove('show'); room=null; }
-        }).catch(()=>{});
-      }
+      var ov=document.getElementById('vkOverlay'), room=null;
+      function showCall(r){ if(!r) return; room=r; if(!ov.classList.contains('show')){ ov.classList.add('show'); beep(); } }
+      function hideCall(){ ov.classList.remove('show'); room=null; }
       function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(); var o=c.createOscillator(),g=c.createGain(); o.connect(g);g.connect(c.destination);o.frequency.value=620;g.gain.value=0.05;o.start();setTimeout(()=>{o.stop();c.close();},400);}catch(e){} }
       document.getElementById('vkAccept').onclick=function(){ if(room) window.location.href='../vkyc/merchant.php?room='+encodeURIComponent(room); };
       document.getElementById('vkDecline').onclick=function(){ if(!room)return; var fd=new FormData(); fd.append('room',room); fd.append('action','decline');
-        fetch('../vkyc/status.php',{method:'POST',body:fd,credentials:'same-origin'}).finally(()=>{ ov.classList.remove('show'); room=null; }); };
-      poll(); setInterval(poll, 5000);
+        fetch('../vkyc/status.php',{method:'POST',body:fd,credentials:'same-origin'}).finally(()=>{ hideCall(); }); };
+
+      /* 🔴 SSE (socket) — admin VKYC trigger pe hi ring; koi constant polling nahi.
+         Connection khuli rehti hai, call aate hi turant ring (seamless). */
+      if(window.EventSource){
+        var ves=new EventSource('../vkyc/stream_merchant.php');
+        ves.addEventListener('ring',  function(e){ try{ showCall(JSON.parse(e.data).room); }catch(x){} });
+        ves.addEventListener('clear', function(){ hideCall(); });
+        /* onerror pe kuch nahi — EventSource khud reconnect karta hai */
+      } else {
+        /* fallback (bahut purane browser): light poll */
+        function poll(){ if(document.hidden) return;
+          fetch('../vkyc/poll_merchant.php',{credentials:'same-origin'}).then(r=>r.json()).then(function(d){
+            if(d&&d.ok&&d.ringing){ showCall(d.room); } else { hideCall(); }
+          }).catch(()=>{}); }
+        poll(); setInterval(poll, 12000);
+        document.addEventListener('visibilitychange', function(){ if(!document.hidden) poll(); });
+      }
     })();
     </script>
     <?php endif; ?>

@@ -9,7 +9,9 @@ on:
 
 jobs:
   deploy:
+
     runs-on: [self-hosted, Linux, X64, onboard]
+
 
     steps:
       - name: Configure Git Safe Directory

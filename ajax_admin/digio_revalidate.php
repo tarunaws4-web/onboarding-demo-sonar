@@ -184,16 +184,17 @@ foreach ($sigs as $n => $s) {
     }
 }
 
-/* audit */
-$by = strtolower((string)($_SESSION['user']['email'] ?? 'admin'));
-if (function_exists('createAuditLog')) {
-    try { createAuditLog($mysqli, $appId, $by, 'DIGIO_REVALIDATE', 'business_documents', 'kyc_pdfs', '', implode(', ', $done) ?: 'nothing regenerated'); } catch (\Throwable $e) {}
-}
-
+/* full toast-style message — regenerated + failed (with reasons) + skipped + KIDs */
 $msg = $done ? ('Regenerated: ' . implode(', ', $done)) : 'Nothing regenerated';
 if ($failed)   $msg .= ' · Failed: ' . implode('; ', $failed);
 if ($skipped)  $msg .= ' · Skipped: ' . implode(', ', $skipped);
 if ($kidsUsed) $msg .= ' · ' . implode(' | ', $kidsUsed);
+
+/* audit — poora message store karo (jo toast me dikhta hai), sirf "done" nahi */
+$by = strtolower((string)($_SESSION['user']['email'] ?? 'admin'));
+if (function_exists('createAuditLog')) {
+    try { createAuditLog($mysqli, $appId, $by, 'DIGIO_REVALIDATE', 'business_documents', 'kyc_pdfs', '', $msg); } catch (\Throwable $e) {}
+}
 
 echo json_encode([
     'status' => 'success',

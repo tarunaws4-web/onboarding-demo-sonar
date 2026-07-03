@@ -299,6 +299,20 @@ if (isset($_SESSION['user'])) {
 <?php include 'template/header.php'; ?>
 
 <style>
+	/* PEP eye button — yahan (head) define taaki page load pe FOUC (unstyled box) na ho */
+	.pep-eye { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:6px;
+		border:1px solid #cbd5e1; background:#fff; color:#475569; border-radius:6px; cursor:pointer; font-size:12px; padding:0; transition:.15s; }
+	.pep-eye:hover { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border-color:transparent; }
+
+	/* Cute "fetch name" button — shown when business name is blank */
+	.js-refetch-name { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:100px;
+		border:1px dashed #c7d2fe; background:#eef2ff; color:#4f46e5; font-size:11.5px; font-weight:700;
+		cursor:pointer; transition:.16s; white-space:nowrap; }
+	.js-refetch-name:hover { background:#4f46e5; color:#fff; border-color:#4f46e5; box-shadow:0 4px 12px rgba(79,70,229,.28); }
+	.js-refetch-name i { font-size:14px; }
+	.js-refetch-name:disabled { opacity:.6; cursor:default; }
+	.js-refetch-name .bx-spin { animation:bx-spin 1s linear infinite; }
+
 	/* ================= MERCHANT CARD ================= */
 	.merchant-card {
 		border-radius: 22px;
@@ -1507,7 +1521,7 @@ if (isset($_SESSION['user'])) {
 									?>
 									<tr>
 										<td>
-											<b>#<?= $id ?></b>
+											<b>#<?= $id ?></b><?php if ($parentChannelId > 0): ?><span style="color:#cbd5e1;margin:0 4px;font-weight:700">·</span><span title="Sub-merchant of a channel partner" style="display:inline-flex;align-items:center;gap:3px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:1px 6px;border-radius:100px;font-size:8.5px;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;vertical-align:middle"><i class='bx bx-link' style="font-size:10px"></i> Sub</span><?php endif; ?>
 											<?php if ($isChannelRow): ?>
 												<div style="margin-top:4px">
 													<span title="Channel partner code"
@@ -1524,20 +1538,29 @@ if (isset($_SESSION['user'])) {
 													<?php endif; ?>
 												</div>
 											<?php endif; ?>
+
+											<?php if ($parentChannelId > 0): ?>
+												<div style="margin-top:3px;max-width:190px">
+													<div title="under <?= htmlspecialchars($parentChannelName) ?>" style="font-size:10px;color:#64748b;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+														under <b style="color:#334155"><?= htmlspecialchars($parentChannelName) ?></b>
+													</div>
+													<?php if ($parentChannelCode !== ''): ?>
+														<div style="margin-top:2px;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#1d4ed8;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= htmlspecialchars($parentChannelCode) ?></div>
+													<?php endif; ?>
+												</div>
+											<?php endif; ?>
 										</td>
 
 										<td>
-											<span class="truncate-text" title="<?= $businessname ?>">
-												<?= $businessname ?>
-											</span>
-											<?php if ($parentChannelId > 0): ?>
-												<div style="margin-top:4px;display:flex;align-items:center;gap:6px;font-size:11px;color:#1d4ed8">
-													<i class='bx bx-link' style="font-size:13px"></i>
-													<span>under
-														<b><?= htmlspecialchars($parentChannelName) ?></b>
-														<code style="font-size:10px;color:#475569;background:#eff6ff;padding:1px 6px;border-radius:5px;margin-left:4px"><?= htmlspecialchars($parentChannelCode) ?></code>
-													</span>
-												</div>
+											<?php if (trim((string)$businessname) === ''): ?>
+												<button type="button" class="js-refetch-name" data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
+												        title="Fetch business name from the saved GST data">
+													<i class='bx bx-refresh'></i><span class="rf-txt">Fetch name</span>
+												</button>
+											<?php else: ?>
+												<span class="truncate-text" title="<?= $businessname ?>">
+													<?= $businessname ?>
+												</span>
 											<?php endif; ?>
 										</td>
 
@@ -1771,8 +1794,14 @@ if (isset($_SESSION['user'])) {
 												}
 											?>
 											<div class="pep-stack">
-												<div class="pep-row"><span class="pep-lbl">S1</span><?= _pepPill($pep1) ?></div>
-												<div class="pep-row"><span class="pep-lbl">S2</span><?= _pepPill($pep2) ?></div>
+												<div class="pep-row">
+													<span class="pep-lbl">S1</span><?= _pepPill($pep1) ?>
+													<button type="button" class="pep-eye js-pep-eye" data-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-sig="1" title="View / recheck PEP — Signatory 1"><i class="bx bx-show"></i></button>
+												</div>
+												<div class="pep-row">
+													<span class="pep-lbl">S2</span><?= _pepPill($pep2) ?>
+													<button type="button" class="pep-eye js-pep-eye" data-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-sig="2" title="View / recheck PEP — Signatory 2"><i class="bx bx-show"></i></button>
+												</div>
 											</div>
 										</td>
 
@@ -1891,11 +1920,11 @@ if (isset($_SESSION['user'])) {
 																		<i class="bx bx-refresh"></i><span class="label-txt">Digio</span>
 																	</button>
 																	<span class="digio-dots" style="display:inline-flex;gap:8px;font-size:9px;line-height:1;color:#94a3b8">
-																		<span>S1
+																		<span class="js-kyc-open" data-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-sig="1" style="cursor:pointer" title="View KYC files & logs — Signatory 1">S1
 																			<i class="bx bxs-circle" data-dot="a1" style="font-size:8px;color:<?= $dotColor($__hasA1) ?>" title="Aadhaar PDF"></i>
 																			<i class="bx bxs-circle" data-dot="p1" style="font-size:8px;color:<?= $dotColor($__hasP1) ?>" title="PAN PDF"></i>
 																		</span>
-																		<span>S2
+																		<span class="js-kyc-open" data-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>" data-sig="2" style="cursor:pointer" title="View KYC files & logs — Signatory 2">S2
 																			<i class="bx bxs-circle" data-dot="a2" style="font-size:8px;color:<?= $dotColor($__hasA2) ?>" title="Aadhaar PDF"></i>
 																			<i class="bx bxs-circle" data-dot="p2" style="font-size:8px;color:<?= $dotColor($__hasP2) ?>" title="PAN PDF"></i>
 																		</span>
@@ -2251,6 +2280,278 @@ if (isset($_SESSION['user'])) {
 			</div>
 		</div>
 	</div>
+
+	<!-- ============ PEP SCREENING — RIGHT SLIDE PANEL ============ -->
+	<style>
+		.pep-eye { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:6px;
+			border:1px solid #cbd5e1; background:#fff; color:#475569; border-radius:6px; cursor:pointer; font-size:12px; padding:0; transition:.15s; }
+		.pep-eye:hover { background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; border-color:transparent; }
+		.pepx-back { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:99998; display:none; }
+		.pepx-back.show { display:block; }
+		.pepx-panel { position:fixed; top:0; right:0; height:100%; width:480px; max-width:94vw; background:#fff; z-index:99999;
+			box-shadow:-14px 0 40px -12px rgba(15,23,42,.35); transform:translateX(100%); transition:transform .28s cubic-bezier(.2,.9,.3,1);
+			display:flex; flex-direction:column; }
+		.pepx-panel.show { transform:translateX(0); }
+		.pepx-head { padding:18px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; gap:10px; }
+		.pepx-head h3 { margin:0; font-size:15px; color:#0f172a; flex:1; }
+		.pepx-close { border:0; background:#f1f5f9; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px; color:#475569; }
+		.pepx-badge { font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; }
+		.pp-flag  { background:#fee2e2; color:#b91c1c; } .pp-rev { background:#fef3c7; color:#92400e; }
+		.pp-safe  { background:#dcfce7; color:#15803d; } .pp-empty { background:#f1f5f9; color:#94a3b8; }
+		.pepx-body { padding:16px 20px; overflow:auto; flex:1; }
+		.pepx-meta { display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-bottom:16px; }
+		.pepx-meta .k { font-size:10.5px; text-transform:uppercase; letter-spacing:.4px; color:#94a3b8; }
+		.pepx-meta .v { font-size:13px; color:#0f172a; font-weight:600; word-break:break-word; }
+		.pepx-sec-lbl { font-size:11px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:.4px; margin:14px 0 6px; }
+		.pepx-pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:10px; max-height:230px; overflow:auto; font-size:11.5px;
+			line-height:1.5; white-space:pre-wrap; word-break:break-word; margin:0; font-family:'JetBrains Mono',Menlo,monospace; }
+		.pepx-foot { padding:14px 20px; border-top:1px solid #e2e8f0; display:flex; gap:10px; }
+		.pepx-btn { flex:1; border:0; padding:11px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; }
+		.pepx-recheck { background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; }
+		.pepx-recheck:disabled { opacity:.55; cursor:not-allowed; }
+		.pepx-dismiss { background:#f1f5f9; color:#334155; }
+		.pepx-note { font-size:12px; color:#64748b; }
+		.pepx-hist { display:flex; flex-direction:column; gap:6px; }
+		.pepx-hist-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; background:#f8fafc; border:1px solid #eef2f7; border-radius:8px; padding:8px 10px; }
+		.pepx-hist-row .who { font-size:12.5px; font-weight:700; color:#0f172a; }
+		.pepx-hist-row .when { font-size:11px; color:#94a3b8; }
+		.pepx-hist-row .det { flex-basis:100%; font-size:11px; color:#475569; }
+	</style>
+	<div class="pepx-back" id="pepxBack"></div>
+	<div class="pepx-panel" id="pepxPanel" role="dialog" aria-modal="true">
+		<div class="pepx-head">
+			<h3 id="pepxTitle">PEP Screening</h3>
+			<span class="pepx-badge pp-empty" id="pepxFlag">—</span>
+			<button type="button" class="pepx-close" id="pepxClose" aria-label="Close">&times;</button>
+		</div>
+		<div class="pepx-body">
+			<div class="pepx-meta" id="pepxMeta"></div>
+			<div class="pepx-sec-lbl">Request sent</div>
+			<pre class="pepx-pre" id="pepxReq">—</pre>
+			<div class="pepx-sec-lbl">Response / Error</div>
+			<pre class="pepx-pre" id="pepxResp">—</pre>
+			<div class="pepx-sec-lbl">Recheck history (<span id="pepxHistCount">0</span>)</div>
+			<div id="pepxHist" class="pepx-hist"><span class="pepx-note">—</span></div>
+		</div>
+		<div class="pepx-foot">
+			<?php if (is_admin_session()): ?>
+			<button type="button" class="pepx-btn pepx-recheck" id="pepxRecheck"><i class="bx bx-refresh"></i> Recheck PEP</button>
+			<?php endif; ?>
+			<button type="button" class="pepx-btn pepx-dismiss" id="pepxDismiss">Close</button>
+		</div>
+	</div>
+	<script>
+	(function () {
+		const back = document.getElementById('pepxBack');
+		const panel = document.getElementById('pepxPanel');
+		const elTitle = document.getElementById('pepxTitle');
+		const elFlag  = document.getElementById('pepxFlag');
+		const elMeta  = document.getElementById('pepxMeta');
+		const elReq   = document.getElementById('pepxReq');
+		const elResp  = document.getElementById('pepxResp');
+		const btnRe   = document.getElementById('pepxRecheck');
+		let cur = { id: '', sig: 1, btn: null };
+
+		const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+		const flagCls = f => ({flagged:'pp-flag', under_review:'pp-rev', safe:'pp-safe'}[f] || 'pp-empty');
+		const flagTxt = f => ({flagged:'⚠ Flagged', under_review:'Under Review', safe:'✓ Safe'}[f] || 'Not Screened');
+		const pretty = v => { if (v == null) return '—'; if (typeof v === 'string') { try { return JSON.stringify(JSON.parse(v), null, 2); } catch(e){ return v; } } try { return JSON.stringify(v, null, 2); } catch(e){ return String(v); } };
+
+		function open()  { back.classList.add('show'); panel.classList.add('show'); }
+		function close() { back.classList.remove('show'); panel.classList.remove('show'); }
+
+		function render(d) {
+			const f = (d.flag || '').toLowerCase();
+			elFlag.className = 'pepx-badge ' + flagCls(f);
+			elFlag.textContent = flagTxt(f);
+			const rows = {
+				'Flag': flagTxt(f), 'Risk': d.risk || '—', 'PEP Found': d.found || '—',
+				'Alerts': d.alerts || '0', 'Top score': d.score || '—',
+				'Client ID': d.client_id || '—', 'Checked at': d.checked_at || '—'
+			};
+			elMeta.innerHTML = Object.keys(rows).map(k =>
+				'<div><div class="k">' + esc(k) + '</div><div class="v">' + esc(rows[k]) + '</div></div>').join('');
+			elReq.textContent  = d.request ? pretty(d.request) : '(request will appear here after a recheck)';
+			elResp.textContent = d.response ? pretty(d.response) : (d.message || '(no saved response — click Recheck)');
+
+			/* recheck history — kitni baar, kisne, kab */
+			const h = d.history || { count: 0, items: [] };
+			const cntEl = document.getElementById('pepxHistCount');
+			const histEl = document.getElementById('pepxHist');
+			if (cntEl) cntEl.textContent = h.count || 0;
+			if (histEl) {
+				if (!h.items || !h.items.length) {
+					histEl.innerHTML = '<span class="pepx-note">No recheck has been done yet.</span>';
+				} else {
+					histEl.innerHTML = h.items.map(it =>
+						'<div class="pepx-hist-row"><span class="who">' + esc(it.by || '—') + '</span>' +
+						'<span class="when">' + esc(it.at || '') + '</span>' +
+						(it.detail ? '<span class="det">' + esc(it.detail) + '</span>' : '') + '</div>'
+					).join('');
+				}
+			}
+		}
+
+		function load(action) {
+			if (btnRe) btnRe.disabled = true;
+			elResp.textContent = action === 'recheck' ? 'Rechecking… calling Digio AML…' : 'Loading…';
+			const body = new URLSearchParams({ id: cur.id, sig: cur.sig, action });
+			fetch('ajax_admin/pep_screen.php', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body })
+				.then(r => r.json())
+				.then(d => {
+					render(d);
+					if (action === 'recheck' && d.status === 'success' && cur.btn) {
+						const row = cur.btn.closest('.pep-row');
+						const pill = row && row.querySelector('.pep-pill');
+						if (pill) {
+							const f = (d.flag || '').toLowerCase();
+							pill.className = 'pep-pill ' + ({flagged:'pp-flag',under_review:'pp-rev',safe:'pp-safe'}[f] || 'pp-empty');
+							pill.textContent = ({flagged:'⚠ Flag',under_review:'Review',safe:'✓ Safe'}[f] || 'Not Set');
+						}
+					}
+				})
+				.catch(() => { elResp.textContent = 'Network error — please try again.'; })
+				.finally(() => { if (btnRe) btnRe.disabled = false; });
+		}
+
+		document.querySelectorAll('.js-pep-eye').forEach(b => {
+			b.addEventListener('click', e => {
+				e.stopPropagation();
+				cur = { id: b.dataset.id, sig: b.dataset.sig, btn: b };
+				elTitle.textContent = 'PEP Screening — Signatory ' + cur.sig;
+				elMeta.innerHTML = ''; elReq.textContent = '—'; elResp.textContent = 'Loading…';
+				elFlag.className = 'pepx-badge pp-empty'; elFlag.textContent = '—';
+				open();
+				load('view');
+			});
+		});
+		if (btnRe) btnRe.addEventListener('click', () => load('recheck'));
+		document.getElementById('pepxClose').addEventListener('click', close);
+		document.getElementById('pepxDismiss').addEventListener('click', close);
+		back.addEventListener('click', close);
+	})();
+	</script>
+
+	<!-- ============ KYC DOCS — RIGHT SLIDE PANEL ============ -->
+	<style>
+		.kycx-back { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:99998; display:none; }
+		.kycx-back.show { display:block; }
+		.kycx-panel { position:fixed; top:0; right:0; height:100%; width:560px; max-width:96vw; background:#f8fafc; z-index:99999;
+			box-shadow:-14px 0 40px -12px rgba(15,23,42,.35); transform:translateX(100%); transition:transform .28s cubic-bezier(.2,.9,.3,1);
+			display:flex; flex-direction:column; }
+		.kycx-panel.show { transform:translateX(0); }
+		.kycx-head { padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; gap:10px; background:#fff; }
+		.kycx-head h3 { margin:0; font-size:15px; color:#0f172a; flex:1; }
+		.kycx-close { border:0; background:#f1f5f9; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px; color:#475569; }
+		.kycx-body { padding:16px 18px; overflow:auto; flex:1; }
+		.kycx-sig { background:#fff; border:1px solid #e8edf3; border-radius:12px; padding:14px; margin-bottom:16px; }
+		.kycx-sig.hl { box-shadow:0 0 0 2px #93c5fd; }
+		.kycx-sig h4 { margin:0 0 3px; font-size:13.5px; color:#0f172a; }
+		.kycx-sig .meta { font-size:11.5px; color:#64748b; margin-bottom:10px; }
+		.kycx-sig .badge { font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px; margin-left:6px; }
+		.kycx-b-ok { background:#dcfce7; color:#15803d; } .kycx-b-no { background:#f1f5f9; color:#94a3b8; }
+		.kycx-files { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+		.kycx-file { border:1px solid #eef2f7; border-radius:10px; overflow:hidden; background:#fbfdff; display:flex; flex-direction:column; }
+		.kycx-file .flbl { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:#475569; padding:7px 9px; border-bottom:1px solid #eef2f7; display:flex; justify-content:space-between; align-items:center; }
+		.kycx-file .flbl a { font-size:10px; color:#2563eb; text-decoration:none; font-weight:600; }
+		.kycx-file .prev { height:150px; display:flex; align-items:center; justify-content:center; background:#f1f5f9; }
+		.kycx-file .prev img { max-width:100%; max-height:100%; object-fit:contain; }
+		.kycx-file .prev iframe { width:100%; height:100%; border:0; }
+		.kycx-file .prev .none { font-size:11px; color:#94a3b8; }
+		.kycx-sec { font-size:11px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:.4px; margin:6px 2px 8px; }
+		.kycx-hist { display:flex; flex-direction:column; gap:6px; }
+		.kycx-hrow { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; background:#fff; border:1px solid #eef2f7; border-radius:8px; padding:8px 10px; }
+		.kycx-hrow .who { font-size:12.5px; font-weight:700; color:#0f172a; }
+		.kycx-hrow .when { font-size:11px; color:#94a3b8; }
+		.kycx-hrow .det { flex-basis:100%; font-size:11px; color:#475569; }
+		.kycx-note { font-size:12px; color:#64748b; }
+		.kycx-foot { padding:12px 20px; border-top:1px solid #e2e8f0; background:#fff; }
+		.kycx-foot button { width:100%; border:0; padding:11px; border-radius:9px; background:#f1f5f9; color:#334155; font-size:13px; font-weight:600; cursor:pointer; }
+	</style>
+	<div class="kycx-back" id="kycxBack"></div>
+	<div class="kycx-panel" id="kycxPanel" role="dialog" aria-modal="true">
+		<div class="kycx-head">
+			<h3 id="kycxTitle">KYC Documents</h3>
+			<button type="button" class="kycx-close" id="kycxClose" aria-label="Close">&times;</button>
+		</div>
+		<div class="kycx-body" id="kycxBody">
+			<div class="kycx-note">Loading…</div>
+		</div>
+		<div class="kycx-foot"><button type="button" id="kycxDismiss">Close</button></div>
+	</div>
+	<script>
+	(function () {
+		const back = document.getElementById('kycxBack');
+		const panel = document.getElementById('kycxPanel');
+		const body = document.getElementById('kycxBody');
+		const title = document.getElementById('kycxTitle');
+		let focusSig = 1;
+
+		const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+		function open(){ back.classList.add('show'); panel.classList.add('show'); }
+		function close(){ back.classList.remove('show'); panel.classList.remove('show'); }
+
+		function filePrev(label, f) {
+			let inner, link = '';
+			if (!f || !f.url) {
+				inner = '<div class="prev"><span class="none">Not available</span></div>';
+			} else {
+				link = '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">Open ↗</a>';
+				if (f.type === 'image')      inner = '<div class="prev"><img src="' + esc(f.url) + '" alt="' + esc(label) + '"></div>';
+				else if (f.type === 'pdf')   inner = '<div class="prev"><iframe src="' + esc(f.url) + '#toolbar=0"></iframe></div>';
+				else                          inner = '<div class="prev"><span class="none">Preview N/A</span></div>';
+			}
+			return '<div class="kycx-file"><div class="flbl"><span>' + esc(label) + '</span>' + link + '</div>' + inner + '</div>';
+		}
+
+		function sigBlock(s) {
+			const verified = String(s.kyc_status || '').toLowerCase() === 'verified';
+			return '<div class="kycx-sig ' + (s.sig === focusSig ? 'hl' : '') + '" id="kycxSig' + s.sig + '">' +
+				'<h4>Signatory ' + s.sig + ' — ' + esc(s.name || '—') +
+					'<span class="badge ' + (verified ? 'kycx-b-ok' : 'kycx-b-no') + '">' + (s.kyc_status || 'not verified') + '</span></h4>' +
+				'<div class="meta">DOB: ' + esc(s.dob || '—') + '</div>' +
+				'<div class="kycx-files">' +
+					filePrev('Aadhaar', s.files.aadhaar) +
+					filePrev('PAN', s.files.pan) +
+					filePrev('KYC Report', s.files.kyc_report) +
+				'</div></div>';
+		}
+
+		function render(d) {
+			if (d.status !== 'success') { body.innerHTML = '<div class="kycx-note">' + esc(d.message || 'Error') + '</div>'; return; }
+			let html = (d.signatories || []).map(sigBlock).join('');
+			const h = d.history || { count: 0, items: [] };
+			html += '<div class="kycx-sec">Digio revalidate logs (' + (h.count || 0) + ')</div>';
+			if (!h.items || !h.items.length) {
+				html += '<div class="kycx-note">No Digio revalidate has been done yet.</div>';
+			} else {
+				html += '<div class="kycx-hist">' + h.items.map(it =>
+					'<div class="kycx-hrow"><span class="who">' + esc(it.by || '—') + '</span>' +
+					'<span class="when">' + esc(it.at || '') + '</span>' +
+					(it.detail ? '<span class="det">' + esc(it.detail) + '</span>' : '') + '</div>').join('') + '</div>';
+			}
+			body.innerHTML = html;
+			const tgt = document.getElementById('kycxSig' + focusSig);
+			if (tgt) tgt.scrollIntoView({ block: 'nearest' });
+		}
+
+		document.querySelectorAll('.js-kyc-open').forEach(el => {
+			el.addEventListener('click', e => {
+				e.stopPropagation();
+				focusSig = parseInt(el.dataset.sig || '1', 10);
+				title.textContent = 'KYC Documents — #' + el.dataset.id;
+				body.innerHTML = '<div class="kycx-note">Loading…</div>';
+				open();
+				fetch('ajax_admin/kyc_docs.php', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({ id: el.dataset.id }) })
+					.then(r => r.json()).then(render)
+					.catch(() => { body.innerHTML = '<div class="kycx-note">Network error — please try again.</div>'; });
+			});
+		});
+		document.getElementById('kycxClose').addEventListener('click', close);
+		document.getElementById('kycxDismiss').addEventListener('click', close);
+		back.addEventListener('click', close);
+	})();
+	</script>
 
 	<!-- ============ APP-PG: PUSH-RESULT POPUP ============ -->
 	<div class="appg-overlay" id="appgPushOverlay">
@@ -2652,6 +2953,12 @@ if (isset($_SESSION['user'])) {
 				if (j.status === 'success') {
 					showAlert('Saved · ' + (j.updated_fields || []).join(', '), true);
 
+					/* Verified → SMS + Email status toast (only present on verified transition). */
+					var __hadNotify = !!(j && j.notify);
+					if (__hadNotify && typeof window.showVerifyNotify === 'function') {
+						window.showVerifyNotify(j.notify);
+					}
+
 					/* 🚀 AUTO PUSH — jaise hi status Verified hua (pehle verified nahi tha),
 					   turant Merchant-on-PG push (ajax_admin/push_merchant_tech.php) fire karo. */
 					const savedStatus = (statusEl.value || '').toLowerCase();
@@ -2673,7 +2980,7 @@ if (isset($_SESSION['user'])) {
 						}
 					}
 
-					setTimeout(() => { window.location.reload(); }, 1100);
+					setTimeout(() => { window.location.reload(); }, __hadNotify ? 6200 : 1100);
 				} else {
 					showAlert(j.message || 'Update failed', false);
 				}
@@ -3505,6 +3812,10 @@ if (isset($_SESSION['user'])) {
 					'Content-Type':   j.content_type || '—',
 					'Pushed At':      j.pushed_at || '—'
 				}, fullBlob);
+				/* Verified → SMS + Email status toast (only present when it fired). */
+				if (j && j.notify && typeof window.showVerifyNotify === 'function') {
+					window.showVerifyNotify(j.notify);
+				}
 			} catch (err) {
 				pSetResult(false, 'Network error: ' + (err && err.message ? err.message : 'request failed'), {
 					'Application ID': '#' + aid
@@ -4642,6 +4953,83 @@ document.addEventListener('click', function (e) {
       })
       .catch(function () {
         if (ico) ico.className = oldIco || 'bx bx-refresh'; if (txt) txt.textContent = 'Digio'; b.disabled = false;
+        toast('Network error', false);
+      });
+  });
+})();
+</script>
+
+<script>
+/* Refetch business name — decrypt the saved GST log & pull the name (no new API call).
+   Har refetch server-side audit_logs me record hota hai. */
+(function () {
+  function toast(t, ok) {
+    var el = document.createElement('div');
+    el.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:1000003;background:#fff;color:#0f172a;padding:13px 18px;border-radius:13px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:9px;max-width:520px;box-shadow:0 16px 40px -12px rgba(15,23,42,.35);border:1px solid #e2e8f0;border-left:4px solid ' + (ok === false ? '#ef4444' : '#16a34a') + ';opacity:0;transition:all .3s ease;';
+    el.innerHTML = '<i class="bx ' + (ok === false ? 'bx-error-circle' : 'bx-check-shield') + '" style="font-size:19px;color:' + (ok === false ? '#ef4444' : '#16a34a') + '"></i><span>' + t + '</span>';
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.style.opacity = '1'; el.style.transform = 'translateX(-50%) translateY(0)'; });
+    setTimeout(function () { el.style.opacity = '0'; el.style.transform = 'translateX(-50%) translateY(-20px)'; setTimeout(function () { el.remove(); }, 320); }, 4200);
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  /* Global: Verified → SMS + Email status toast (used by quick-status + app push). */
+  window.showVerifyNotify = function (notify) {
+    if (!notify) return;                       // not a verified-transition → nothing
+    if (notify.enabled === false) {
+      toast('Verified notifications are OFF in Settings', false);
+      return;
+    }
+    var sms = notify.sms || {}, mail = notify.email || {};
+    var line = function (icon, label, o) {
+      var ok = !!o.ok;
+      return '<div style="display:flex;align-items:center;gap:7px;margin:2px 0">'
+           + '<i class="bx ' + icon + '" style="font-size:16px;color:#475569"></i>'
+           + '<b>' + label + ':</b> '
+           + '<span style="color:' + (ok ? '#16a34a' : '#ef4444') + ';font-weight:700">'
+           + (ok ? 'Sent ✓' : 'Not sent') + '</span>'
+           + (o.note && !ok ? '<span style="color:#94a3b8;font-weight:500"> — ' + esc(String(o.note).slice(0,80)) + '</span>' : '')
+           + '</div>';
+    };
+    var bothOk = !!sms.ok && !!mail.ok;
+    var el = document.createElement('div');
+    el.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:1000004;background:#fff;color:#0f172a;padding:14px 18px;border-radius:13px;font-size:13px;display:flex;flex-direction:column;gap:2px;max-width:560px;box-shadow:0 16px 40px -12px rgba(15,23,42,.35);border:1px solid #e2e8f0;border-left:4px solid ' + (bothOk ? '#16a34a' : '#f59e0b') + ';opacity:0;transition:all .3s ease;';
+    el.innerHTML = '<div style="font-weight:800;margin-bottom:4px">Merchant notification</div>'
+                 + line('bx-message-detail', 'SMS', sms)
+                 + line('bx-envelope', 'Email', mail);
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.style.opacity = '1'; el.style.transform = 'translateX(-50%) translateY(0)'; });
+    setTimeout(function () { el.style.opacity = '0'; el.style.transform = 'translateX(-50%) translateY(-20px)'; setTimeout(function () { el.remove(); }, 320); }, 6000);
+  };
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.js-refetch-name'); if (!b) return;
+    e.preventDefault();
+    var app = b.getAttribute('data-app-id');
+    var ico = b.querySelector('i'), txt = b.querySelector('.rf-txt');
+    if (ico) ico.className = 'bx bx-loader-alt bx-spin';
+    if (txt) txt.textContent = 'Fetching…';
+    b.disabled = true;
+
+    var fd = new FormData(); fd.append('application_id', app);
+    fetch('ajax_admin/refetch_business_name.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok && d.name) {
+          toast('Name fetched: ' + esc(d.name), true);
+          var td = b.closest('td');
+          if (td) td.innerHTML = '<span class="truncate-text" title="' + esc(d.name) + '">' + esc(d.name) + '</span>';
+        } else {
+          if (ico) ico.className = 'bx bx-refresh';
+          if (txt) txt.textContent = 'Fetch name';
+          b.disabled = false;
+          toast((d && d.message) ? d.message : 'Could not fetch name', false);
+        }
+      })
+      .catch(function () {
+        if (ico) ico.className = 'bx bx-refresh';
+        if (txt) txt.textContent = 'Fetch name';
+        b.disabled = false;
         toast('Network error', false);
       });
   });

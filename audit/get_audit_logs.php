@@ -5,6 +5,15 @@ header('Cache-Control: post-check=0, pre-check=0', false);
 header('Pragma: no-cache');
 header('Expires: Sat, 01 Jan 2000 00:00:00 GMT');
 
+/* 🔐 AUTH GUARD — pehle ye bina login ?id= se kisi bhi merchant ka audit trail
+   leak kar deta tha (Postman/direct URL). Ab sirf logged-in staff. */
+session_start();
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+    http_response_code(403);
+    echo "<div class='no-data'>Unauthorized</div>";
+    exit;
+}
+
 include '../db.php';
 
 $id = $_GET['id'] ?? '';

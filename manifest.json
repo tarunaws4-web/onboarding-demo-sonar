@@ -1,0 +1,25 @@
+{
+  "name": "iMoney Pay Onboarding",
+  "short_name": "iMoney Pay",
+  "description": "iMoney Pay merchant onboarding & KYC workspace",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "assets/images/imoneypaylogosquare.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/imoneypaylogosquare.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

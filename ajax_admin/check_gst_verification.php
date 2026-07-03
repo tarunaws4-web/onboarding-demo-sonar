@@ -3,6 +3,8 @@
 // ini_set('display_errors', 0);
 // error_reporting(E_ALL);
 session_start();
+/* 🔐 sirf logged-in staff */
+if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) { http_response_code(403); echo json_encode(['status'=>'error','message'=>'Unauthorized']); exit; }
 
 header('Content-Type: application/json');
 
