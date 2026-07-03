@@ -2,33 +2,28 @@ name: Secure Deploy to EC2
 
 on:
   push:
-    branches: [ uat ]
+
+    branches:
+      - master
+
 
 jobs:
   deploy:
-    runs-on: self-hosted
-    timeout-minutes: 5
+
+    runs-on: [self-hosted, Linux, X64, onboard]
+
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v3
-
-      - name: Set Safe Directory
-        run: git config --global --add safe.directory /var/www/html
-
-      - name: Pull Latest Code Safely
+      - name: Configure Git Safe Directory
         run: |
-          cd /var/www/html
-          git fetch origin uat
-          git reset --hard origin/uat
+        
+          git config --global --add safe.directory /var/www/html/onboard/html
 
-      - name: Set Permissions
+      - name: Deploy Latest Code
         run: |
-          # sudo chown -R ubuntu:www-data /var/www/html
-          # sudo chmod -R 755 /var/www/html
+          cd /var/www/html/onboard/html
+          git pull origin master
 
       - name: Restart Apache
-
         run: |
           sudo systemctl restart apache2
-
