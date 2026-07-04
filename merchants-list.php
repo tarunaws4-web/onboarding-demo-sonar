@@ -263,6 +263,7 @@ function autoDecryptRow($row)
 	$allowedFields = [
 		'businessname',
 		'fullname',
+		'entity',
 		'gstin',
 		'pan',
 		'status',
@@ -750,31 +751,32 @@ if (isset($_SESSION['user'])) {
 		gap: 6px;
 		flex-wrap: wrap;
 	}
-	/* premium compact export button — far right of the toolbar row */
+	/* export button — matches the action-tab pills (subtle green, hover fills) */
 	.btn-export-mini {
-		display: inline-flex; align-items: center; gap: 7px; margin-left: auto;
-		padding: 8px 16px; border-radius: 100px;
-		font-size: 12.5px; font-weight: 700; letter-spacing: .2px; color: #fff;
-		background: linear-gradient(135deg,#22c55e 0%,#16a34a 55%,#15803d 100%);
-		border: 1px solid rgba(255,255,255,.22);
-		cursor: pointer; white-space: nowrap; position: relative; overflow: hidden;
-		box-shadow: 0 1px 2px rgba(16,24,40,.08), 0 8px 18px -8px rgba(22,163,74,.55);
-		transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s ease, filter .18s ease;
+		display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+		margin-left: auto; padding: 7px 13px; border-radius: 9px;
+		font-size: 11.5px; font-weight: 700; letter-spacing: .2px;
+		background: #dcfce7; color: #15803d; border: 1px solid #86efac;
+		cursor: pointer; white-space: nowrap; line-height: 1;
+		transition: .18s ease;
 	}
-	.btn-export-mini::before {   /* soft top sheen for depth */
-		content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%;
-		background: linear-gradient(180deg, rgba(255,255,255,.20), transparent);
-		pointer-events: none;
-	}
-	.btn-export-mini i { font-size: 15px; opacity: .95; position: relative; }
-	.btn-export-mini span { position: relative; }
+	.btn-export-mini i { font-size: 14px; line-height: 1; }
 	.btn-export-mini:hover {
-		transform: translateY(-1px); filter: saturate(1.06);
-		box-shadow: 0 2px 4px rgba(16,24,40,.10), 0 12px 24px -8px rgba(22,163,74,.62);
+		background: #15803d; color: #fff; border-color: #15803d;
+		transform: translateY(-1px); box-shadow: 0 4px 10px rgba(21,128,61,.25);
 	}
-	.btn-export-mini:active { transform: translateY(0); box-shadow: 0 1px 2px rgba(16,24,40,.10); }
 	.btn-export-mini:focus-visible { outline: 2px solid #86efac; outline-offset: 2px; }
 	@media (max-width: 860px) { .btn-export-mini { margin-left: 0; } }
+
+	/* tiny entity-type chip under the business name */
+	.entity-chip {
+		display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
+		padding: 1px 8px; border-radius: 100px;
+		background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe;
+		font-size: 9.5px; font-weight: 700; letter-spacing: .2px;
+		text-transform: uppercase; white-space: nowrap;
+	}
+	.entity-chip i { font-size: 11px; }
 
 	/* Docs+ : blinking red dot when merchant has submitted docs awaiting review */
 	.js-xdocs-btn.has-docs-pending { position: relative; }
@@ -1114,6 +1116,29 @@ if (isset($_SESSION['user'])) {
 	.appg-micon.loading { background: linear-gradient(135deg, #eef2ff, #c7d2fe); color: #4338ca; }
 	.appg-micon.loading i { animation: appgSpin 0.9s linear infinite; }
 	@keyframes appgSpin { to { transform: rotate(360deg); } }
+
+	/* PG-response viewer (PG Create + Merchant on PG eyes) → right-side slide panel */
+	#appgViewOverlay { justify-content: flex-end; align-items: stretch; backdrop-filter: none; background: rgba(15,23,42,0.45); }
+	#appgViewOverlay .appg-modal {
+		width: min(460px, 100%); max-width: none; height: 100%;
+		border-radius: 0; box-shadow: -14px 0 44px rgba(0,0,0,0.22);
+		display: flex; flex-direction: column;
+		animation: appgSlideRight .28s cubic-bezier(.4,0,.2,1);
+	}
+	@keyframes appgSlideRight { from { transform: translateX(48px); opacity: .3; } to { transform: translateX(0); opacity: 1; } }
+	/* compact inline header: small icon + title/sub stacked beside it */
+	#appgViewOverlay .appg-mhead {
+		display: flex; align-items: center; gap: 12px; text-align: left;
+		padding: 16px 18px; border-bottom: 1px solid #eef2f7;
+	}
+	#appgViewOverlay .appg-micon { width: 40px; height: 40px; font-size: 21px; margin: 0; flex-shrink: 0; }
+	#appgViewOverlay .appg-mhead-txt { min-width: 0; }
+	#appgViewOverlay .appg-mtitle { font-size: 15px; margin: 0 0 2px; }
+	#appgViewOverlay .appg-msub { font-size: 11.5px; }
+	#appgViewOverlay .appg-mclose { top: 12px; right: 12px; width: 30px; height: 30px; font-size: 16px; }
+	#appgViewOverlay .appg-mbody { flex: 1 1 auto; overflow-y: auto; padding: 14px 18px 6px; }
+	#appgViewOverlay .appg-mfoot { flex-shrink: 0; padding: 12px 18px; border-top: 1px solid #eef2f7; }
+	#appgViewOverlay .appg-meta pre, #appgViewOverlay .appg-msgbox { font-size: 11.5px; }
 
 	.appg-mtitle {
 		font-size: 17px;
@@ -1601,6 +1626,9 @@ if (isset($_SESSION['user'])) {
 											<?php else: ?>
 												<span class="text-muted">—</span>
 											<?php endif; ?>
+											<?php $entity = trim((string)($row['entity'] ?? '')); if ($entity !== ''): ?>
+												<div><span class="entity-chip" title="Entity type"><i class="bx bx-buildings"></i><?= htmlspecialchars($entity) ?></span></div>
+											<?php endif; ?>
 										</td>
 
 										<td>
@@ -1625,28 +1653,32 @@ if (isset($_SESSION['user'])) {
 										</td>
 
 										<td>
-											<span class="<?= $badgeClass ?> status-badge">
-												<?= $status ?>
-											</span>
-											<?php
-												$obStep = (int)($row['onboarding_step'] ?? 0);
-												if ($obStep >= 5)     $stepCls = 'step-pill done';
-												elseif ($obStep >= 3) $stepCls = 'step-pill mid';
-												elseif ($obStep >= 1) $stepCls = 'step-pill early';
-												else                  $stepCls = 'step-pill none';
-											?>
-											<span class="<?= $stepCls ?>" title="Onboarding progress">
-												<i class="bx bx-check-circle"></i> <?= $obStep ?>/5
-											</span>
+											<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
+												<span class="<?= $badgeClass ?> status-badge">
+													<?= $status ?>
+												</span>
+												<?php
+													$obStep = (int)($row['onboarding_step'] ?? 0);
+													if ($obStep >= 5)     $stepCls = 'step-pill done';
+													elseif ($obStep >= 3) $stepCls = 'step-pill mid';
+													elseif ($obStep >= 1) $stepCls = 'step-pill early';
+													else                  $stepCls = 'step-pill none';
+												?>
+												<span class="<?= $stepCls ?>" title="Onboarding progress">
+													<i class="bx bx-check-circle"></i> <?= $obStep ?>/5
+												</span>
+											</div>
 											<?php $finalResp = (string)($row['final_submit_response'] ?? ''); $finalAt = $row['final_submit_at'] ?? null; ?>
 											<?php if ($finalResp !== ''): ?>
-											<button type="button" class="step-pill submit-resp js-final-resp"
-												title="View final-submit response body"
-												data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
-												data-resp="<?= htmlspecialchars($finalResp, ENT_QUOTES) ?>"
-												data-at="<?= $finalAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($finalAt)), ENT_QUOTES) : '' ?>">
-												<i class="bx bx-message-square-detail"></i> Submit Resp
-											</button>
+											<div style="margin-top:5px">
+												<button type="button" class="step-pill submit-resp js-final-resp"
+													title="View final-submit response body"
+													data-app-id="<?= htmlspecialchars($id, ENT_QUOTES) ?>"
+													data-resp="<?= htmlspecialchars($finalResp, ENT_QUOTES) ?>"
+													data-at="<?= $finalAt ? htmlspecialchars(date('d M Y, h:i A', strtotime($finalAt)), ENT_QUOTES) : '' ?>">
+													<i class="bx bx-message-square-detail"></i> Submit Resp
+												</button>
+											</div>
 											<?php endif; ?>
 										</td>
 
@@ -2303,8 +2335,10 @@ if (isset($_SESSION['user'])) {
 					<i class='bx bx-x'></i>
 				</button>
 				<div class="appg-micon" id="appgViewIcon"><i class='bx bx-info-circle'></i></div>
-				<h3 class="appg-mtitle" id="appgViewTitle">Saved PG Response</h3>
-				<p class="appg-msub" id="appgViewSub">This is the response stored in the database.</p>
+				<div class="appg-mhead-txt">
+					<h3 class="appg-mtitle" id="appgViewTitle">Saved PG Response</h3>
+					<p class="appg-msub" id="appgViewSub">This is the response stored in the database.</p>
+				</div>
 			</div>
 			<div class="appg-mbody">
 				<div class="appg-msgbox">
@@ -2312,6 +2346,7 @@ if (isset($_SESSION['user'])) {
 					<div class="appg-msgbox-text" id="appgViewMsg">—</div>
 				</div>
 				<div class="appg-meta" id="appgViewMeta"></div>
+				<div class="appg-hist" id="appgViewHistory"></div>
 			</div>
 			<div class="appg-mfoot">
 				<button type="button" class="appg-mbtn appg-mbtn-copy" id="appgViewCopy">
@@ -3664,6 +3699,40 @@ if (isset($_SESSION['user'])) {
 		const vSub     = document.getElementById('appgViewSub');
 		const vMsg     = document.getElementById('appgViewMsg');
 		const vMeta    = document.getElementById('appgViewMeta');
+		const vHist    = document.getElementById('appgViewHistory');
+
+		function loadPushHistory(aid, kind) {
+			if (!vHist) return;
+			vHist.innerHTML = '<div style="font-size:11px;color:#94a3b8;margin-top:12px">Loading attempt history…</div>';
+			const fd = new FormData(); fd.append('application_id', aid); fd.append('kind', kind);
+			fetch('ajax_admin/pg_push_history.php', { method:'POST', body:fd, credentials:'same-origin' })
+				.then(r => r.json()).then(j => {
+					if (!j || j.status !== 'success' || !j.history || !j.history.length) {
+						vHist.innerHTML = '<div style="margin-top:14px;font-size:11.5px;color:#94a3b8;border-top:1px dashed #eef2f7;padding-top:10px">No push attempts logged yet.</div>';
+						return;
+					}
+					let h = '<div style="margin-top:14px;border-top:1px dashed #e2e8f0;padding-top:12px">'
+						+ '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:#0f172a;margin-bottom:8px">'
+						+ '<i class="bx bx-history" style="vertical-align:-2px;color:#4338ca"></i> ATTEMPT HISTORY '
+						+ '<span style="color:#94a3b8;font-weight:600">· '+j.count+' time(s)</span></div>';
+					h += j.history.map(function(x,i){
+						var ok = (String(x.pg_status).toLowerCase()==='success');
+						var sb = ok ? 'background:#dcfce7;color:#166534' : 'background:#fee2e2;color:#991b1b';
+						return '<div style="background:#fff;border:1px solid #e6eaf2;border-radius:9px;padding:8px 10px;margin-bottom:7px">'
+							+ '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+								+ '<span style="font-weight:800;font-size:11.5px;color:#0f172a">#'+(j.count-i)+'</span>'
+								+ '<span style="padding:1px 8px;border-radius:999px;font-size:10px;font-weight:700;'+sb+'">'+escapeHtml(x.pg_status||'—')+(x.http_code?' · '+escapeHtml(x.http_code):'')+'</span>'
+								+ '<span style="margin-left:auto;font-size:10.5px;color:#64748b">'+escapeHtml(x.when||'')+'</span>'
+							+ '</div>'
+							+ '<div style="font-size:10.5px;color:#475569;margin-top:4px"><b>By:</b> '+escapeHtml(x.by||'—')+'</div>'
+							+ (x.pg_msg ? '<div style="font-size:10.5px;color:'+(ok?'#166534':'#b91c1c')+';margin-top:3px;word-break:break-word;background:#f8fafc;border:1px solid #eef2f7;border-radius:6px;padding:5px 7px;line-height:1.45"><b style="color:#64748b">Response:</b> '+escapeHtml(String(x.pg_msg))+'</div>' : '')
+						+ '</div>';
+					}).join('');
+					h += '</div>';
+					vHist.innerHTML = h;
+				})
+				.catch(function(){ vHist.innerHTML=''; });
+		}
 
 		function vOpen()  { vOverlay.classList.add('show'); }
 		function vClose() { vOverlay.classList.remove('show'); }
@@ -3691,7 +3760,7 @@ if (isset($_SESSION['user'])) {
 			}
 		});
 
-		function openViewPopup(btn, kindLabel) {
+		function openViewPopup(btn, kindLabel, kind) {
 			const status   = (btn.dataset.status || '').toLowerCase();
 			const pill     = btn.dataset.pill   || 'Saved Response';
 			const msg      = btn.dataset.msg    || '';
@@ -3734,20 +3803,22 @@ if (isset($_SESSION['user'])) {
 			if (at)  html += '<div class="appg-mrow"><span class="lbl">Last Updated</span><span class="val">' + escapeHtml(at) + '</span></div>';
 			vMeta.innerHTML = html;
 
+			if (vHist) vHist.innerHTML = '';
 			vOpen();
+			if (aid) loadPushHistory(aid, kind || 'app');
 		}
 
 		document.querySelectorAll('.js-appg-eye').forEach(btn => {
 			btn.addEventListener('click', (e) => {
 				e.stopPropagation();
-				openViewPopup(btn, 'Application Push');
+				openViewPopup(btn, 'Application Push', 'app');
 			});
 		});
 
 		document.querySelectorAll('.js-monpg-eye').forEach(btn => {
 			btn.addEventListener('click', (e) => {
 				e.stopPropagation();
-				openViewPopup(btn, 'Merchant on PG');
+				openViewPopup(btn, 'Merchant on PG', 'merchant');
 			});
 		});
 
@@ -4875,26 +4946,176 @@ document.addEventListener('click', function(e){
       </div>
       <button id="apiHitsClose" style="margin-left:auto;border:none;background:#f1f5f9;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:18px;color:#475569;">&times;</button>
     </div>
-    <div id="apiHitsBody" style="flex:1;overflow:auto;padding:16px 20px;background:#f8fafc;"></div>
+    <div id="vnSection" style="padding:14px 20px 0;background:#f8fafc;"></div>
+    <div id="apiHitsBody" style="flex:1;overflow:auto;padding:14px 20px;background:#f8fafc;"></div>
+  </div>
+</div>
+
+<!-- Verified-notification full history (per channel) — slides over the panel -->
+<div id="vnHistOv" style="position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:100001;display:none;">
+  <div style="position:absolute;top:0;right:0;height:100%;width:min(560px,100%);background:#fff;box-shadow:-12px 0 40px rgba(0,0,0,.2);display:flex;flex-direction:column;">
+    <div style="display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid #eef2f7;">
+      <i class="bx bx-history" style="font-size:22px;color:#4338ca;"></i>
+      <div>
+        <div id="vnHistTitle" style="font-size:15px;font-weight:800;color:#0f172a;">Notification History</div>
+        <div id="vnHistSub" style="font-size:11.5px;color:#64748b;">Every send attempt — who, when, result</div>
+      </div>
+      <button id="vnHistClose" style="margin-left:auto;border:none;background:#f1f5f9;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:18px;color:#475569;">&times;</button>
+    </div>
+    <div id="vnHistBody" style="flex:1;overflow:auto;padding:16px 20px;background:#f8fafc;"></div>
   </div>
 </div>
 <script>
 (function(){
   var ov=document.getElementById('apiHitsOv'),
       body=document.getElementById('apiHitsBody'),
+      vn=document.getElementById('vnSection'),
       sub=document.getElementById('apiHitsSub');
+  var vnApp='', vnData=null;
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-  function close(){ ov.style.display='none'; body.innerHTML=''; }
+  function close(){ ov.style.display='none'; body.innerHTML=''; if(vn) vn.innerHTML=''; }
   document.getElementById('apiHitsClose').onclick=close;
   ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape' && ov.style.display!=='none') close(); });
+
+  /* only entries where THIS channel was actually attempted (not "not requested") */
+  function vnChanHist(d, kind){
+    var noteKey = (kind==='sms') ? 'sms_note' : 'email_note';
+    return (d.history||[]).filter(function(h){
+      var n = String(h[noteKey]||'').toLowerCase();
+      return n !== '' && n.indexOf('not requested') !== 0 && n.indexOf('not attempted') !== 0;
+    });
+  }
+  /* ── Verified notification (SMS + Email) top section — 2 isolated columns ── */
+  function vnCol(d, kind, canResend){
+    var isSms = (kind==='sms');
+    var icon  = isSms ? 'bx bx-message-detail' : 'bx bx-envelope';
+    var label = isSms ? 'SMS' : 'Email';
+    var okKey = isSms ? 'sms_ok' : 'email_ok';
+    var noteKey = isSms ? 'sms_note' : 'email_note';
+    var ch = vnChanHist(d, kind);           /* only this channel's real attempts */
+    var runs = ch.length, ok = 0, lastErr = '';
+    for (var i=0;i<ch.length;i++){
+      if (ch[i][okKey]) ok++;
+      else if (!lastErr && ch[i][noteKey]) lastErr = ch[i][noteKey];
+    }
+    var lastEntry = ch[0] || {};
+    var lastOk = !!lastEntry[okKey];
+    var col = runs===0 ? '#94a3b8' : (lastOk ? '#16a34a' : '#ef4444');
+    var txt = runs===0 ? 'Never sent' : (lastOk ? 'Sent' : 'Not sent');
+    var resend = '<button class="vn-resend" data-ch="'+kind+'" '+(canResend?'':'disabled')
+            + ' style="flex:1;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;border-radius:7px;font-size:10.5px;font-weight:700;padding:5px 0;cursor:'+(canResend?'pointer':'not-allowed')+';'+(canResend?'':'opacity:.5')+'">'
+            + '<i class="bx bx-revision" style="font-size:12px;vertical-align:-2px"></i> Resend</button>';
+    var eye = '<button class="vn-eye" data-ch="'+kind+'" title="View full history"'
+            + ' style="width:34px;border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">'
+            + '<i class="bx bx-show" style="font-size:14px"></i></button>';
+    var line = function(k,v){ return '<div style="display:flex;gap:5px;font-size:10.5px;line-height:1.5"><span style="color:#94a3b8;min-width:36px">'+k+'</span><span style="color:#475569;font-weight:600;word-break:break-word">'+v+'</span></div>'; };
+    return '<div style="flex:1;min-width:0;background:#fff;border:1px solid #e6eaf2;border-radius:10px;padding:9px 10px">'
+      + '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">'
+        + '<i class="'+icon+'" style="font-size:14px;color:#475569"></i><b style="font-size:11.5px;color:#0f172a">'+label+'</b>'
+        + '<span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:'+col+';font-weight:700;font-size:11px"><span style="width:7px;height:7px;border-radius:50%;background:'+col+';display:inline-block"></span>'+txt+'</span>'
+      + '</div>'
+      + line('Runs', runs + ' &nbsp;·&nbsp; <span style="color:#16a34a">✓ '+ok+'</span>' + (runs-ok? ' &nbsp;<span style="color:#ef4444">✕ '+(runs-ok)+'</span>':''))
+      + line('By', esc(lastEntry.by||'—'))
+      + line('When', esc(lastEntry.when||'—'))
+      + line('Error', lastErr ? '<span style="color:#b91c1c">'+esc(String(lastErr).slice(0,60))+'</span>' : '—')
+      + '<div style="margin-top:7px;display:flex;gap:6px">'+resend+eye+'</div>'
+      + '</div>';
+  }
+  function renderVn(d){
+    if(!vn) return;
+    vnData = d;
+    if(!d || d.status!=='success'){ vn.innerHTML=''; return; }
+    var canResend = !!d.is_admin || (!!d.app_verified && !!d.setting_on);
+    var hint = d.is_admin ? '' : (!d.setting_on ? 'OFF in Settings'
+             : (!d.app_verified ? 'Only when Verified' : ''));
+    vn.innerHTML =
+      '<div style="background:#f1f5f9;border:1px solid #e6eaf2;border-radius:12px;padding:10px 11px">'
+      + '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">'
+        + '<i class="bx bx-bell" style="font-size:14px;color:#4338ca"></i>'
+        + '<span style="font-size:11px;font-weight:800;letter-spacing:.3px;color:#0f172a">VERIFIED NOTIFICATION</span>'
+        + (d.is_admin?'<span style="margin-left:auto;font-size:9px;color:#4338ca;background:#eef2ff;border:1px solid #c7d2fe;padding:1px 7px;border-radius:99px;font-weight:800">ADMIN</span>'
+          : (hint?'<span title="'+esc(hint)+'" style="margin-left:auto;font-size:9px;color:#b45309;background:#fef3c7;border:1px solid #fde68a;padding:1px 7px;border-radius:99px;font-weight:700">'+esc(hint)+'</span>':''))
+      + '</div>'
+      + '<div style="display:flex;gap:8px">'
+        + vnCol(d,'sms',canResend)
+        + vnCol(d,'email',canResend)
+      + '</div>'
+      + '</div>';
+  }
+  function loadVn(app){
+    if(!vn) return;
+    vn.innerHTML='<div style="font-size:11px;color:#94a3b8;padding:2px 0 8px">Loading notification status…</div>';
+    var fd=new FormData(); fd.append('application_id',app);
+    fetch('ajax_admin/verify_notify_status.php',{method:'POST',body:fd,credentials:'same-origin'})
+      .then(function(r){return r.json();}).then(renderVn).catch(function(){ vn.innerHTML=''; });
+  }
+  /* full history right panel (per channel) */
+  var histOv=document.getElementById('vnHistOv'),
+      histBody=document.getElementById('vnHistBody'),
+      histTitle=document.getElementById('vnHistTitle'),
+      histSub=document.getElementById('vnHistSub');
+  function histClose(){ if(histOv){ histOv.style.display='none'; histBody.innerHTML=''; } }
+  if(document.getElementById('vnHistClose')) document.getElementById('vnHistClose').onclick=histClose;
+  if(histOv) histOv.addEventListener('click',function(e){ if(e.target===histOv) histClose(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && histOv && histOv.style.display!=='none') histClose(); });
+
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.vn-eye'); if(!b) return;
+    e.preventDefault();
+    var kind=b.getAttribute('data-ch')||'sms';
+    var label=(kind==='sms')?'SMS':'Email';
+    var okKey=(kind==='sms')?'sms_ok':'email_ok';
+    var noteKey=(kind==='sms')?'sms_note':'email_note';
+    var ch=vnData?vnChanHist(vnData,kind):[];
+    histTitle.textContent=label+' Notification History';
+    histSub.textContent=(ch.length? ch.length+' attempt(s) · latest first' : 'No attempts yet');
+    if(!ch.length){
+      histBody.innerHTML='<div style="text-align:center;color:#94a3b8;padding:44px"><i class="bx bx-bell-off" style="font-size:34px"></i><br>No '+label+' sent yet for this merchant.</div>';
+    } else {
+      histBody.innerHTML=ch.map(function(h,i){
+        var ok=!!h[okKey];
+        var sb=ok?'background:#dcfce7;color:#166534':'background:#fee2e2;color:#991b1b';
+        return '<div style="background:#fff;border:1px solid #e6eaf2;border-radius:12px;margin-bottom:12px;overflow:hidden">'
+          +'<div style="padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #f1f5f9">'
+            +'<span style="font-weight:800;color:#0f172a;font-size:12.5px">#'+(ch.length-i)+'</span>'
+            +'<span style="padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:700;'+sb+'">'+(ok?'Sent ✓':'Failed ✕')+'</span>'
+            +'<span style="margin-left:auto;font-size:11px;color:#64748b">'+esc(h.when||'—')+'</span>'
+          +'</div>'
+          +'<div style="padding:9px 14px;font-size:11.5px;color:#475569">'
+            +'<div><b>By:</b> '+esc(h.by||'—')+'</div>'
+            +'<div style="margin-top:4px"><b>Response:</b> <span style="color:'+(ok?'#166534':'#b91c1c')+'">'+esc(h[noteKey]||'—')+'</span></div>'
+          +'</div>'
+        +'</div>';
+      }).join('');
+    }
+    histOv.style.display='block';
+  });
+
+  /* resend */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.vn-resend'); if(!b||b.disabled) return;
+    e.preventDefault();
+    var ch=b.getAttribute('data-ch')||'both';
+    b.disabled=true; var old=b.innerHTML; b.innerHTML='<i class="bx bx-loader-alt bx-spin" style="font-size:12px"></i> Sending…';
+    var fd=new FormData(); fd.append('application_id',vnApp); fd.append('channel',ch);
+    fetch('ajax_admin/verify_notify_resend.php',{method:'POST',body:fd,credentials:'same-origin'})
+      .then(function(r){return r.json();}).then(function(j){
+        if(j && j.status==='success'){
+          if(typeof window.showVerifyNotify==='function') window.showVerifyNotify(j.notify);
+          loadVn(vnApp);
+        } else { b.disabled=false; b.innerHTML=old; alert((j&&j.message)||'Resend failed'); }
+      }).catch(function(){ b.disabled=false; b.innerHTML=old; alert('Network error'); });
+  });
 
   document.addEventListener('click',function(e){
     var b=e.target.closest('.js-api-hits'); if(!b) return;
     e.preventDefault(); e.stopPropagation();
     var pg=b.getAttribute('data-pg')||'', app=b.getAttribute('data-app')||'', name=b.getAttribute('data-name')||pg;
+    vnApp=app;
     ov.style.display='block';
     sub.textContent='Merchant '+name;
+    loadVn(app);
     body.innerHTML='<div style="text-align:center;color:#94a3b8;padding:40px;">Loading…</div>';
     var fd=new FormData(); fd.append('pg_merchant_id',pg); fd.append('application_id',app);
     fetch('ajax/get_api_hits.php',{method:'POST',body:fd,credentials:'same-origin'})

@@ -15,14 +15,23 @@ function createAuditLog($mysqli, $application_id, $admin_email, $action_type, $t
 {
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
 
+    /* Store created_at explicitly in IST — the DB column default is
+       CURRENT_TIMESTAMP (server UTC) which shows 5:30 behind. Compute IST
+       without touching the global timezone. */
+    try {
+        $nowIst = (new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d H:i:s');
+    } catch (\Throwable $e) {
+        $nowIst = gmdate('Y-m-d H:i:s', time() + 19800); // UTC + 5:30 fallback
+    }
+
     $stmt = $mysqli->prepare("INSERT INTO audit_logs
-        (application_id, admin_email, action_type, table_name, field_name, old_value, new_value, ip_address)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        (application_id, admin_email, action_type, table_name, field_name, old_value, new_value, ip_address, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
     if (!$stmt) return false;
 
     $stmt->bind_param(
-        "ssssssss",
+        "sssssssss",
         $application_id,
         $admin_email,
         $action_type,
@@ -30,7 +39,8 @@ function createAuditLog($mysqli, $application_id, $admin_email, $action_type, $t
         $field_name,
         $old_value,
         $new_value,
-        $ip
+        $ip,
+        $nowIst
     );
 
     $ok = $stmt->execute();

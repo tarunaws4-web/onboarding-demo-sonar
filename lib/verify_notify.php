@@ -45,15 +45,21 @@ if (!function_exists('vn_kms_decrypt')) {
 }
 
 if (!function_exists('notify_merchant_verified')) {
-    function notify_merchant_verified(mysqli $mysqli, string $application_id, string $adminEmail = 'system'): array {
+    /**
+     * @param array $channels  which channels to send — subset of ['sms','email'].
+     *                         Default both. Used by the panel "Resend" buttons.
+     */
+    function notify_merchant_verified(mysqli $mysqli, string $application_id, string $adminEmail = 'system', array $channels = ['sms','email'], bool $force = false): array {
+        $doSms   = in_array('sms', $channels, true);
+        $doEmail = in_array('email', $channels, true);
         $out = [
             'enabled' => true,
-            'sms'     => ['ok' => false, 'note' => 'not attempted'],
-            'email'   => ['ok' => false, 'note' => 'not attempted'],
+            'sms'     => ['ok' => false, 'note' => $doSms ? 'not attempted' : 'not requested'],
+            'email'   => ['ok' => false, 'note' => $doEmail ? 'not attempted' : 'not requested'],
         ];
 
-        /* ── master toggle ── */
-        if (!setting_is_on('verified_notify_enabled')) {
+        /* ── master toggle (admin resend can $force past it) ── */
+        if (!$force && !setting_is_on('verified_notify_enabled')) {
             $out['enabled'] = false;
             $out['sms']['note'] = $out['email']['note'] = 'skipped — disabled in Settings';
             vn_audit($mysqli, $application_id, $adminEmail, 'skipped — verified_notify_enabled=off');
@@ -86,7 +92,9 @@ if (!function_exists('notify_merchant_verified')) {
 
         /* ── SMS ── */
         try {
-            if ($phone === '') {
+            if (!$doSms) {
+                /* channel not requested — leave 'not requested' note */
+            } elseif ($phone === '') {
                 $out['sms']['note'] = 'skipped — no phone on record';
             } elseif (($_ENV['FAST2SMS'] ?? '') === '' || ($_ENV['FAST_SMS_URL'] ?? '') === '') {
                 $out['sms']['note'] = 'skipped — Fast2SMS env missing';
@@ -111,7 +119,9 @@ if (!function_exists('notify_merchant_verified')) {
         /* ── EMAIL (ZeptoMail congratulations template) ── */
         try {
             $tplKey = $_ENV['ZEPTO_VERIFIED_EMAIL'] ?? '';
-            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            if (!$doEmail) {
+                /* channel not requested */
+            } elseif ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $out['email']['note'] = 'skipped — no valid email on record';
             } elseif ($tplKey === '') {
                 $out['email']['note'] = 'skipped — ZEPTO_VERIFIED_EMAIL template not set';
