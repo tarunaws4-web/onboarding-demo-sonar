@@ -63,11 +63,15 @@ if (!function_exists('api_fetch_log_ensure_schema')) {
             $msg   = substr((string)($opts['message'] ?? ''), 0, 255);
             $reqId = substr((string)($opts['req_app_id'] ?? ''), 0, 128);
 
+            /* store created_at in IST (column default is CURRENT_TIMESTAMP = server UTC) */
+            try { $nowIst = (new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d H:i:s'); }
+            catch (\Throwable $e) { $nowIst = gmdate('Y-m-d H:i:s', time() + 19800); }
+
             $st = $mysqli->prepare("INSERT INTO api_fetch_log
-                (application_id, pg_merchant_id, ip, user_agent, status_code, result, message, req_app_id, response_enc)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                (application_id, pg_merchant_id, ip, user_agent, status_code, result, message, req_app_id, response_enc, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             if ($st) {
-                $st->bind_param('ssssissss', $appId, $pgId, $ip, $ua, $code, $res, $msg, $reqId, $respEnc);
+                $st->bind_param('ssssisssss', $appId, $pgId, $ip, $ua, $code, $res, $msg, $reqId, $respEnc, $nowIst);
                 $st->execute();
                 $st->close();
             }
