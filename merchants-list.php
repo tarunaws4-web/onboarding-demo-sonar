@@ -1653,7 +1653,7 @@ if (isset($_SESSION['user'])) {
 										</td>
 
 										<td>
-											<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+											<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
 												<span class="<?= $badgeClass ?> status-badge">
 													<?= $status ?>
 												</span>
