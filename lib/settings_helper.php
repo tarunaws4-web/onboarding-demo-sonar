@@ -44,6 +44,7 @@ if (!function_exists('settings_all')) {
             'failed_login_lockout_mins' => '30',
             'admin_2fa_required'        => 'off',
             'force_https'               => 'on',
+            'export_show_users'         => 'on',
             'welcome_email_enabled'     => 'on',
             'successful_kyc_sms_enabled' => 'on',
             'verified_notify_enabled'   => 'on',

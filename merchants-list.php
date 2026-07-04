@@ -638,73 +638,73 @@ if (isset($_SESSION['user'])) {
 	.stat-row {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
-		gap: 14px;
-		margin-bottom: 22px;
+		gap: 12px;
+		margin-bottom: 18px;
 	}
 	.stat-card {
 		position: relative;
 		background: #fff;
 		border: 1px solid #eef2f7;
-		border-radius: 16px;
-		padding: 18px 20px;
+		border-radius: 14px;
+		padding: 12px 15px;
 		display: flex;
 		align-items: center;
-		gap: 14px;
-		transition: 0.25s ease;
-		box-shadow: 0 2px 10px rgba(11,18,32,0.03);
+		gap: 12px;
+		transition: transform .22s cubic-bezier(.4,0,.2,1), box-shadow .22s ease;
 		overflow: hidden;
 	}
 	.stat-card::after {
 		content: '';
 		position: absolute;
-		top: -40px; right: -40px;
-		width: 120px; height: 120px;
+		top: -34px; right: -34px;
+		width: 100px; height: 100px;
 		border-radius: 50%;
 		opacity: 0.10;
 		pointer-events: none;
 	}
-	.stat-card:hover {
-		transform: translateY(-3px);
-		box-shadow: 0 16px 34px rgba(11,18,32,0.10);
-	}
 	.stat-ic {
-		width: 48px;
-		height: 48px;
-		border-radius: 14px;
+		width: 40px;
+		height: 40px;
+		border-radius: 12px;
 		display: grid;
 		place-items: center;
-		font-size: 26px;
+		font-size: 21px;
 		color: #fff;
 		flex-shrink: 0;
-		box-shadow: 0 8px 18px -6px rgba(11,18,32,0.35);
 	}
-	.stat-card.stat-blue  { background: linear-gradient(135deg,#f5f8ff,#fff); }
-	.stat-card.stat-green { background: linear-gradient(135deg,#f3fdf7,#fff); }
-	.stat-card.stat-amber { background: linear-gradient(135deg,#fffaf0,#fff); }
-	.stat-card.stat-red   { background: linear-gradient(135deg,#fff5f5,#fff); }
-	.stat-card.stat-blue  .stat-ic { background: linear-gradient(135deg,#3b82f6,#2563eb); box-shadow:0 8px 18px -6px rgba(37,99,235,.55); }
-	.stat-card.stat-green .stat-ic { background: linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 8px 18px -6px rgba(22,163,74,.55); }
-	.stat-card.stat-amber .stat-ic { background: linear-gradient(135deg,#fbbf24,#d97706); box-shadow:0 8px 18px -6px rgba(217,119,6,.55); }
-	.stat-card.stat-red   .stat-ic { background: linear-gradient(135deg,#f87171,#dc2626); box-shadow:0 8px 18px -6px rgba(220,38,38,.55); }
+	/* soft tinted base + premium colored glow per accent */
+	.stat-card.stat-blue  { background: linear-gradient(135deg,#f5f8ff,#fff); box-shadow: 0 1px 3px rgba(11,18,32,.04), 0 8px 22px -12px rgba(37,99,235,.30); }
+	.stat-card.stat-green { background: linear-gradient(135deg,#f3fdf7,#fff); box-shadow: 0 1px 3px rgba(11,18,32,.04), 0 8px 22px -12px rgba(22,163,74,.30); }
+	.stat-card.stat-amber { background: linear-gradient(135deg,#fffaf0,#fff); box-shadow: 0 1px 3px rgba(11,18,32,.04), 0 8px 22px -12px rgba(217,119,6,.30); }
+	.stat-card.stat-red   { background: linear-gradient(135deg,#fff5f5,#fff); box-shadow: 0 1px 3px rgba(11,18,32,.04), 0 8px 22px -12px rgba(220,38,38,.28); }
+	.stat-card.stat-blue  .stat-ic { background: linear-gradient(135deg,#3b82f6,#2563eb); box-shadow:0 6px 15px -5px rgba(37,99,235,.60); }
+	.stat-card.stat-green .stat-ic { background: linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 6px 15px -5px rgba(22,163,74,.60); }
+	.stat-card.stat-amber .stat-ic { background: linear-gradient(135deg,#fbbf24,#d97706); box-shadow:0 6px 15px -5px rgba(217,119,6,.60); }
+	.stat-card.stat-red   .stat-ic { background: linear-gradient(135deg,#f87171,#dc2626); box-shadow:0 6px 15px -5px rgba(220,38,38,.60); }
 	.stat-card.stat-blue::after  { background: #2563eb; }
 	.stat-card.stat-green::after { background: #16a34a; }
 	.stat-card.stat-amber::after { background: #d97706; }
 	.stat-card.stat-red::after   { background: #dc2626; }
+	/* lift + intensify glow on hover */
+	.stat-card.stat-blue:hover  { transform: translateY(-3px); box-shadow: 0 2px 6px rgba(11,18,32,.06), 0 18px 34px -14px rgba(37,99,235,.45); }
+	.stat-card.stat-green:hover { transform: translateY(-3px); box-shadow: 0 2px 6px rgba(11,18,32,.06), 0 18px 34px -14px rgba(22,163,74,.45); }
+	.stat-card.stat-amber:hover { transform: translateY(-3px); box-shadow: 0 2px 6px rgba(11,18,32,.06), 0 18px 34px -14px rgba(217,119,6,.45); }
+	.stat-card.stat-red:hover   { transform: translateY(-3px); box-shadow: 0 2px 6px rgba(11,18,32,.06), 0 18px 34px -14px rgba(220,38,38,.42); }
 
 	.stat-body { min-width: 0; }
 	.stat-label {
-		font-size: 11px;
+		font-size: 10px;
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.8px;
 		color: #94a3b8;
 	}
 	.stat-value {
-		font-size: 24px;
+		font-size: 21px;
 		font-weight: 800;
 		color: #0e1726;
-		line-height: 1.1;
-		margin-top: 3px;
+		line-height: 1.05;
+		margin-top: 2px;
 		letter-spacing: -0.5px;
 	}
 
@@ -750,6 +750,46 @@ if (isset($_SESSION['user'])) {
 		gap: 6px;
 		flex-wrap: wrap;
 	}
+	/* premium compact export button — far right of the toolbar row */
+	.btn-export-mini {
+		display: inline-flex; align-items: center; gap: 7px; margin-left: auto;
+		padding: 8px 16px; border-radius: 100px;
+		font-size: 12.5px; font-weight: 700; letter-spacing: .2px; color: #fff;
+		background: linear-gradient(135deg,#22c55e 0%,#16a34a 55%,#15803d 100%);
+		border: 1px solid rgba(255,255,255,.22);
+		cursor: pointer; white-space: nowrap; position: relative; overflow: hidden;
+		box-shadow: 0 1px 2px rgba(16,24,40,.08), 0 8px 18px -8px rgba(22,163,74,.55);
+		transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s ease, filter .18s ease;
+	}
+	.btn-export-mini::before {   /* soft top sheen for depth */
+		content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%;
+		background: linear-gradient(180deg, rgba(255,255,255,.20), transparent);
+		pointer-events: none;
+	}
+	.btn-export-mini i { font-size: 15px; opacity: .95; position: relative; }
+	.btn-export-mini span { position: relative; }
+	.btn-export-mini:hover {
+		transform: translateY(-1px); filter: saturate(1.06);
+		box-shadow: 0 2px 4px rgba(16,24,40,.10), 0 12px 24px -8px rgba(22,163,74,.62);
+	}
+	.btn-export-mini:active { transform: translateY(0); box-shadow: 0 1px 2px rgba(16,24,40,.10); }
+	.btn-export-mini:focus-visible { outline: 2px solid #86efac; outline-offset: 2px; }
+	@media (max-width: 860px) { .btn-export-mini { margin-left: 0; } }
+
+	/* Docs+ : blinking red dot when merchant has submitted docs awaiting review */
+	.js-xdocs-btn.has-docs-pending { position: relative; }
+	.docs-pending-dot {
+		position: absolute; top: -4px; right: -4px;
+		width: 10px; height: 10px; border-radius: 50%;
+		background: #ef4444; border: 2px solid #fff;
+		box-shadow: 0 0 0 0 rgba(239,68,68,.55);
+		animation: docsPulse 1.25s infinite; pointer-events: none;
+	}
+	@keyframes docsPulse {
+		0%   { box-shadow: 0 0 0 0 rgba(239,68,68,.55); transform: scale(1); }
+		70%  { box-shadow: 0 0 0 7px rgba(239,68,68,0);  transform: scale(1.05); }
+		100% { box-shadow: 0 0 0 0 rgba(239,68,68,0);    transform: scale(1); }
+	}
 	.chip {
 		display: inline-flex;
 		align-items: center;
@@ -776,12 +816,18 @@ if (isset($_SESSION['user'])) {
 		box-shadow: 0 4px 14px rgba(59,130,246,0.30);
 	}
 	.chip-count {
-		display: inline-block;
-		padding: 1px 7px;
-		border-radius: 100px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 5px;
+		box-sizing: border-box;
+		border-radius: 999px;
 		background: rgba(0,0,0,0.07);
 		font-size: 10.5px;
 		font-weight: 700;
+		line-height: 1;
 	}
 	.chip.chip-active .chip-count {
 		background: rgba(255,255,255,0.25);
@@ -1262,40 +1308,11 @@ if (isset($_SESSION['user'])) {
 
 	<div class="page-wrapper blr1">
 		<div class="page-content">
-			<!-- Breadcrumb -->
-			<div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
-				<div class="breadcrumb-title pe-3">
-					<?php if ($__isVerifView): ?>
-						Verification
-						<span style="display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle;background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 10px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase">
-							<i class='bx bx-check-shield' style="font-size:12px"></i> Checker-passed only
-						</span>
-					<?php else: ?>
-						Merchants List
-					<?php endif; ?>
-				</div>
-				<div class="ps-3">
-					<nav aria-label="breadcrumb">
-						<ol class="breadcrumb mb-0 p-0">
-							<li class="breadcrumb-item"><i class="bx bx-home-alt"></i></li>
-							<li class="breadcrumb-item active" aria-current="page">Home</li>
-						</ol>
-					</nav>
-				</div>
-				<div class="ms-auto d-flex align-items-center gap-2">
-					<?php if (isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'admin'): ?>
-					<button type="button" id="exportExcelBtn" class="btn-export-excel" title="Export all merchants data to Excel">
-						<i class='bx bxs-file-export'></i>
-						<span>Export to Excel</span>
-					</button>
-					<?php endif; ?>
-					<div class="btn-group">
-						<!-- <button type="button" class="btn btn-primary"><a href="#" style="color:white"
-								target="">Add New Merchant</a></button> -->
-					</div>
-				</div>
-			</div>
-			<!-- End Breadcrumb -->
+			<?php
+				/* Export visibility: admin ALWAYS; other users only if setting ON (default on). */
+				$__isAdminUser = isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'admin';
+				$__canExport   = $__isAdminUser || (!function_exists('setting_is_on') || setting_is_on('export_show_users'));
+			?>
 
 			<?php
 			// 📊 STAT COUNTS for cards
@@ -1423,6 +1440,14 @@ if (isset($_SESSION['user'])) {
 				while ($__g = mysqli_fetch_assoc($__gl)) { $gstLogSet[(string)$__g['application_id']] = true; }
 				mysqli_free_result($__gl);
 			}
+
+			/* Extra-docs pending review (merchant ne upload/submit kiya, abhi accept nahi hua)
+			   → Docs+ button par blinking red dot. accept/reject hone par apne aap band. */
+			$xdPendingMap = [];
+			if ($__xd = @mysqli_query($mysqli, "SELECT application_id, COUNT(*) c FROM merchant_extra_docs WHERE status IN ('uploaded','submitted') GROUP BY application_id")) {
+				while ($__xr = mysqli_fetch_assoc($__xd)) { $xdPendingMap[(string)$__xr['application_id']] = (int)$__xr['c']; }
+				mysqli_free_result($__xd);
+			}
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
 				die("Data Query Failed: " . mysqli_error($mysqli));
@@ -1444,6 +1469,11 @@ if (isset($_SESSION['user'])) {
 							<button class="chip" data-filter="in review">In Review <span class="chip-count"><?= $stat_review ?></span></button>
 							<button class="chip" data-filter="rejected">Rejected <span class="chip-count"><?= $stat_rejected ?></span></button>
 						</div>
+						<?php if ($__canExport): ?>
+							<button type="button" id="exportExcelBtn" class="btn-export-mini" title="Export all merchants data to Excel">
+								<i class='bx bxs-file-export'></i><span>Export XLS</span>
+							</button>
+						<?php endif; ?>
 					</div>
 
 					<!-- Table -->
@@ -2002,13 +2032,15 @@ if (isset($_SESSION['user'])) {
 													</a>
 												<?php endif; ?>
 
-												<?php if ($canRequestDocs): ?>
-													<a href="javascript:;" class="act-btn js-xdocs-btn" title="Request / manage additional documents"
+												<?php if ($canRequestDocs): $__xdPend = (int)($xdPendingMap[(string)$id] ?? 0); ?>
+													<a href="javascript:;" class="act-btn js-xdocs-btn<?= $__xdPend > 0 ? ' has-docs-pending' : '' ?>"
+													   title="Request / manage additional documents<?= $__xdPend > 0 ? ' — ' . $__xdPend . ' document(s) received, pending review' : '' ?>"
 													   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
 													   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
 													   style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe">
 														<i class="bx bx-folder-plus"></i>
 														<span class="label-txt">Docs+</span>
+														<?php if ($__xdPend > 0): ?><span class="docs-pending-dot" aria-label="Documents received, pending review"></span><?php endif; ?>
 													</a>
 												<?php endif; ?>
 

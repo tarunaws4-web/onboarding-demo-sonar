@@ -62,6 +62,7 @@ $DEFAULTS = [
     'force_https'               => 'on',
     'enable_delete_buttons'     => 'on',
     'secondary_bank_enabled'    => 'off',
+    'export_show_users'         => 'on',   // non-admin users ko "Export XLS" button dikhe (admin ko hamesha)
 
     // Notifications
     'welcome_email_enabled'     => 'on',
@@ -170,6 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'force_https',
             'enable_delete_buttons',
             'secondary_bank_enabled',
+            'export_show_users',
             'welcome_email_enabled',
             'successful_kyc_sms_enabled',
             'verified_notify_enabled',
@@ -214,7 +216,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (strpos($k, 'entity') === 0)            $cat = 'entities';
             elseif (in_array($k, ['pan_verification_required', 'gst_verification_required', 'pep_screening_enabled', 'bank_verification_method', 'pan_gstin_match_strict', 'auto_flag_pep_review'], true)) $cat = 'verification';
             elseif (strpos($k, 'auto_push') === 0 || strpos($k, 'auto_retry') === 0) $cat = 'pg';
-            elseif (in_array($k, ['admin_session_timeout', 'failed_login_lockout', 'failed_login_lockout_mins', 'admin_2fa_required', 'force_https', 'enable_delete_buttons', 'secondary_bank_enabled'], true)) $cat = 'security';
+            elseif (in_array($k, ['admin_session_timeout', 'failed_login_lockout', 'failed_login_lockout_mins', 'admin_2fa_required', 'force_https', 'enable_delete_buttons', 'secondary_bank_enabled', 'export_show_users'], true)) $cat = 'security';
             elseif (in_array($k, ['welcome_email_enabled', 'successful_kyc_sms_enabled', 'verified_notify_enabled', 'admin_daily_digest', 'admin_alert_email', 'otp_validity_seconds'], true)) $cat = 'notifications';
             elseif (strpos($k, 'upload') === 0)        $cat = 'uploads';
             elseif (strpos($k, 'chat_') === 0)         $cat = 'chat';
@@ -1122,6 +1124,17 @@ $__currentPage = basename($_SERVER['PHP_SELF']);
                                 </div>
                                 <label class="st-switch danger">
                                     <input type="checkbox" name="enable_delete_buttons" <?= isOn($current['enable_delete_buttons']) ? 'checked' : '' ?>>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="st-row">
+                                <div>
+                                    <div class="lbl">Show "Export XLS" for Users</div>
+                                    <div class="hint">Show the Export-to-Excel button on Merchants List for non-admin staff. <b>Admins always see it</b> regardless of this setting. Default ON.</div>
+                                </div>
+                                <label class="st-switch">
+                                    <input type="checkbox" name="export_show_users" <?= isOn($current['export_show_users']) ? 'checked' : '' ?>>
                                     <span class="slider"></span>
                                 </label>
                             </div>
