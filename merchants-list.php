@@ -3725,7 +3725,7 @@ if (isset($_SESSION['user'])) {
 								+ '<span style="margin-left:auto;font-size:10.5px;color:#64748b">'+escapeHtml(x.when||'')+'</span>'
 							+ '</div>'
 							+ '<div style="font-size:10.5px;color:#475569;margin-top:4px"><b>By:</b> '+escapeHtml(x.by||'—')+'</div>'
-							+ (x.pg_msg ? '<div style="font-size:10.5px;color:'+(ok?'#166534':'#b91c1c')+';margin-top:2px;word-break:break-word"><b style="color:#475569">Resp:</b> '+escapeHtml(String(x.pg_msg).slice(0,180))+'</div>' : '')
+							+ (x.pg_msg ? '<div style="font-size:10.5px;color:'+(ok?'#166534':'#b91c1c')+';margin-top:3px;word-break:break-word;background:#f8fafc;border:1px solid #eef2f7;border-radius:6px;padding:5px 7px;line-height:1.45"><b style="color:#64748b">Response:</b> '+escapeHtml(String(x.pg_msg))+'</div>' : '')
 						+ '</div>';
 					}).join('');
 					h += '</div>';

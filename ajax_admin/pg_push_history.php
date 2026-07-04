@@ -29,14 +29,17 @@ if ($application_id === '') {
 $action = ($kind === 'merchant') ? 'PUSH_MERCHANT_TECH_TO_PG' : 'PUSH_APPLICATION_TO_PG';
 
 $rows = [];
-if ($st = $mysqli->prepare("SELECT admin_email, new_value, created_at FROM audit_logs WHERE application_id = ? AND action_type = ? ORDER BY created_at DESC, id DESC LIMIT 30")) {
+/* NOTE: the push endpoints store the JSON in old_value (7th arg), new_value is ''. */
+if ($st = $mysqli->prepare("SELECT admin_email, old_value, new_value, created_at FROM audit_logs WHERE application_id = ? AND action_type = ? ORDER BY created_at DESC, id DESC LIMIT 30")) {
     $st->bind_param('ss', $application_id, $action);
     $st->execute();
     $res = $st->get_result();
     while ($r = $res->fetch_assoc()) {
-        $d = json_decode((string)($r['new_value'] ?? ''), true);
+        $raw = (string)($r['old_value'] ?? '');
+        if ($raw === '' || $raw === null) $raw = (string)($r['new_value'] ?? '');
+        $d = json_decode($raw, true);
         $pgStatus = is_array($d) ? (string)($d['pg_status'] ?? '') : '';
-        $pgMsg    = is_array($d) ? (string)($d['pg_msg'] ?? '')    : (string)($r['new_value'] ?? '');
+        $pgMsg    = is_array($d) ? (string)($d['pg_msg'] ?? '')    : $raw;
         $http     = is_array($d) ? ($d['http_code'] ?? '')          : '';
         $rows[] = [
             'when'      => $r['created_at'] ? date('d M Y, h:i A', strtotime((string)$r['created_at'])) : '',
