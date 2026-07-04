@@ -638,73 +638,73 @@ if (isset($_SESSION['user'])) {
 	.stat-row {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
-		gap: 14px;
-		margin-bottom: 22px;
+		gap: 12px;
+		margin-bottom: 18px;
 	}
 	.stat-card {
 		position: relative;
 		background: #fff;
 		border: 1px solid #eef2f7;
-		border-radius: 16px;
-		padding: 18px 20px;
+		border-radius: 14px;
+		padding: 12px 15px;
 		display: flex;
 		align-items: center;
-		gap: 14px;
-		transition: 0.25s ease;
-		box-shadow: 0 2px 10px rgba(11,18,32,0.03);
+		gap: 12px;
+		transition: transform .22s cubic-bezier(.4,0,.2,1), box-shadow .22s ease;
 		overflow: hidden;
 	}
 	.stat-card::after {
 		content: '';
 		position: absolute;
-		top: -40px; right: -40px;
-		width: 120px; height: 120px;
+		top: -34px; right: -34px;
+		width: 100px; height: 100px;
 		border-radius: 50%;
 		opacity: 0.10;
 		pointer-events: none;
 	}
-	.stat-card:hover {
-		transform: translateY(-3px);
-		box-shadow: 0 16px 34px rgba(11,18,32,0.10);
-	}
 	.stat-ic {
-		width: 48px;
-		height: 48px;
-		border-radius: 14px;
+		width: 40px;
+		height: 40px;
+		border-radius: 12px;
 		display: grid;
 		place-items: center;
-		font-size: 26px;
+		font-size: 21px;
 		color: #fff;
 		flex-shrink: 0;
-		box-shadow: 0 8px 18px -6px rgba(11,18,32,0.35);
 	}
-	.stat-card.stat-blue  { background: linear-gradient(135deg,#f5f8ff,#fff); }
-	.stat-card.stat-green { background: linear-gradient(135deg,#f3fdf7,#fff); }
-	.stat-card.stat-amber { background: linear-gradient(135deg,#fffaf0,#fff); }
-	.stat-card.stat-red   { background: linear-gradient(135deg,#fff5f5,#fff); }
-	.stat-card.stat-blue  .stat-ic { background: linear-gradient(135deg,#3b82f6,#2563eb); box-shadow:0 8px 18px -6px rgba(37,99,235,.55); }
-	.stat-card.stat-green .stat-ic { background: linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 8px 18px -6px rgba(22,163,74,.55); }
-	.stat-card.stat-amber .stat-ic { background: linear-gradient(135deg,#fbbf24,#d97706); box-shadow:0 8px 18px -6px rgba(217,119,6,.55); }
-	.stat-card.stat-red   .stat-ic { background: linear-gradient(135deg,#f87171,#dc2626); box-shadow:0 8px 18px -6px rgba(220,38,38,.55); }
+	/* soft tinted base + premium colored glow per accent */
+	.stat-card.stat-blue  { background: linear-gradient(135deg,#f5f8ff,#fff); box-shadow: 0 1px 3px rgba(11,18,32,.04), 0 8px 22px -12px rgba(37,99,235,.30); }
+	.stat-card.stat-green { background: linear-gradient(135deg,#f3fdf7,#fff); box-shadow: 0 1px 3px rgba(11,18,32,.04), 0 8px 22px -12px rgba(22,163,74,.30); }
+	.stat-card.stat-amber { background: linear-gradient(135deg,#fffaf0,#fff); box-shadow: 0 1px 3px rgba(11,18,32,.04), 0 8px 22px -12px rgba(217,119,6,.30); }
+	.stat-card.stat-red   { background: linear-gradient(135deg,#fff5f5,#fff); box-shadow: 0 1px 3px rgba(11,18,32,.04), 0 8px 22px -12px rgba(220,38,38,.28); }
+	.stat-card.stat-blue  .stat-ic { background: linear-gradient(135deg,#3b82f6,#2563eb); box-shadow:0 6px 15px -5px rgba(37,99,235,.60); }
+	.stat-card.stat-green .stat-ic { background: linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 6px 15px -5px rgba(22,163,74,.60); }
+	.stat-card.stat-amber .stat-ic { background: linear-gradient(135deg,#fbbf24,#d97706); box-shadow:0 6px 15px -5px rgba(217,119,6,.60); }
+	.stat-card.stat-red   .stat-ic { background: linear-gradient(135deg,#f87171,#dc2626); box-shadow:0 6px 15px -5px rgba(220,38,38,.60); }
 	.stat-card.stat-blue::after  { background: #2563eb; }
 	.stat-card.stat-green::after { background: #16a34a; }
 	.stat-card.stat-amber::after { background: #d97706; }
 	.stat-card.stat-red::after   { background: #dc2626; }
+	/* lift + intensify glow on hover */
+	.stat-card.stat-blue:hover  { transform: translateY(-3px); box-shadow: 0 2px 6px rgba(11,18,32,.06), 0 18px 34px -14px rgba(37,99,235,.45); }
+	.stat-card.stat-green:hover { transform: translateY(-3px); box-shadow: 0 2px 6px rgba(11,18,32,.06), 0 18px 34px -14px rgba(22,163,74,.45); }
+	.stat-card.stat-amber:hover { transform: translateY(-3px); box-shadow: 0 2px 6px rgba(11,18,32,.06), 0 18px 34px -14px rgba(217,119,6,.45); }
+	.stat-card.stat-red:hover   { transform: translateY(-3px); box-shadow: 0 2px 6px rgba(11,18,32,.06), 0 18px 34px -14px rgba(220,38,38,.42); }
 
 	.stat-body { min-width: 0; }
 	.stat-label {
-		font-size: 11px;
+		font-size: 10px;
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.8px;
 		color: #94a3b8;
 	}
 	.stat-value {
-		font-size: 24px;
+		font-size: 21px;
 		font-weight: 800;
 		color: #0e1726;
-		line-height: 1.1;
-		margin-top: 3px;
+		line-height: 1.05;
+		margin-top: 2px;
 		letter-spacing: -0.5px;
 	}
 
@@ -816,12 +816,18 @@ if (isset($_SESSION['user'])) {
 		box-shadow: 0 4px 14px rgba(59,130,246,0.30);
 	}
 	.chip-count {
-		display: inline-block;
-		padding: 1px 7px;
-		border-radius: 100px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 5px;
+		box-sizing: border-box;
+		border-radius: 999px;
 		background: rgba(0,0,0,0.07);
 		font-size: 10.5px;
 		font-weight: 700;
+		line-height: 1;
 	}
 	.chip.chip-active .chip-count {
 		background: rgba(255,255,255,0.25);
