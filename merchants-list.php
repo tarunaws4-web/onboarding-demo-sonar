@@ -750,6 +750,46 @@ if (isset($_SESSION['user'])) {
 		gap: 6px;
 		flex-wrap: wrap;
 	}
+	/* premium compact export button — far right of the toolbar row */
+	.btn-export-mini {
+		display: inline-flex; align-items: center; gap: 7px; margin-left: auto;
+		padding: 8px 16px; border-radius: 100px;
+		font-size: 12.5px; font-weight: 700; letter-spacing: .2px; color: #fff;
+		background: linear-gradient(135deg,#22c55e 0%,#16a34a 55%,#15803d 100%);
+		border: 1px solid rgba(255,255,255,.22);
+		cursor: pointer; white-space: nowrap; position: relative; overflow: hidden;
+		box-shadow: 0 1px 2px rgba(16,24,40,.08), 0 8px 18px -8px rgba(22,163,74,.55);
+		transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s ease, filter .18s ease;
+	}
+	.btn-export-mini::before {   /* soft top sheen for depth */
+		content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%;
+		background: linear-gradient(180deg, rgba(255,255,255,.20), transparent);
+		pointer-events: none;
+	}
+	.btn-export-mini i { font-size: 15px; opacity: .95; position: relative; }
+	.btn-export-mini span { position: relative; }
+	.btn-export-mini:hover {
+		transform: translateY(-1px); filter: saturate(1.06);
+		box-shadow: 0 2px 4px rgba(16,24,40,.10), 0 12px 24px -8px rgba(22,163,74,.62);
+	}
+	.btn-export-mini:active { transform: translateY(0); box-shadow: 0 1px 2px rgba(16,24,40,.10); }
+	.btn-export-mini:focus-visible { outline: 2px solid #86efac; outline-offset: 2px; }
+	@media (max-width: 860px) { .btn-export-mini { margin-left: 0; } }
+
+	/* Docs+ : blinking red dot when merchant has submitted docs awaiting review */
+	.js-xdocs-btn.has-docs-pending { position: relative; }
+	.docs-pending-dot {
+		position: absolute; top: -4px; right: -4px;
+		width: 10px; height: 10px; border-radius: 50%;
+		background: #ef4444; border: 2px solid #fff;
+		box-shadow: 0 0 0 0 rgba(239,68,68,.55);
+		animation: docsPulse 1.25s infinite; pointer-events: none;
+	}
+	@keyframes docsPulse {
+		0%   { box-shadow: 0 0 0 0 rgba(239,68,68,.55); transform: scale(1); }
+		70%  { box-shadow: 0 0 0 7px rgba(239,68,68,0);  transform: scale(1.05); }
+		100% { box-shadow: 0 0 0 0 rgba(239,68,68,0);    transform: scale(1); }
+	}
 	.chip {
 		display: inline-flex;
 		align-items: center;
@@ -1262,40 +1302,11 @@ if (isset($_SESSION['user'])) {
 
 	<div class="page-wrapper blr1">
 		<div class="page-content">
-			<!-- Breadcrumb -->
-			<div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
-				<div class="breadcrumb-title pe-3">
-					<?php if ($__isVerifView): ?>
-						Verification
-						<span style="display:inline-flex;align-items:center;gap:5px;margin-left:8px;vertical-align:middle;background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 10px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase">
-							<i class='bx bx-check-shield' style="font-size:12px"></i> Checker-passed only
-						</span>
-					<?php else: ?>
-						Merchants List
-					<?php endif; ?>
-				</div>
-				<div class="ps-3">
-					<nav aria-label="breadcrumb">
-						<ol class="breadcrumb mb-0 p-0">
-							<li class="breadcrumb-item"><i class="bx bx-home-alt"></i></li>
-							<li class="breadcrumb-item active" aria-current="page">Home</li>
-						</ol>
-					</nav>
-				</div>
-				<div class="ms-auto d-flex align-items-center gap-2">
-					<?php if (isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'admin'): ?>
-					<button type="button" id="exportExcelBtn" class="btn-export-excel" title="Export all merchants data to Excel">
-						<i class='bx bxs-file-export'></i>
-						<span>Export to Excel</span>
-					</button>
-					<?php endif; ?>
-					<div class="btn-group">
-						<!-- <button type="button" class="btn btn-primary"><a href="#" style="color:white"
-								target="">Add New Merchant</a></button> -->
-					</div>
-				</div>
-			</div>
-			<!-- End Breadcrumb -->
+			<?php
+				/* Export visibility: admin ALWAYS; other users only if setting ON (default on). */
+				$__isAdminUser = isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'admin';
+				$__canExport   = $__isAdminUser || (!function_exists('setting_is_on') || setting_is_on('export_show_users'));
+			?>
 
 			<?php
 			// 📊 STAT COUNTS for cards
@@ -1423,6 +1434,14 @@ if (isset($_SESSION['user'])) {
 				while ($__g = mysqli_fetch_assoc($__gl)) { $gstLogSet[(string)$__g['application_id']] = true; }
 				mysqli_free_result($__gl);
 			}
+
+			/* Extra-docs pending review (merchant ne upload/submit kiya, abhi accept nahi hua)
+			   → Docs+ button par blinking red dot. accept/reject hone par apne aap band. */
+			$xdPendingMap = [];
+			if ($__xd = @mysqli_query($mysqli, "SELECT application_id, COUNT(*) c FROM merchant_extra_docs WHERE status IN ('uploaded','submitted') GROUP BY application_id")) {
+				while ($__xr = mysqli_fetch_assoc($__xd)) { $xdPendingMap[(string)$__xr['application_id']] = (int)$__xr['c']; }
+				mysqli_free_result($__xd);
+			}
 			$result = mysqli_query($mysqli, $sql);
 			if (!$result) {
 				die("Data Query Failed: " . mysqli_error($mysqli));
@@ -1444,6 +1463,11 @@ if (isset($_SESSION['user'])) {
 							<button class="chip" data-filter="in review">In Review <span class="chip-count"><?= $stat_review ?></span></button>
 							<button class="chip" data-filter="rejected">Rejected <span class="chip-count"><?= $stat_rejected ?></span></button>
 						</div>
+						<?php if ($__canExport): ?>
+							<button type="button" id="exportExcelBtn" class="btn-export-mini" title="Export all merchants data to Excel">
+								<i class='bx bxs-file-export'></i><span>Export XLS</span>
+							</button>
+						<?php endif; ?>
 					</div>
 
 					<!-- Table -->
@@ -2002,13 +2026,15 @@ if (isset($_SESSION['user'])) {
 													</a>
 												<?php endif; ?>
 
-												<?php if ($canRequestDocs): ?>
-													<a href="javascript:;" class="act-btn js-xdocs-btn" title="Request / manage additional documents"
+												<?php if ($canRequestDocs): $__xdPend = (int)($xdPendingMap[(string)$id] ?? 0); ?>
+													<a href="javascript:;" class="act-btn js-xdocs-btn<?= $__xdPend > 0 ? ' has-docs-pending' : '' ?>"
+													   title="Request / manage additional documents<?= $__xdPend > 0 ? ' — ' . $__xdPend . ' document(s) received, pending review' : '' ?>"
 													   data-app-id="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"
 													   data-biz="<?= htmlspecialchars((string)$businessname, ENT_QUOTES) ?>"
 													   style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe">
 														<i class="bx bx-folder-plus"></i>
 														<span class="label-txt">Docs+</span>
+														<?php if ($__xdPend > 0): ?><span class="docs-pending-dot" aria-label="Documents received, pending review"></span><?php endif; ?>
 													</a>
 												<?php endif; ?>
 

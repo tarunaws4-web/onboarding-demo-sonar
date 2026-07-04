@@ -507,6 +507,60 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
         .stat-row, .ad-kpi-row { grid-template-columns: 1fr 1fr !important; }
         .navbar { padding: 8px 10px !important; }
     }
+
+    /* ============ COLLAPSED (icon-only) SIDEBAR — desktop only ============ */
+    .wrapper.no-anim .sidebar-wrapper,
+    .wrapper.no-anim .topbar,
+    .wrapper.no-anim .page-wrapper,
+    .wrapper.no-anim .page-footer { transition: none !important; }
+    .sidebar-header { cursor: pointer; }
+    .logo-fav { display: none; height: 34px !important; width: auto !important; }
+
+    @media (min-width: 1201px) {
+        .wrapper.sb-mini .sidebar-wrapper { width: 76px !important; }
+        .wrapper.sb-mini .topbar          { left: 76px !important; }
+        .wrapper.sb-mini .page-wrapper    { margin-left: 76px !important; }
+        .wrapper.sb-mini .page-footer     { left: 76px !important; }
+
+        /* header: small favicon, centered */
+        .wrapper.sb-mini .sidebar-header      { justify-content: center; padding: 16px 6px 12px; }
+        .wrapper.sb-mini .sidebar-header .logo-wrap { justify-content: center; gap: 0; }
+        .wrapper.sb-mini .logo-full           { display: none; }
+        .wrapper.sb-mini .logo-fav            { display: block; height: 28px !important; }
+        .wrapper.sb-mini .toggle-icon         { display: none; }
+
+        /* hide ALL text, labels & badges — icons only (no faint leftovers) */
+        .wrapper.sb-mini .brand-text,
+        .wrapper.sb-mini .menu-title,
+        .wrapper.sb-mini .sb-uinfo,
+        .wrapper.sb-mini .sb-caret,
+        .wrapper.sb-mini .nav-section-label,
+        .wrapper.sb-mini .nav-badge { display: none !important; }
+
+        /* premium centered tiles — bigger icons, perfectly centered */
+        .wrapper.sb-mini .metismenu         { padding: 8px 0; }
+        .wrapper.sb-mini .metismenu li      { margin-bottom: 6px; }
+        .wrapper.sb-mini .metismenu a       {
+            width: 48px; height: 48px; margin: 0 auto !important;
+            display: flex !important; align-items: center; justify-content: center;
+            gap: 0; padding: 0 !important; border-radius: 14px !important;
+        }
+        .wrapper.sb-mini .metismenu a .parent-icon { margin: 0 !important; display: flex; }
+        .wrapper.sb-mini .metismenu a .parent-icon i,
+        .wrapper.sb-mini .metismenu a > i   { font-size: 22px !important; margin: 0 !important; }
+
+        /* profile footer → avatar only, centered */
+        .wrapper.sb-mini .sb-profile-box    { justify-content: center; padding: 10px 6px; }
+        .wrapper.sb-mini .sidebar-footer    { padding-left: 8px; padding-right: 8px; }
+        /* drop-up escapes the narrow rail (fixed → not clipped by overflow:hidden) */
+        .wrapper.sb-mini .sb-profile-menu   {
+            position: fixed; left: 84px; bottom: 16px; top: auto; right: auto;
+            min-width: 230px; z-index: 6000;
+        }
+
+        /* smooth width transition */
+        .sidebar-wrapper, .topbar, .page-wrapper, .page-footer { transition: width .22s ease, left .22s ease, margin-left .22s ease; }
+    }
 </style>
 
 
@@ -516,11 +570,12 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     <div class="sidebar-wrapper">
 
         <!-- Sticky TOP: logo -->
-        <div class="sidebar-header">
+        <div class="sidebar-header" id="sbHeader" title="Collapse / expand sidebar">
             <div class="logo-wrap">
-                <img src="assets/images/imoneypaylogo.png" class="logo-icon" alt="iMoneyPG">
+                <img src="assets/images/imoneypaylogo.png" class="logo-icon logo-full" alt="iMoneyPG">
+                <img src="assets/images/imoneypayfav.png" class="logo-icon logo-fav" alt="iMoneyPG">
             </div>
-            <div class="toggle-icon"><i class='bx bx-arrow-back'></i></div>
+            <div class="toggle-icon" id="sbToggle"><i class='bx bx-arrow-back'></i></div>
         </div>
 
         <!-- Scrollable MIDDLE -->
@@ -846,15 +901,86 @@ $__userInit = strtoupper(substr(trim($__userName), 0, 1) ?: 'U');
     var box  = document.getElementById('sbProfileBox');
     var menu = document.getElementById('sbProfileMenu');
     if (!box || !menu) return;
+    var wrapper = document.querySelector('.wrapper');
+    var homeParent = menu.parentNode;   /* where it lives in expanded mode */
 
-    box.addEventListener('click', function () {
-        menu.classList.toggle('show');
+    function isMini() { return wrapper && wrapper.classList.contains('sb-mini') && window.innerWidth > 1200; }
+
+    /* In mini mode the rail is overflow:hidden → move the menu to <body> and
+       position it (fixed) right next to the avatar so nothing clips it. */
+    function place() {
+        var r = box.getBoundingClientRect();
+        menu.style.position = 'fixed';
+        menu.style.left     = (r.right + 12) + 'px';
+        menu.style.bottom   = (window.innerHeight - r.bottom) + 'px';
+        menu.style.top      = 'auto';
+        menu.style.right    = 'auto';
+        menu.style.zIndex   = '6000';
+        menu.style.minWidth = '230px';
+    }
+    function clearPlace() {
+        menu.style.position = menu.style.left = menu.style.bottom = '';
+        menu.style.top = menu.style.right = menu.style.zIndex = menu.style.minWidth = '';
+    }
+    function openMenu() {
+        if (isMini() && menu.parentNode !== document.body) { document.body.appendChild(menu); }
+        if (isMini()) place();
+        menu.classList.add('show');
+    }
+    function closeMenu() {
+        menu.classList.remove('show');
+        setTimeout(function () {
+            if (!menu.classList.contains('show')) {
+                if (menu.parentNode !== homeParent) homeParent.appendChild(menu);
+                clearPlace();
+            }
+        }, 240);
+    }
+
+    box.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (menu.classList.contains('show')) closeMenu(); else openMenu();
     });
     document.addEventListener('click', function (e) {
-        if (!box.contains(e.target)) menu.classList.remove('show');
+        if (!box.contains(e.target) && !menu.contains(e.target)) closeMenu();
     });
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') menu.classList.remove('show');
+        if (e.key === 'Escape') closeMenu();
+    });
+    window.addEventListener('resize', function () { if (menu.classList.contains('show') && isMini()) place(); });
+})();
+</script>
+
+<script>
+/* ============ Sidebar collapse (icon-only) — desktop, persisted ============ */
+(function () {
+    var wrapper = document.querySelector('.wrapper');
+    var header  = document.getElementById('sbHeader');
+    if (!wrapper || !header) return;
+
+    /* restore saved state without a load-time animation flash */
+    try {
+        if (localStorage.getItem('cwSidebarMini') === '1' && window.innerWidth > 1200) {
+            wrapper.classList.add('no-anim', 'sb-mini');
+            requestAnimationFrame(function () { wrapper.classList.remove('no-anim'); });
+        }
+    } catch (e) {}
+
+    function toggleMini() {
+        if (window.innerWidth <= 1200) return;           /* mobile uses off-canvas, not mini */
+        var on = wrapper.classList.toggle('sb-mini');
+        try { localStorage.setItem('cwSidebarMini', on ? '1' : '0'); } catch (e) {}
+    }
+
+    header.addEventListener('click', function (e) {
+        e.preventDefault();
+        toggleMini();
+    });
+
+    /* if user shrinks below desktop while collapsed, drop mini so off-canvas works */
+    window.addEventListener('resize', function () {
+        if (window.innerWidth <= 1200) wrapper.classList.remove('sb-mini');
+        else { try { if (localStorage.getItem('cwSidebarMini') === '1') wrapper.classList.add('sb-mini'); } catch (e) {} }
     });
 })();
 </script>
